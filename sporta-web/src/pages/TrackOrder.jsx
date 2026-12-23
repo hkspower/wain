@@ -73,6 +73,7 @@ export default function TrackOrder() {
   // Pressing Track on the number that is already shown asks again (a shopper watching an order move).
   const [round, setRound] = useState(0)
   const [recent, setRecent] = useState(() => recentOrders())
+  const box = useRef(null)
   // Where the focus goes when the control that had it goes away (a "Try again" that has been answered, the last
   // recent order taken off the list): these two stay, so the keyboard keeps its place on the page.
   const page = useRef(null)
@@ -114,7 +115,11 @@ export default function TrackOrder() {
   function submit(e) {
     e.preventDefault()
     const typed = cleanOrderId(id)
-    if (!typed) return
+    // Nothing to look up: the cursor goes to the box, so the press is answered (it used to do nothing at all).
+    if (!typed) {
+      box.current?.focus()
+      return
+    }
     if (typed === asked) {
       setRound((r) => r + 1)
       return
@@ -174,7 +179,7 @@ export default function TrackOrder() {
         <label htmlFor="track-id" className="mb-1.5 block text-sm font-bold text-slate-900">{t.track.label}</label>
         <div className="flex flex-col gap-3 sm:flex-row">
           <input
-            id="track-id" name="order" value={id} onChange={(e) => setId(e.target.value)}
+            ref={box} id="track-id" name="order" value={id} onChange={(e) => setId(e.target.value)}
             placeholder={t.track.placeholder} maxLength={64}
             autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="search"
             className="op-input min-w-0 flex-1"

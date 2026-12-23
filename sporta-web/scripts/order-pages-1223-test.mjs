@@ -16,21 +16,27 @@
 //   THE SERVER IS BELIEVED   the address says which order, never what is true of it: a typed ?status=success over an
 //                            unpaid order is "not paid", a typed ?status=cod with no order confirms nothing and leaves
 //                            the bag alone, an order the server does not know is "not found", no answer is "could not check".
+//   EXCEPT TO BE CAREFUL     "review" from the bank outranks a row that does not say the money is settled: the bank took
+//                            the money and the shop could not write it down (made to happen here), or could not read or
+//                            look up the answer. The page then asks NOT to pay again, and offers no second try.
 //   THE CONFIRMATION         did it work (one plain sentence per state and the right next step, no red), what did I
 //                            order (the order as the SERVER holds it: lines, subtotal, discount, delivery, total, area;
 //                            never the name, the phone or the street), what happens now (three steps, the owner's own
 //                            delivery time or none, the amount to have ready). The number is large, left to right and
-//                            copied clean; the page is drawn once, whole, and nothing moves.
-//   THE BAG                  only the pieces that were ordered leave it, only for the order this tab sent, only when
-//                            the server says the order stands; they are taken once.
+//                            copied clean; the page is drawn once, whole, and nothing moves; what is welcome but not
+//                            needed is waited for a few seconds only. On paper it is dark words on white.
+//   THE BAG                  only the pieces that were ordered leave it, only for an order this browser sent (whichever
+//                            tab the bank comes back in), only when the server says the order stands; taken once.
 //   THE LANGUAGE             survives the bank: the checkout's language is used on the result page when the address
 //                            names none; a saved choice and ?lang= still win; no other page, no other order.
-//   THE TRACKER              /track?id= and ?trackid= open the order at once; the box keeps the number; the newest
-//                            question is the one answered; recent orders of this device (five, sixty days, removable,
-//                            never looked up by themselves); steps down the card with their Kuwait dates, readable
-//                            when still to come, the right way round in Arabic; one sentence per state; "not found" helps.
+//   THE TRACKER              /track?id= and ?trackid= open the order at once; the box keeps the number (pasted with marks,
+//                            typed with Arabic digits or with a hyphen, it is still found); the newest question is the one
+//                            answered; recent orders of this device (five, sixty days, removable, never looked up by
+//                            themselves); steps down the card with their Kuwait dates, readable when still to come, the
+//                            right way round in Arabic; one sentence per state; "not found" helps.
 //   THE INVOICE              Kuwait dates, the way back to the order, 44px targets, nothing jumps, an order with no
 //                            lines prints its total and says so.
+//   THE KEYBOARD             keeps its place when the button that was pressed goes away with the answer it stood in.
 //
 // MUTATION. Each rule is cut in turn and its own check must go red:
 //   * the pure rules (src/lib/orders.js, src/i18n/detectLang.js, src/lib/attempt.js) on a mutated copy, in Node;
@@ -71,6 +77,7 @@ const fakeStore = (init = {}) => {
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)) }, removeItem: (k) => { m.delete(k) }, dump: () => Object.fromEntries(m) }
 }
 const safe = (fn) => { try { return fn() === true } catch { return false } }
+const PRIVACY = readFileSync(join(SRC_DIR, 'pages/Privacy.jsx'), 'utf8')
 const row = (pay, method = 'knet', ful = 'unfulfilled', more = {}) => ({ payment_status: pay, payment_method: method, fulfilment_status: ful, amount: 11, ...more })
 const DAY = 86400000
 
@@ -99,7 +106,7 @@ function orderRules(O) {
     && K({ id, row: row('pending'), hint: 'error', reason: 'bank_error' }) === 'unpaid' && K({ id: '', hint: 'error', reason: 'missing_encrp' }) === 'error')
   t('"review" is kept when the server knows no such order, or cannot be asked', () => K({ id, row: null, hint: 'review' }) === 'review' && K({ id, row: null, failed: true, hint: 'review' }) === 'review')
   t('a settled payment outranks an old "review" address', () => K({ id, row: row('paid'), hint: 'review', reason: 'amount_mismatch' }) === 'paid' && K({ id, row: row('refunded'), hint: 'review', reason: 'amount_mismatch' }) === 'refunded' && K({ id, row: row('voided'), hint: 'review' }) === 'voided')
-  t('a second payment on a refunded order is "review", not "refunded"', () => K({ id, row: row('refunded'), hint: 'review', reason: 'duplicate_capture' }) === 'review' && K({ id, row: row('paid'), hint: 'review', reason: 'duplicate_capture' }) === 'paid')
+  t('a second payment on a refunded order is "review", not "refunded" (KNET says duplicate_capture, T-Pay order_refunded)', () => ['duplicate_capture', 'order_refunded'].every((reason) => K({ id, row: row('refunded'), hint: 'review', reason }) === 'review' && K({ id, row: row('voided'), hint: 'review', reason }) === 'review') && K({ id, row: row('paid'), hint: 'review', reason: 'duplicate_capture' }) === 'paid')
   t('a cash order that stands is "cash", whatever the address says', () => K({ id, row: row('pending', 'cod'), hint: 'cod' }) === 'cash' && K({ id, row: row('pending', 'cod', 'shipped'), hint: 'failed' }) === 'cash' && K({ id, row: row('pending', 'cod'), hint: 'review' }) === 'cash')
   t('an older cash order marked "failed" did not happen: "stopped", never "the bank did not accept it"', () => K({ id, row: row('failed', 'cod', 'cancelled'), hint: 'cod' }) === 'stopped' && K({ id, row: row('failed', 'cod', 'shipped'), hint: '' }) === 'stopped')
   t('money in is "paid", whatever the address says', () => K({ id, row: row('paid'), hint: 'failed' }) === 'paid' && K({ id, row: row('paid', 'cod', 'delivered'), hint: '' }) === 'paid')
@@ -151,6 +158,7 @@ function orderRules(O) {
   t('recent orders: rubbish in the store is an empty list', () => [undefined, 'not json', '{"a":1}', '[1,"x",{"id":""},{"id":"SPAAAAAAAAA1","at":"soon"}]'].every((v) => O.recentOrders(fakeStore(v === undefined ? {} : { [O.RECENT_KEY]: v }), now).length === 0))
   t('recent orders: a store that refuses (private mode) is survived', () => { const bad = { getItem: () => { throw new Error('no') }, setItem: () => { throw new Error('no') }, removeItem: () => { throw new Error('no') } }; return O.recentOrders(bad, now).length === 0 && Array.isArray(O.rememberOrder('SPAAAAAAAAA1', bad, now)) && Array.isArray(O.forgetOrder('SPAAAAAAAAA1', bad, now)) })
 
+  t('the privacy page says what is kept on the device, with the numbers of the code: five orders, sixty days, a day for the pieces', () => O.RECENT_MAX === 5 && O.RECENT_DAYS === 60 && /numbers of your last five orders are kept in your browser for up to 60 days/.test(PRIVACY) && /أرقام آخر خمسة طلبات لك في متصفحك مدة تصل إلى ٦٠ يومًا/.test(PRIVACY) && /kept for up to a day, only to take them out of your bag/.test(PRIVACY) && /مدة تصل إلى يوم/.test(PRIVACY))
   t("WhatsApp: the owner's saved number, the message already written", () => O.whatsappLink({ contact: { whatsapp: '96555501234' } }, 'Order SP1 help') === 'https://wa.me/96555501234?text=Order%20SP1%20help')
   t('WhatsApp: no saved number, no link (never a number typed into the code)', () => O.whatsappLink({ contact: { whatsapp: '' } }, 'x') === null && O.whatsappLink(null, 'x') === null && O.whatsappLink({ contact: {} }, 'x') === null && O.whatsappLink({ contact: { whatsapp: '1234' } }, 'x') === null)
   const ship = { zones: { hawalli: { enabled: true, time_en: ' Tomorrow morning ', time_ar: 'غدًا صباحًا' }, jahra: { enabled: false, time_en: 'Never', time_ar: 'x' }, capital: { enabled: true, time_en: '', time_ar: '' } } }
@@ -178,7 +186,7 @@ function langRules(D) {
   return out
 }
 
-// lib/attempt.js keeps what was sent in this tab (sessionStorage) and, for a day, on the device (localStorage): two
+// lib/attempt.js keeps what was sent in the tab (sessionStorage) and, for a day, on the device (localStorage): two
 // stand-in stores for Node. `tab()` opens another tab of the same browser: a new session, the same device.
 function attemptRules(A) {
   const out = []
@@ -241,7 +249,7 @@ console.log('# A. the rules')
 const ATTEMPT = await import(pathToFileURL(join(SRC_DIR, 'lib/attempt.js')).href)
 for (const [name, ok] of orderRules(ORDERS)) is(ok, `rule: ${name}`)
 for (const [name, ok] of langRules(DETECT)) is(ok, `language: ${name}`)
-for (const [name, ok] of attemptRules(ATTEMPT)) is(ok, `this tab's order: ${name}`)
+for (const [name, ok] of attemptRules(ATTEMPT)) is(ok, `the order this browser sent: ${name}`)
 {
   const t0 = Date.now()
   const late = await ORDERS.within(new Promise(() => {}), 40, 'fallback')
@@ -260,8 +268,9 @@ const NODE_MUTANTS = [
   ['orders', 'a payment the shop could not look up reads "you can try again"', "const careful = hint === 'review' || (hint === 'error' && NOT_KNOWN.includes(reason))", "const careful = hint === 'review'", 'a payment the shop could not look up is "review" too: the money may be in'],
   ['orders', 'the row outranks "review": a payment the shop could not write down reads "you can try again"', '  if (careful && !cash &&', "  if (careful && (!row || pay === 'review') && !cash &&", '"review" from the bank is kept while the row does not say the money is settled: never "you can try again"'],
   ['orders', '"review" is dropped when the server cannot be asked', '  if (careful && !cash &&', '  if (careful && (row || !id) && !cash &&', '"review" is kept when the server knows no such order, or cannot be asked'],
-  ['orders', 'an old "review" address outranks a settled payment', "(!MONEY_SETTLED.includes(pay) || (pay !== 'paid' && reason === 'duplicate_capture'))) return 'review'", "true) return 'review'", 'a settled payment outranks an old "review" address'],
-  ['orders', 'a second payment on a refunded order reads "refunded"', " || (pay !== 'paid' && reason === 'duplicate_capture'))) return 'review'", ")) return 'review'", 'a second payment on a refunded order is "review", not "refunded"'],
+  ['orders', 'an old "review" address outranks a settled payment', "(!MONEY_SETTLED.includes(pay) || (pay !== 'paid' && AFTER_REFUND.includes(reason)))) return 'review'", "true) return 'review'", 'a settled payment outranks an old "review" address'],
+  ['orders', 'a second payment on a refunded order reads "refunded"', " || (pay !== 'paid' && AFTER_REFUND.includes(reason)))) return 'review'", ")) return 'review'", 'a second payment on a refunded order is "review", not "refunded" (KNET says duplicate_capture, T-Pay order_refunded)'],
+  ['orders', "T-Pay's word for it is not known", "const AFTER_REFUND = ['duplicate_capture', 'order_refunded']", "const AFTER_REFUND = ['duplicate_capture']", 'a second payment on a refunded order is "review", not "refunded" (KNET says duplicate_capture, T-Pay order_refunded)'],
   ['orders', 'an older cash order marked "failed" reads "the bank did not accept the payment"', "  if (cash && pay === 'failed') return 'stopped'\n", '', 'an older cash order marked "failed" did not happen: "stopped", never "the bank did not accept it"'],
   ['orders', 'the tracker calls it "Payment failed"', "const gone = cash && row?.payment_status === 'failed'", 'const gone = false', 'tracker, an older cash order marked "failed" is "Cancelled": no steps, nothing owed, not "Payment failed"'],
   ['orders', 'no answer reads as "not found"', "if (failed) return 'unchecked'", "if (failed) return 'notfound'", 'no answer from the server is "unchecked": not "notfound", not "paid"'],
@@ -295,6 +304,7 @@ const NODE_MUTANTS = [
   ['orders', 'no policy, no returns link', '  if (!policy) return true\n', '  if (!policy) return false\n', 'returns: without the policy, or without a delivery time, the returns page is left to decide'],
   ['orders', 'a longer list of recent orders is read whole', 'return out.sort((a, b) => b.at - a.at).slice(0, RECENT_MAX)', 'return out.sort((a, b) => b.at - a.at)', 'recent orders: five are kept, and five are read from a longer list'],
   ['orders', 'the recent orders are not sorted', 'return out.sort((a, b) => b.at - a.at).slice(0, RECENT_MAX)', 'return out.slice(0, RECENT_MAX)', 'recent orders: five are kept, and five are read from a longer list'],
+  ['orders', 'the list is kept longer than the privacy page says', 'export const RECENT_DAYS = 60', 'export const RECENT_DAYS = 365', 'the privacy page says what is kept on the device, with the numbers of the code: five orders, sixty days, a day for the pieces'],
   ['orders', 'an old entry is kept for ever', '|| now - at > RECENT_DAYS * 86400000) continue', ') continue', 'recent orders: an entry is dropped after 60 days'],
   ['orders', 'forgetting one order empties the list', 'return writeRecent(store, recentOrders(store, now).filter((e) => e.id !== clean))', 'return writeRecent(store, [])', 'recent orders: one can be removed, and only that one; the last one removes the list'],
   ['orders', 'WhatsApp falls back to a number typed into the code', "return /^\\d{8,15}$/.test(n) ? `https://wa.me/${n}?text=${encodeURIComponent(String(text ?? ''))}` : null", "return `https://wa.me/${/^\\d{8,15}$/.test(n) ? n : '96500000000'}?text=${encodeURIComponent(String(text ?? ''))}`", 'WhatsApp: no saved number, no link (never a number typed into the code)'],
@@ -359,7 +369,11 @@ const SWITCHES = [
   ['/src/pages/PaymentResult.jsx', "if (orderStands(kind) || kind === 'stopped' || closed) clearAttemptIf(id)", "if (globalThis.__opm !== 'keep-attempt' && (orderStands(kind) || kind === 'stopped' || closed)) clearAttemptIf(id)"],
   ['/src/pages/PaymentResult.jsx', "    const theirs = JSON.parse(sessionStorage.getItem('sporta.rcpt') || 'null')", "    const theirs = globalThis.__opm === 'no-stash' ? null : JSON.parse(sessionStorage.getItem('sporta.rcpt') || 'null')"],
   ['/src/pages/PaymentResult.jsx', "    if (params.has('k')) {", "    if (params.has('k') && globalThis.__opm !== 'keep-k') {"],
-  ['/src/pages/PaymentResult.jsx', '      const [s, inv, content, shipping] = await Promise.all([status, invoice, within(phpContent(), 4000, null), within(phpShipping(), 4000, null)])', "      if (globalThis.__opm === 'pieces') { const first = await status; if (alive) setAnswer({ for: want, row: first.row ?? null, failed: Boolean(first.failed), inv: null, content: null, shipping: null }) }\n      const [s, inv, content, shipping] = await Promise.all([status, invoice, within(phpContent(), 4000, null), within(phpShipping(), 4000, null)])"],
+  ['/src/pages/PaymentResult.jsx', '      const [s, inv, content, shipping] = await Promise.all([status, invoice, within(phpContent(), 4000, null), within(phpShipping(), 4000, null)])', "      if (globalThis.__opm === 'pieces') { const first = await status; if (alive) setAnswer({ for: want, row: first.row ?? null, failed: Boolean(first.failed), inv: null, content: null, shipping: null }) }\n      const [s, inv, content, shipping] = await Promise.all([status, invoice, globalThis.__opm === 'wait-content' ? phpContent() : within(phpContent(), 4000, null), within(phpShipping(), 4000, null)])"],
+  ['/src/pages/PaymentResult.jsx', '? within(phpOrderStatus(id, key).then((row) => ({ row }), () => ({ failed: true })), 12000, { failed: true })', "? within(phpOrderStatus(id, key).then((row) => ({ row }), () => ({ failed: true })), globalThis.__opm === 'wait-status' ? 600000 : 12000, { failed: true })"],
+  ['/src/pages/TrackOrder.jsx', 'const contact = within(phpContent(), 4000, null)', "const contact = within(phpContent(), globalThis.__opm === 'wait-content' ? 600000 : 4000, null)"],
+  ['/src/pages/TrackOrder.jsx', 'within(phpOrderStatus(form).then((row) => ({ row }), () => ({ failed: true })), 12000, { failed: true }),', "within(phpOrderStatus(form).then((row) => ({ row }), () => ({ failed: true })), globalThis.__opm === 'wait-status' ? 600000 : 12000, { failed: true }),"],
+  ['/src/lib/backend.js', 'categoriesOnce = phpContent()', "categoriesOnce = (globalThis.__opm === 'content-twice' ? phpGet('content') : phpContent())"],
   ['/src/pages/PaymentResult.jsx', "const fresh = stands && view.note === 'unfulfilled'", "const fresh = stands && (view.note === 'unfulfilled' || globalThis.__opm === 'stale-next')"],
   ['/src/pages/PaymentResult.jsx', "const settled = kind !== 'review'", "const settled = kind !== 'review' || globalThis.__opm === 'review-approved'"],
   ['/src/pages/PaymentResult.jsx', "const retry = kind === 'failed' || kind === 'cancelled' || kind === 'unpaid' || kind === 'error'", "const retry = kind === 'failed' || kind === 'cancelled' || kind === 'unpaid' || kind === 'error' || (globalThis.__opm === 'review-retry' && kind === 'review')"],
@@ -373,6 +387,7 @@ const SWITCHES = [
   ['/src/pages/TrackOrder.jsx', "    next.delete('lang')", "    if (globalThis.__opm !== 'keep-lang') next.delete('lang')"],
   ['/src/pages/TrackOrder.jsx', "whatsappLink(state.content, t.track.waText.replace('{id}', state.id))", "whatsappLink(state.content, globalThis.__opm === 'wa-payment' ? R.waTextBare : t.track.waText.replace('{id}', state.id))"],
   ['/src/pages/TrackOrder.jsx', '    result.current?.focus()', "    if (globalThis.__opm !== 'drop-focus') result.current?.focus()"],
+  ['/src/pages/TrackOrder.jsx', '      box.current?.focus()', "      if (globalThis.__opm !== 'drop-focus') box.current?.focus()"],
   ['/src/pages/TrackOrder.jsx', ';(left[Math.min(n, left.length - 1)] ?? page.current)?.focus()', ";(globalThis.__opm === 'drop-focus' ? null : left[Math.min(n, left.length - 1)] ?? page.current)?.focus()"],
   ['/src/pages/TrackOrder.jsx', "    setId(asked)\n    setState({ status: 'loading', id: asked })", "    setId(globalThis.__opm === 'empty-box' ? '' : asked)\n    setState({ status: 'loading', id: asked })"],
   ['/src/pages/TrackOrder.jsx', "const at = s.at ? formatServerDateTime(s.at, lang, '') : ''", "const at = s.at ? (globalThis.__opm === 'utc' ? String(s.at).slice(0, 16) : formatServerDateTime(s.at, lang, '')) : ''"],
@@ -508,7 +523,7 @@ try {
   const TWO = [{ slug: PA.slug, size: PA.size, qty: 1, fit: 'oversize' }, { slug: PB.slug, size: PB.size, qty: 1 }]
 
   const ID = { cash: 'SPCASH0000001', notime: 'SPCASH0000002', paid: 'SPPAID0000001', declined: 'SPDECL0000001', cancelled: 'SPCANC0000001', review: 'SPREVW0000001', unpaid: 'SPPEND0000001',
-    lost: 'SPLOST0000001', lost2: 'SPLOST0000002', second: 'SPSCND0000001',
+    long: 'SPLONGLONGLONGLONGLONGLONG0001', lost: 'SPLOST0000001', lost2: 'SPLOST0000002', second: 'SPSCND0000001',
     old: 'SPOLD00000001', oldFailed: 'SPOLD00000002', hyphen: 'SPO-2022-000123', packed: 'SPPACK0000001', shipped: 'SPSHIP0000001', done: 'SPDONE0000001', stopped: 'SPSTOP0000001', paidStopped: 'SPPDST0000001', refunded: 'SPRFND0000001', voided: 'SPVOID0000001', tpay: 'SPTPAY0000001', none: 'SPNOPE0000001' }
   const cashO = await mk(ID.cash, 'cod', { items: TWO, code: 'WELCOME10' })
   await mk(ID.notime, 'cod', { customer: { governorate: 'capital', area: 'Kaifan' } })
@@ -543,6 +558,7 @@ try {
   await older(ID.old, '12.500', 'paid', 'delivered', 'Kaifan', '2026-09-30 21:57:58', '2026-10-01 09:10:00')
   await older(ID.oldFailed, '9.000', 'failed', 'cancelled', 'Kaifan', '2024-03-05 10:00:00', null)
   await older(ID.hyphen, '7.500', 'paid', 'delivered', 'Kaifan', '2022-05-12 08:30:00', '2022-05-13 09:00:00')
+  await mk(ID.long, 'cod')
   await mk(ID.packed, 'cod'); await moveTo(ID.packed, ['packed'])
   await mk(ID.shipped, 'cod', { items: TWO }); await moveTo(ID.shipped, ['packed', 'shipped'])
   await mk(ID.done, 'cod'); await moveTo(ID.done, ['packed', 'shipped', 'delivered'])
@@ -605,8 +621,9 @@ try {
   let shotN = 0
   // opts: bag, saved (a stored language tap), sent / attempt (this tab's memory of an order it sent), recent, opm (the
   // switch of the mutation build), css (from before the first paint), init (a script before the app), delay / fail
-  // (per API route), grant (the clipboard), h (viewport height), noAddon (without public/sporta-features.js)
-  async function tab(w, { bag = null, saved = null, sent = null, attempt = null, recent = null, opm = '', css = '', init = '', delay = null, fail = null, grant = false, h = null, reduce = false, noAddon = false } = {}) {
+  // (per API route), grant (the clipboard), h (viewport height), noAddon (without public/sporta-features.js), noBoot
+  // (without public/boot.js, which shares identical reads of the API between everything on a page)
+  async function tab(w, { bag = null, saved = null, sent = null, attempt = null, recent = null, opm = '', css = '', init = '', delay = null, fail = null, grant = false, h = null, reduce = false, noAddon = false, noBoot = false } = {}) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h ?? H[w] ?? 844 }, deviceScaleFactor: 1, hasTouch: w < 1024, reducedMotion: reduce ? 'reduce' : 'no-preference',
       extraHTTPHeaders: { 'X-Forwarded-Proto': 'https', 'X-Forwarded-For': rig.freshIp() }, permissions: grant ? ['clipboard-read', 'clipboard-write'] : [] })
     await ctx.addInitScript(METERS)
@@ -624,6 +641,7 @@ try {
     // public/sporta-features.js runs on every page of the shop (it was written for the older storefront). A tab can be
     // opened without it, to see what the page does by itself.
     if (noAddon) await ctx.route('**/sporta-features.js*', (r) => r.abort())
+    if (noBoot) await ctx.route('**/boot.js*', (r) => r.abort())
     const page = await ctx.newPage()
     const errs = [], reqs = []
     page.on('pageerror', (e) => errs.push(e.message.slice(0, 200)))
@@ -654,6 +672,11 @@ try {
   const num = (s) => { const m = String(s ?? '').replace(/,/g, '').match(/\d+\.\d{3}/); return m ? Number(m[0]) * (/[-\u2212]/.test(String(s)) ? -1 : 1) : NaN }
   const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
   const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
+
+  // the shop's one orange, as a fill and as the pale ground of a badge; nothing painted at all
+  const isOrange = (c) => Boolean(c) && c[3] > 250 && Math.abs(c[0] - 255) <= 2 && Math.abs(c[1] - 123) <= 2 && Math.abs(c[2] - 23) <= 2
+  const isPale = (c) => Boolean(c) && c[3] > 10 && c[3] < 90 && c[0] > 240 && c[1] > 95 && c[1] < 150 && c[2] < 60
+  const isBare = (c) => Boolean(c) && c[3] === 0
 
   // ---------- what is measured on every page
   const FACTS = (W) => {
@@ -719,9 +742,14 @@ try {
     const txt = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : null)
     const box = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom } }
     const sec = q('[data-order-page="result"]'), idEl = q('[data-order-number] [data-order-id]'), copy = q('.op-copy')
+    const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true })
+    const rgba = (col) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = 'rgba(0,0,0,0)'; cx.fillStyle = col; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data] }
+    const mark = q('[data-order-mark]'), whole = q('[data-order-result]')
     return {
+      markFill: mark ? rgba(getComputedStyle(mark).backgroundColor) : null, motion: whole ? [getComputedStyle(whole).animationName, parseFloat(getComputedStyle(whole).animationDuration)] : null,
+      hairlines: qa('[data-order-lines] > li + li').map((li) => [parseFloat(getComputedStyle(li).borderTopWidth), rgba(getComputedStyle(li).borderTopColor)[3]]),
       state: sec?.dataset.state ?? null, h1: txt(q('main h1')), msg: txt(q('[data-order-message]')), mark: q('[data-order-mark]')?.dataset.orderMark ?? null, markIcon: q('[data-order-mark] svg')?.dataset.icon ?? null,
-      markBox: box(q('[data-order-mark]')), h1Box: box(q('main h1')),
+      markBox: box(mark),
       id: idEl ? idEl.textContent : null, idFont: idEl ? parseFloat(getComputedStyle(idEl).fontSize) : 0, idDir: idEl ? getComputedStyle(idEl).direction : '', idBox: box(idEl), panel: box(q('[data-order-number]')),
       copy: box(copy), copyName: copy?.getAttribute('aria-label') ?? '', copyWord: copy ? qa('span', copy).filter((x) => getComputedStyle(x).visibility !== 'hidden').map((x) => x.textContent).join('|') : '', copied: copy?.hasAttribute('data-copied') ?? false,
       copySaid: txt(q('[data-order-number] [role="status"]')), copyAlert: txt(q('[data-order-number] [role="alert"]')),
@@ -750,23 +778,25 @@ try {
     // a colour as it is seen: laid over what is behind it (a see-through edge is not the colour its name says)
     const over = (top, under) => { const a = top[3] / 255; return [0, 1, 2].map((i) => Math.round(top[i] * a + under[i] * (1 - a))) }
     const seen = (col, ground) => over(rgb(col), ground)
+    // the thread from a step's mark to the next one: a pseudo-element, so its place is worked out from its step's own edge
+    const thread = (li) => { const c = getComputedStyle(li, '::after'); return c.content === 'none' || c.content === 'normal' ? null : { x: box(li).x + parseFloat(c.left) + parseFloat(c.width) / 2, colour: rgb(c.backgroundColor) } }
     const page = [23, 26, 30], boxGround = input ? seen(getComputedStyle(input).backgroundColor, page) : null
     return {
       state: sec?.dataset.state ?? null, h1: txt(q('main h1')), box: input?.value ?? null, boxBox: box(input), boxFont: input ? parseFloat(getComputedStyle(input).fontSize) : 0, boxName: input ? txt(q(`label[for="${input.id}"]`)) : null,
       boxEdge: input ? seen(getComputedStyle(input).borderTopColor, boxGround) : null, boxGround,
       cards: qa('main .card').length, id: card ? q('[data-order-id]', card)?.textContent ?? null : null, idFont: card && q('[data-order-id]', card) ? parseFloat(getComputedStyle(q('[data-order-id]', card)).fontSize) : 0,
-      pay: q('[data-track-pay]')?.dataset.trackPay ?? null, payWord: txt(q('[data-track-pay]')), amount: txt(q('[data-track-amount]')), amountNote: txt(q('[data-track-amount-note]')), note: txt(q('[data-track-note]')),
+      pay: q('[data-track-pay]')?.dataset.trackPay ?? null, payWord: txt(q('[data-track-pay]')), payFill: q('[data-track-pay]') ? rgb(getComputedStyle(q('[data-track-pay]')).backgroundColor) : null, motion: qa('[data-track-result] > *').map((x) => [getComputedStyle(x).animationName, parseFloat(getComputedStyle(x).animationDuration)])[0] ?? null, amount: txt(q('[data-track-amount]')), amountNote: txt(q('[data-track-amount-note]')), note: txt(q('[data-track-note]')),
       stepsDir: q('[data-track-steps]') ? getComputedStyle(q('[data-track-steps]')).direction : null,
       steps: qa('[data-track-steps] > li').map((li) => { const name = q('.op-steps__name', li), time = q('[data-step-time]', li), mark = q('.op-steps__mark', li), cs = getComputedStyle(name)
         return { step: li.dataset.step, state: li.dataset.stepState, now: li.getAttribute('aria-current') === 'step', name: txt(name), said: txt(q('.sr-only', li)), time: txt(time), nameFont: parseFloat(cs.fontSize), timeFont: time ? parseFloat(getComputedStyle(time).fontSize) : null,
-          ink: rgb(cs.color).slice(0, 3), markX: box(mark).x, textX: box(name).x, markW: box(mark).w, tick: !!q('svg', mark), nameCut: name.scrollWidth > name.clientWidth + 1 && name.clientWidth > 0, markEdge: rgb(getComputedStyle(mark).borderTopColor).slice(0, 3), markFill: rgb(getComputedStyle(mark).backgroundColor) } }),
+          ink: rgb(cs.color).slice(0, 3), markX: box(mark).x, textX: box(name).x, markMid: box(mark).x + box(mark).w / 2, thread: thread(li), tick: !!q('svg', mark), nameCut: name.scrollWidth > name.clientWidth + 1 && name.clientWidth > 0, markEdge: rgb(getComputedStyle(mark).borderTopColor).slice(0, 3), markFill: rgb(getComputedStyle(mark).backgroundColor) } }),
       cardGround: card ? rgb(getComputedStyle(card).backgroundColor).slice(0, 3) : null,
       summary: !!q('[data-order-summary]'), lines: qa('[data-order-lines] > li').map((li) => ({ name: txt(q('p', li)), qty: txt(q('[data-line-qty]', li)), total: txt(li.lastElementChild) })), total: txt(q('[data-order-total] dd')), totalName: txt(q('[data-order-total] dt')),
       subtotal: txt(q('[data-order-subtotal] dd')), delivery: txt(q('[data-order-delivery] dd')), place: txt(q('[data-order-place]')),
       invoice: q('[data-track-invoice]')?.getAttribute('href') ?? null, returns: q('[data-track-returns]') ? { href: q('[data-track-returns]').getAttribute('href'), text: txt(q('[data-track-returns]')) } : null,
       wa: q('[data-order-wa]')?.getAttribute('href') ?? null, contact: q('[data-order-contact]')?.getAttribute('href') ?? null,
       missing: txt(q('[data-track-missing]')), error: txt(q('[data-track-error]')), retry: !!q('[data-track-error] button'),
-      recent: qa('[data-track-recent] .op-chip').map((c) => ({ id: txt(q('.op-chip__go', c)), href: q('.op-chip__go', c).getAttribute('href'), dir: getComputedStyle(q('.op-chip__go', c)).direction, forget: q('.op-chip__x', c).getAttribute('aria-label'), go: box(q('.op-chip__go', c)), x: box(q('.op-chip__x', c)) })),
+      recent: qa('[data-track-recent] .op-chip').map((c) => ({ id: txt(q('.op-chip__go', c)), shown: q('.op-chip__go', c).getAttribute('aria-current') === 'true', href: q('.op-chip__go', c).getAttribute('href'), dir: getComputedStyle(q('.op-chip__go', c)).direction, forget: q('.op-chip__x', c).getAttribute('aria-label'), go: box(q('.op-chip__go', c)), x: box(q('.op-chip__x', c)) })),
       recentNote: txt(q('[data-track-recent] p')), said: txt(q('[data-order-page] > [role="status"]')), url: location.pathname + location.search, title: document.title,
       text: (q('main')?.innerText ?? '').replace(/\s+/g, ' '),
     }
@@ -825,7 +855,7 @@ try {
       const f = await s.page.evaluate(FACTS, w), r = await s.page.evaluate(RESULT), c = await cls(s.page), fr = await frames(s.page)
       const inv = TRUTH.cash.inv
       sound(at, s, f, lang)
-      is(r.state === 'cash' && r.h1 === R(lang).states.cash.title && r.msg === R(lang).states.cash.msg && r.mark === 'good' && r.markIcon === 'check', `${at}: "${R(lang).states.cash.title}", a tick, and how it is paid`, [r.state, r.h1, r.mark, r.markIcon])
+      is(r.state === 'cash' && r.h1 === R(lang).states.cash.title && r.msg === R(lang).states.cash.msg && r.mark === 'good' && r.markIcon === 'check' && isOrange(r.markFill) && r.markBox.w >= 71, `${at}: "${R(lang).states.cash.title}", a tick on a filled orange disc, and how it is paid`, [r.state, r.h1, r.mark, r.markIcon, r.markFill, r.markBox])
       is(r.id === ID.cash && r.idFont >= 21.5 && r.idDir === 'ltr' && r.copy && r.copy.w >= 43.5 && r.copy.h >= 43.5 && r.copyName === R(lang).copyLabel, `${at}: the order number is large (${Math.round(r.idFont)}px), left to right, with a 44px Copy button that says what it copies`, [r.id, r.idFont, r.idDir, r.copy, r.copyName])
       const under = r.copy.y >= r.idBox.b - 1
       is((lang === 'ar' ? r.idBox.r > r.panel.x + r.panel.w / 2 : r.idBox.x < r.panel.x + r.panel.w / 2) && (under ? w === 320 : lang === 'ar' ? r.copy.r < r.idBox.x + 1 : r.copy.x > r.idBox.r - 1) && r.copy.x >= r.panel.x && r.copy.r <= r.panel.r,
@@ -833,6 +863,7 @@ try {
       sameOrder(at, r, inv, lang, R(lang).totalCash)
       is(r.totalNameLines === 1 && r.totalFont >= 19.5 && r.totalBox.x >= r.sumBox.x && r.totalBox.r <= r.sumBox.r, `${at}: the total is the largest figure, and its name stays on one line (the figure goes under it when the two do not fit)`, [r.totalNameLines, r.totalFont, r.totalBox, r.sumBox])
       is(r.note === T[lang].checkout.codNote && r.place.includes(BUYER.area) && r.place.includes(lang === 'ar' ? 'حولي' : 'Hawalli') && r.place.startsWith(R(lang).to), `${at}: the area it goes to, and the note about change`, [r.note, r.place])
+      is(r.hairlines.length === inv.items.length - 1 && r.hairlines.every(([wide, a]) => wide >= 0.9 && a > 10 && a < 90), `${at}: the lines of the order are parted by a quiet hairline, not by a white stripe`, r.hairlines)
       nothingPrivate(at, r, inv)
       is(r.next.length === 3 && r.next[0].startsWith(R(lang).steps.prepare) && r.next[1] === R(lang).steps.call && r.nextBadges.every((b) => b.drawn && /op-step/.test(b.counts) && b.w >= 24 && (lang === 'ar' ? b.textX < b.x + 1 : b.textX > b.x + b.w)), `${at}: what happens next is three numbered steps, the number at the start of each line`, [r.next, r.nextBadges])
       is(r.time === `${R(lang).time}: ${TIME[lang]}`, `${at}: the delivery time is the owner's own words for this governorate`, r.time)
@@ -863,9 +894,6 @@ try {
       await s2.close()
     }
   }
-  mutant('the page no longer holds a screen\'s height (the footer is thrown down when the answer lands)', async () => {
-    const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { delay: { status: 220, invoice: 380 }, css: '.op-page{min-height:0!important}' }); const c = await cls(s.page); await s.close(); return c.cls <= 0.01
-  })
   mutant('the wait is grey shapes with no word', async () => { const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { delay: { status: 220 }, css: '[data-order-checking]{display:none!important}' }); const fr = await frames(s.page); await s.close(); return fr.filter((x) => x.state === 'checking').every((x) => x.said === R('en').checking) })
   mutant('a 12px order number', async () => { const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { css: '.op-number{font-size:12px!important}' }); const r = await s.page.evaluate(RESULT); await s.close(); return r.idFont >= 21.5 })
   mutant('a Copy button under 44px', async () => { const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { css: '.op-copy{min-height:0!important;min-width:0!important;padding:0 2px!important;font-size:12px!important}' }); const r = await s.page.evaluate(RESULT), f = await s.page.evaluate(FACTS, 390); await s.close(); return r.copy.h >= 43.5 && r.copy.w >= 43.5 && f.small.length === 0 })
@@ -876,7 +904,72 @@ try {
   mutant("the total's name is squeezed into several short lines beside the figure", async () => { const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 320, 'en', { css: '.op-money > .op-money__total{flex-wrap:nowrap!important}.op-money > .op-money__total dt{white-space:normal!important}' }); const r = await s.page.evaluate(RESULT); await s.close(); return r.totalNameLines === 1 })
   mutant('a long line pushes the page sideways at 320px', async () => { const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 320, 'en', { css: '[data-order-lines] p{white-space:nowrap!important;min-width:26rem}' }); const f = await s.page.evaluate(FACTS, 320); await s.close(); return f.sideways <= 0 && f.off.length === 0 })
 
+  // [op-1] on a phone taller than the four sizes above (412 x 915) the outline is shorter than the screen, so it is the page's
+  // own height that keeps the footer out of sight, whether the answer is long or short.
+  const tall = async (path, css = '') => { const s = await open(path, 412, 'en', { h: 915, delay: { status: 220, invoice: 380 }, css }); const c = await cls(s.page); await s.close(); return c }
+  {
+    const long = await tall(`/payment/result?status=cod&trackid=${ID.cash}`), short = await tall(landing(CB.declined))
+    is(long.cls <= 0.01 && short.cls <= 0.01, `a taller phone (412 x 915): nothing moves, for a long answer (${long.cls}) or a short one (${short.cls})`, [long.shifts, short.shifts])
+  }
+  mutant('the page no longer holds a screen\'s height (the footer is thrown down when the answer lands)', async () => (await tall(`/payment/result?status=cod&trackid=${ID.cash}`, '.op-page{min-height:0!important}')).cls <= 0.01)
+  mutant('a white stripe between the lines of the order', async () => { const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { css: '.op-lines > li + li{border-top-color:#e2e8f0!important}' }); const r = await s.page.evaluate(RESULT); await s.close(); return r.hairlines.every(([, a]) => a < 90) })
+  mutant('a payment that failed gets the filled orange disc', async () => { const s = await open(landing(CB.declined), 390, 'en', { css: '.op-mark{background:#ff7b17!important}' }); const r = await s.page.evaluate(RESULT); await s.close(); return isBare(r.markFill) })
+  mutant('the numbers of "what happens next" are gone', async () => { const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { css: '.op-next > li::before{content:none!important}' }); const r = await s.page.evaluate(RESULT); await s.close(); return r.nextBadges.every((b) => b.drawn && b.w >= 24) })
+  mutant('the numbers of "what happens next" stand after the words', async () => { const s = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { css: '.op-next > li{grid-template-columns:minmax(0,1fr) 1.75rem!important}.op-next > li::before{order:2}.op-next > li > *{grid-column:1!important}' }); const r = await s.page.evaluate(RESULT); await s.close(); return r.nextBadges.every((b) => b.textX > b.x + b.w) })
+
+  // A SHORT FADE, NO TRAVEL, and none for a visitor who asked for less motion (the site's own rule at the top of index.css).
+  async function motions(reduce, css = '') {
+    const a = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { reduce, css }), b = await open(`/track?id=${ID.shipped}`, 390, 'en', { reduce, css })
+    const m = [(await a.page.evaluate(RESULT)).motion, (await b.page.evaluate(TRACK)).motion]; await a.close(); await b.close(); return m
+  }
+  {
+    const usual = await motions(false), calm = await motions(true)
+    is(usual.every((m) => m?.[0] === 'op-in' && m[1] > 0.05 && m[1] <= 0.3) && calm.every((m) => m && (m[0] === 'none' || m[1] <= 0.001)), 'the answer (confirmation, tracker) fades in within 0.3 s; for a visitor who asked for less motion it is simply there', [usual, calm])
+  }
+  mutant('the answer fades in for a visitor who asked for less motion', async () => (await motions(true, '[data-order-result],[data-track-result] > *{animation-duration:0.18s!important}')).every((m) => m[1] <= 0.001))
+
+  // THE BANK'S NUMBERS are as long as the bank makes them: the shop keeps up to 60 characters, with no space to break at.
+  const LONG = '202612231234567890123456789012345678901234567890123456789012'
+  async function longNumber(css = '') {
+    const was = await rig.one(`select cbk_reference from orders where track_id='${ID.paid}'`)
+    await rig.sql(`update orders set cbk_reference='${LONG}' where track_id='${ID.paid}'`)
+    const s = await open(landing(CB.paid), 320, 'en', { css }); const r = await s.page.evaluate(RESULT), f = await s.page.evaluate(FACTS, 320); await s.close()
+    await rig.sql(`update orders set cbk_reference='${was}' where track_id='${ID.paid}'`)
+    return { shown: r.receipt?.reference === LONG, sideways: f.sideways, off: f.off }
+  }
+  { const v = await longNumber(); is(v.shown && v.sideways <= 0 && v.off.length === 0, 'a bank reference of 60 characters is printed whole at 320px and pushes nothing off the screen', v) }
+  mutant('a long bank number pushes the page sideways', async () => { const v = await longNumber('.op-code{overflow-wrap:normal!important;word-break:normal!important}'); return v.sideways <= 0 && v.off.length === 0 })
+
+  // THE LONGEST NUMBER the order route takes (30 characters), on the narrowest phone: the confirmation, the tracker with the
+  // number in its list, and the invoice
+  async function longest(css = '') {
+    const out = []
+    for (const path of [`/payment/result?status=cod&trackid=${ID.long}`, `/track?id=${ID.long}`, `/invoice/${ID.long}`]) {
+      const s = await open(path, 320, 'en', { css, recent: [{ id: ID.long, at: Date.now() }] }); const f = await s.page.evaluate(FACTS, 320), said = await s.page.evaluate((id) => document.querySelector('main').innerText.replace(/[\u2066-\u2069\s]/g, '').includes(id), ID.long); await s.close(); out.push([f.sideways, f.off.length, f.cut.length, said])
+    }
+    return out
+  }
+  { const v = await longest(); is(v.length === 3 && v.every(([side, off, cut, said]) => side <= 0 && off === 0 && cut === 0 && said), 'an order number of 30 characters at 320px (confirmation, tracker, invoice): printed whole, nothing off the screen', v) }
+  mutant('a long order number pushes the page sideways', async () => (await longest('.op-number,.op-chip__go{overflow-wrap:normal!important;word-break:normal!important}')).every(([side, off]) => side <= 0 && off === 0))
+
+  // WAITING. What only dresses the page (the shop's number, the delivery times) is waited for four seconds and then done
+  // without; the order's state for twelve, and then the page says it could not check. Neither can hold a shopper for ever.
+  async function waits(path, delay, { opm = '', longest = 20000 } = {}) {
+    const s = await tab(390, { delay, opm }), t0 = Date.now(); await s.page.goto(addr(path, 'en'), { waitUntil: 'commit' })
+    const drawn = await s.page.waitForFunction(() => { const p = document.querySelector('[data-order-page]'); return p && !['checking', 'loading'].includes(p.dataset.state) }, null, { timeout: longest }).then(() => true, () => false)
+    const seconds = Math.round((Date.now() - t0) / 100) / 10, state = await s.page.evaluate(() => document.querySelector('[data-order-page]')?.dataset.state), wa = await s.page.evaluate(() => !!document.querySelector('[data-order-wa]')); await s.close(); return { drawn, seconds, state, wa }
+  }
+  const NEVER = 3600000, DRESS = { content: NEVER, shipping: NEVER }, RESULT_AT = `/payment/result?status=cod&trackid=${ID.cash}`, TRACK_AT = `/track?id=${ID.shipped}`
+  {
+    const [a, b, c, d] = await Promise.all([waits(RESULT_AT, DRESS), waits(TRACK_AT, DRESS), waits(RESULT_AT, { status: NEVER }), waits(TRACK_AT, { status: NEVER })])
+    is([a, b].every((v) => v.drawn && v.seconds >= 3.5 && v.seconds < 10 && !v.wa) && a.state === 'cash' && b.state === 'found', `the shop's own text never comes: the order is shown after a few seconds without it (confirmation ${a.seconds} s, tracker ${b.seconds} s), with the contact page for help`, [a, b])
+    is([c, d].every((v) => v.drawn && v.seconds >= 11 && v.seconds < 19) && c.state === 'unchecked' && d.state === 'error', `the order's state never comes: the page says it could not check (confirmation ${c.seconds} s, tracker ${d.seconds} s) instead of waiting for ever`, [c, d])
+  }
+  mutant("the shop's own text is waited for without end", async () => { const v = await Promise.all([waits(RESULT_AT, DRESS, { opm: 'wait-content', longest: 10000 }), waits(TRACK_AT, DRESS, { opm: 'wait-content', longest: 10000 })]); return v.some((x) => x.drawn) })
+  mutant("the order's state is waited for without end", async () => { const v = await Promise.all([waits(RESULT_AT, { status: NEVER }, { opm: 'wait-status', longest: 19000 }), waits(TRACK_AT, { status: NEVER }, { opm: 'wait-status', longest: 19000 })]); return v.some((x) => x.drawn) })
+
   // every other state, in both languages
+  const ICON = { review: 'clock', unpaid: 'clock', refunded: 'clock', notfound: 'search', failed: 'close', cancelled: 'close', voided: 'close', stopped: 'close', error: 'close' }
   const STATES = [
     ['declined', landing(CB.declined), 'failed', { retry: true, number: true, bank: 'NOT CAPTURED' }],
     ['cancelled', landing(CB.cancelled), 'cancelled', { retry: true, number: true, bank: 'CANCELED' }],
@@ -908,7 +1001,7 @@ try {
       const f = await s.page.evaluate(FACTS, w), r = await s.page.evaluate(RESULT), st = await stored(s.page)
       const words = R(lang).states[kind], msg = x.msg ? R(lang)[x.msg] : words.msg
       sound(at, s, f, lang)
-      is(r.state === kind && r.h1 === words.title && r.msg === msg && r.mark === 'plain' && r.markIcon !== 'check', `${at}: "${words.title}", in plain words, and no tick`, [r.state, r.h1, r.msg, r.mark, r.markIcon])
+      is(r.state === kind && r.h1 === words.title && r.msg === msg && r.mark === 'plain' && r.markIcon === ICON[kind] && isBare(r.markFill), `${at}: "${words.title}", in plain words, under a plain ring (${ICON[kind]}), no tick`, [r.state, r.h1, r.msg, r.mark, r.markIcon, r.markFill])
       is((r.id !== null) === Boolean(x.number) && r.summary === Boolean(x.order) && r.next.length === 0, `${at}: ${x.number ? 'the order number' : 'no order number'}, ${x.order ? 'the order' : 'no order summary'}, no "what happens next"`, [r.id, r.summary, r.next.length])
       // the bank's own record is shown only to the shopper the bank sent back (the key in the address), and for a
       // payment still being checked it is the numbers alone
@@ -1024,6 +1117,12 @@ try {
     const late = await open(landing(CB.paid), 390, 'en', { noAddon: true, init: first }); const rl = await late.page.evaluate(RESULT); await late.close()
     is(rl.state === 'paid' && rl.receipt && rl.receipt['payment-id'] === '100202555111' && !/[?&]k=/.test(rl.url), "the add-on read the address first (the key is gone from it): the bank's record is still shown", [rl.receipt, rl.url])
     mutant("the key the add-on kept is not looked for", async () => { const x = await open(landing(CB.paid), 390, 'en', { noAddon: true, init: first, opm: 'no-stash' }); const r = await x.page.evaluate(RESULT); await x.close(); return r.receipt !== null })
+    // the shop's saved text is asked for once on a visit: the shop page reads its categories from the answer this page had
+    // (the app by itself: public/boot.js would hide a second request)
+    const visit = async (opm = '') => { const x = await open(`/payment/result?status=cod&trackid=${ID.cash}`, 390, 'en', { noAddon: true, noBoot: true, opm }); await x.page.click('[data-order-actions] a[href="/shop"]'); await x.page.waitForURL('**/shop**', { timeout: 15000 }); await x.page.waitForTimeout(1200); const n = x.reqs.filter((u) => /r=content/.test(u)).length; await x.close(); return n }
+    const times = await visit()
+    is(times === 1, "from the confirmation to the shop: the shop's saved text is asked for once, not by each page", times)
+    mutant("each page asks for the shop's saved text again", async () => (await visit('content-twice')) === 1)
     const withIt = await open(landing(CB.paid), 390, 'en'); const n = withIt.reqs.filter((u) => /r=status/.test(u)).length; await withIt.close()
     console.log(`note the order's state is asked for ${n} time(s) on a load of the confirmation: once by the page, the rest by public/sporta-features.js (PAYMENT RECEIPT), which draws nothing on this page`)
   }
@@ -1043,23 +1142,25 @@ try {
     const onWhite = (col) => { const c = rgba(col), a = c[3] / 255; return 1.05 / (L([0, 1, 2].map((i) => c[i] * a + 255 * (1 - a))) + 0.05) }
     const shown = (el) => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' }
     const faint = [], dark = []
+    const edges = [...sec.querySelectorAll('.op-panel, .card, .op-lines > li + li')].filter(shown).map((el) => Math.round(onWhite(getComputedStyle(el).borderTopColor) * 10) / 10)
     const walk = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT)
     for (let n = walk.nextNode(); n; n = walk.nextNode()) { const el = n.parentElement; if (!n.nodeValue.trim() || !el || el.closest('.sr-only') || !shown(el)) continue; const c = onWhite(getComputedStyle(el).color); if (c < 4.5) faint.push(`${n.nodeValue.trim().slice(0, 20)} ${c.toFixed(1)}`) }
     for (const li of sec.querySelectorAll('.op-next > li')) { const c = onWhite(getComputedStyle(li, '::before').color); if (c < 4.5) faint.push(`step number ${c.toFixed(1)}`) }
     for (const el of [document.documentElement, document.body, sec, ...sec.querySelectorAll('*')]) { if (!shown(el)) continue; const c = rgba(getComputedStyle(el).backgroundColor); if (c[3] > 30 && L(c) < 0.6) dark.push(`${el.tagName}.${String(el.className.baseVal ?? el.className).slice(0, 24)}`) }
-    return { faint, dark, controls: [...sec.querySelectorAll('a, button, input')].filter(shown).map((x) => x.textContent.trim().slice(0, 20) || x.tagName), min: getComputedStyle(sec).minHeight, text: sec.innerText.replace(/\s+/g, ' ') }
+    return { faint, dark, edges, controls: [...sec.querySelectorAll('a, button, input')].filter(shown).map((x) => x.textContent.trim().slice(0, 20) || x.tagName), min: getComputedStyle(sec).minHeight, text: sec.innerText.replace(/\s+/g, ' ') }
   }
   async function onPaper(path, lang, css = '') { const s = await open(path, 390, lang, { css }); await s.page.emulateMedia({ media: 'print' }); const p = await s.page.evaluate(PAPER); await s.close(); return p }
   for (const lang of ['ar', 'en']) {
     for (const [what, path, id] of [['the confirmation', `/payment/result?status=cod&trackid=${ID.cash}`, ID.cash], ['the tracker', `/track?id=${ID.shipped}`, ID.shipped]]) {
       const p = await onPaper(path, lang)
-      is(p.faint.length === 0 && p.dark.length === 0 && p.controls.length === 0 && (p.min === '0px' || p.min === 'auto') && p.text.includes(id) && p.text.includes('Salmiya'), `on paper ${what} (${lang}) is dark words on white, with no fills, no buttons and no empty screen height; the number and the order are on it`, [p.faint.slice(0, 2), p.dark.slice(0, 2), p.controls, p.min])
+      is(p.faint.length === 0 && p.dark.length === 0 && p.edges.length > 1 && p.edges.every((x) => x >= 2) && p.controls.length === 0 && (p.min === '0px' || p.min === 'auto') && p.text.includes(id) && p.text.includes('Salmiya'), `on paper ${what} (${lang}) is dark words on white, with no fills, edges that can be seen (${Math.min(...p.edges)}:1), no buttons and no empty screen height; the number and the order are on it`, [p.faint.slice(0, 2), p.dark.slice(0, 2), p.edges, p.controls, p.min])
     }
   }
   const PRINTED = `/payment/result?status=cod&trackid=${ID.cash}`
   mutant('on paper the words stay light', async () => { const p = await onPaper(PRINTED, 'en', '@media print{:root:root:root [data-order-page] *{color:#9aa3ae!important}}'); return p.faint.length === 0 })
   mutant('on paper the step numbers stay orange', async () => { const p = await onPaper(PRINTED, 'en', '@media print{:root:root:root [data-order-page] *::before{color:#ff7b17!important}}'); return p.faint.length === 0 })
   mutant('on paper the panels stay charcoal', async () => { const p = await onPaper(PRINTED, 'en', '@media print{:root:root:root [data-order-page] .op-panel{background-color:#1b2026!important}}'); return p.dark.length === 0 })
+  mutant('on paper the edges are the screen\'s white ones', async () => { const p = await onPaper(PRINTED, 'en', '@media print{:root:root:root [data-order-page] *{border-color:rgb(255 255 255 / 0.12)!important}}'); return p.edges.every((x) => x >= 2) })
   mutant('the buttons are printed', async () => { const p = await onPaper(PRINTED, 'en', '@media print{:root .no-print{display:block!important}}'); return p.controls.length === 0 })
   mutant('a printed page holds a screen\'s height', async () => { const p = await onPaper(PRINTED, 'en', '@media print{:root .op-page{min-height:60rem!important}}'); return p.min === '0px' || p.min === 'auto' })
 
@@ -1164,12 +1265,16 @@ try {
       is(k.steps.every((x) => x.nameFont >= 12 && (x.timeFont === null || x.timeFont >= 12) && !x.nameCut), `${at}: no step name or date under 12px, none cut`, k.steps.map((x) => [x.nameFont, x.timeFont, x.nameCut]))
       is(contrast(k.steps[3].ink, k.cardGround) >= 4.5, `${at}: the step still to come can be read (${contrast(k.steps[3].ink, k.cardGround).toFixed(1)}:1)`, [k.steps[3].ink, k.cardGround])
       is(k.stepsDir === (lang === 'ar' ? 'rtl' : 'ltr') && k.steps.every((x) => (lang === 'ar' ? x.markX > x.textX : x.markX < x.textX)) && k.steps[0].tick && k.steps[1].tick && !k.steps[2].tick && !k.steps[3].tick, `${at}: the steps run ${lang === 'ar' ? 'from the right in Arabic' : 'from the left'}: mark first, then the name; done steps are ticked`, k.steps.map((x) => [Math.round(x.markX), Math.round(x.textX), x.tick]))
+      is(isOrange(k.steps[0].markFill) && isOrange(k.steps[1].markFill) && isBare(k.steps[2].markFill) && isOrange([...k.steps[2].markEdge, 255]) && isBare(k.steps[3].markFill) && !isOrange([...k.steps[3].markEdge, 255]) && contrast(k.steps[3].markEdge, k.cardGround) >= 3,
+        `${at}: done is a filled orange disc, "now" an orange ring, to come a grey ring that can be seen (${contrast(k.steps[3].markEdge, k.cardGround).toFixed(1)}:1)`, k.steps.map((x) => [x.markFill, x.markEdge]))
+      is(k.steps.slice(0, 3).every((x) => x.thread && Math.abs(x.thread.x - x.markMid) <= 1.5) && k.steps[3].thread === null && isOrange(k.steps[0].thread.colour) && isOrange(k.steps[1].thread.colour) && !isOrange(k.steps[2].thread.colour),
+        `${at}: a thread joins the marks through their middles, orange as far as the order has come, and ends at the last one`, k.steps.map((x) => [Math.round(x.markMid * 10) / 10, x.thread]))
       const want = linesOf(inv, lang)
       is(k.summary && k.lines.length === want.length && want.every((l, i) => k.lines[i].name === l.name && near(num(k.lines[i].total), l.total)) && near(num(k.total), inv.amount) && k.totalName === R(lang).totalCash && k.place.includes(BUYER.area),
         `${at}: what is in the order (the server's lines and total) and the area it goes to`, [k.lines, k.total, k.totalName, k.place])
       is(k.invoice === `/invoice/${ID.shipped}${lang === 'en' ? '?lang=en' : ''}` && k.returns === null && k.wa === `https://wa.me/${WA}?text=${encodeURIComponent(R(lang).waText.replace('{id}', ID.shipped))}`, `${at}: links to the invoice and to WhatsApp with the number; no returns link before delivery`, [k.invoice, k.returns, k.wa])
-      is(k.recent.length === 2 && k.recent[0].id === ID.cash && k.recent.every((x) => x.dir === 'ltr' && x.go.h >= 43.5 && x.x.w >= 43.5 && x.x.h >= 43.5 && x.forget === K(lang).forget.replace('{id}', x.id)) && k.recentNote === K(lang).recentNote,
-        `${at}: the recent orders of this device, newest first, each a 44px link with a 44px "remove" that names it`, k.recent)
+      is(k.recent.length === 2 && k.recent[0].id === ID.cash && k.recent.filter((x) => x.shown).map((x) => x.id).join() === ID.shipped && k.recent.every((x) => x.dir === 'ltr' && x.go.h >= 43.5 && x.x.w >= 43.5 && x.x.h >= 43.5 && x.forget === K(lang).forget.replace('{id}', x.id)) && k.recentNote === K(lang).recentNote,
+        `${at}: the recent orders of this device, newest first, each a 44px link with a 44px "remove" that names it; the one on the screen is marked as such`, k.recent)
       is(!JSON.stringify(k).includes(BUYER.name) && !k.text.includes('Quince') && !k.text.includes(BUYER.building), `${at}: nothing of the buyer on the tracker`, '')
       is(c.cls <= 0.01, `${at}: nothing moves when the order arrives (layout shift ${c.cls})`, c.shifts)
       is(k.said === K(lang).notes.shipped, `${at}: a screen reader hears the answer`, k.said)
@@ -1180,6 +1285,10 @@ try {
   mutant('step names at 10px', async () => { const s = await open(`/track?id=${ID.shipped}`, 390, 'en', { css: '.op-steps__name{font-size:10px!important}.op-steps__time{font-size:10px!important}' }); const k = await s.page.evaluate(TRACK); await s.close(); return k.steps.every((x) => x.nameFont >= 12 && (x.timeFont === null || x.timeFont >= 12)) })
   mutant('step names cut with an ellipsis', async () => { const s = await open(`/track?id=${ID.shipped}`, 320, 'en', { css: '.op-steps__name{display:block;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:3rem}' }); const k = await s.page.evaluate(TRACK); await s.close(); return k.steps.every((x) => !x.nameCut) })
   mutant('a step to come too faint to read', async () => { const s = await open(`/track?id=${ID.shipped}`, 390, 'en', { css: '.op-steps__name{color:#4b5563!important}[data-step-state="done"] .op-steps__name,[data-step-state="now"] .op-steps__name{color:#e8eaed!important}' }); const k = await s.page.evaluate(TRACK); await s.close(); return contrast(k.steps[3].ink, k.cardGround) >= 4.5 })
+  mutant('a step to come is drawn like a finished one', async () => { const s = await open(`/track?id=${ID.shipped}`, 390, 'en', { css: '.op-steps__mark{background:#ff7b17!important;border-color:#ff7b17!important}' }); const k = await s.page.evaluate(TRACK); await s.close(); return isBare(k.steps[3].markFill) && isBare(k.steps[2].markFill) })
+  mutant('the ring of a step to come cannot be seen', async () => { const s = await open(`/track?id=${ID.shipped}`, 390, 'en', { css: '[data-step-state="next"] > .op-steps__mark{border-color:#30363e!important}' }); const k = await s.page.evaluate(TRACK); await s.close(); return contrast(k.steps[3].markEdge, k.cardGround) >= 3 })
+  mutant('the thread runs down the wrong side in Arabic', async () => { const s = await open(`/track?id=${ID.shipped}`, 390, 'ar', { css: '.op-steps > li::after{inset-inline-start:auto!important;left:calc(0.75rem - 1px)!important}' }); const k = await s.page.evaluate(TRACK); await s.close(); return k.steps.slice(0, 3).every((x) => x.thread && Math.abs(x.thread.x - x.markMid) <= 1.5) })
+  mutant('the thread is orange all the way down', async () => { const s = await open(`/track?id=${ID.shipped}`, 390, 'en', { css: '.op-steps > li::after{background:#ff7b17!important}' }); const k = await s.page.evaluate(TRACK); await s.close(); return !isOrange(k.steps[2].thread?.colour) })
   mutant('the steps run left to right in Arabic', async () => { const s = await open(`/track?id=${ID.shipped}`, 390, 'ar', { css: '.op-steps{direction:ltr!important}' }); const k = await s.page.evaluate(TRACK); await s.close(); return k.stepsDir === 'rtl' && k.steps.every((x) => x.markX > x.textX) })
   mutant('a "remove" under 44px', async () => { const s = await open('/track', 390, 'en', { recent: [{ id: ID.cash, at: Date.now() }], css: '.op-chip__x{width:1.5rem!important;min-height:1.5rem!important}' }); const k = await s.page.evaluate(TRACK); await s.close(); return k.recent[0].x.w >= 43.5 })
   mutant('the step dates are the server\'s raw UTC', async () => { const s = await open(`/track?id=${ID.shipped}`, 390, 'en', { opm: 'utc' }); const k = await s.page.evaluate(TRACK); await s.close(); return k.steps.filter((x) => x.state !== 'next').every((x) => shownAt(x.time, TRUTH.shipped.st.events.find((e) => e.status === x.step)?.occurred_at, 'en')) })
@@ -1214,6 +1323,7 @@ try {
       sound(at, s, f, lang)
       is(k.state === 'found' && k.pay === x.pay && k.payWord === K(lang).pay[x.pay] && k.note === K(lang).notes[x.note] && near(num(k.amount), TRUTH[truth].st.amount) && k.amountNote === (x.due ? K(lang).due : K(lang).total),
         `${at}: "${K(lang).pay[x.pay]}", its sentence, the amount${x.due ? ' to pay the driver' : ''}`, [k.pay, k.payWord, k.note, k.amount, k.amountNote])
+      is(['paid', 'cash'].includes(x.pay) ? isPale(k.payFill) : isBare(k.payFill), `${at}: its payment badge is ${['paid', 'cash'].includes(x.pay) ? 'orange: the money is in, or the driver will collect it' : 'a plain edge'}`, k.payFill)
       is(x.steps ? k.steps.map((y) => y.state).join(',') === x.steps && k.steps.filter((y) => y.state !== 'next' && y.time).length >= 1 : k.steps.length === 0, `${at}: ${x.steps ? `the steps (${x.steps})` : 'no delivery steps: the order is not on its way to anybody'}`, k.steps.map((y) => [y.state, y.time]))
       is((k.returns !== null) === Boolean(x.returns) && (!x.returns || (k.returns.href === (lang === 'en' ? '/returns?lang=en' : '/returns') && k.returns.text === K(lang).returns)), `${at}: ${x.returns ? `a return or exchange is offered (delivered, and inside the owner's ${pubC.returns.window_days}-day window)` : x.noLines ? "no returns link (delivered, but the owner's window closed long ago)" : 'no returns link'}`, k.returns)
       if (x.noLines) is(k.summary && k.lines.length === 0 && k.subtotal === null && near(num(k.total), 12.5) && shownAt(k.steps[3].time, '2026-10-01 09:10:00', lang) && shownAt(k.steps[0].time, '2026-09-30 21:57:58', lang), `${at}: its total alone, and its dates in Kuwait time (placed at 00:57 the next day, not 21:57)`, [k.lines.length, k.subtotal, k.total, k.steps.map((y) => y.time)])
@@ -1244,6 +1354,8 @@ try {
     const k2 = await s.page.evaluate(TRACK); await s.close()
     is(k2.state === 'found' && k2.id === ID.cash, 'Try again asks again and shows the order', k2.state)
   }
+  mutant('every payment badge is orange', async () => { const s = await open(`/track?id=${ID.unpaid}`, 390, 'en', { css: '.op-badge{background:rgb(255 123 23 / 0.12)!important}' }); const k = await s.page.evaluate(TRACK); await s.close(); return isBare(k.payFill) })
+  mutant('the box\'s type is 14px: a phone zooms the page in', async () => { const s = await tab(390, { css: ':root:root:root .op-input{font-size:14px!important}' }); await s.page.goto(addr('/track', 'en'), { waitUntil: 'load' }); await s.page.waitForSelector('#track-id'); const k = await s.page.evaluate(TRACK); await s.close(); return k.boxFont >= 16 })
   mutant('"No order found" opens WhatsApp about a payment', async () => { const s = await open(`/track?id=${ID.none}`, 390, 'en', { opm: 'wa-payment' }); const k = await s.page.evaluate(TRACK); await s.close(); return k.wa === `https://wa.me/${WA}?text=${encodeURIComponent(K('en').waText.replace('{id}', ID.none))}` })
   mutant('a refusal from the server reads as "No order found" on the tracker', async () => { const s = await tab(390, { fail: { status: 503 }, opm: 'refusal-null' }); await go(s, `/track?id=${ID.cash}`, 'en'); const k = await s.page.evaluate(TRACK); await s.close(); return k.state === 'error' })
   mutant('the box\'s edge cannot be seen', async () => { const s = await tab(390, { css: '.op-input{border-color:rgb(255 255 255 / 0.12)!important}' }); await s.page.goto(addr('/track', 'en'), { waitUntil: 'load' }); await s.page.waitForSelector('#track-id'); const k = await s.page.evaluate(TRACK); await s.close(); return contrast(k.boxEdge, k.boxGround) >= 3 })
@@ -1326,6 +1438,15 @@ try {
     const f = await focusForget()
     is(f.one === K('en').forget.replace('{id}', ID.shipped) && f.none === 'the page' && f.left === 0, 'after "remove" the focus is on the next order\'s "remove", and on the page when the list is empty', f)
   }
+  // pressing Track with nothing (or no letter or digit of an order number) in the box
+  async function emptyPress(opm = '') {
+    const s = await tab(390, { opm }); await s.page.goto(addr('/track', 'ar'), { waitUntil: 'load' }); await s.page.waitForSelector('#track-id'); await s.page.waitForTimeout(300)
+    await s.page.click('form .btn-primary'); await s.page.waitForTimeout(150); const one = await s.page.evaluate(() => document.activeElement?.id)
+    await s.page.fill('#track-id', '\u0637\u0644\u0628\u064a'); await s.page.click('form .btn-primary'); await s.page.waitForTimeout(150); const two = await s.page.evaluate(() => document.activeElement?.id), state = await s.page.evaluate(() => document.querySelector('[data-order-page]')?.dataset.state)
+    const asked = s.reqs.filter((u) => /r=(status|invoice)/.test(u)).length; await s.close(); return { one, two, state, asked }
+  }
+  { const v = await emptyPress(); is(v.one === 'track-id' && v.two === 'track-id' && v.state === 'idle' && v.asked === 0, 'Track pressed with nothing to look up: the cursor is put in the box, and nothing is asked of the server', v) }
+  mutant('Track pressed with an empty box does nothing', async () => (await emptyPress('drop-focus')).one === 'track-id')
   mutant('the focus falls to the top of the page (confirmation)', async () => (await focusAfter(`/payment/result?status=cod&trackid=${ID.cash}`, ['status', 'cash'], '[data-order-again]', 'drop-focus')).at === 'the page')
   mutant('the focus falls to the top of the page (tracker)', async () => (await focusAfter(`/track?id=${ID.cash}`, ['status', 'found'], '[data-track-error] button', 'drop-focus')).at === 'the result')
   mutant('the focus falls to the top of the page (invoice)', async () => (await focusAfter(`/invoice/${ID.cash}`, ['invoice', 'ready'], '[data-invoice-again]', 'drop-focus')).at === 'the page')

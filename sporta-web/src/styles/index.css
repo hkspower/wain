@@ -937,19 +937,14 @@ a.tile-acc::before, a.tile-outlet::before { content: none; }
     box-shadow: none !important;
   }
 }
-/* The answer arrives in one piece and settles in: a short fade, no travel, none for a visitor who asked for less motion. */
+/* The answer arrives in one piece and settles in: a short fade, no travel (none for a visitor who asked for less motion:
+   the rule for that is at the top of this file, for the whole site). */
 @keyframes op-in {
   from { opacity: 0; }
 }
 [data-order-result],
 [data-track-result] > * {
   animation: op-in 0.18s ease-out;
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-order-result],
-  [data-track-result] > * {
-    animation: none;
-  }
 }
 
 /* [op-2] THE MARK above the title. A filled orange disc with an ink tick is kept for an order that stands; everything

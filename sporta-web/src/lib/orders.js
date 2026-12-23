@@ -54,7 +54,7 @@ export function orderPath(path, lang) {
 // ------------------------------------------------------------------ what the result page says
 // One word for the state of the order the shopper has come back to. `id` is the order the address names ('' when it
 // names none), `row` the server's answer for it (null: the server knows no such order), `failed` true when the
-// server could not be asked, and `hint` the address's own ?status=.
+// server could not be asked, `hint` the address's own ?status= and `reason` its ?reason=.
 //
 //   cash       a cash-on-delivery order that stands                         "Order confirmed"
 //   paid       the money is in (a card payment, or cash already collected)   "Payment successful"
@@ -71,6 +71,8 @@ export function orderPath(path, lang) {
 const MONEY_SETTLED = ['paid', 'refunded', 'voided']
 // The T-Pay (CBK) return's words for "the shopper came back and the shop could not find out what happened".
 const NOT_KNOWN = ['verify_failed', 'no_result', 'unresolved']
+// The two gateways' words for "a payment came in on an order that had already been given back" (KNET's, T-Pay's).
+const AFTER_REFUND = ['duplicate_capture', 'order_refunded']
 export function resultKind({ id = '', row = null, failed = false, hint = '', reason = '' } = {}) {
   const pay = String(row?.payment_status ?? '')
   const cash = row?.payment_method === 'cod'
@@ -81,9 +83,9 @@ export function resultKind({ id = '', row = null, failed = false, hint = '', rea
   // can try again. The CBK return says the same thing in other words: an "error" whose reason is that the payment
   // could not be looked up. Believed when it is only typed, it costs nothing: all it does is ask not to pay again.
   // A settled row wins (an old "review" address read again after the shop has settled or refunded the payment),
-  // except when the address names a SECOND payment taken on an order that had been given back.
+  // except when the address says that ANOTHER payment came in on an order that had been given back.
   const careful = hint === 'review' || (hint === 'error' && NOT_KNOWN.includes(reason))
-  if (careful && !cash && (!MONEY_SETTLED.includes(pay) || (pay !== 'paid' && reason === 'duplicate_capture'))) return 'review'
+  if (careful && !cash && (!MONEY_SETTLED.includes(pay) || (pay !== 'paid' && AFTER_REFUND.includes(reason)))) return 'review'
   // Nothing to ask about: no other word of the address is safe to repeat unchecked.
   if (!id) return 'error'
   if (failed) return 'unchecked'
@@ -203,9 +205,9 @@ export function returnsOpen(view, policy, now = Date.now()) {
 }
 
 // ------------------------------------------------------------------ the orders placed on this device
-// A SHORT LIST, ON THIS DEVICE ONLY. The confirmation adds an order when the server says it stands and this very tab
-// placed it, once; the tracker offers the list, so a guest (there is no account behind a guest order) does not have
-// to find the number again. It is never sent anywhere: the only request a number ever makes is the same order lookup
+// A SHORT LIST, ON THIS DEVICE ONLY. The confirmation adds an order when the server says it stands and this very
+// browser sent it, once; the tracker offers the list, so a guest (there is no account behind a guest order) does not
+// have to find the number again. It is never sent anywhere: the only request a number ever makes is the same order lookup
 // a typed number makes. Each entry can be removed (and stays removed), and an entry is dropped by itself after
 // RECENT_DAYS.
 export const RECENT_KEY = 'sporta.orders'

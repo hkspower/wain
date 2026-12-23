@@ -32,9 +32,9 @@ async function phpGet(route) {
 export const phpProducts = () => phpGet('products')
 
 // What the owner saved under Site content (?r=content): the shop's contact details, the returns rules, the categories.
-// ONE request per page load, shared: the header asks for the categories and the order pages ask for the shop's WhatsApp
-// number, and both read this one answer. null when it cannot be read; that is not kept, so "Check again" on an order
-// page, once the connection is back, gets the shop's number as well.
+// ONE request on a visit, shared: the shop page asks for the categories, the order pages for the shop's WhatsApp number
+// and its returns window, and they read one answer. null when it cannot be read; that is not kept, so "Check again" on an
+// order page, once the connection is back, gets the shop's number as well.
 let contentOnce = null
 export function phpContent() {
   if (!contentOnce) {
