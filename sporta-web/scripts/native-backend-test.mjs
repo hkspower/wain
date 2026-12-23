@@ -1026,9 +1026,15 @@ for (const slug of activeSlugs) {
 // "Make return and exchange fully dynamic": settings.returns_policy holds the
 // return window and two switches, and THE SERVER enforces them (returns.php);
 // the same row carries the wording of /returns and /exchange. What must hold:
-// no row means exactly the old behaviour (14 days, both actions), the window
+// no row means the shop's own default (2 days, both actions), the window
 // decides `standard` against `manual_review`, a switched-off action is refused
 // on submit whatever the page offered, and only an admin can change any of it.
+//
+// THE DEFAULT IS 2 DAYS, NOT 14 (owner, 2026-12-22: "keep 2 days"; store.php,
+// STORE_RETURNS_DEFAULTS, commit a287414cd). These checks said 14 until
+// 2026-12-23 and six of them failed from that commit on; the two ages around the
+// default are now one day either side of it (1 inside, 3 outside), which is a
+// tighter proof of where the window ends than 10 and 20 were around 14.
 {
   const before = cookie
   const TRACK = 'SPRET0001XXX'
@@ -1041,7 +1047,8 @@ for (const slug of activeSlugs) {
   const shopper = (route, body) => api(route, { method: 'POST', body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json', 'X-Sporta-Customer': '1' } })
   const savePolicy = (body) => admin('returns_policy_save', { method: 'POST', body: JSON.stringify(body) })
-  const BASEPOLICY = { window_days: 14, allow_return: true, allow_exchange: true, intro_en: '', intro_ar: '', points_en: [], points_ar: [] }
+  const DEFAULT_WINDOW = 2
+  const BASEPOLICY = { window_days: DEFAULT_WINDOW, allow_return: true, allow_exchange: true, intro_en: '', intro_ar: '', points_en: [], points_ar: [] }
 
   const made = await order(TRACK, [
     { slug: 'cloudsoft-jacket-army-green', qty: 2, size: 'l', fit: 'Oversize' },
@@ -1053,17 +1060,20 @@ for (const slug of activeSlugs) {
 
   // no row at all
   const pub = (await api('content')).body?.returns
-  is(pub?.window_days === 14 && pub?.allow_return === true && pub?.allow_exchange === true && pub?.intro_en === '' && pub?.intro_ar === ''
+  is(pub?.window_days === DEFAULT_WINDOW && pub?.allow_return === true && pub?.allow_exchange === true && pub?.intro_en === '' && pub?.intro_ar === ''
      && Array.isArray(pub?.points_en) && pub.points_en.length === 0 && Array.isArray(pub?.points_ar) && pub.points_ar.length === 0,
-     'returns policy: with no row the public answer carries the defaults (14 days, both actions, no wording)', JSON.stringify(pub))
-  await delivered(10)
-  const d10 = await lookup()
-  is(d10.status === 200 && d10.body?.order?.eligibility === 'standard', 'returns policy: with no row, delivered 10 days ago is inside the window (standard)', `${d10.status} ${d10.body?.order?.eligibility}`)
-  is(d10.body?.policy?.window_days === 14 && d10.body?.policy?.allow_return === true && d10.body?.policy?.allow_exchange === true
-     && Object.keys(d10.body?.policy ?? {}).length === 3,
-     'returns policy: the lookup reports the three rules and nothing else', JSON.stringify(d10.body?.policy))
-  is(Array.isArray(d10.body?.order?.items) && d10.body.order.items.length === 2 && Array.isArray(d10.body?.requests),
+     'returns policy: with no row the public answer carries the defaults (2 days, both actions, no wording)', JSON.stringify(pub))
+  await delivered(1)
+  const d1 = await lookup()
+  is(d1.status === 200 && d1.body?.order?.eligibility === 'standard', 'returns policy: with no row, delivered 1 day ago is inside the window (standard)', `${d1.status} ${d1.body?.order?.eligibility}`)
+  is(d1.body?.policy?.window_days === DEFAULT_WINDOW && d1.body?.policy?.allow_return === true && d1.body?.policy?.allow_exchange === true
+     && Object.keys(d1.body?.policy ?? {}).length === 3,
+     'returns policy: the lookup reports the three rules and nothing else', JSON.stringify(d1.body?.policy))
+  is(Array.isArray(d1.body?.order?.items) && d1.body.order.items.length === 2 && Array.isArray(d1.body?.requests),
      'returns policy: the rest of the lookup answer is what it was (order, items, requests)')
+  await delivered(3)
+  is((await lookup()).body?.order?.eligibility === 'manual_review', 'returns policy: with no row, delivered 3 days ago is outside it (manual_review)')
+  // 20 days: outside the default as well, and the age the 30-day check below starts from
   await delivered(20)
   is((await lookup()).body?.order?.eligibility === 'manual_review', 'returns policy: with no row, delivered 20 days ago is outside it (manual_review)')
 
@@ -1072,7 +1082,7 @@ for (const slug of activeSlugs) {
   const anon = await savePolicy({ ...BASEPOLICY, window_days: 60 })
   is(anon.status === 401 && anon.body?.error === 'not_signed_in', 'returns policy: an anonymous save is refused', `${anon.status} ${anon.body?.error}`)
   is((await admin('returns_policy')).status === 401, 'returns policy: the admin read needs a session')
-  is((await api('content')).body?.returns?.window_days === 14, 'returns policy: and the refused save changed nothing')
+  is((await api('content')).body?.returns?.window_days === DEFAULT_WINDOW, 'returns policy: and the refused save changed nothing')
   const signedIn = await admin('login', { method: 'POST',
     body: JSON.stringify({ email: 'qa-admin@sporta.test', password: 'correct-horse-battery-kw' }) })
   is(signedIn.status === 200, 'returns policy: the admin signs in', `${signedIn.status} ${signedIn.body?.error ?? ''}`)
