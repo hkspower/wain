@@ -60,7 +60,9 @@ export const translations = {
       tiktok: 'TikTok',
       whatsapp: 'WhatsApp',
     },
-    ann: 'Delivered in Kuwait within 24 hours for 1 KWD · payment options at checkout',
+    // The line across the top until the shop has answered once (after that the owner's own sentence is remembered).
+    // One short clause on purpose: the line is a single row, and a longer sentence ends in an ellipsis on a phone.
+    ann: 'Delivered in Kuwait within 24 hours for 1 KWD',
     search: { placeholder: 'Search products…', empty: 'No products found.', title: 'Search' },
     sort: { label: 'Sort', newest: 'Newest', priceAsc: 'Price: low → high', priceDesc: 'Price: high → low' },
     trust: {
@@ -726,7 +728,7 @@ export const translations = {
       tiktok: 'تيك توك',
       whatsapp: 'واتساب',
     },
-    ann: 'توصيل داخل الكويت خلال ٢٤ ساعة بـ ١ د.ك · خيارات الدفع عند إتمام الطلب',
+    ann: 'توصيل داخل الكويت خلال ٢٤ ساعة بـ ١ د.ك',
     search: { placeholder: 'ابحث عن المنتجات…', empty: 'لا توجد منتجات.', title: 'بحث' },
     sort: { label: 'ترتيب', newest: 'الأحدث', priceAsc: 'السعر: من الأقل إلى الأعلى', priceDesc: 'السعر: من الأعلى إلى الأقل' },
     trust: {

@@ -526,7 +526,7 @@ export default function Checkout() {
           </fieldset>
         </div>
 
-        <aside className="min-w-0 lg:sticky lg:top-28 lg:self-start">
+        <aside className="min-w-0 lg:sticky lg:top-[calc(var(--tb-stuck)+1rem)] lg:self-start">
           <div className="rounded-2xl border border-slate-100 bg-white p-4 md:p-5">
             <h2 className="flex items-baseline justify-between font-bold text-slate-800">
               {t.checkout.summary}

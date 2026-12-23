@@ -6,23 +6,74 @@ import CartDrawer from './CartDrawer'
 import { IconArrowRight, IconBag, IconGlobe } from './icons'
 import { phpSlides } from '../lib/backend'
 
-// The bar across the top, when the admin has set one.
+// ---- THE ANNOUNCEMENT LINE (TOP BAR 1223) -------------------------------------------------------------------------
 //
-// It starts as the SHIPPED sentence and swaps only if the server answers with
-// something different. That ordering matters: the bar is the first painted
-// element on the page, and rendering nothing until a fetch resolves would be a
-// flash of missing content on every single load — and a layout shift on the
-// one element measured for CLS. The shipped text is never wrong, only
-// sometimes out of date by one request.
-function usePromoBar() {
-  const [bar, setBar] = useState(null)
+// What the owner sets in /backends -> Promotions arrives with api.php?r=slides as `promo_bar`: live (the server's own
+// answer about the switch AND the schedule), text_en, text_ar, href, tone (brand | ink | silver), show_dot and
+// alignment (center | start). All of them are drawn here; before this, only the words and the link were.
+//
+// IT IS REMEMBERED BETWEEN VISITS, the same way the hero's height is (see index.html). The answer lands after the
+// first paint, so a bar drawn from the shipped sentence and then corrected moved the page: measured on a shop with the
+// bar switched off, the header went 142 -> 114px a third of a second in and the whole page jumped 28px (layout shift
+// 0.034 on a phone, 0.023 on a desktop), on every single load. The last answer is kept in localStorage and the first
+// paint is drawn from it. What happens when the new answer differs:
+//   - the words, the tone, the dot, the side or the link changed: they change in place. The line is one fixed box, so
+//     nothing moves.
+//   - the bar was switched on or off: that changes the header's height, so it waits for the next page (a page switch
+//     redraws everything anyway). Nothing moves under a reader.
+//   - nothing was remembered (a first visit): the shipped sentence stands in, and the answer is followed at once.
+const BAR_KEY = 'sporta_bar'
+const BAR_TONES = ['brand', 'ink', 'silver']
+
+// Exactly the fields the bar draws, each one checked again. It is used on the server's answer and on what comes back
+// out of localStorage alike: a stored value is something any script on this origin could have written.
+export function cleanBar(b) {
+  if (!b || typeof b !== 'object') return null
+  const text = (v) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 160) : '')
+  // Same-origin paths only, the server's own rule (store_topbar_setting): never "//host" and never a scheme.
+  const href = typeof b.href === 'string' && /^\/(?![/\\])[A-Za-z0-9/_\-?=&%.#]{0,180}$/.test(b.href) ? b.href : ''
+  return {
+    live: b.live === true,
+    text_en: text(b.text_en),
+    text_ar: text(b.text_ar),
+    href,
+    tone: BAR_TONES.includes(b.tone) ? b.tone : 'brand',
+    show_dot: b.show_dot !== false,
+    alignment: b.alignment === 'start' ? 'start' : 'center',
+  }
+}
+function recallBar() {
+  try { return cleanBar(JSON.parse(localStorage.getItem(BAR_KEY))) } catch { return null }
+}
+function keepBar(b) {
+  try { localStorage.setItem(BAR_KEY, JSON.stringify(b)) } catch { /* private mode: the bar still works, it is only not remembered */ }
+}
+
+function usePromoBar(pathname) {
+  const [bar, setBar] = useState(recallBar)
+  const waiting = useRef(null)
   useEffect(() => {
     let alive = true
     phpSlides()
-      .then((d) => { if (alive && d?.promo_bar) setBar(d.promo_bar) })
+      .then((d) => {
+        const next = cleanBar(d?.promo_bar)
+        if (!alive || !next) return
+        keepBar(next)
+        setBar((shown) => {
+          if (!shown || shown.live === next.live) { waiting.current = null; return next }
+          waiting.current = next
+          return shown
+        })
+      })
       .catch(() => {})
     return () => { alive = false }
   }, [])
+  // A page switch takes the answer that was waiting (the bar switched on or off since the last visit).
+  useLayoutEffect(() => {
+    if (!waiting.current) return
+    setBar(waiting.current)
+    waiting.current = null
+  }, [pathname])
   return bar
 }
 
@@ -71,18 +122,25 @@ function KuwaitClock({ lang }) {
   )
 }
 
+// The number on the bag. Latin digits (the shop's rule for every number a shopper compares), and "99+" past two digits so
+// the badge never grows wider than the button it sits on.
+function BagCount({ count }) {
+  if (!(count > 0)) return null
+  return (
+    <span className="tb-badge" aria-hidden="true">{count > 99 ? '99+' : count}</span>
+  )
+}
+
 export default function Navbar() {
   const { t, lang, toggle } = useLang()
-  const bar = usePromoBar()
+  const { pathname, search } = useLocation()
+  const bar = usePromoBar(pathname)
   const { count } = useCart()
   const [cartOpen, setCartOpen] = useState(false)
 
-  // Auto-hide on scroll down, reveal on scroll up. Three stacked rows —
-  // announcement, logo bar, nav — are 135px, a fifth of an iPhone SE screen,
-  // held permanently. Giving it back while someone is scrolling a product grid
-  // is the single biggest space win available on a phone. It reveals the
-  // instant they scroll up, so nothing is ever more than a flick away, and the
-  // translate is confined to phone widths by CSS.
+  // Auto-hide on scroll down, reveal on scroll up (phones and tablets; the translate is confined to them by CSS). The
+  // three rows are a fifth of a small phone's screen, and giving them back while someone scrolls a product grid is the
+  // biggest space win there is. It reveals the instant they scroll up, so nothing is ever more than a flick away.
   const [hidden, setHidden] = useState(false)
   const lastY = useRef(0)
   const headerRef = useRef(null)
@@ -90,40 +148,98 @@ export default function Navbar() {
   // the page's scroll reset, which is too late for the page switch: the browser captures the new page right after the commit, so
   // the header would be missing from the snapshot and pop in when the animation ended. So the reveal happens here, in a layout
   // effect (flushed before the browser paints or captures), and without the 0.3 s slide for that one change.
-  const { pathname } = useLocation()
   const firstPath = useRef(pathname)
-  useLayoutEffect(() => {
-    if (firstPath.current === pathname) return
-    firstPath.current = pathname
+  // Showing the header AT ONCE (no slide), for the two moments a slide would be wrong: a page switch, and the keyboard's focus
+  // walking into a header that is slid away.
+  const showNow = () => {
     const el = headerRef.current
-    lastY.current = 0
+    lastY.current = window.scrollY
     if (!el) { setHidden(false); return }
     el.style.transition = 'none'
+    el.classList.remove('is-hidden')
     setHidden(false)
     // Two frames later the page has been drawn (or captured) with the header in place: the slide may come back.
     requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = '' }))
-  }, [pathname])
-  // The row of tabs scrolls sideways on a phone, and the last tabs start past its edge: on /ai the lit tab was cut in half. The
-  // row (and only the row) is moved so the current page's tab stands in the middle of it, as far as it can go.
-  const tabsRef = useRef(null)
+  }
   useLayoutEffect(() => {
-    const row = tabsRef.current
-    const tab = row?.querySelector('[aria-current="page"]')
-    if (!tab || row.scrollWidth <= row.clientWidth) return
-    const r = row.getBoundingClientRect(), a = tab.getBoundingClientRect()
-    row.scrollBy({ left: a.left + a.width / 2 - (r.left + r.width / 2), behavior: 'instant' })
-  }, [pathname, lang])
+    if (firstPath.current === pathname) return
+    firstPath.current = pathname
+    showNow()
+    lastY.current = 0
+  }, [pathname])
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY
       // Ignore the rubber-band overscroll region and tiny jitters.
       if (y < 120) setHidden(false)
-      else if (Math.abs(y - lastY.current) > 8) setHidden(y > lastY.current)
+      // A header that holds the keyboard's focus is never slid away from under it (WCAG 2.4.11, focus not obscured).
+      else if (Math.abs(y - lastY.current) > 8) setHidden(y > lastY.current && !headerRef.current?.contains(document.activeElement))
       lastY.current = y
     }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+  // FOCUS WALKS INTO A HIDDEN HEADER (Shift+Tab from the page, or a screen reader's jump). Two things have to happen.
+  // The header is shown AT ONCE, not slid: a control that holds the focus must be on the screen (WCAG 2.4.11).
+  // And the page is put back where it was. The browser measures the control BEFORE this event (traced: by the time any
+  // handler runs, its scroll is already decided), while the header was still slid away, and it centres what it takes to be
+  // off screen: the page jumped 445px up on a phone, away from what the shopper was reading. The header is in view now and
+  // nothing needs to move, so the first step of that scroll is undone before it is painted.
+  const onFocusIn = () => {
+    if (!headerRef.current?.classList.contains('is-hidden')) return
+    const y = window.scrollY
+    showNow()
+    const undo = () => {
+      window.removeEventListener('scroll', undo)
+      if (window.scrollY !== y) window.scrollTo({ top: y, left: window.scrollX, behavior: 'instant' })
+    }
+    window.addEventListener('scroll', undo, { passive: true })
+    setTimeout(() => window.removeEventListener('scroll', undo), 400)
+  }
+  // A tab that takes the focus is brought into view INSIDE THE ROW. Only the row moves, never the page (scrollIntoView
+  // would move both, and did: 73px, when the tab's own header was still slid away).
+  const showTab = (e) => {
+    const row = tabsRef.current
+    if (!row || row.scrollWidth <= row.clientWidth) return
+    const r = row.getBoundingClientRect(), a = e.currentTarget.getBoundingClientRect()
+    if (a.left < r.left) row.scrollBy({ left: a.left - r.left - 8, behavior: 'instant' })
+    else if (a.right > r.right) row.scrollBy({ left: a.right - r.right + 8, behavior: 'instant' })
+  }
+
+  // THE MENU ROW. From 360px every tab fits (see the classes on the list); narrower than that, or at a large text setting, the
+  // row scrolls sideways inside itself. Then two things keep it honest: the current page's tab is brought into view, and the
+  // side that has more tabs fades out, so a cut label reads as "there is more" and not as a mistake.
+  const tabsRef = useRef(null)
+  const [more, setMore] = useState('')
+  const readTabs = () => {
+    const row = tabsRef.current
+    if (!row) return
+    const max = row.scrollWidth - row.clientWidth
+    // scrollLeft is 0 at the start edge in both directions and runs negative in a right-to-left row.
+    const x = Math.abs(row.scrollLeft)
+    const next = max <= 1 ? '' : `${x > 2 ? 'start' : ''}${x < max - 2 ? 'end' : ''}`
+    setMore((was) => (was === next ? was : next))
+  }
+  useLayoutEffect(() => {
+    const row = tabsRef.current
+    const tab = row?.querySelector('[aria-current="page"]')
+    if (tab && row.scrollWidth > row.clientWidth) {
+      const r = row.getBoundingClientRect(), a = tab.getBoundingClientRect()
+      row.scrollBy({ left: a.left + a.width / 2 - (r.left + r.width / 2), behavior: 'instant' })
+    }
+    readTabs()
+  }, [pathname, lang])
+  useEffect(() => {
+    const row = tabsRef.current
+    if (!row) return undefined
+    row.addEventListener('scroll', readTabs, { passive: true })
+    // The row's width changes with the screen, and its content's with the font arriving: both are a resize of something here.
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(readTabs) : null
+    ro?.observe(row)
+    for (const li of row.children) ro?.observe(li)
+    return () => { row.removeEventListener('scroll', readTabs); ro?.disconnect() }
+  }, [pathname, lang])
+
   // Prefetch route chunks on hover so the next click renders instantly.
   const links = [
     { to: '/', label: t.nav.home },
@@ -136,6 +252,20 @@ export default function Navbar() {
     { to: '/ai', label: t.assistant.title },
   ]
 
+  // The shop listing the shopper last looked at (a category, a brand, a search), so the product page's way back returns to
+  // that view and not to the whole shop.
+  const lastShop = useRef('/shop')
+  if (pathname === '/shop' || pathname.startsWith('/shop/')) lastShop.current = `${pathname}${search}`
+
+  // The bag button, one for both headers: the icon, the count, and a name that says the count too ("Bag: 2 items").
+  const bagLabel = count > 0 ? `${t.nav.cart}: ${t.checkout.itemsCount(count)}` : t.nav.cart
+  const bagButton = (
+    <button type="button" onClick={() => setCartOpen(true)} className="tb-tool tb-bag" aria-label={bagLabel} aria-haspopup="dialog">
+      <IconBag size={24} />
+      <BagCount count={count} />
+    </button>
+  )
+
   // PRODUCT PAGE UX 1213: on a product page the announcement bar, the logo row and the menu are hidden. The page keeps one
   // slim bar: a way back to the shop, and the bag (the buy controls stay on the page itself).
   if (pathname.startsWith('/product/')) {
@@ -143,16 +273,15 @@ export default function Navbar() {
       <header className="app-header sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur">
         {/* The gutter is on the inner row: index.css sets the side padding of a header's direct child, and the arrow stood on the screen's edge. */}
         <div className="mx-auto max-w-page">
-          <div className="flex items-center justify-between gap-4 px-4 py-2">
-            <Link to="/shop" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-white hover:text-brand-bright">
+          <div className="flex items-center justify-between gap-4 px-4 py-2" data-top-row>
+            <Link to={lastShop.current} className="tb-back">
               <IconArrowRight size={20} className="rotate-180 rtl:rotate-0" />
               {t.nav.shop}
             </Link>
-            <button onClick={() => setCartOpen(true)} className="tap relative -me-2.5 flex min-h-11 min-w-11 items-center justify-center" aria-label={t.nav.cart}>
-              <IconBag size={24} />
-            </button>
+            {bagButton}
           </div>
         </div>
+        <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
       </header>
     )
   }
@@ -161,88 +290,81 @@ export default function Navbar() {
   // slim bar (AssistantPanel) carries the way back, the name, the sound and the language.
   if (pathname === '/ai') return null
 
-  return (
-    <header ref={headerRef} className={`app-header ${hidden ? 'is-hidden' : ''} sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur`}>
-      {/* Announcement bar, with its height reserved.
-          The Arabic sentence is long enough to wrap to two lines in the fallback
-          font and fit on one once IBM Plex Sans Arabic arrives. The bar
-          therefore SHRANK by 18px mid-load and slid the entire page up with it —
-          measured as a single 0.0256 layout shift on the Arabic homepage, which
-          was all of that page's remaining CLS once the font metrics were
-          matched. A fixed line box cannot change when the font does.
-          h-7 = 28px, the one-line height at both breakpoints' font sizes;
-          overflow-hidden means a longer future sentence clips rather than
-          reopening the shift. */}
-      {/* on-brand, not text-white. White on #E0561C measures 3.81:1 and this is
-          11px — it was the least readable line on the site, and it is the line
-          that says same-day delivery. Near-black on the same orange is 4.59:1,
-          and it is what the logo itself does. */}
-      <PromoBar bar={bar} fallback={t.ann} lang={lang} />
-      {/* Tighter on phones: at the old padding the three header rows ate 138px,
-          21% of an iPhone SE viewport, before any content appeared. */}
-      {/* The side gutter lives on the inner row, not on this <nav>. Index.css
-          gives every direct child of .app-header the device's safe-area inset
-          as its horizontal padding, and that rule outranks px-3 on the nav
-          itself: at 390px the language toggle sat flush against the left edge
-          and the search icon against the right, with no 16px gutter at all. */}
-      <nav className="mx-auto flex max-w-page items-center py-3 sm:py-4">
-      <div className="flex w-full flex-row items-center justify-between gap-4 px-4">
-        {/* One row, three parts: the Kuwait clock on the start edge, the logo centred, the language switch and the bag on the end edge. */}
-        <div className="flex shrink-0 items-center">
-          <KuwaitClock lang={lang} />
-        </div>
-        {/* logo, centred between the clock and the icons. (owner, 2026-12-12: "icons at one row with logo, all icons same side"). */}
-        {/* logo (centred) — official mark, white variant for dark header.
-            Dark surface, so the white logo; the WebP is the same mark (600x184,
-            the real size of the file, so the declared ratio is the true one).
-            alt is empty on purpose: the link itself is labelled "Sporta — home"
-            (t.a11y.homeLink), so the picture adds nothing a screen reader needs. */}
-        <NavLink to="/" aria-label={t.a11y.homeLink} className="flex min-h-11 flex-1 items-center justify-center">
-          <picture>
-            <source type="image/webp" srcSet="/logo-white.webp" />
-            <img src="/logo-white.png" alt="" width="600" height="184" decoding="async" className="h-9 w-auto md:h-10" />
-          </picture>
-        </NavLink>
+  // What the line says: the owner's words while their bar is live, nothing while it is off, and the shipped sentence only
+  // until the shop has answered once.
+  const barText = bar ? (bar.live ? (lang === 'ar' ? bar.text_ar : bar.text_en) : '') : t.ann
+  const other = lang === 'en' ? 'AR' : 'EN'
 
-        {/* The icons on the end side: the language switch and the bag. Sporta AI is not in the top bar (owner, 2026-12-22); it is
-            still reached from the main menu row, at /ai. */}
-        <div className="flex items-center justify-end gap-3 sm:gap-5">
-          <button
-            onClick={toggle}
-            aria-label={t.a11y.switchLang}
-            className="tap flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-white/20 px-3 py-1 text-sm font-bold tracking-wide text-white/90 hover:border-brand-dark hover:text-brand-bright"
-          >
-            <IconGlobe size={18} /> {lang === 'en' ? 'AR' : 'EN'}
-          </button>
-          <button onClick={() => setCartOpen(true)} className="tap relative flex min-h-11 min-w-11 items-center justify-center" aria-label={t.nav.cart}>
-            <IconBag size={24} />
-            {count > 0 && (
-              <span className="absolute -end-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-bright px-1 text-xs font-bold text-ink">
-                {count}
-              </span>
-            )}
-          </button>
+  return (
+    <header
+      ref={headerRef}
+      onFocusCapture={onFocusIn}
+      className={`app-header ${barText ? 'has-bar' : ''} ${hidden ? 'is-hidden' : ''} sticky top-0 z-30 border-b border-white/10 bg-ink/95 text-white backdrop-blur`}
+    >
+      {barText && <PromoBar bar={bar} text={barText} />}
+
+      {/* THE LOGO ROW: the Kuwait clock on the start edge, the logo in the middle, the language switch and the bag on the end
+          edge (owner, 2026-12-12), in a taller row with a bigger mark (owner, 2026-12-19).
+          THE LOGO IS IN THE MIDDLE OF THE SCREEN, not of what is left over. As a flex row it was centred between a 40px clock
+          and 130px of buttons, so it stood 47px off centre on a 390px phone and 54px off at 1280px. The row is a grid whose two
+          sides are equal (1fr auto 1fr), so the middle column is the screen's own middle. Below 360px there is no room for
+          two equal sides, and the row falls back to "what is left".
+          The side gutter lives on this inner row: index.css gives every direct child of .app-header the device's safe-area
+          inset as its horizontal padding, and that rule outranks a utility on the child itself. */}
+      <div className="mx-auto max-w-page">
+        <div
+          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 min-[360px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:py-4"
+          data-top-row
+        >
+          <div className="flex items-center justify-start">
+            <KuwaitClock lang={lang} />
+          </div>
+          {/* The official mark, white for the dark header (600x184, the file's real size, so the declared ratio is the true
+              one). alt is empty on purpose: the link is named "Sporta — home", and the picture adds nothing to that.
+              The link is the logo and nothing else: it used to stretch across the whole middle of the row (1044px of empty
+              bar at 1280px), so a click anywhere near the top of the page went home. */}
+          <NavLink to="/" aria-label={t.a11y.homeLink} className="tb-logo">
+            <picture>
+              <source type="image/webp" srcSet="/logo-white.webp" />
+              <img src="/logo-white.png" alt="" width="600" height="184" decoding="async" className="h-8 w-auto min-[360px]:h-9 md:h-10" />
+            </picture>
+          </NavLink>
+          {/* The tools on the end side: the language switch and the bag. Sporta AI is not here (owner, 2026-12-22); it is
+              reached from the menu row, at /ai. Search and the wishlist were taken out by the owner (2026-12-12). */}
+          <div className="flex items-center justify-end gap-0.5 sm:gap-4">
+            {/* The button says the language it switches TO, in that language's own letters, and its name says so too
+                (the visible "EN" is part of the name: WCAG 2.5.3). The globe joins it from 375px: on a narrower phone the
+                two sides of the row would otherwise be too wide to leave the logo its full size in the middle. */}
+            <button type="button" onClick={toggle} aria-label={`${t.a11y.switchLang} (${other})`} className="tb-tool tb-lang">
+              <IconGlobe size={18} className="hidden min-[375px]:block" />
+              <span lang={lang === 'en' ? 'ar' : 'en'}>{other}</span>
+            </button>
+            {bagButton}
+          </div>
         </div>
       </div>
-      </nav>
       <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
 
-      {/* secondary nav row */}
-      <div className="border-t border-white/5">
-        {/* LARGE TEXT: at 120% text on a 320px phone the five tabs are wider than the screen. The row scrolls sideways
-            inside itself (overflow-x-auto, from the start edge) instead of pushing the whole page past the screen. From
-            640px the tabs are centred as before. */}
-        <ul ref={tabsRef} className="mx-auto flex max-w-page items-center justify-start gap-2 overflow-x-auto px-4 text-sm font-semibold sm:justify-center sm:gap-6 sm:overflow-visible">
-          {/* MENU 1213: one line per label (a label wraps into two lines otherwise: "من / نحن", "اتصل / بنا"); the row
-              scrolls sideways when the tabs do not fit. The current page has a 3px orange underline, so it reads without colour. */}
+      {/* THE MENU ROW. One line per label (MENU 1213), and the current page carries a 3px orange underline, so it reads
+          without colour. On a phone the six tabs share the row's width: from 360px they all fit (13px labels below 375px,
+          14px from there), where the row used to need 430px in Arabic and 447px in English and the last tab, Sporta AI,
+          stood cut in half at the screen's edge on every phone. Narrower than 360px, or at a large text setting, the row
+          scrolls sideways inside itself and fades on the side that has more. From 640px the tabs are centred. */}
+      <nav aria-label={t.a11y.mainNav} className="border-t border-white/5">
+        <ul
+          ref={tabsRef}
+          data-more={more || undefined}
+          className="tb-tabs mx-auto flex max-w-page items-stretch overflow-x-auto px-2 text-[0.8125rem] font-semibold min-[375px]:text-sm sm:justify-center sm:gap-6 sm:overflow-visible sm:px-4"
+        >
           {links.map((l) => (
-            <li key={l.to} className="shrink-0">
+            <li key={l.to} className="flex shrink-0 grow basis-auto sm:grow-0">
               <NavLink
                 to={l.to}
                 end={l.to === '/'}
                 onMouseEnter={l.prefetch}
+                onFocus={showTab}
                 className={({ isActive }) =>
-                  `flex min-h-11 items-center whitespace-nowrap px-2 transition hover:text-brand-bright ${isActive ? 'text-brand-bright shadow-[inset_0_-3px_0_#FF7B17]' : 'text-white/80'}`
+                  `tb-tab flex min-h-11 w-full items-center justify-center whitespace-nowrap px-1.5 transition-colors hover:text-brand-bright sm:px-2 ${isActive ? 'text-brand-bright shadow-[inset_0_-3px_0_#FF7B17]' : 'text-white/80'}`
                 }
               >
                 {l.label}
@@ -250,38 +372,34 @@ export default function Navbar() {
             </li>
           ))}
         </ul>
-      </div>
+      </nav>
     </header>
   )
 }
 
-// The announcement strip.
+// The announcement line itself: ONE line in a fixed box.
 //
-// h-7 and overflow-hidden are load-bearing and were measured: a fixed one-line
-// box cannot change height when the font swaps or when the admin writes a
-// longer sentence, and this element sits above everything else on the page, so
-// any change in its height moves the entire site.
+// The fixed box is load-bearing and was measured twice. A line that wraps changes height when the Arabic font arrives
+// (two lines in the fallback face, one in IBM Plex Sans Arabic: the bar shrank 18px mid-load and slid the page up, a
+// 0.0256 layout shift), and this element sits above everything else, so any change in its height moves the whole site.
+// But the box used to be 28px with the words free to wrap inside it: on a 320px phone the shop's own sentence drew as
+// two squeezed, half-cut lines. Now the words never wrap, and a sentence too long for the screen ends in an ellipsis.
 //
-// on-brand, not text-white: white on #E0561C measures 3.81:1 at 11px, which
-// made this the least readable line on the site — and it is the line that says
-// same-day delivery. Near-black on the same orange is 4.59:1.
-function PromoBar({ bar, fallback, lang }) {
-  // `live` is the SERVER's answer about the schedule. The browser is not asked
-  // to decide whether a promotion has started.
-  const text = bar?.live ? (lang === 'ar' ? bar.text_ar : bar.text_en) : null
-  const shown = text ?? (bar && !bar.live ? '' : fallback)
-  if (bar && !bar.live && !text) return null
-
-  // The gutter is on the text, not on the strip. The strip is a direct child of
-  // .app-header, and index.css overrides the horizontal padding of those
-  // children, so px-4 on the strip itself did nothing and a two-line sentence
-  // ran edge to edge at 390px.
-  const className =
-    'on-brand flex h-7 items-center justify-center overflow-hidden bg-brand-bright text-center text-xs font-semibold leading-none sm:text-xs'
-  const copy = <span className="px-4">{shown}</span>
-  return bar?.href ? (
-    <Link to={bar.href} className={`${className} underline-offset-2 hover:underline`}>{copy}</Link>
-  ) : (
-    <p className={className}>{copy}</p>
+// The colours are the owner's `tone`: brand (near-black on the logo orange, 6.7:1, what the logo itself does), ink
+// (white on a strip darker than the header, with an orange dot) and silver (near-black on light silver).
+function PromoBar({ bar, text }) {
+  const tone = bar?.tone || 'brand'
+  const start = bar?.alignment === 'start'
+  const inner = (
+    <span className={`tb-ann__in mx-auto flex h-full w-full max-w-page items-center gap-2 px-4 ${start ? 'justify-start' : 'justify-center'}`}>
+      {(bar ? bar.show_dot : true) && <span className="tb-ann__dot" aria-hidden="true" />}
+      <span className="tb-ann__text text-xs">{text}</span>
+      {/* A link says so: an arrow after the words, pointing the way the page reads. */}
+      {bar?.href && <IconArrowRight size={14} className="tb-ann__go shrink-0 rtl:rotate-180" />}
+    </span>
   )
+  const className = `tb-ann tb-ann--${tone}`
+  return bar?.href
+    ? <Link to={bar.href} className={className} data-tone={tone} data-align={start ? 'start' : 'center'}>{inner}</Link>
+    : <p className={className} data-tone={tone} data-align={start ? 'start' : 'center'}>{inner}</p>
 }

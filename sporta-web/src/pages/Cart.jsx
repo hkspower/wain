@@ -154,7 +154,7 @@ export default function Cart() {
           ))}
         </ul>
 
-        <aside className="rounded-2xl border border-slate-100 bg-white p-5 lg:sticky lg:top-28">
+        <aside className="rounded-2xl border border-slate-100 bg-white p-5 lg:sticky lg:top-[calc(var(--tb-stuck)+1rem)]">
           <h2 className="text-lg font-extrabold text-slate-900">{t.checkout.summary}</h2>
           <dl className="mt-4 space-y-2 text-sm">
             {/* "Subtotal", not "Total": checkout adds delivery (and any discount)
