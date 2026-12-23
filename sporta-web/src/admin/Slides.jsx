@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { fetchSlides, saveSlide, deleteSlide, reorderSlides, saveSettings } from './api'
 import { Notice } from './Notice'
 import { IconClose, IconImage } from '../components/icons'
+import { IcDown, IcUp } from './ui'
 import { useDialog, confirmDiscard } from './useDialog'
 import { downscaleImage, ACCEPTED_ATTR } from './lib/downscaleImage'
 import { useLang } from '../i18n/LanguageContext'
@@ -249,12 +250,12 @@ export default function Slides() {
                   onClick={() => move(i, -1)} disabled={i === 0 || reordering}
                   aria-label="Move up"
                   className="rounded-md border border-slate-300 px-2 text-slate-600 disabled:opacity-30"
-                >↑</button>
+                ><IcUp size={16} /></button>
                 <button
                   onClick={() => move(i, 1)} disabled={i === state.slides.length - 1 || reordering}
                   aria-label="Move down"
                   className="rounded-md border border-slate-300 px-2 text-slate-600 disabled:opacity-30"
-                >↓</button>
+                ><IcDown size={16} /></button>
               </div>
 
               <img

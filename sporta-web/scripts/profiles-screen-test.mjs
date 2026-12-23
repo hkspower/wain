@@ -471,7 +471,7 @@ async function groupProfiles(browser, server, only = null) {
     await page.locator('[data-profile-id="409"]:visible').click()
     await page.getByText('This profile no longer exists.').waitFor()
     is(true, 'a profile that is gone (404) says so')
-    await page.getByRole('button', { name: '← All profiles' }).click()
+    await page.getByRole('button', { name: 'All profiles' }).click()
     await page.locator('[data-profiles-list]').waitFor({ state: 'visible' })
     is(true, 'the Back button returns to the list')
     server.state.detailFail = null
@@ -773,7 +773,7 @@ async function groupLayout(browser, server) {
       t = await targets(page, '[data-profile-detail]')
       const small2 = t.filter((x) => x.h < 40 || x.w < 40)
       is(small2.length === 0, `[390 ${dir}] the Back button is a 40px target`, small2.map((x) => `${x.what} ${x.w}x${x.h}`).join('; '))
-      await page.locator('[data-profile-detail]').getByRole('button', { name: '← All profiles' }).tap()
+      await page.locator('[data-profile-detail]').getByRole('button', { name: 'All profiles' }).tap()
       await page.locator('[data-profiles-list]').waitFor({ state: 'visible' })
       await page.locator('main').getByRole('searchbox').fill('longlong')
       await page.locator('[data-profiles-list] .m-row').first().waitFor()

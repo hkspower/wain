@@ -4,6 +4,7 @@ import { Notice } from './Notice'
 import { formatKWD, formatServerDate, formatServerDateTime } from '../lib/format'
 import { formatAddress } from '../lib/kuwait'
 import { IconClose, IconSearch } from '../components/icons'
+import { IcBackward } from './ui'
 
 // Customer profiles: who has an account, what they have bought, where it went.
 //
@@ -462,9 +463,11 @@ function ProfileDetail({ id, onBack }) {
       <button
         type="button"
         onClick={onBack}
-        className="min-h-11 rounded-lg border border-[#7d8799] bg-white px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#7d8799] bg-white px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50"
       >
-        ← All profiles
+        {/* A drawn arrow, not the character: "←" was read out as "leftwards arrow" and pointed the wrong way in Arabic. */}
+        <IcBackward size={16} />
+        All profiles
       </button>
 
       {status === 'loading' && (

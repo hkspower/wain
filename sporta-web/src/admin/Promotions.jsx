@@ -6,6 +6,7 @@ import { utcToKuwaitInput, kuwaitInputToUtc } from '../lib/format'
 import {
   Btn, Empty, Field, Mark, Modal, Money, PageHead, SkeletonList, useT, kwd,
   IcCheckCircle, IcClock, IcRing, IcSearch, IcStar, IcXCircle,
+  IcUp, IcDown,
 } from './ui'
 
 // Promotions: what the shop is pushing right now.
@@ -232,8 +233,8 @@ export default function Promotions() {
                   <span className="ax-cell-main">{nameOf(p)}</span>
                   {!Number(p.active) && <span className="ax-cell-sub">{t('Hidden from the shop', 'مخفي عن المتجر')}</span>}
                 </span>
-                <Btn sm disabled={i === 0 || busy} aria-label={t(`Move ${nameOf(p)} up`, `انقل ${nameOf(p)} إلى أعلى`)} onClick={() => moveFeatured(featured, i, -1)}>↑</Btn>
-                <Btn sm disabled={i === featured.length - 1 || busy} aria-label={t(`Move ${nameOf(p)} down`, `انقل ${nameOf(p)} إلى أسفل`)} onClick={() => moveFeatured(featured, i, 1)}>↓</Btn>
+                <Btn sm disabled={i === 0 || busy} aria-label={t(`Move ${nameOf(p)} up`, `انقل ${nameOf(p)} إلى أعلى`)} onClick={() => moveFeatured(featured, i, -1)}><IcUp size={16} /></Btn>
+                <Btn sm disabled={i === featured.length - 1 || busy} aria-label={t(`Move ${nameOf(p)} down`, `انقل ${nameOf(p)} إلى أسفل`)} onClick={() => moveFeatured(featured, i, 1)}><IcDown size={16} /></Btn>
                 <Btn sm onClick={() => patchProduct(p, { featured: false })}>{t('Remove', 'إزالة')}</Btn>
               </li>
             ))}
