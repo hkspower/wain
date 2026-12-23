@@ -307,6 +307,10 @@
 .admin-shell .ax-top__kbd { position: absolute; inset-block: 0; inset-inline-end: 0.6rem; margin-block: auto; height: 1.4rem; padding: 0 0.4rem; border: 1px solid var(--ax-line); border-radius: 0.35rem; font: 600 0.75rem/1.3rem ui-monospace, monospace; color: var(--ax-meta); pointer-events: none; }
 .admin-shell .ax-top__search:focus-within .ax-top__kbd { display: none; }
 .admin-shell .ax-top__end { display: flex; align-items: center; gap: 0.5rem; margin-inline-start: auto; }
+/* The language link in the bar and under the menu: the ink of the words beside it, underlined, in both themes. As an
+ * indigo link it read 2.03:1 on the dark bar (measured 2026-12-23). */
+.admin-shell .ax-top button[lang], .admin-shell .ax-side-foot button[lang] { color: var(--ax-ink2) !important; }
+.admin-shell .ax-top button[lang]:hover, .admin-shell .ax-side-foot button[lang]:hover { color: var(--ax-ink) !important; }
 .admin-shell .ax-top__who { max-width: 13rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; color: var(--ax-meta); direction: ltr; }
 @media (max-width: 1099px) { .admin-shell .ax-top__who { display: none; } }
 /* The sidebar's own sign-out row and language link serve the phone's drawer; the desktop has them in the top bar. */
