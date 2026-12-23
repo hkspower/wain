@@ -72,19 +72,21 @@ def usable(selector, classes, ids, tags):
             and all(t in tags for t in re.findall(r"(?:^|[\s>+~(])([a-z][a-z0-9]*)", core)))
 
 
-def cut(css, classes, ids, tags, indent="    "):
-    """The stylesheet with only the rules, and only the selectors, this page can use."""
+def cut(css, classes, ids, tags, never=(), indent="    "):
+    """The stylesheet with only the rules, and only the selectors, this page can use. A name
+    is looked for by itself, so a page with a bar and with buttons keeps the button in the bar;
+    «never» lists the pairs that do not meet on it, and the suite asks the page whether they do."""
     out = []
     for head, body in rules(css):
         if head.startswith(("@media", "@supports")):
-            inner = cut(body, classes, ids, tags, indent + "  ")
+            inner = cut(body, classes, ids, tags, never, indent + "  ")
             if inner:
                 out.append(f"{indent}{head} {{\n{inner}\n{indent}}}")
         elif head.startswith("@") or head == ":root":
             tidy = re.sub(r"[ \t]+(?=\n)|\n\s*(?=\n)", "", body)       # what the notes leave behind
             out.append(f"{indent}{head} {{ {tidy} }}")
         else:
-            keep = [s for s in split(head) if usable(s, classes, ids, tags)]
+            keep = [s for s in split(head) if usable(s, classes, ids, tags) and not any(n in s for n in never)]
             if keep:
                 out.append(f"{indent}{', '.join(keep)} {{ {re.sub(chr(10) + ' +', ' ', body)} }}")
     return "\n".join(out)

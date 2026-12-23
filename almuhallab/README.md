@@ -73,9 +73,10 @@ and the admin console keep working.
   shareholding companies, labour-support tax + KFAS for listed ones). A clean
   sheet generates an IFRS-tagged XBRL instance identified by the commercial
   registration number. Final submission goes through the Ministry's portal.
-  **Not yet tried there:** the file follows XBRL 2.1 and names the 2024 IFRS
-  taxonomy, but no validator could be run where it was written. Put one file
-  through the portal, or a validator, before a real filing depends on it.
+  **Not yet tried there:** the file passes a validator's XBRL 2.1 rules (Arelle)
+  and names the 2024 IFRS taxonomy, whose own schema could not be fetched where
+  this was checked. Put one file through the portal before a real filing
+  depends on it.
 - **التوصيل — Delivery**: create orders with auto IDs (`ORD-0001`), advance
   them through جديد → قيد التحضير → في الطريق → تم التسليم (or cancel),
   manage couriers, filter by status, and track delivered revenue.

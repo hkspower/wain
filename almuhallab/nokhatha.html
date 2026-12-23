@@ -135,10 +135,10 @@
     .ic { --s: 20; width: calc(var(--s) * 1px); height: calc(var(--s) * 1px); flex: none; fill: none; stroke: currentColor; stroke-width: calc(42px / var(--s)); stroke-linecap: round; stroke-linejoin: round; vertical-align: -.22em; }
     /* 3 · the shapes */
     nav.site a, .btn, .plan-badge { --round: 999px; --line: 1.5px; --fill: var(--bg); }
-    input:not([type="checkbox"]), .check, .demo-banner { --round: 14px; --line: 1.5px; --fill: var(--bg); }
+    input:not([type="checkbox"]), .demo-banner { --round: 14px; --line: 1.5px; --fill: var(--bg); }
     .card, .rows { --round: 24px; --line: 1px; --edge: var(--rule); --fill: var(--bg); }
     .sum { --round: 24px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
-    nav.site a, .btn, .plan-badge, input:not([type="checkbox"]), .check, .demo-banner, .card, .rows, .sum { border: var(--line) solid var(--edge); border-radius: var(--round); background: var(--fill); }
+    nav.site a, .btn, .plan-badge, input:not([type="checkbox"]), .demo-banner, .card, .rows, .sum { border: var(--line) solid var(--edge); border-radius: var(--round); background: var(--fill); }
     .ico, .avatar { border-radius: 50%; }
     /* 4 · the parts */
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px; --edge: var(--text); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
@@ -158,7 +158,7 @@
     header .btn.primary, .sum .btn.primary { --ring: var(--on-black); }
     @media (hover: hover) {
       header .btn:hover { --edge: var(--on-black); --fill: transparent; }
-      header .btn.primary:hover, .sum .btn.primary:hover, footer .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); color: var(--black); }
+      header .btn.primary:hover, .sum .btn.primary:hover { --edge: var(--on-black); --fill: var(--on-black); color: var(--black); }
     }
     html { interpolate-size: allow-keywords; }
     .drop summary { display: flex; align-items: center; gap: 12px; }
@@ -188,7 +188,7 @@
     .brand { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--on-black); text-decoration: none; }
     .brand .logo { display: grid; place-items: center; flex: none; }
     .brand .logo .ic { --s: 34; stroke-width: 1.8px; }
-    .brand b, .brand h1 { display: block; margin: 0; font-size: var(--t-name); font-weight: 800; line-height: var(--lh-head); }
+    .brand b { display: block; margin: 0; font-size: var(--t-name); font-weight: 800; line-height: var(--lh-head); }
     .brand small { display: block; font-size: var(--t-cap); font-weight: 500; }
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
     header .btn { padding-inline: 16px; }
@@ -231,8 +231,8 @@
       input { padding-inline: 12px; }
     }
     input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly]) { unicode-bidi: plaintext; text-align: right; }
-    .check, .plan-badge { --edge: var(--border); }
-    .check, .demo-banner { padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
+    .plan-badge { --edge: var(--border); }
+    .demo-banner { padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
     .demo-banner { display: flex; gap: 12px; align-items: flex-start; --line: 2px; --edge: var(--amber); }
     .demo-banner .ic, .offline-banner .ic { --s: 18; margin-top: 4px; }
     .plan-badge { padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
@@ -253,12 +253,8 @@
     .sum dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--ord-4); }
     .sum dd { margin: 0; font-weight: 700; unicode-bidi: plaintext; white-space: nowrap; }
     .rows { padding: 4px var(--in); margin: 0; list-style: none; }
-    .rows ul { margin: 0; padding: 0; list-style: none; }
     .rows li + li { border-top: 1px solid var(--rule); }
-    .rows small { color: var(--muted); font-size: var(--t-small); }
-    .rows small:nth-of-type(2n) { text-align: left; font-weight: 700; }
     .btn.end { display: flex; width: 100%; min-height: 60px; margin-top: 24px; font-size: var(--t-lead); }
-    .btn.end .ic { --s: 22; }
 
     /* ═══════ this page's own ═══════ */
 

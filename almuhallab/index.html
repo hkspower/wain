@@ -545,6 +545,10 @@
     }
     .work h3 { margin: 0; padding-inline-start: var(--in); font-size: var(--t-name); white-space: nowrap; }
     .work .dom { margin-left: var(--in); }     /* it reads left to right, so its own end is the other side */
+    /* where a card has no room for both in one line, the address stands under the name */
+    @media (max-width: 374px), (min-width: 641px) and (max-width: 760px) {
+      .work .dom { grid-column: 1 / -1; justify-self: start; margin: 0 var(--in); }
+    }
     .work p { grid-column: 1 / -1; margin: 0; padding-inline: var(--in); color: var(--muted); }
 
     /* ═══════ what a visitor asks before they order ═══════ */
@@ -778,6 +782,10 @@
       header, .term, footer, .btn, .steps > li::before { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
       header { position: absolute; }
       .callfab { display: none; }
+      /* a heading stays with what it names, a card on one sheet, and a drawing is finished */
+      h2, h2 + p { break-after: avoid; }
+      h2, .card, .term, .drop, footer { break-inside: avoid; }
+      *, *::before, *::after { animation: none !important; }
     }
   </style>
   <noscript><style>#order :is(.tip, .chips) { display: none; }</style></noscript>
@@ -1026,7 +1034,7 @@
       <h2 class="section">لماذا المهلب كود</h2>
       <p class="sub">هذا الموقع من عملنا، وهذه أرقامه.</p>
       <div class="stats">
-        <div class="card stat"><b class="num" data-count="881">881</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="card stat"><b class="num" data-count="886">886</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="card stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت بعد أول زيارة</span></div>
         <div class="card stat"><b class="num" data-count="0">0</b><span>برامج تتبّع وملفات من مواقع أخرى</span></div>
         <div class="card stat"><b><i>عربي</i></b><span>من أول سطر، وليس ترجمة لموقع أجنبي</span></div>

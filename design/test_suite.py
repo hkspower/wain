@@ -645,10 +645,12 @@ def shorthand_checks():
     allowed = re.compile(r"nokha1\.html|nokha1-admin-")
     offenders = []
     for f in sorted(ROOT.glob("*")) + sorted((ROOT.parent / "design").rglob("*")):
-        if not f.is_file() or f.suffix in (".png", ".woff2", ".ico", ".pdf"):
+        if not f.is_file() or f.suffix in (".png", ".jpg", ".woff2", ".ico"):
             continue
         try:
-            src = f.read_text()
+            # a PDF is read too: the sample printed the name on ten of its pages, as a picture,
+            # and nothing here could see it. The one that took its place is set in words
+            src = subprocess.run(["pdftotext", f, "-"], capture_output=True, text=True).stdout if f.suffix == ".pdf" else f.read_text()
         except (UnicodeDecodeError, OSError):
             continue
         for i, line in enumerate(src.splitlines(), 1):
@@ -662,6 +664,9 @@ def shorthand_checks():
                 offenders.append(f"{f.name}:{i}")
     check(S, "the private shorthand appears in no shipped artefact",
           not offenders, ", ".join(offenders[:6]))
+    sample = subprocess.run(["pdftotext", ROOT.parent / "design" / "out" / "almuhallab-website-sample.pdf", "-"], capture_output=True, text=True).stdout
+    check(S, "the PDF sample is set in words that can be read, with the real channels on it",
+          all(w in sample for w in ("+965 6589 4110", "@almuhallab.code", "hello@almuhallab-code.com", "Website sample")), sample[:200])
 
 
 def identity_checks():
@@ -824,6 +829,7 @@ def browser_checks():
         found_checks(br)
         console_checks(br)
         visitor_checks(br)
+        cut_checks(br)
         colour_checks(br)
         order_checks(br)
         topbar_checks(br)
@@ -4362,7 +4368,15 @@ def visitor_checks(br):
     seen = p.evaluate("[document.activeElement.id, document.activeElement.classList.contains('away'), getComputedStyle(document.activeElement).opacity, getComputedStyle(document.activeElement).outlineColor]")
     check(S, "the voice button is seen when the keyboard is on it, though it had stepped aside", seen == ["callfab", True, "1", "rgb(242, 178, 74)"], str(seen))
     p.emulate_media(media="print"); paper = p.evaluate("['header', '#callfab'].map(q => { const s = getComputedStyle(document.querySelector(q)); return s.display === 'none' ? 'none' : s.position; })"); p.emulate_media(media="screen")
-    check(S, "on paper the bar is on the first sheet alone and the voice button on none", paper == ["absolute", "none"], str(paper)); c.close()
+    check(S, "on paper the bar is on the first sheet alone and the voice button on none", paper == ["absolute", "none"], str(paper))
+    loose = []
+    for url in ("index.html", quote(WEB)):
+        go(p, url); p.emulate_media(media="print", reduced_motion="no-preference"); p.wait_for_timeout(60)
+        loose += p.evaluate("""u => { const of = (e, k) => getComputedStyle(e)[k], all = q => [...document.querySelectorAll(q)];
+          return all('main h2').filter(e => of(e, 'breakAfter') !== 'avoid').concat(all('main h2, .card, .term, footer').filter(e => of(e, 'breakInside') !== 'avoid'),
+            all('*').filter(e => of(e, 'animationName') !== 'none')).map(e => u + ' ' + e.tagName + '.' + e.classList); }""", url)
+        p.emulate_media(media="screen", reduced_motion="reduce")
+    check(S, "on paper a heading stays with what it names, no card is cut in two and no drawing is caught half way", not loose, " | ".join(loose[:4])); c.close()
 
     # ── the drawings, moving
     c, p = page(1440, 900, motion="no-preference"); errs = []; p.on("pageerror", lambda e: errs.append(str(e))); go(p, "index.html")
@@ -4437,6 +4451,45 @@ def visitor_checks(br):
             if not got[0] or got[1] != 1 or not got[2].endswith("| Almuhallab Code") or re.search("[\u0600-\u06ff]", got[2]) or got[3] or not got[4] or got[5] != 1: bad.append(f"{w} {url}: {got}")
         c.close()
     check(S, "read in English a page has its own name in the tab, a whole headline, room beside each address and nothing read out in Arabic", not bad, " | ".join(bad))
+
+    # ── a card with little room. Kept in one line, a name pushed its address past the card's edge
+    over = []
+    for lang, urls in ((None, ("index.html", quote(WEB), quote(APP))), ("en", (quote(WEB), quote(APP)))):
+        c, p = page(390, lang=lang)
+        for url in urls:
+            go(p, url)
+            for w in (320, 352, 390, 641, 667, 690, 760, 761, 1200):
+                p.set_viewport_size({"width": w, "height": 800}); p.wait_for_timeout(40)
+                over += p.evaluate("""w => [...document.querySelectorAll('.work')].filter(c => { const b = c.getBoundingClientRect(), room = parseFloat(getComputedStyle(c).getPropertyValue('--in')) - 1, g = document.createRange();
+                  g.selectNodeContents(c.querySelector('h3')); return [g, c.querySelector('.dom')].some(e => { const r = e.getBoundingClientRect(); return r.left < b.left + room || r.right > b.right - room; }); })
+                  .map(c => w + ' ' + document.documentElement.lang + ' ' + c.querySelector('.dom').textContent)""", w)
+        c.close()
+    check(S, "a business's name and address stand inside their card, from the smallest phone up", not over, " | ".join(over[:4]))
+    c, p = page(820); go(p, "nizam.html#/social"); hole = []
+    for w in (390, 641, 820, 1000, 1001):
+        p.set_viewport_size({"width": w, "height": 900}); p.wait_for_timeout(60)
+        hole += p.evaluate("""w => [...document.querySelectorAll('.deck')].filter(d => w <= 1000 && d.lastElementChild.getBoundingClientRect().left - d.getBoundingClientRect().left > 1).map(d => w + ' ' + d.id)
+          .concat([...document.querySelectorAll('#soc-copy bdi')].filter(b => b.getClientRects().length !== 1).map(b => w + ' a number in two lines'))""", w)
+    check(S, "in the contact tab no card is left alone beside a hole, and a phone number keeps to one line", not hole, " | ".join(hole)); c.close()
+
+
+def cut_checks(br):
+    """The generators leave out the pairs a page is said never to have together. If one of them
+    comes to stand on the page after all, its look is missing and nothing else would say so."""
+    S = "old style"
+    import css_audit, service_pages, shared_css
+    lists = {n.split(".")[0]: v for n, v in shared_css.NEVER.items()} | {"service": service_pages.NEVER}
+    met, asked = [], 0
+    for page, never in lists.items():
+        for w in (390, 1280):
+            c = br.new_context(viewport={"width": w, "height": 844}, locale="ar-KW", reduced_motion="reduce", service_workers="block")
+            g = c.new_page()
+            for state in css_audit.STATES.get(page, [("coming-soon.html", "", "")]):
+                css_audit.visit(g, BASE + "/", state)
+                met += [f"{page} {w}: {s}" for s in g.evaluate("n => n.filter(s => document.querySelector(s))", never)]
+                asked += 1
+            c.close()
+    check(S, "what a page is said never to have together, it does not have in any state", asked > 50 and not met, f"{asked} states; " + " | ".join(met[:4]))
 
 
 def journey_checks(br):

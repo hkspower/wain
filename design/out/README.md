@@ -5,9 +5,8 @@
 
 | الملفّ | يكتبه |
 |---|---|
-| `shots/` — ‏١٨ لقطة + `index.json` | `design/capture.py` (الموقع والنظام) و`design/admin_test.py` (لوحة الإدارة) |
-| `almuhallab-website-sample.pdf` | `design/build_pdf.py`، من `shots/` |
-| `pdf-preview/pv-00…13.png` | `design/build_pdf.py` نفسه — صفحات الـPDF مصغّرة خمس مرّات، للنظر إليها من غير فتح الملفّ |
+| `shots/` — صور الصفحات اليوم، على الشاشة الكبيرة والجوال. لا تُحفظ في المستودع: تُلتقط من جديد في دقيقة | `design/capture.py` (الموقع والنظام) و`design/admin_test.py` (لوحة الإدارة) |
+| `almuhallab-website-sample.pdf` — نموذج الموقع، سبع صفحات | `design/build_pdf.py`، من `shots/`، بشعار الموقع وألوانه وخطّه مأخوذةً من ملفّاته |
 | `sounding-lines-plate-iv.png` | `design/plate.py` |
 
 وكان هذا كلّه مبعثراً في `design/` نفسه بين السكربتات، فلا يُعرف الداخل من
@@ -18,6 +17,6 @@
 ```bash
 python3 design/capture.py      # → out/shots/
 python3 design/admin_test.py   # → out/shots/2*.png
-python3 design/build_pdf.py    # → out/almuhallab-website-sample.pdf + out/pdf-preview/
+python3 design/build_pdf.py    # → out/almuhallab-website-sample.pdf
 python3 design/plate.py        # → out/sounding-lines-plate-iv.png
 ```

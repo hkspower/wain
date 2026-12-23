@@ -224,7 +224,6 @@
     .menu .go[aria-current] { color: var(--amber); }
     .menu .send { min-height: 64px; margin-top: 24px; }
     .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
-    .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-black-soft); font-size: var(--t-small); }
     .btn.primary { position: relative; overflow: hidden; }
     main { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 0 var(--side) 80px; }
     .hero { padding: 56px var(--side) 0; }
@@ -325,10 +324,10 @@
     @media (pointer: coarse) {
       .fmap a { min-height: 44px; }
     }
-    :target, section[id], .drops [id], h2.section[id] { scroll-margin-top: calc(96px + var(--top)); }
+    :target, section[id] { scroll-margin-top: calc(96px + var(--top)); }
     html { scroll-behavior: smooth; }
     @media (max-width: 1000px) {
-      :target, section[id], .drops [id], h2.section[id] { scroll-margin-top: calc(80px + var(--top)); }
+      :target, section[id] { scroll-margin-top: calc(80px + var(--top)); }
     }
     @media (max-width: 640px) {
       header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
@@ -372,6 +371,8 @@
     @media print {
       header, footer, .btn, .steps > li::before { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
       header { position: absolute; }
+      h2, h2 + p { break-after: avoid; }
+      h2, .card, .drop, footer { break-inside: avoid; }
     }
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
     @media (max-width: 640px) {

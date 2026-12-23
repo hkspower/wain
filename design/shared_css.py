@@ -38,6 +38,15 @@ APPS = ("nokhatha.html", "nizam.html", "admin.html")
 PAGES = ("index.html", "coming-soon.html") + APPS
 OPEN = "    /* ═══════ shared by every page: written by design/shared_css.py, edit it there ═══════ */\n"
 CLOSE = "    /* ═══════ this page's own ═══════ */\n"
+# What a page has both halves of and never together (see css_tools.cut)
+FIGURES = 'input:is([type="number"], [type="tel"], [type="email"], [inputmode], [readonly])'
+NEVER = {
+    "coming-soon.html": ["header .btn"],
+    "nokhatha.html": [".check", ".brand h1", ".rows ul", ".rows small", ".btn.end .ic", "footer .btn.primary"],
+    "nizam.html": ["header .btn", ".sum .btn.primary", "footer .btn.primary", ".brand b", "nav.site a[aria-current]", 'select[aria-invalid="true"]'],
+    "admin.html": ["header .btn.primary", ".sum .btn.primary", "footer .btn.primary", ".brand b", "nav.site a[aria-current]", "nav.tabs .wide",
+                   ".btn.sm.on", ".btn.end", ".sum :is(.pos, .neg)", 'input[aria-invalid="true"]', 'select[aria-invalid="true"]', FIGURES],
+}
 
 SCALE = """
     /* One family, Alexandria, for Arabic and English (the owner's choice from four, 2026-12-23).
@@ -498,7 +507,7 @@ def block(name, page):
     own = page[:page.index(OPEN)] + page[page.index(CLOSE):]       # its markup and script, not this block
     seen = vocabulary(own)
     parts = [("the scale", SCALE), ("the ground", GROUND), ("the shapes", SHAPES), ("the parts", PARTS + DROP + (APP if name in APPS else ""))]
-    return "".join(f"    /* {n} · {title} */\n{cut(bare(css), *seen)}\n" for n, (title, css) in enumerate(parts, 1))
+    return "".join(f"    /* {n} · {title} */\n{cut(bare(css), *seen, NEVER.get(name, ()))}\n" for n, (title, css) in enumerate(parts, 1))
 
 
 def main():

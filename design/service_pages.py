@@ -27,6 +27,8 @@ SITE = ROOT / "almuhallab"
 BASE = "https://www.almuhallab-code.com"
 WORDS = json.loads((ROOT / "design" / "service_pages.json").read_text(encoding="utf-8"))
 HOME = (SITE / "index.html").read_text(encoding="utf-8")
+# what these pages have both halves of and never together (see css_tools.cut)
+NEVER = [".menu .also a", ".menu small", ".work:nth-child(4n)", ".drops [id]", "h2.section[id]", ".drops .body > p + .asks"]
 TYPE = {"web": "svc-web", "mobile": "svc-mobile", "ai": "svc-ai", "design": "svc-design"}
 # the footer's list, in the first page's order: four have a page of their own, and the rest open there
 PAGE = {q["key"]: f'/{quote(q["slug"])}/' for q in WORDS}
@@ -90,6 +92,7 @@ OWN = """
     @media (min-width: 641px) { .other { grid-template-columns: repeat(3, minmax(0, 1fr)); } .other a { --pic: 172px; --pad: 20px; } }
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
     html[dir="ltr"] .work .dom { margin: 0 var(--in) 0 0; }      /* its own end is the other side */
+    @media (max-width: 374px), (min-width: 641px) and (max-width: 760px) { html[dir="ltr"] .work .dom { margin: 0 var(--in); } }
     /* a project alone: its picture beside its words */
     @media (min-width: 641px) {
       .work:only-child { grid-column: 1 / -1; grid-template: 1fr 1fr / 1fr 1fr auto; padding: 0; }
@@ -375,7 +378,7 @@ def page(p):
         assert css.count(larger) == 1, f"the first page's title says its size another way now: {larger}"
         css = css.replace(larger, "")      # these pages' own title is smaller, and OWN says so
     css = still(css)
-    style = cut(css, *seen).replace('url("fonts/', 'url("/fonts/')
+    style = cut(css, *seen, NEVER).replace('url("fonts/', 'url("/fonts/')
     own = cut(bare(OWN), *seen)
     used = sorted(set(re.findall(r'href="#i-([\w-]+)"', b)))
     sprite = "\n    ".join(map(symbol, used))

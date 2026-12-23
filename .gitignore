@@ -46,6 +46,9 @@ example
 nokhatha_app/build/
 nokhatha_app/.dart_tool/
 
+# the pictures the PDF sample is set from: capture.py takes them again in a minute
+design/out/shots/
+
 # Python bytecode from the design scripts
 __pycache__/
 *.pyc

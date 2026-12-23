@@ -100,9 +100,13 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   identified by its commercial-registration number. Final submission is via the
   Ministry of Commerce portal — say so, never imply the file itself is the
   submission. It is six folded parts, checked again as it is typed. «املأ من سجلاتي»
-  never writes a zero over a figure, and names what it replaces. The preview reads as a
-  statement, with the XBRL text folded under it; a filing kept twice for the same company
-  and year is one record, and it can be downloaded again.
+  counts the orders of the filing's own year, never writes a zero over a figure, and names what
+  it replaces. The preview reads as a statement, with the XBRL text folded under it; a filing
+  kept twice for the same company and year is one record, and it can be downloaded again.
+  The file names its schema first and holds no «--» in its comment: without either it is no
+  XBRL document. Arelle (`pip install arelle-release`, offline) passes it against a stand-in for
+  the IFRS schema, which cannot be fetched from this container. **No file has been through the
+  ministry's portal yet.** The desktop app writes the same file, tag for tag: change both.
 - **A computed total is a statement total, not another input.** Every readonly
   field in the filing carries `label.total` and owns a full-width row —
   label at the RTL start, amount at the end, `border-top` separator (heavier for
@@ -114,7 +118,9 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   this page. The first four are written once, in `design/shared_css.py`, and only the last is a
   page's own: there is no stylesheet file, so each page carries a copy, and copies drift. Edit
   them in the script, run it, then `service_pages.py`. `design/css_tools.py` gives each page
-  only the rules its markup can use, and a page's own part never names a colour.
+  only the rules its markup can use, and a page's own part never names a colour. It looks for
+  each name by itself, so what a page has and never together is listed in `NEVER`, and
+  `cut_checks` asks every page whether that is still so.
 - **Five widths and no others**: 374, a small phone · 640, a phone · 760, where a bar with two
   buttons gets tight · 1000, a tablet · 1519, where the voice button has room for its second
   line. (There were seventeen.)
@@ -144,8 +150,8 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   essential UI boundaries ≥ 3:1; chart marks ≥ 2:1.
 - **Amber is never laid thin.** Over black it is brown and over white it is cream, the two
   colours this site does not have: البحار's pulse was such a wash and turned the button
-  brown every two seconds. It is a ring drawn outside the button now, and a tap on black
-  flashes nothing.
+  brown every two seconds. It is a ring drawn outside the button now. A tap flashes a cool
+  grey on white and nothing on black.
 - **Every `:hover` rule sits inside `@media (hover: hover)`.** On a phone a tap
   leaves hover applied, so a row just closed went on looking open. Pinned,
   with a second check that every `animation` names keyframes that exist.
@@ -156,10 +162,12 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   the clock. Heights are `100svh` (with `100vh` first), and `text-size-adjust` is set, or
   Safari enlarges the text when the phone turns.
 - **There is no dark theme.** The site is white whatever the device prefers:
-  no `prefers-color-scheme: dark` block anywhere and `color-scheme: light` on
-  `:root`. The suite fails if a dark override reappears.
+  no `prefers-color-scheme: dark` block anywhere and `color-scheme: light only` on
+  `:root`; without «only», Chrome on Android darkens the page itself. The suite fails if a dark
+  override reappears.
 - **The font files are ours to correct**: `design/font_files.py` sets the heights both
-  Alexandria files declare, so every letter fits them. Chrome gives a field its text at the
+  Alexandria files declare, so every letter fits them, and unpacks the same two for the desktop
+  app. Chrome gives a field its text at the
   font's own height whatever `line-height` says, and every Arabic word typed in one lost its
   tail («العلي» read «العلى»). Never link a webfont CDN — the CSP blocks it. Any new page
   carries `font-src 'self'`, preloads both files, and is precached. The digits of a table are
@@ -275,6 +283,17 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   order the time it came, and the button that moves it on says what it does («أرسله للتوصيل»).
 - The filing is kept as a draft as it is typed (`nokhatha-xbrl-draft-v1`, read as untrusted).
   A backup downloads and restores from المركز المالي; restoring merges, so it can never erase.
+  An order is known by the moment it came, not its number, since every phone starts at
+  `ORD-0001`: a second one with the number takes the next. A share is known by its symbol and
+  stays as it is here. What was left alone is said (`kept_checks`).
+- **A long list opens short, and what leads into it lands on its own record**: the log shows the
+  open orders and the latest thirty, the console fifty rows, and the rest at a press.
+- **The console says what it is about to do, and to whom**, then says it was done only after it was
+  saved. Its days and hours are the owner's own, a restore is all of the copy or none of it, and
+  it closes after thirty minutes without a press (`console_checks`).
+- **On a signal that has died the page kept on the device opens after three seconds** (`sw.js`):
+  the network was waited for without end, and the app stayed blank. The console is never kept.
+  The app's `scope` is `./n`, or a link to the company's page opened inside it.
 - **No tab is marked open in the markup**: the first one used to show for half a second on a
   slow phone before the tab asked for, and then jump. On a phone the header leaves with the
   page; on its side it leaves and the tabs stay. Zero is neither a gain nor a loss and takes no
@@ -348,10 +367,9 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   through `_corrupting()` in `test/auth_test.dart`, which fails if asked to
   corrupt a field the record does not have — and that guard has its own test,
   because otherwise it is the next thing to go quietly blind.
-- Verify in a real browser (Playwright + the preinstalled Chromium at
-  `/opt/pw-browsers/chromium-1194/chrome-linux/chrome` — pass it as
-  `executable_path`, the pip package expects a newer build).
-- `python3 design/test_suite.py` is the full system test — 881 checks (the last one fails if the page's figure differs) covering
+- Verify in a real browser (Playwright, with `design/_browser.py` to find the preinstalled
+  Chromium: its build number changes with the container).
+- `python3 design/test_suite.py` is the full system test — 886 checks (the last one fails if the page's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it
@@ -379,22 +397,25 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - `design/voice-agent/` is the Arabic ElevenLabs voice agent + n8n lead
   webhook: an importable n8n workflow (webhook → validate → `voice_leads`
   data table → Arabic JSON reply the agent speaks), and the full agent
-  config whose prompt is locked to the company's real facts (real channels,
-  النوخذة free, no invented prices/clients). The claude.ai ElevenLabs and n8n
-  connectors need interactive authorization before Claude can apply these
-  directly; until then the README's manual steps are the path. Do not embed
+  config whose prompt is locked to the company's real facts (real channels, the four
+  businesses, the durations on the page, النوخذة free, no invented prices/clients). The suite
+  compares it with the page. **The live agent is another copy** and is changed only on the
+  owner's word: asked on 2026-12-23 it knew none of the page's new facts, and it promised callers
+  a call back from numbers nothing keeps (the README has what to put there). Do not embed
   the ElevenLabs widget in the site — the CSP stays `default-src 'none'`.
 - **A brochure site nobody can find is not finished.** The site carries
   `robots.txt`, a `sitemap.xml` of the three indexable pages plus the four
   Arabic service pages (they link to `/#work`, `/#services`, `/#process` and
-  `/#contact`, so those ids must stay), canonical URLs on all seven, Open Graph + Twitter cards, and JSON-LD (Organization ·
-  WebSite · SoftwareApplication). The share card `og.png` is **drawn from the
+  `/#contact`, so those ids must stay), canonical URLs on all seven, Open Graph + Twitter cards, and JSON-LD
+  (Organization and WebSite on the company page, SoftwareApplication on the portal: a page declares
+  what it shows). The share card `og.png` is **drawn from the
   owner's logo** by `design/og_image.py`, so it cannot drift from the mark
   — re-run it after any change to the logo. The structured data states only
   facts already on the page: the real channels, النوخذة at 0 KWD, and
   **never an aggregateRating** — invented review markup earns a manual action.
   The six non-public pages carry `noindex`, and the suite fails if the sitemap
-  ever lists one of them. `robots.txt`, `sitemap.xml` (with real git `lastmod`
+  ever lists one of them. `robots.txt` shuts nothing out: a page it shuts is never opened, so its
+  `noindex` is never read. `robots.txt`, `sitemap.xml` (with real git `lastmod`
   dates) and `llms.txt` are **generated** by `design/seo_files.py` — run it
   after adding a page, and `--check` in the suite fails when the committed
   files have drifted. The company page also declares its **seven** services as an
@@ -415,7 +436,10 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   150/110/44/32px — the four sizes Instagram really renders.
 - **The desktop app is النوخذة, so it wears النوخذة's mark** — the ⚓ anchor from
   `almuhallab/icon.svg`. `design/app_icons.py` draws every size of it, for the web app, Windows
-  and macOS, from the one shape in `design/icons.py`.
+  and macOS, from the one shape in `design/icons.py`; `lib/ui/brand.dart` draws it again and
+  carries the site's colours, shapes and typeface. It can be compiled and tested here: Flutter for
+  Linux, at the version `pubspec.yaml` pins, downloads from storage.googleapis.com, and
+  `flutter analyze` and `flutter test` run on a copy laid out like the repository.
 - **macOS is built by generating the platform folder, not committing it**:
   `flutter create --platforms=macos .` runs on a real Mac in CI, then
   `nokhatha_app/tool/macos_setup.sh` asserts what must be true — the Arabic
@@ -457,11 +481,13 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   proxy — the only tell was the issuer, "Anthropic". It exits 2 for "could not
   check", never 0. `--self-test` proves the verdicts still discriminate, and
   the suite runs that self-test.
-- `design/capture.py` drives the site end to end and screenshots every page;
-  `design/build_pdf.py` composes those into the PDF sample;
-  `design/admin_test.py` exercises the admin console.
+- `design/capture.py` photographs the site with example records in it, `design/build_pdf.py` sets
+  the pictures into the PDF sample, in words the naming check can read, and
+  `design/admin_test.py` exercises the admin console. The pictures are not kept in the
+  repository. Run the first two after a change of look: the sample shown to a customer once
+  lagged two designs behind.
 - **Everything generated goes under `design/out/`** — the screenshots, the PDF
-  sample and its page previews, the plate — never loose in `design/` beside the
+  sample, the plate — never loose in `design/` beside the
   scripts, where the input could not be told from the output. The other folders
   (`film/`, `ship/`, `logo-pack/`, `instagram/`, `design-system/`, `ads/`,
   `brand/`) keep their own output beside their own source, because each is a
@@ -472,15 +498,14 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   `capture.py`, `admin_test.py`, `build_pdf.py`, `plate.py`, `dart_audit.py`
   and `repo_state.py` meant the suite silently tested a directory that does not
   exist on any other checkout. The same applies to paths **written into** a
-  committed file: `shots/index.json` recorded one machine's layout until it was
-  made repo-relative.
+  committed file.
 - **Dates in generated filings must be computed in UTC** and anchored to the
   first of the opening month. Local-midnight parsing shifts the date east of
   Greenwich, and subtracting months from a 31st overflows into the wrong month.
 - **The live site is Apache on the owner's own server, behind Traefik, and it reads
   `.htaccess`**: it answers with `nosniff`, `X-Frame-Options`, `Permissions-Policy` and HSTS
   (asked 2026-12-23; `SECURITY.md` has the table). **Publish only on the owner's word**, never
-  through GitHub: the changed files alone go up, checked by hash, and the live addresses are asked
+  through GitHub (`pages.yml` runs by hand only): the changed files alone go up, checked by hash, and the live addresses are asked
   afterwards. Reading `.htaccess` is not enough, because rules that are each right can be wrong
   together: `design/htaccess_check.py` asks a real Apache, and found three faults that were live.
   `frame-ancestors` is ignored inside a `<meta>` CSP, so the three pages holding records also
