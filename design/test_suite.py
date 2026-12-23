@@ -218,8 +218,8 @@ def static_checks():
         m = re.search(pat, src, re.S)
         return dict(re.findall(r"--([\w-]+)\s*:\s*(#[0-9a-fA-F]{3,8})", m.group(1))) if m else {}
     light = {p: tokens(t) for p, t in texts.items()}
-    CORE = ["bg", "panel", "panel-2", "panel-3", "border", "border-input",
-            "text", "muted", "tint-strong", "sand-vivid", "good", "danger"]
+    CORE = ["bg", "grey", "border", "border-input", "rule",
+            "text", "muted", "hint", "black", "amber", "good", "danger"]
     for label, sets in (("light", light),):
         keys = sorted({k for d in sets.values() for k in d})
         # a token defined on two pages must hold the same value on both
@@ -240,7 +240,7 @@ def static_checks():
     # the no-beige rule, enforced numerically: light surfaces must not be warm
     L = light["index.html"]
     warm = []
-    for tok in ("bg", "panel", "panel-2", "panel-3", "border"):
+    for tok in ("bg", "grey", "rule", "border"):
         r, g, b = _rgb(L[tok])
         if r > b + 6:                       # red meaningfully above blue == a warm/cream cast
             warm.append(f"{tok}={L[tok]}")
@@ -255,7 +255,7 @@ def static_checks():
     # it is a promise to become one against whatever turns out to be behind it.
     # So every white alpha that lands on the brown ground is composited here
     # and judged as the ink or boundary it becomes.
-    BROWN = L["tint-strong"]
+    BROWN = L["black"]
     def _over(alpha, bg):
         f, b = _rgb("#ffffff"), _rgb(bg)
         return "#%02x%02x%02x" % tuple(round(f[i] * alpha + b[i] * (1 - alpha))
@@ -312,21 +312,20 @@ def static_checks():
     for label, P in (("light", light["index.html"]),):
         bad = []
         for ink in ("text", "muted", "good", "danger"):
-            for surf in ("panel", "bg", "panel-2", "panel-3"):
+            for surf in ("bg", "grey"):
                 need = 7.0 if ink == "text" else 4.5
                 r = contrast(P[ink], P[surf])
                 if r < need: bad.append(f"{ink}/{surf}={r:.2f}")
         check(S, f"{label}: every ink clears contrast on every surface", not bad, ", ".join(bad[:4]))
         check(S, f"{label}: white on primary button >= 4.5",
-              contrast("#ffffff", P["tint-strong"]) >= 4.5,
-              f"{contrast('#ffffff', P['tint-strong']):.2f}")
+              contrast("#ffffff", P["black"]) >= 4.5,
+              f"{contrast('#ffffff', P['black']):.2f}")
         # THE BINDING GROUND IS THE DARKEST SURFACE THE INK CAN LAND ON.
-        # This check used to name --panel-2 and only --panel-2, where the
-        # border measured 3.04:1 and passed by four hundredths — while the
-        # same border sat on --panel-3 at nizam.html:149 and :177 measuring
-        # 2.80:1, below the floor, for as long as the check existed. A check
-        # that tests the second-darkest surface cannot see the darkest one.
-        worst = min(("panel", "bg", "panel-2", "panel-3"),
+        # This check used to name one grey, where the border measured 3.04:1 and
+        # passed by four hundredths, while the same border sat on a darker one at
+        # 2.80:1, below the floor, for as long as the check existed. A check that
+        # tests the second-darkest surface cannot see the darkest one.
+        worst = min(("bg", "grey"),
                     key=lambda s: contrast(P["border-input"], P[s]))
         check(S, f"{label}: field border >= 3:1 on EVERY surface",
               contrast(P["border-input"], P[worst]) >= 3.0,
@@ -334,21 +333,21 @@ def static_checks():
 
         # --muted carries running copy — .sub leads, card lines, footer text —
         # so it is body, and body is 7:1. It was graded at 4.5 above with the
-        # non-body inks and measured 4.67:1 on --panel-3: passing the wrong
-        # floor by a sixth of a point.
-        mworst = min(("panel", "bg", "panel-2", "panel-3"),
+        # non-body inks and measured 4.67:1 on the darkest grey there was:
+        # passing the wrong floor by a sixth of a point.
+        mworst = min(("bg", "grey"),
                      key=lambda s: contrast(P["muted"], P[s]))
         check(S, f"{label}: --muted is body-grade (>= 7:1) on every surface",
               contrast(P["muted"], P[mworst]) >= 7.0,
               f"worst is {mworst} at {contrast(P['muted'], P[mworst]):.2f}")
 
-        # THE BROWN BAR IS A FOURTH GROUND with its own ink set.
+        # BLACK IS A GROUND OF ITS OWN, with its own ink set.
         check(S, f"{label}: bar ink >= 4.5 on the bar",
-              contrast(P["on-bar"], P["tint-strong"]) >= 4.5,
-              f"{contrast(P['on-bar'], P['tint-strong']):.2f}")
+              contrast(P["on-black"], P["black"]) >= 4.5,
+              f"{contrast(P['on-black'], P['black']):.2f}")
         check(S, f"{label}: bar control boundary >= 3:1 on the bar",
-              contrast(P["on-bar-bd"], P["tint-strong"]) >= 3.0,
-              f"{contrast(P['on-bar-bd'], P['tint-strong']):.2f}")
+              contrast(P["on-black-soft"], P["black"]) >= 3.0,
+              f"{contrast(P['on-black-soft'], P['black']):.2f}")
 
     # links and the service-worker precache must resolve to real files
     broken = []
@@ -709,20 +708,20 @@ def identity_checks():
 
     # the logo's black and amber, and an ink with no brown or navy in it
     # (owner's request, 2026-12-22: «fix colors»)
-    PINNED = {"text": "#111317", "tint-strong": "#000000", "sand-vivid": "#f2b24a"}
+    PINNED = {"text": "#111317", "black": "#000000", "amber": "#f2b24a"}
     for name, want in PINNED.items():
         got = tok(home, name)
         check(S, f"--{name} is {want}", got == want, got)
 
     check(S, "the page and its cards stay white",
-          tok(home, "bg") == "#ffffff" and tok(home, "panel") == "#ffffff")
+          tok(home, "bg") == "#ffffff" and tok(home, "grey") == "#f4f5f7")
 
     # the masthead is black on every page — one shell, no divergence (owner's
     # request, 2026-07-31). It is the only brown surface; the page stays white.
     for p in PAGES:
         t = (ROOT / p).read_text()
         check(S, f"{p}: the masthead bar is black",
-              re.search(r"header\s*\{[^}]*background:\s*var\(--tint-strong\)", t, re.S) is not None)
+              re.search(r"header\s*\{[^}]*background:\s*var\(--black\)", t, re.S) is not None)
         check(S, f"{p}: the browser chrome matches it",
               'name="theme-color" content="#000000"' in t)
 
@@ -2456,10 +2455,10 @@ def api_checks(pg):
                       ("apart", "a call works on its own, taken from the object")):
         check(S, says, deep[key] is True, str(deep[key]))
     pg.evaluate("() => { localStorage.clear(); window.__heard = []; Nokhatha.on(e => __heard.push(e.unit)); }")
-    pg.goto(f"{BASE}/nizam.html#/safi"); pg.wait_for_timeout(150)
+    pg.goto(f"{BASE}/nizam.html#/safi"); pg.wait_for_timeout(150); open_forms(pg)
     for k, v in {"ticker": "NBK", "name": "الوطني", "qty": "5", "cost": "1", "price": "1"}.items(): pg.fill(f'#safi-form [name="{k}"]', v)
     pg.click("#safi-form button[type=submit]"); pg.click("button[data-del-safi]"); pg.click("#toast button")
-    pg.goto(f"{BASE}/nizam.html#/delivery"); pg.wait_for_timeout(150)
+    pg.goto(f"{BASE}/nizam.html#/delivery"); pg.wait_for_timeout(150); open_forms(pg)
     for k, v in {"customer": "عميل", "phone": "99990000", "address": "السالمية", "items": "طلب", "amount": "2"}.items(): pg.fill(f'#del-form [name="{k}"]', v)
     pg.click("#del-form button[type=submit]"); pg.click("button[data-next]")
     heard = pg.evaluate("window.__heard")
@@ -2805,7 +2804,7 @@ def alignment_checks(br):
       return out;
     }"""
     pages = [
-        ("company", "index.html", 20, (390, 800, 1000, 1280), {
+        ("company", "index.html", 20, (390, 800, 1000, 1001, 1280), {
             "masthead": "header > *", "hero": ".hero .inner > *", "services": ".svcs", "businesses": ".works", "figures": ".stats",
             "questions": ".asked > *", "closing card": ".contact > *", "footer": ".fcols > *", "its last line": ".base"}),
         ("portal", "nokhatha.html", 20, (390, 800, 1280), {
@@ -2977,8 +2976,8 @@ def mobile_checks(br):
     check(S, "the register button meets the touch target", h >= 40, f"{h}px")
 
     p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(300)
-    h = p.evaluate("[...document.querySelectorAll('.bar-actions > .btn, .chip, .send, .svc summary, .drops summary, .channel')].map(e => e.getBoundingClientRect().height)")
-    check(S, "everything to press on the page meets the touch target", len(h) == 27 and min(h) >= 44, str([round(x) for x in h]))
+    h = p.evaluate("[...document.querySelectorAll('.menu summary, .chip, .send, .svc summary, .drops summary, .channel')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect().height)")
+    check(S, "everything to press on the page meets the touch target", len(h) == 26 and min(h) >= 44, str([round(x) for x in h]))
 
     check(S, "on a phone every service starts closed", p.locator("#services details[open]").count() == 0)
     first = p.locator("#services details").first
@@ -3108,6 +3107,20 @@ def old_style_checks():
             for prop, v in re.findall(r"(?<![\w-])((?:padding|margin|(?:row-|column-)?gap)(?:-[a-z-]+)?):\s*([^;}]+)", body):
                 stray += [f"{f.relative_to(ROOT)} {head.strip()[-40:]} {prop}: {x}px" for x in re.findall(r"(?<![\w.(+*/-])-?([\d.]+)px(?![^(]*\))", v) if float(x) not in spaces]
     check(S, "every padding, margin and gap is on the one scale, on every page", not stray, " | ".join(stray[:4]))
+    # «improve css structers» (owner's request, 2026-12-23): the colours stood in five :root
+    # blocks kept by hand, and the pages changed their layout at seventeen widths, some a pixel
+    # apart. One block, in one order, on every page, and five widths
+    ORDER = ["1 · the scale", "2 · the ground", "3 · the shapes", "4 · the parts", "this page's own"]
+    muddled, widths = [], []
+    for f in PAGES + ["coming-soon.html"]:
+        css = re.search(r"<style>(.*?)</style>", (ROOT / f).read_text(), re.S)[1]
+        at, own = [css.find(x) for x in ORDER], css[css.find(ORDER[-1]):]
+        if -1 in at or at != sorted(at) or ":root" in own or re.search(r"#[0-9a-fA-F]{3,8}\b(?=[;\s,)])", re.sub(r"/\*.*?\*/", "", own, flags=re.S)): muddled.append(f"{f} {at}")
+    for f in shipped:
+        css = "\n".join(re.findall(r"<style>(.*?)</style>", f.read_text(), re.S))
+        widths += [f"{f.relative_to(ROOT)}: {q}" for q in re.findall(r"@media[^{]*", css) for w in re.findall(r"width:\s*(\d+)px", q) if int(w) not in (374, 640, 641, 760, 1000, 1001, 1519)]
+    check(S, "every sheet is in one order, and only the shared part names a colour", not muddled, " | ".join(muddled))
+    check(S, "the pages change their layout at five widths and no others", not widths, " | ".join(widths[:5]))
     check(S, "no page, large or small, has a colour outside the palette", len(shipped) == 20 and not foreign, f"{len(shipped)} pages; " + " | ".join(foreign[:4]))
     check(S, "no page, large or small, carries an emoji", not picture, " | ".join(picture[:4]))
     check(S, "every page is allowed to load the font it declares", not mute, ", ".join(mute))
@@ -3300,12 +3313,12 @@ def topbar_checks(br):
     p, bad, seen = c.new_page(), [], 0
     for url, lang in [("index.html", "ar"), ("nokhatha.html", "ar"), ("nizam.html", "ar")] + [(quote(s) + "/", l) for s in SERVICES for l in ("ar", "en")]:
         p.goto(f"{BASE}/{url}", wait_until="load"); p.evaluate("l => localStorage.setItem('alm-lang', l)", lang); p.reload(wait_until="load")
-        for w in (320, 360, 390, 640, 641, 680, 740, 800, 900, 1280):
+        for w in (320, 360, 390, 640, 641, 680, 740, 761, 900, 1000, 1001, 1280):
             p.set_viewport_size({"width": w, "height": 700})
             for y in (0, 900):          # full at the top, compact once the page has scrolled
                 p.evaluate("y => scrollTo({top: y, behavior: 'instant'})", y); p.wait_for_timeout(30); seen += 1
                 bad += [f"{unquote(url)} {lang} {w}px at {y}: {x}" for x in p.evaluate(FIT)]
-    check(S, "the bar is one line at every width, in both languages", seen == 220 and not bad, " | ".join(bad[:4]))
+    check(S, "the bar is one line at every width, in both languages", seen == 264 and not bad, " | ".join(bad[:4]))
     p.evaluate("localStorage.removeItem('alm-lang')")
 
     p.set_viewport_size({"width": 1280, "height": 800}); p.goto(f"{BASE}/index.html", wait_until="networkidle")
@@ -3355,7 +3368,7 @@ def topbar_checks(br):
     size = {}
     for url in ("index.html", quote(SERVICES[0]) + "/", "coming-soon.html"):
         p.goto(f"{BASE}/{url}", wait_until="networkidle")
-        for w in (320, 375, 390, 430, 641, 700, 800, 900, 1024, 1280, 1920):
+        for w in (320, 375, 390, 430, 641, 700, 800, 1000, 1001, 1024, 1280, 1920):
             p.set_viewport_size({"width": w, "height": 800})
             for y in (0, 900):
                 p.evaluate("y => scrollTo({top: y, behavior: 'instant'})", y); p.wait_for_timeout(25)
@@ -3453,12 +3466,11 @@ def screen_checks(br):
       while (n = w.nextNode()) { const p = n.parentElement; if (/^(SCRIPT|STYLE|OPTION)$/.test(p.tagName) || !p.checkVisibility()) continue;
         for (const m of n.data.matchAll(/(?<!\w)[-−](?=\d)/g)) if (x(n, m.index) > x(n, m.index + 1)) out.push(n.data.slice(Math.max(0, m.index - 12), m.index + 10)); }
       return out; }"""
-    # how tall is the ink at each end of a field: a minus is a sliver, a digit is not
-    ENDS = """async src => { const i = new Image(); i.src = src; await i.decode(); const k = document.createElement('canvas'), W = k.width = i.width, H = k.height = i.height, x = k.getContext('2d'); x.drawImage(i, 0, 0);
-      const d = x.getImageData(0, 0, W, H).data, tall = []; let run = null;
-      for (let c = 6; c < W - 6; c++) { let a = -1, b = -1; for (let r = 6; r < H - 6; r++) if (d[(r * W + c) * 4] < 170) { if (a < 0) a = r; b = r; }
-        if (a < 0) { if (run) tall.push(run[1] - run[0] + 1); run = null; } else run = run ? [Math.min(run[0], a), Math.max(run[1], b)] : [a, b]; }
-      return [tall[0], tall[tall.length - 1]]; }"""
+    # the figure ends at the field's right edge. Take its sign away: if the sign stood in front,
+    # as it should, the end of the figure has not moved, whatever the face it is set in
+    MOVED = """async ([a, b]) => { const px = async s => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const k = document.createElement('canvas'); k.width = i.width; k.height = i.height;
+        const x = k.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(Math.round(i.width * .8), 0, Math.round(i.width * .2), i.height).data; };
+      const [m, n] = [await px(a), await px(b)]; let d = 0, ink = 0; for (let i = 0; i < m.length; i += 4) { if (Math.abs(m[i] - n[i]) > 40) d++; if (m[i] < 120) ink++; } return [d, ink]; }"""
     p.goto(f"{BASE}/nizam.html"); p.evaluate(seed); behind = []
     for tab in ("position", "safi", "xbrl", "delivery", "social"):
         p.goto(f"{BASE}/nizam.html#/{tab}"); p.reload(); p.wait_for_timeout(120); open_forms(p)
@@ -3469,8 +3481,10 @@ def screen_checks(br):
         behind += [f"{tab}: {x}" for x in p.evaluate(SIGN)]
         for name in {"xbrl": ("retained", "yearResult", "equity", "netIncome"), "delivery": ("phone",)}.get(tab, ()):
             f = p.locator(f'[name="{name}"]').first; f.evaluate("e => { e.blur(); e.scrollIntoView({block: 'center', behavior: 'instant'}); }")
-            first, last = p.evaluate(ENDS, "data:image/png;base64," + base64.b64encode(f.screenshot()).decode())
-            if first > last - 2: behind.append(f"{name}: the sign is behind the figure ({first}px, then {last}px)")
+            whole = base64.b64encode(f.screenshot()).decode(); was = f.evaluate("e => { const v = e.value; e.value = v.replace(/^[-+\u2212]/, ''); return v; }")
+            bare = base64.b64encode(f.screenshot()).decode(); f.evaluate("(e, v) => { e.value = v; }", was)
+            moved, ink = p.evaluate(MOVED, [whole, bare])
+            if was[:1] not in "-+\u2212" or not ink or moved: behind.append(f"{name}: {was}, and its end moved {moved}px without the sign ({ink} of ink)")
     p.evaluate("localStorage.removeItem('nokhatha-xbrl-draft-v1')")
     check(S, "a minus stands before its figure, in a field and in a sentence, and so does a phone number's plus", not behind, " | ".join(behind[:4]))
     check(S, "no line opens with a dash or a dot", not opens, " | ".join(opens[:4]))
@@ -3797,6 +3811,15 @@ def flow_checks(br):
     check(S, "tampered records neither break the dashboard nor reach it as markup",
           p.locator("#mcp-grid-dash .unit a").count() == 3 and p.locator("#mcp-grid-dash img").count() == 0
           and "NaN" not in p.inner_text("#mcp-grid-dash"))
+    # an Arabic keyboard writes ٥: a field for figures dropped it, and a phone number typed
+    # that way was refused as «not digits». Words keep the digits they were written with
+    p.evaluate("localStorage.clear()"); go("nizam.html#/delivery"); open_forms(p)
+    for name, typed in (("customer", "نورة ٢"), ("phone", "+٩٦٥ ٩٩٩٩ ٠٠٠٤"), ("address", "ق ٥"), ("items", "طلب"), ("amount", "٧٫٢٥")):
+        p.focus(f'#del-form [name="{name}"]'); p.keyboard.insert_text(typed)
+    p.click("#del-form button[type=submit]"); p.wait_for_timeout(150)
+    got = p.evaluate("Nokhatha.orders().map(o => [o.customer, o.phone, o.address, o.amount])")
+    check(S, "a figure or a phone number can be typed in Arabic digits, and is kept as the page writes it",
+          got == [["نورة ٢", "+96599990004", "ق ٥", 7.25]], str(got))
     check(S, "none of this raised an error", not errs, str(errs[:2]))
     c.close()
 
@@ -3972,10 +3995,15 @@ def ux_checks(br):
     c, p = open_at(390, "admin.html")
     p.fill('input[name="pass"]', "suite-pass-12345"); p.fill('input[name="confirm"]', "suite-pass-12345")
     p.click("#gate-btn"); p.wait_for_selector("#charts svg", state="visible", timeout=15000)
-    words = p.evaluate("""() => [...document.querySelectorAll('#charts svg text')].map(t =>
-      [t.textContent, parseFloat(getComputedStyle(t).fontSize) * t.getScreenCTM().a])""")
-    small = [(t, round(px, 1)) for t, px in words if px < 11]
-    check(S, "the console's chart words are readable on a phone", len(words) > 10 and not small, str(small[:4]))
+    # and on a tablet, where two stand together: drawn for a whole row, they were shrunk to half
+    words = []
+    for w in (700, 1001, 390):
+        p.set_viewport_size({"width": w, "height": 900}); p.wait_for_timeout(400)
+        words += p.evaluate("""w => [...document.querySelectorAll('#charts svg text')].map(t =>
+          [t.textContent, parseFloat(getComputedStyle(t).fontSize) * t.getScreenCTM().a, w])""", w)
+    small = [(w, t, round(px, 1)) for t, px, w in words if px < 11]
+    words = [x[:2] for x in words if x[2] == 390]
+    check(S, "the console's chart words are readable on a phone and on a tablet", len(words) > 10 and not small, str(small[:4]))
     texts = [t for t, _ in words]
     check(S, "a bar carries a figure, and break-even carries no sign",
           "طلب" not in texts and texts.count("1") >= 4 and "0.000" in texts and "+0.000" not in texts, str(texts))
@@ -4072,7 +4100,7 @@ def design_checks(br):
 
     # a wide screen puts the claim and the order side by side, on one centre line
     apart = []
-    for w in (900, 1000, 1280, 1600):
+    for w in (1001, 1100, 1280, 1600):
         p.set_viewport_size({"width": w, "height": 900}); p.goto(f"{BASE}/index.html", wait_until="networkidle"); p.wait_for_timeout(150)
         a, b = p.eval_on_selector_all(".hero .duo > *", "n => n.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.right, (r.top + r.bottom) / 2].map(Math.round); })")
         if b[1] > a[0] or abs(a[2] - b[2]) > 1: apart.append(f"{w}px claim {a} order {b}")

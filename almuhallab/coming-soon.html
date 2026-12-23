@@ -13,105 +13,92 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="canonical" href="https://www.almuhallab-code.com/coming-soon.html" />
   <style>
-    :root {
-      color-scheme: light;   /* the site is white on every device, dark preference included */
-      --bg: #ffffff;
-      --panel: #ffffff;
-      --panel-2: #f4f5f7;
-      --border: #adb2b8; --code-dim: #5c6168; --good: #02783d; --border-input: #80858c; --panel-3: #eaecef;
-      --text: #111317;
-      --muted: #45494f;
-      --tint-strong: #000000;
-      --ord-1: #a0a4aa;
-      --ord-2: #7b8087;
-      --ord-3: #565b62;
-      --ord-4: #33373c;
-      --ord-5: #111317;
-      --viz-grid: #dfe2e6;
-      --viz-neg: #ce1925;
-      --viz-pos: #02783d;
-      /* THE BLACK BAR IS A SURFACE with its own ink set: solid colours, never
-         white at an alpha, so every contrast figure is a real one. */
-      --on-bar: #ffffff;        /* every visible label on the bar */
-      --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it */
-      --sand-vivid: #f2b24a;
-      --danger: #ce1925;
-      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-      --sans: "Alexandria", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
-    }
-    /* ═══════ shape: a pill, a card ═══════
-       Design B, «اطلب» (chosen by the owner, 2026-12-22). A shape asks for what it wants
-       through the variables and never declares a border, a background or a radius of its
-       own. */
-    .contact a, .term {
-      --round: 14px; border-radius: var(--round); }
-    .contact a, .term {
-      --line: 1.5px; --edge: var(--border); --fill: var(--panel); --ring: var(--text);
-      border: var(--line) solid var(--edge); background: var(--fill); }
-    .contact a { --round: 999px; }
     /* ═══════ shared by every page: written by design/shared_css.py, edit it there ═══════ */
+    /* 1 · the scale */
     @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: swap; src: url("fonts/alexandria-arabic.woff2") format("woff2");
       unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1; }
     @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: swap; src: url("fonts/alexandria-latin.woff2") format("woff2");
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    :root { --t-cap: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-name: 20px; --t-head: 24px;
+    :root { color-scheme: light;
+      --bg: #ffffff; --grey: #f4f5f7; --black: #000000; --amber: #f2b24a;
+      --text: #111317; --muted: #45494f; --hint: #5c6168;
+      --rule: #dfe2e6; --border: #adb2b8; --border-input: #80858c;
+      --on-black: #ffffff; --on-black-soft: #b8bbc0;
+      --good: #02783d; --danger: #ce1925;
+      --ord-1: #a0a4aa; --ord-2: #7b8087; --ord-3: #565b62; --ord-4: #33373c; --ord-5: #111317;
+      --sans: "Alexandria", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --t-cap: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-name: 20px; --t-head: 24px;
       --t-title: clamp(30px, calc(25px + 1.2vw), 40px);
-      
-      --lh-head: 1.5;      
-      --lh-text: 1.75;     
-      
+      --lh-head: 1.5;
+      --lh-text: 1.75;
       --side: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
       --top: env(safe-area-inset-top, 0px);
       --in: 24px;
-      
-      --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1); }
+      --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
+      --ring: var(--text); }
     @media (max-width: 640px) {
       :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 20px; }
     }
     @media (max-width: 374px) {
       :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; }
     }
+    /* 2 · the ground */
     * { box-sizing: border-box; }
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; -webkit-tap-highlight-color: color-mix(in srgb, var(--sand-vivid) 35%, transparent); }
-    body { font-size: var(--t-body); line-height: 1.6; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; -webkit-tap-highlight-color: color-mix(in srgb, var(--amber) 35%, transparent); }
+    body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: var(--t-body); line-height: 1.6; }
     h1 { font-weight: 800; }
     h1 { text-wrap: balance; }
     p { text-wrap: pretty; }
-    ::selection { background: var(--sand-vivid); color: var(--tint-strong); }
+    ::selection { background: var(--amber); color: var(--black); }
     [hidden] { display: none !important; }
-    .brand:focus-visible { outline: 2px solid var(--sand-vivid); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+    :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+    header { --ring: var(--amber); }
+    /* 3 · the shapes */
+    .btn, .term { --round: 14px; border-radius: var(--round); }
+    .btn, .term { --line: 1.5px; --edge: var(--border); --fill: var(--bg); border: var(--line) solid var(--edge); background: var(--fill); }
+    .btn { --round: 999px; }
+    .term { --round: 28px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
+    /* 4 · the parts */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px; --edge: var(--text); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
+    @media (hover: hover) {
+      .btn:hover { --fill: var(--grey); }
+    }
+    .btn:active { transform: scale(.97); }
+    header .btn { min-height: 44px; --edge: var(--on-black-soft); --fill: transparent; color: var(--on-black); white-space: nowrap; }
+    @media (hover: hover) {
+      header .btn:hover { --edge: var(--on-black); --fill: transparent; }
+    }
+    html { interpolate-size: allow-keywords; }
 
     /* ═══════ this page's own ═══════ */
 
-    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans);
-      min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; }
-    .bar { display: flex; justify-content: center; padding: calc(16px + var(--top)) var(--side) 16px; background: var(--tint-strong); }
-    .bar .logo { display: block; width: 256px; height: auto; }
+    body { display: flex; flex-direction: column; }
+    .bar { display: flex; justify-content: center; padding: calc(16px + var(--top)) var(--side) 16px; background: var(--black); }
+    .bar .logo { display: block; }
     main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
       text-align: center; padding: 56px var(--side); }
     /* the logo's terminal, with what it is doing written in it, and the three stages: done
        in amber, the one we are at in white, the next in grey */
-    .term { --round: 28px; --edge: var(--tint-strong); --fill: var(--tint-strong); width: min(100%, 420px); padding: 24px; margin-bottom: 32px; color: var(--on-bar); text-align: start; }
+    .term { width: min(100%, 420px); padding: 24px; margin-bottom: 32px; text-align: start; }
     .say { display: flex; align-items: center; gap: 12px; margin: 0; font-size: var(--t-head); font-weight: 700; line-height: var(--lh-head); }
-    .say::after { content: ""; width: 12px; height: 26px; margin-inline-start: -4px; background: var(--sand-vivid); }
-    .say svg { width: 28px; height: 28px; fill: none; stroke: var(--sand-vivid); stroke-width: 2.8; stroke-linecap: square; }
+    .say::after { content: ""; width: 12px; height: 26px; margin-inline-start: -4px; background: var(--amber); }
+    .say svg { height: 28px; fill: none; stroke: var(--amber); stroke-width: 2.8; stroke-linecap: square; }
     .track { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0; margin: 24px 0 0; list-style: none; }
-    .track li { color: var(--on-bar-bd); font-size: var(--t-small); line-height: var(--lh-head); }
+    .track li { color: var(--on-black-soft); font-size: var(--t-small); line-height: var(--lh-head); }
     .track li::before { content: ""; display: block; height: 8px; margin-bottom: 8px; border-radius: 4px; background: var(--ord-3); }
-    .track .past::before { background: var(--sand-vivid); }
-    .track .now { color: var(--on-bar); font-weight: 700; }
-    .track .now::before { background: var(--on-bar); }
+    .track .past::before { background: var(--amber); }
+    .track .now { color: var(--on-black); font-weight: 700; }
+    .track .now::before { background: var(--on-black); }
     h1 { font-size: clamp(36px, 4.6vw, 48px); margin: 0 0 8px; }
     .en-title { display: block; font-size: var(--t-name); font-weight: 500; color: var(--muted); }
     p.lead { max-width: 34em; line-height: var(--lh-text); color: var(--muted); margin: 16px 0 40px; }
     .contact { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; list-style: none; padding: 0; margin: 0; }
-    .contact a { --round: 999px; --edge: var(--text); display: inline-flex; align-items: center; min-height: 48px; padding: 8px 16px;
-      color: var(--text); text-decoration: none; font-weight: 600; direction: ltr; }
-    @media (hover: hover) {
-      .contact a:hover { --edge: var(--sand-vivid); --fill: var(--sand-vivid); }
-    }
-    .contact a:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
-    footer { padding: 20px var(--side); text-align: center; font-size: var(--t-small); color: var(--muted); background: var(--panel-2); }
+    .contact a { direction: ltr; }
+    footer { padding: 20px var(--side); text-align: center; font-size: var(--t-small); color: var(--muted); background: var(--grey); }
   </style>
 </head>
 <body>
@@ -128,9 +115,9 @@
     <h1>قريباً<span class="en-title">Coming soon</span></h1>
     <p class="lead">ستجدوننا هنا قريباً.<br /><span dir="ltr">We are building something new. Back soon.</span></p>
     <ul class="contact">
-      <li><a href="https://wa.me/96565894110">+965 6589 4110</a></li>
-      <li><a href="https://www.instagram.com/almuhallab.code/">@almuhallab.code</a></li>
-      <li><a href="mailto:hello@almuhallab-code.com">hello@almuhallab-code.com</a></li>
+      <li><a class="btn" href="https://wa.me/96565894110">+965 6589 4110</a></li>
+      <li><a class="btn" href="https://www.instagram.com/almuhallab.code/">@almuhallab.code</a></li>
+      <li><a class="btn" href="mailto:hello@almuhallab-code.com">hello@almuhallab-code.com</a></li>
     </ul>
   </main>
   <footer>المهلب كود — شركة برمجة وأنظمة · <span dir="ltr">Almuhallab Code</span></footer>

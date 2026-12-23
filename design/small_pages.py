@@ -61,7 +61,7 @@ def style(icon):
        redirects are done before they are read: the words wait half a second, and a
        visitor who is moved on at once sees nothing flash */
     body {{ margin: 0; box-sizing: border-box; min-height: 100vh; min-height: 100svh; padding: 24px;
-      border-top: calc(64px + env(safe-area-inset-top, 0px)) solid {token("tint-strong")}; display: grid; place-content: center; justify-items: center; text-align: center;
+      border-top: calc(64px + env(safe-area-inset-top, 0px)) solid {token("black")}; display: grid; place-content: center; justify-items: center; text-align: center;
       background: {token("bg")}; color: {token("text")}; font: 500 {token("t-body")}/{token("lh-text")} {token("sans")}; }}
     h1, p {{ margin: 0; animation: late .2s .5s both; }}
     @keyframes late {{ from {{ opacity: 0; }} }}
@@ -69,7 +69,7 @@ def style(icon):
     /* the mark of the place it leads to: the company's prompt, or النوخذة's anchor */
     h1::before {{ content: ""; display: block; width: 56px; height: 56px; margin: 0 auto 16px; background: url("{icon}") center / 100% no-repeat; }}
     a {{ display: inline-block; padding: 8px 4px; color: inherit; font-weight: 700;
-      text-decoration-color: {token("sand-vivid")}; text-decoration-thickness: 2px; text-underline-offset: 5px; }}
+      text-decoration-color: {token("amber")}; text-decoration-thickness: 2px; text-underline-offset: 5px; }}
     a:focus-visible {{ outline: 3px solid {token("text")}; outline-offset: 2px; border-radius: 8px; }}
     @media (prefers-reduced-motion: reduce) {{
       *, *::before, *::after {{ animation: none !important; transition: none !important; }}
@@ -92,7 +92,7 @@ def page(path, title, to, says, link, why):
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="{token("tint-strong")}" />
+  <meta name="theme-color" content="{token("black")}" />
   <meta name="robots" content="noindex{", follow" if clean else ""}" />{canon}
   <link rel="icon" type="image/svg+xml" href="{icon}" />
   <title>{html.escape(title)}</title>

@@ -30,7 +30,7 @@ def token(name):
     return re.search(rf"--{name}:\s*(#[0-9a-fA-F]{{6}})", page)[1].lower()
 
 
-BLACK, AMBER, WHITE = token("tint-strong"), token("sand-vivid"), "#ffffff"
+BLACK, AMBER, WHITE = token("black"), token("amber"), "#ffffff"
 MIDDLE = {"anchor": (12, 11.8), "prompt": (12, 12)}        # where the eye finds the middle of a shape
 
 

@@ -24,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "almuhallab"
 OUT = ROOT / "design" / "design-system"
+import shared_css
 from icons import ICONS
 
 HOME = (SITE / "index.html").read_text(encoding="utf-8")
@@ -31,17 +32,14 @@ HOME = (SITE / "index.html").read_text(encoding="utf-8")
 # Only the stylesheets. Scanning the whole page swept a line of JAVASCRIPT into
 # the CSS — `ev.target.closest(".btn.primary")` reads exactly like a rule to a
 # regex — and one syntax error there silently discards every rule after it, so
-# the brown-bar buttons rendered with the wrong fills and nothing said so.
+# the black bar's buttons rendered with the wrong fills and nothing said so.
 HOME_CSS = "\n".join(re.findall(r"<style>(.*?)</style>", HOME, re.S))
 
 
 # ── extraction ──────────────────────────────────────────────────────────────
 def root_block() -> str:
-    """The colours are the page's own block, the scale of sizes and spaces the shared one."""
-    found = re.findall(r"(?m)^    :root\s*\{(.*?)\n    \}", HOME_CSS, re.S)
-    if len(found) != 2:
-        sys.exit(f"expected two :root blocks, found {len(found)}")
-    return "".join(found)
+    """Every colour, size, room and speed: the site's one :root, as shared_css.py writes it."""
+    return shared_css.SCALE.split(":root {", 1)[1].split("\n    }", 1)[0]
 
 
 def token(name: str) -> str:
@@ -148,8 +146,8 @@ def card(group: str, title: str, note: str, body: str, extra_css: str = "") -> s
 
 def build() -> dict[str, str]:
     files: dict[str, str] = {}
-    tint, strong = token("text"), token("tint-strong")
-    text, muted, panel2 = token("text"), token("muted"), token("panel-2")
+    tint, strong = token("text"), token("black")
+    text, muted, panel2 = token("text"), token("muted"), token("grey")
     border, danger, good = token("border"), token("danger"), token("good")
 
     # ── tokens.css: the site's own :root, fonts, and the shell ──────────────
@@ -166,17 +164,17 @@ body {{ margin: 0; background: var(--bg); color: var(--text);
 /* the site's own link reset — without it every button here is underlined,
    which would be the card inventing a difference the site does not have */
 a {{ color: var(--text); text-decoration: none; }}
-.ds-head {{ background: var(--tint-strong); color: #fff; padding: 24px 32px; }}
+.ds-head {{ background: var(--black); color: #fff; padding: 24px 32px; }}
 .ds-head h1 {{ margin: 0; font-size: 22px; line-height: 1.4; }}
 .ds-head p {{ margin: 4px 0 0; font-size: 13px; color: rgba(255,255,255,.82); }}
 .ds-body {{ padding: 32px; display: grid; gap: 24px; }}
 .ds-row {{ display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }}
 .ds-note {{ color: var(--muted); font-size: 13px; margin: 0; }}
-.ds-panel {{ background: var(--panel-2); border: 1px solid var(--border);
+.ds-panel {{ background: var(--grey); border: 1px solid var(--border);
   border-radius: 12px; padding: 20px; }}
 table {{ border-collapse: collapse; width: 100%; font-size: 13.5px; }}
 th, td {{ padding: 12px 16px; text-align: start; border-bottom: 1px solid var(--border); }}
-th {{ background: var(--panel-2); font-weight: 800; }}
+th {{ background: var(--grey); font-weight: 800; }}
 /* A hex value or a token name is LTR text sitting in an RTL paragraph, and
    its leading `#` or `--` is bidi-neutral: it drifts to whichever side the
    paragraph pulls it. Rendered, `#ce1925` came out as `ce1925#` while
@@ -221,14 +219,14 @@ code {{ font-family: var(--mono); font-size: 12.5px;
         css_rules(".ic"))
 
     # ── colour, with the measured ratios ───────────────────────────────────
-    swatches = [("--sand-vivid", token("sand-vivid"), "عنبر الشعار — تعبئة لا نص"),
-                ("--tint-strong", strong, "أسود الشعار"),
+    swatches = [("--amber", token("amber"), "عنبر الشعار — تعبئة لا نص"),
+                ("--black", strong, "أسود الشعار"),
                 ("--text", text, "النص"),
                 ("--muted", muted, "نص ثانوي"),
                 ("--good", good, "ربح"),
                 ("--danger", danger, "خسارة / خطر"),
                 ("--border", border, "حدود"),
-                ("--panel-2", panel2, "سطح غائر")]
+                ("--grey", panel2, "سطح غائر")]
     rows = "".join(
         f"<tr><td><code>{n}</code></td>"
         f'<td><span style="display:inline-block;width:44px;height:22px;'
@@ -292,7 +290,7 @@ code {{ font-family: var(--mono); font-size: 12.5px;
       <a class="btn outline" href="#">التفاصيل والأسئلة</a>
       <a class="btn danger" href="#">حذف</a>
     </div>
-    <div class="ds-panel ds-row on-bar" style="background:var(--tint-strong)">
+    <div class="ds-panel ds-row on-bar" style="background:var(--black)">
       <a class="btn primary" href="#">تواصل معنا</a>
       <a class="btn outline" href="#">خروج</a>
     </div>
@@ -334,7 +332,7 @@ code {{ font-family: var(--mono); font-size: 12.5px;
         "Components", "صف المجموع",
         "المجموع المحسوب بيانٌ في القائمة، لا حقل إدخال آخر: التسمية في بداية "
         "القراءة، والمبلغ في نهايتها، وبينهما خط فاصل — والصف يملك عرضه كاملاً.",
-        f"""    <div class="ds-panel" style="background:var(--panel)">
+        f"""    <div class="ds-panel" style="background:var(--bg)">
       <div style="display:flex;justify-content:space-between;padding:12px 0">
         <span>النقد وما في حكمه</span><span dir="ltr">12,000.000</span></div>
       <div style="display:flex;justify-content:space-between;padding:12px 0">

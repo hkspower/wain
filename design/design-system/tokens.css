@@ -6,31 +6,24 @@
       unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 :root {
-      color-scheme: light;   /* the site is white on every device, dark preference included */
-      --bg: #ffffff;
-      --panel: #ffffff;
-      --panel-2: #f4f5f7;
-      --border: #adb2b8; --code-dim: #5c6168; --good: #02783d; --border-input: #80858c; --panel-3: #eaecef;
-      --text: #111317;
-      --muted: #45494f;
-      --tint-strong: #000000;
-      --ord-1: #a0a4aa;
-      --ord-2: #7b8087;
-      --ord-3: #565b62;
-      --ord-4: #33373c;
-      --ord-5: #111317;
-      --viz-grid: #dfe2e6;
-      --viz-neg: #ce1925;
-      --viz-pos: #02783d;
-      /* THE BLACK BAR IS A SURFACE with its own ink set: solid colours, never
-         white at an alpha, so every contrast figure is a real one. */
-      --on-bar: #ffffff;        /* every visible label on the bar */
-      --on-bar-bd: #b8bbc0;     /* the only boundary for a control on it */
+      color-scheme: light;      /* the site is white on every device, dark preference included */
 
-      --sand-vivid: #f2b24a;
-      --danger: #ce1925;
-      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      /* white, one grey for what is recessed, and the logo's black and amber: no brown and no
+         beige. Amber is solid or it is not there: a wash of it is brown over black and cream
+         over white */
+      --bg: #ffffff; --grey: #f4f5f7; --black: #000000; --amber: #f2b24a;
+      /* on white: words, and the lines from a hairline to the edge of a field */
+      --text: #111317; --muted: #45494f; --hint: #5c6168;
+      --rule: #dfe2e6; --border: #adb2b8; --border-input: #80858c;
+      /* on black: solid colours, never white at an alpha, so every contrast figure is a real one */
+      --on-black: #ffffff; --on-black-soft: #b8bbc0;
+      /* a gain and a loss, right and wrong, and nothing else */
+      --good: #02783d; --danger: #ce1925;
+      /* a ramp of greys, for what has an order: the stages of an order, the bars of a chart */
+      --ord-1: #a0a4aa; --ord-2: #7b8087; --ord-3: #565b62; --ord-4: #33373c; --ord-5: #111317;
       --sans: "Alexandria", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
       /* Six sizes of text, and one for the name of a section or a screen, the same on every
          page: a page's own first words are larger, a name in a card smaller. Alexandria's
          Arabic letters are a seventh taller than most faces' at the same size, so 16px here
@@ -48,6 +41,8 @@
       --in: 24px;
       /* two speeds, one curve: a press answers at once, a thing that moves takes its time */
       --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
+      /* the ring round what the keyboard is on: amber wherever the ground is black */
+      --ring: var(--text);
 }
 
 * { box-sizing: border-box; }
@@ -56,17 +51,17 @@ body { margin: 0; background: var(--bg); color: var(--text);
 /* the site's own link reset — without it every button here is underlined,
    which would be the card inventing a difference the site does not have */
 a { color: var(--text); text-decoration: none; }
-.ds-head { background: var(--tint-strong); color: #fff; padding: 24px 32px; }
+.ds-head { background: var(--black); color: #fff; padding: 24px 32px; }
 .ds-head h1 { margin: 0; font-size: 22px; line-height: 1.4; }
 .ds-head p { margin: 4px 0 0; font-size: 13px; color: rgba(255,255,255,.82); }
 .ds-body { padding: 32px; display: grid; gap: 24px; }
 .ds-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
 .ds-note { color: var(--muted); font-size: 13px; margin: 0; }
-.ds-panel { background: var(--panel-2); border: 1px solid var(--border);
+.ds-panel { background: var(--grey); border: 1px solid var(--border);
   border-radius: 12px; padding: 20px; }
 table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
 th, td { padding: 12px 16px; text-align: start; border-bottom: 1px solid var(--border); }
-th { background: var(--panel-2); font-weight: 800; }
+th { background: var(--grey); font-weight: 800; }
 /* A hex value or a token name is LTR text sitting in an RTL paragraph, and
    its leading `#` or `--` is bidi-neutral: it drifts to whichever side the
    paragraph pulls it. Rendered, `#ce1925` came out as `ce1925#` while

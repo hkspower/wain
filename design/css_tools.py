@@ -30,39 +30,44 @@ def split(selectors):
 
 
 def vocabulary(markup):
-    """What a page can be matched by: the words in its attributes and in its script's
-    strings, its ids, and its tags. A bare word in a sentence is not a class."""
+    """What a page can be matched by: its classes, its ids and its tags. A word its script
+    holds in a string may become any of them; a bare word in a sentence is none, and a link
+    to «#order» does not make a class of that name."""
     markup = re.sub(r"<style>.*?</style>", "", markup, flags=re.S)
-    words = {w for q in re.findall(r'"[^"\n]*"|\'[^\'\n]*\'', markup) for w in re.findall(r"[\w-]+", q)}
-    tags = set(re.findall(r"<([a-z][a-z0-9]*)", markup)) | {"html", "body"}
-    return words, tags
+    script = "\n".join(re.findall(r"<script>(.*?)</script>", markup, re.S))
+    said = {w for q in re.findall(r'"[^"\n]*"|\'[^\'\n]*\'', script) for w in re.findall(r"[\w-]+", q)}
+    page = re.sub(r"<script.*?</script>", "", markup, flags=re.S)
+    classes = {w for v in re.findall(r'\bclass="([^"]*)"', page) for w in v.split()}
+    return classes | said, set(re.findall(r'\bid="([^"]+)"', page)) | said, set(re.findall(r"<([a-z][a-z0-9]*)", markup)) | {"html", "body"}
 
 
-def usable(selector, words, tags):
+def usable(selector, classes, ids, tags):
     # :is(input, select) is one or the other. Read as both, it took the red edge of a wrong
     # field away from a page that has no list to choose from
     one = re.search(r":(?:is|where)\(((?:[^()]|\([^()]*\))*)\)", selector)
     if one:
-        return any(usable(selector[:one.start()] + s + selector[one.end():], words, tags) for s in split(one[1]))
+        return any(usable(selector[:one.start()] + s + selector[one.end():], classes, ids, tags) for s in split(one[1]))
     core = re.sub(r":not\([^()]*(?:\([^()]*\)[^()]*)*\)|::?[\w-]+", " ", selector)
     core = re.sub(r"\[[^\]]*\]", " ", core)
-    stems = tuple(w for w in words if w.endswith("-") and len(w) > 2)      # "status-" + name
-    return (all(n in words or n.startswith(stems) for n in re.findall(r"[.#]([\w-]+)", core))
+    stems = tuple(w for w in classes if w.endswith("-") and len(w) > 2)      # "status-" + name
+    return (all(n in classes or n.startswith(stems) for n in re.findall(r"\.([\w-]+)", core))
+            and all(n in ids or n.startswith(stems) for n in re.findall(r"#([\w-]+)", core))
             and all(t in tags for t in re.findall(r"(?:^|[\s>+~(])([a-z][a-z0-9]*)", core)))
 
 
-def cut(css, words, tags, indent="    "):
+def cut(css, classes, ids, tags, indent="    "):
     """The stylesheet with only the rules, and only the selectors, this page can use."""
     out = []
     for head, body in rules(css):
         if head.startswith(("@media", "@supports")):
-            inner = cut(body, words, tags, indent + "  ")
+            inner = cut(body, classes, ids, tags, indent + "  ")
             if inner:
                 out.append(f"{indent}{head} {{\n{inner}\n{indent}}}")
         elif head.startswith("@") or head == ":root":
-            out.append(f"{indent}{head} {{ {body} }}")
+            tidy = re.sub(r"[ \t]+(?=\n)|\n\s*(?=\n)", "", body)       # what the notes leave behind
+            out.append(f"{indent}{head} {{ {tidy} }}")
         else:
-            keep = [s for s in split(head) if usable(s, words, tags)]
+            keep = [s for s in split(head) if usable(s, classes, ids, tags)]
             if keep:
                 out.append(f"{indent}{', '.join(keep)} {{ {re.sub(chr(10) + ' +', ' ', body)} }}")
     return "\n".join(out)

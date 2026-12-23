@@ -18,6 +18,7 @@ import re
 import sys
 from urllib.parse import quote
 
+import shared_css
 from icons import symbol
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -37,12 +38,11 @@ OWN = """
     /* two languages in one page; the button in the bar swaps them */
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
     @media (max-width: 640px) { .bar-actions .lang { display: none; } }
-    .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--sand-vivid); color: var(--tint-strong); }
+    .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--amber); color: var(--black); }
     .skip:focus { top: 8px; }
     .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
     .crumbs a { display: inline-block; padding: 4px 0; font-weight: 600; }
-    .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--code-dim); }
-    .crumbs a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+    .crumbs li + li::before { content: "/"; margin-inline-end: 12px; color: var(--hint); }
     .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
     @media (max-width: 640px) { .dash { display: block; height: 0; overflow: hidden; } }
     .lead + .marks { margin-top: 16px; }
@@ -51,17 +51,17 @@ OWN = """
     /* what this service looks like, in one drawing (or one conversation) */
     .shot { overflow: hidden; }
     .shot .scene { height: 200px; border: 0; stroke-width: 2.25px; }
-    @media (min-width: 900px) { .shot .scene { height: 340px; padding: 32px; stroke-width: 2.75px; } }
+    @media (min-width: 1001px) { .shot .scene { height: 340px; padding: 32px; stroke-width: 2.75px; } }
     /* what it covers: cells in one card, a hairline between them */
-    .cells { --fill: var(--viz-grid); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 1px; margin: 24px 0 0; padding: 0; list-style: none; overflow: hidden; }
+    .cells { --fill: var(--rule); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 1px; margin: 24px 0 0; padding: 0; list-style: none; overflow: hidden; }
     .cells li { padding: 20px var(--in); background: var(--bg); }
     .cells h3 { margin: 0 0 4px; font-size: var(--t-name); }
     .cells p { margin: 0; color: var(--muted); line-height: var(--lh-text); }
-    @media (max-width: 899px) { .asked .section { margin-bottom: 24px; } }
+    @media (max-width: 1000px) { .asked .section { margin-bottom: 24px; } }
     /* the four stages, in a card of their own */
     .steps.card { margin-top: 24px; padding: var(--in); }
     @media (min-width: 641px) { .steps.card { grid-template-rows: repeat(2, auto); } }
-    @media (min-width: 900px) {
+    @media (min-width: 1001px) {
       .steps.card { grid-template: auto / repeat(4, minmax(0, 1fr)); gap: 24px; }
       .steps.card > li { flex-direction: column; gap: 8px; }
     }
@@ -71,7 +71,6 @@ OWN = """
     .other .scene { grid-column: 1 / -1; height: 108px; }
     .other .nm { display: flex; align-items: center; min-height: calc(2em * var(--lh-head) + 24px); padding: 12px var(--in); padding-inline-end: 8px; line-height: var(--lh-head); }
     .other .chev { --s: 18; margin-inline-end: var(--in); color: var(--muted); }
-    .other a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
     @media (hover: hover) { .other a:hover { --edge: var(--text); } }
     @media (max-width: 640px) { .other a:first-child { grid-column: 1 / -1; } .other a:first-child .scene { height: 176px; } }
     @media (min-width: 641px) { .other { grid-template-columns: repeat(3, minmax(0, 1fr)); } .other .scene { height: 150px; } }
@@ -81,8 +80,8 @@ OWN = """
     .chat figcaption { display: flex; align-items: center; gap: 12px; font-weight: 700; margin-bottom: 8px; line-height: var(--lh-head); }
     .chat figcaption small { color: var(--muted); font-size: var(--t-small); font-weight: 500; }
     .chat p { margin: 0; max-width: 85%; padding: 8px 16px; line-height: var(--lh-text); border-radius: 20px; }
-    .chat .in { align-self: flex-end; background: var(--panel-2); }
-    .chat .out { align-self: flex-start; background: var(--tint-strong); color: var(--on-bar); }
+    .chat .in { align-self: flex-end; background: var(--grey); }
+    .chat .out { align-self: flex-start; background: var(--black); color: var(--on-black); }
     .chat .done { color: var(--good); font-weight: 700; font-size: var(--t-small); }
 """
 
@@ -354,7 +353,7 @@ def purge(css, markup, indent="    "):
 
 def page(p):
     b = body(p)
-    css = re.sub(r"/\*.*?\*/", "", "\n".join(re.findall(r"<style>(.*?)</style>", HOME, re.S)), flags=re.S)
+    css = re.sub(r"/\*.*?\*/", "", shared_css.whole() + HOME[HOME.index(shared_css.CLOSE):HOME.index("</style>")], flags=re.S)
     style = purge(css, b).replace('url("fonts/', 'url("/fonts/')
     own = purge(re.sub(r"/\*.*?\*/", "", OWN, flags=re.S), b)
     used = sorted(set(re.findall(r'href="#i-([\w-]+)"', b)))
