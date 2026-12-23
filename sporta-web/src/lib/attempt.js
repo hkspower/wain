@@ -104,8 +104,8 @@ export function attemptIs(trackId) {
 // WHAT THIS BROWSER SENT FOR THE ORDER IT HAS JUST PLACED (ORDER PAGES 1223).
 //
 // Written by startCheckout() the moment the server has answered with the order, before the browser leaves for the
-// result page or for the bank. Three things the result page needs and cannot get from anywhere else once the
-// browser has been away:
+// result page or for the bank. What the result page needs and cannot get from anywhere else once the browser has been
+// away:
 //
 //   id     the order's number: nothing below is ever applied to another order's page, and a way back from the bank
 //          that names no order can still show the shopper which one to ask about;
@@ -114,8 +114,7 @@ export function attemptIs(trackId) {
 //          English then read the result in Arabic (measured through the test bank, 2026-12-23);
 //   lines  what was ordered, so the result page takes exactly those pieces out of the bag once the server says the
 //          order stands. It used to empty the whole bag, and it did so for any address that SAID "cod": a link
-//          with ?status=cod and no order emptied the bag of whoever opened it.
-//
+//          with ?status=cod and no order emptied the bag of whoever opened it;
 //   draft  only for an order sent from Sporta AI's order sheet (/ai): the chat's own draft of it. The sheet lets the
 //          draft go as it leaves, and the bag never held these pieces, so "Try again" after a payment that was not
 //          taken led to an empty bag. The copy lets the result page hand the draft back (giveDraftBack).
