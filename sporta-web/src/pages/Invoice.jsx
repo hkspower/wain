@@ -238,7 +238,11 @@ export default function Invoice() {
             <tr className="border-b border-slate-300 text-xs uppercase tracking-wide text-slate-600">
               <th className="py-2 text-start font-bold">{t.invoice.item}</th>
               <th className="py-2 text-center font-bold">{t.invoice.qty}</th>
-              <th className="py-2 text-end font-bold">{t.invoice.unitPrice}</th>
+              {/* Room before the unit price. On a phone its heading stood 9px from the quantity's in Arabic and 3px in
+                  English, and the two read as one phrase (measured). The heading always keeps 12px clear: under 360px,
+                  where the item's column has no width to give, it folds onto two lines inside the width its figures
+                  already take; from 360px the figures keep the same 12px. */}
+              <th className="py-2 ps-3 text-end font-bold">{t.invoice.unitPrice}</th>
               <th className="py-2 text-end font-bold">{t.invoice.lineTotal}</th>
             </tr>
           </thead>}
@@ -269,7 +273,7 @@ export default function Invoice() {
                     )}
                   </td>
                   <td className="py-3 text-center font-semibold tabular-nums text-slate-900 print:py-1.5">{i.qty}</td>
-                  <td className="py-3 text-end tabular-nums text-slate-700 print:py-1.5">{formatKWD(i.unit_price, lang)}</td>
+                  <td className="py-3 text-end tabular-nums text-slate-700 min-[360px]:ps-3 print:py-1.5">{formatKWD(i.unit_price, lang)}</td>
                   <td className="py-3 text-end font-semibold tabular-nums text-slate-900 print:py-1.5">
                     {formatKWD(i.line_total, lang)}
                   </td>

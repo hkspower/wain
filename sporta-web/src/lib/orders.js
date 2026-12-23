@@ -170,9 +170,10 @@ export function returnsOpen(view, policy, now = Date.now()) {
 
 // ------------------------------------------------------------------ the orders placed on this device
 // A SHORT LIST, ON THIS DEVICE ONLY. The confirmation adds an order when the server says it stands and this very tab
-// placed it; the tracker offers the list, so a guest (there is no account behind a guest order) does not have to
-// find the number again. It is never sent anywhere: the only request a number ever makes is the same order lookup a
-// typed number makes. Each entry can be removed, and an entry is dropped by itself after RECENT_DAYS.
+// placed it, once; the tracker offers the list, so a guest (there is no account behind a guest order) does not have
+// to find the number again. It is never sent anywhere: the only request a number ever makes is the same order lookup
+// a typed number makes. Each entry can be removed (and stays removed), and an entry is dropped by itself after
+// RECENT_DAYS.
 export const RECENT_KEY = 'sporta.orders'
 export const RECENT_MAX = 5
 export const RECENT_DAYS = 60

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useCart } from '../lib/cart'
-import { attemptIs, clearAttemptIf, sentOrder, takeSentLines } from '../lib/checkout'
+import { attemptIs, clearAttemptIf, takeSentLines } from '../lib/checkout'
 import { phpContent, phpOrderInvoice, phpOrderStatus, phpShipping } from '../lib/backend'
 import { cleanOrderId, deliveryTime, orderInAddress, orderPath, orderStands, rememberOrder, resultKind, trackView, whatsappLink, within } from '../lib/orders'
 import { usePageMeta } from '../lib/seo'
@@ -103,13 +103,15 @@ export default function PaymentResult() {
   //     was at the bank stays, and so does a bag that had nothing to do with an order placed from Sporta AI. (A tab
   //     that was checking out when the shop was updated has no list of lines; its whole bag goes, as it always did.)
   //   * the checkout attempt ends, so the next bag is a new order and not this number again;
-  //   * the number joins the short list of orders placed on this device, which the tracker offers.
+  //   * the number joins the short list of orders placed on this device, which the tracker offers. ONCE, with the
+  //     lines: a number the shopper has since taken off that list stays off it when they walk back to this page.
   // A payment the bank did not take closes its order too, so the next try must be a new one (clearAttemptIf). An
   // order that is still waiting for its money keeps its attempt: trying again is the same order.
   useEffect(() => {
     if (!ready || !id) return
     if (orderStands(kind)) {
-      const mine = sentOrder()?.id === id
+      // The lines this tab sent for THIS order, the first time the server says it stands: reading them takes them
+      // out of the tab's memory (lib/attempt.js), so everything below happens once for an order.
       const lines = takeSentLines(id)
       if (lines) {
         for (const l of lines) {
@@ -119,7 +121,7 @@ export default function PaymentResult() {
       } else if (attemptIs(id)) {
         cart.clear()
       }
-      if (mine) rememberOrder(id)
+      if (lines) rememberOrder(id)
     }
     const closed = ready.row && ready.row.payment_status !== 'pending' && ready.row.payment_status !== 'review'
     if (orderStands(kind) || kind === 'stopped' || closed) clearAttemptIf(id)

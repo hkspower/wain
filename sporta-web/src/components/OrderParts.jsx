@@ -81,7 +81,7 @@ export function OrderNumber({ id, t, className = '' }) {
 // printed when they add up (lib/orders.js orderMoney).
 //
 // `totalLabel` names the total for the state the order is in ("To pay on delivery", "Total paid", "Total").
-export function OrderSummary({ inv, amount, lang, t, totalLabel, note = '', heading = true, className = '' }) {
+export function OrderSummary({ inv, amount, lang, t, totalLabel, note = '', className = '' }) {
   const m = orderMoney(inv)
   const total = inv ? m.total : Number(amount ?? 0)
   const gov = governorate(inv?.address?.governorate)
@@ -91,9 +91,9 @@ export function OrderSummary({ inv, amount, lang, t, totalLabel, note = '', head
   const nameOf = (l) => (lang === 'ar' ? l.name_ar || l.name_en : l.name_en || l.name_ar) || ''
   return (
     <section data-order-summary aria-label={t.result.summary} className={`op-panel text-start ${className}`}>
-      {heading && <h2 className="op-h2">{t.result.summary}</h2>}
+      <h2 className="op-h2">{t.result.summary}</h2>
       {m.lines.length > 0 && (
-        <ul data-order-lines className={`op-lines ${heading ? 'mt-1' : ''}`}>
+        <ul data-order-lines className="op-lines mt-1">
           {m.lines.map((l, n) => (
             <li key={`${l.name_en}-${l.size}-${l.fit}-${n}`} className="flex items-start justify-between gap-4 py-3">
               <div className="min-w-0">
@@ -110,7 +110,7 @@ export function OrderSummary({ inv, amount, lang, t, totalLabel, note = '', head
           ))}
         </ul>
       )}
-      <dl className={`op-money ${m.lines.length > 0 ? 'border-t border-slate-200 pt-3' : heading ? 'mt-2' : ''}`}>
+      <dl className={`op-money ${m.lines.length > 0 ? 'border-t border-slate-200 pt-3' : 'mt-2'}`}>
         {m.adds && (
           <>
             <div data-order-subtotal>
