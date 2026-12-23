@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "comment": "What is LIVE on the VPS, read from the \"Deployed ...\" records in CLAUDE.md on 2026-11-19. DATA THE PERSON UPDATES AFTER EACH DEPLOY (edit it in the commit that records the deploy). The gate reads \"ref\" for --changed (the oldest live ref, so it errs on running more) and the per-area refs for the readiness diff (git diff --name-status <ref> HEAD for each file). Files not named below fall back to the area default. A wrong entry only mis-lists what a release contains: the plan's \"live bytes -> release bytes\" line is the real check.",
-  "updated": "2026-12-22",
+  "updated": "2026-12-23",
   "ref": "e7db91439fa991f27f551783efeb7d56c7994390",
   "refNote": "the 2026-11-18 13:05 full backend release; every live add-on and the API are at or after it except the few files listed below with older refs",
   "api": {
@@ -37,7 +37,9 @@
     },
     "liveOnly": [
       "dropin/php-store/categories.php",
-      "dropin/php-store/llms.php"
+      "dropin/php-store/llms.php",
+      "dropin/php-store/suppliers.php",
+      "dropin/php-store/wallet.php"
     ]
   },
   "addons": {
@@ -49,10 +51,10 @@
     },
     "files": {
       "public/sporta-features.js": {
-        "ref": "d87923fabb9fd59e2b4a93140e076370edaff4b9",
+        "ref": "774a1181fd91c9cd36c0481aab5728e00c3c7fe5",
         "deploy": "deploy-20261211T182959Z-d87923f",
-        "date": "2026-12-11",
-        "note": "Owner: deploy (2026-12-11 18:30 UTC, DEPLOY_OK, 1 replaced). Live bytes 433810 -> 444260. Carries the JS guard fixes (JS-01) and the Best sellers row, which calls ?r=bestsellers: a 404 on each home load until the best-sellers API release ships; the row stays hidden. Undo: compose --rollback deploy-20261211T182959Z-d87923f. The other seven JS add-ons in the release set were already equal to HEAD on the live site."
+        "date": "2026-12-23",
+        "note": "Measured 2026-12-23 06:22 UTC (read-only): the live file (463,075 B, written 2026-12-20 16:24 UTC) equals this commit's. The release that put it there is not recorded."
       },
       "public/sporta-images.css": {
         "ref": "10b3cfb897b9f0eaff4c0b84bef260517c74e854",
@@ -150,14 +152,16 @@
         "note": "Deployed 2026-12-18 10:06 UTC (owner: deploy, the six minified CSS add-ons only): DEPLOY_OK, 6 replaced, 0 added; undo compose --rollback deploy-20261218T100647Z-aafb0ae. Served bytes are the minified build of aafb0aefb; the source is unchanged since ce3e2a63 (SHOP SETTLE 1211 + AI LAYOUT 1211 + TILE LABEL 1211)."
       },
       "public/sporta-checkout-a11y.js": {
-        "ref": "ec7c1e3bb027d1b49d5fe27aedb6bbf7e4414268",
+        "ref": "78deacc9cea9eb93de4cbc9b232253d232ed0649",
         "deploy": "deploy-20261206T071206Z-ec7c1e3",
-        "date": "2026-12-06"
+        "date": "2026-12-23",
+        "note": "Measured 2026-12-23 06:22 UTC (read-only): the live file (44,351 B, written 2026-12-12 14:51 UTC) equals this commit's. The release that put it there is not recorded."
       },
       "public/sporta-footer-call.js": {
-        "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
+        "ref": "bc39bf3a96980d3fdb409c96dff4db062db8a04e",
         "deploy": "deploy-20261119T173728Z-e5224be",
-        "date": "2026-11-19"
+        "date": "2026-12-23",
+        "note": "Measured 2026-12-23 06:22 UTC (read-only): the live file (17,669 B, written 2026-12-19 09:06 UTC) equals this commit's. The release that put it there is not recorded."
       },
       "public/sporta-gov-autopick.js": {
         "ref": "e5224bead829ffca8472764ada7917f0cf7a93de",
@@ -252,6 +256,7 @@
     ".htaccess (root: same size, different content; its CSP script hashes come from the repo's own page, compare with the live storefront's before shipping)"
   ],
   "notes": [
+    "2026-12-23 06:22 UTC (read-only measurement: every live file matched against every commit). index.html, sw.js and the assets are the build of ccb86f7f. api/ equals 2a00a2ce except assistant.php (483,642 B) and assistant-faq.php (387,903 B), changed on the server on 2026-12-22 21:21 UTC and in no commit, and seo-page.php (the live one says 14 days on /returns). On the server and in no commit: api/suppliers.php, api/wallet.php, card.html, assets/card-tilt.js, sporta-admin-ui.js, sporta-admin-ui.css and icon files of 2026-12-17. The live root .htaccess (44,386 B) is ahead of the repo's: see CLAUDE.md, 'what is on the live server, measured'.",
     "2026-12-22 21:26 UTC (product photos, media mount, not a site deploy; owner: \"approve\"): 15 files of set 2026-12-22 swapped by scripts/product-photos-release.mjs from df624266 (PHOTOS_OK): the four cleaned photos (Sculpt taupe jacket, top, leggings; Cagliari sweatshirt) and their responsive copies. Backup /docker/sporta/backups/product-photos-20261222T212618Z-df62426 (15 files). Undo: MODE=undo SET=2026-12-22 BACKUP and CONFIRM = that folder name. Live check: ops/live-photos-check-1222.mjs.",
     "2026-12-22 19:40 UTC (deploy-20261222T194051Z-ccb86f7, DEPLOY_OK; owner: \"deploy\"): storefront build of ccb86f7f (index.html, assets, sw.js) and sporta-shadows.css (PHOTO FILL 1222: product card and product-page photos fill their frame, thumbnails keep the whole photo). Plan showed 3 replaced, 32 added; sporta-shadows.css 98602 -> 98634 (the minified rule only). Health identical. Undo: compose --rollback deploy-20261222T194051Z-ccb86f7. Read-only check: the served stylesheet and bundle carry photo-fill. Not seen on the live photos in a browser.",
     "2026-12-22 18:49 UTC (deploy-20261222T184936Z-599387b, DEPLOY_OK; owner: \"deploy\"): storefront build of 599387b1 (index.html, assets, sw.js): the Sporta AI WhatsApp Settings card with clearer set-up steps (58f7bacf6). Plan showed 2 replaced, 33 added, no shrink; health identical. Undo: compose --rollback deploy-20261222T184936Z-599387b. Read-only check: the served Settings chunk (assets/Settings-BYd_rGaZ.js) carries the new step text. Not in this release: the API tree changes on the branch (not live).",

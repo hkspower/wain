@@ -2410,3 +2410,28 @@ React storefront build only (no add-on file, no API, no migration).
 - 223 questions a shopper in Kuwait would type, none from the banks, asked of a shop shaped like the live one (`scripts/fixtures/assistant-fresh-shop.mjs`): 153 right before, 218 after. **Graded by the engine's author: a floor, not a score.** An independent measure (graders who never see the code, new questions) was started the same day as lane "ai"; its numbers replace these when it reports.
 - What changed in answers: a named piece is answered in words (its sizes, a size asked for, its price, how to wash it); a colour the shop has is the answer and one it lacks is said; needs (weather before activity, loose fit, a gift); sizes (a waist in inches, the largest in stock, one-size); the account (e-mail and password only, the 12-character rule, the verification mail); delivery and order cases; other people's orders refused, a typed one-time code warned about, staff figures not shown; no answer sends anyone to a Support page the site does not have; Arabizi and Kuwaiti words.
 - Suites as the helper reported them: `test:assistant` 2,353, `assistant-faq` 367, `assistant-mind` 188, `assistant-manners` 220, `assistant-admin` 98, `assistant-feedback` 23, `whatsapp-ai` 39, regression corpus 1,778 of 1,787. API release behind the review gate; the live api is a mix of snapshots (plan before any apply).
+
+## Session record (2026-12-23: what is on the live server, measured) — read before any release
+
+Read-only, 06:22 UTC: every live file fingerprinted and matched against every commit.
+- **Website:** `index.html`, `sw.js` and the assets are the build of `ccb86f7f0`. All add-on CSS = the minified current sources. `sporta-features.js` = `774a1181f`, `sporta-checkout-a11y.js` = `78deacc9c`, `sporta-footer-call.js` = `bc39bf3a9`; the full admin add-on differs from the branch by one legal line.
+- **`api/` = `2a00a2ceb`, except** `assistant.php` (483,642 B) and `assistant-faq.php` (387,903 B): changed ON THE SERVER on 2026-12-22 21:21 UTC (more Kuwaiti words and Arabizi) and in no commit. An API release cut from the branch would remove those words: they were carried into the branch by the Sporta AI lane. `seo-page.php` differs only in "14 days" on /returns.
+- **On the server and in no commit:** `api/suppliers.php`, `api/wallet.php`, `card.html`, `assets/card-tilt.js`, `sporta-admin-ui.js/.css` (loaded by nothing), extra icon files of 17 December (the live icons are already the clean S). Do not delete or overwrite them.
+- **The live root `.htaccess` (44,386 B) is AHEAD of the repo's (36,632 B)**: old-address redirects, `/card`, `/size-guide`, category pages. Never ship the repo's before it carries them (the SEO lane ports them).
+- To test a release against the server's real code: `RACE_TREE=<a dropin folder with the live files>` makes `scripts/lib/race-rig.mjs` run any suite on it.
+
+## Session record (2026-12-23: top bar, promotions and icons on the shop) — built, NOT deployed
+
+- Owner: "improve topbar ux ui", "improve promtion ux ui", "improve ux ui all icons", "improve sporta icons". React storefront only; no API change, no migration.
+- **Top bar:** the announcement is one 28 px line (colour, dot, place and link from the back office; too long = an ellipsis), the logo is on the centre line, language / bag / menu tabs are 44 px, the bag button says how many pieces, a product page has a slim bar (Back and the bag). `Navbar.jsx` keeps `ref={headerRef}` on BOTH headers: without it the product bar slides in late.
+- **Every total on the shop is the server's answer for the bag on the screen** (`useBagQuote.js`, `OrderSums.jsx`: bag page, drawer, checkout, quick checkout). A changed bag shows place holders until the server has answered; a late answer is dropped; when the server cannot price the bag nothing is called a total, and **no order can be sent without a total the shopper has seen**. A sale is drawn one way everywhere (price, old price struck, "-20%"), never on the photo; "Add KWD x more for free delivery".
+- `public/sporta-features.js` wraps `fetch` and ADDS a governorate to a pricing request that names none: the checkout must therefore send `governorate: null` for "none chosen".
+- **First visit loads 4 scripts** (`index`, `rolldown-runtime`, `react-vendor`, `app-shared`): `manualChunks` in `vite.config.js` keeps the shared modules in one file (they had split into 8). `test:checkout-split` A9 names the four.
+- Icons: one set from `brand/iconset`, sizes 16 / 20 / 24 / 40 / 56, arrows mirrored in Arabic.
+- Proof: `npm run test:shop-front-1223` (408, mutants; in the gate), also run against the live server's code. New Arabic sentences not read by a native speaker. Chromium only.
+- **Owner decisions:** an automatic discount's name is one text, shown on the Arabic page too (a second text per discount is an API change); a long announcement is cut on small phones; the statements card in Settings is English only.
+
+## Session record (2026-12-23: the rig suites on the merged code)
+
+- 60 suites run one at a time through the gate: 47 passed first time, 11 were out of date and were brought up to the code (none loosened, each new rule has a mutant), one real defect fixed (a money figure ran out of its tile in the back office at 320 and 1024 px, `src/styles/admin.css`). Left: `profiles-split` 176 / 1 (`sw-clones-in-time`, since 2026-12-18); the Sporta AI corpus reads 1,778 of 1,787.
+- The shared rig serves the folder it was started from: point it at the merged tree (`dist` rebuilt there) before a full gate. Vite allows ONE build per folder at a time: never run two building suites in the same folder.
