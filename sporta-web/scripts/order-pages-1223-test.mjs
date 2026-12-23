@@ -844,7 +844,9 @@ try {
       `${at}: subtotal, ${inv.discount_amount > 0 ? 'the discount by its name, ' : ''}delivery (${inv.delivery_fee > 0 ? 'its fee' : 'free'}) and "${totalName}" are the server's figures`, [r.subtotal, r.discount, r.discountName, r.delivery, r.total, r.totalName])
   }
   function nothingPrivate(at, r, inv) {
-    const leaks = [BUYER.name, 'Zainab', 'Marafie', BUYER.street, 'Quince', BUYER.building].filter((x) => r.text.includes(x))
+    // (the order's own number is left out of the text: a real one is random letters and digits, and may hold "8B" by chance)
+    const words = r.id ? r.text.split(r.id).join(' ') : r.text
+    const leaks = [BUYER.name, 'Zainab', 'Marafie', BUYER.street, 'Quince', BUYER.building].filter((x) => words.includes(x))
     is(leaks.length === 0 && !r.sumText.includes(inv.customer_name), `${at}: nothing of the buyer is on the page (not the name, the phone or the street; not even the initial the limited invoice carries)`, [leaks, inv.customer_name, r.place])
   }
 
