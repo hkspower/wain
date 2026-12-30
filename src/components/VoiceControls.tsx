@@ -21,7 +21,7 @@ const PERSONA_ORDER: PersonaId[] = ["shouq", "salem"];
  * شوق or سالم. The preference sticks (locally, on this device only).
  */
 export default function VoiceControls() {
-  const { enabled, persona, once } = useVoice();
+  const { enabled, persona } = useVoice();
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -39,10 +39,7 @@ export default function VoiceControls() {
         اقرا لي الجواب
       </button>
 
-      {/* Not for the one answer a key asked for (sayNextAnswer): the picker took a
-          line of its own on a phone, and going when she finished it pulled the
-          page up under the reader. */}
-      {enabled && !once && (
+      {enabled && (
         <div className="flex items-center gap-1 rounded-full border border-line bg-white p-1" role="group" aria-label="اختر الصوت">
           {PERSONA_ORDER.map((id) => (
             <button

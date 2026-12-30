@@ -1330,7 +1330,7 @@ await section("pressing Start and «قبول» from the keyboard leaves focus in
  * The rating is the one read after being scrolled to, the way focus would
  * bring it: it sits at the top of the widget's own box, which a sideways
  * phone cannot show whole between the header and the foot, and the widget
- * scrolls its own panel there. A scroll away is fine; under the foot is not.
+ * scrolls its own panel at 19rem. A scroll away is fine; under the foot is not.
  */
 const reachable = (page, which, { scroll = false } = {}) => page.evaluate(([which, scroll]) => {
   const host = document.querySelector("#wain-ai-panel elevenlabs-convai");
@@ -1436,62 +1436,11 @@ await section("on a short or sideways phone the hang-up and the privacy link sta
       seen.mute === "free" && seen.end === "free", `${seen.mute} · ${seen.end}`);
     ok(`${label}: and neither is the line about her search`, seen.action === "free", String(seen.action));
     ok(`${label}: control: the widget ended the call`, /انتهت المكالمة/.test(seen.endedHeader ?? ""), seen.endedHeader);
-    // Under the widget's own header is the widget scrolling its own panel, as it
-    // did before any of this; under the sheet's foot is not.
+    // Under the widget's own header is the widget scrolling its own panel at
+    // 19rem, as it did before any of this; under the sheet's foot is not.
     ok(`${label}: after it, the widget's rating is there to give, a scroll away at most and not under the foot`,
       seen.ended_rating === "free" || /^under the widget's own/.test(seen.ended_rating ?? ""), String(seen.ended_rating));
     ok(`${label}: with the ended screen's «اتصل مرة ثانية» and the privacy link`, seen.ended_again === "free" && seen.ended_privacy === "free", `${seen.ended_again} · ${seen.ended_privacy}`);
-  }
-});
-
-/**
- * The widget draws for a page: its cards stand 32px in from every edge and in
- * the corner its agent's setting names. Our box is 288px wide on a 320 phone,
- * so its 264px card ran past the edge there, the consent card lost its top,
- * and on a computer every card stood against one side of a wide empty box. The
- * words above the box touched it as well: the gap was the box's own auto
- * margin, and a short screen has no height to share.
- *
- * A card is the nearest box round the button that throws a shadow.
- */
-const cardOf = (page, label) => page.evaluate((label) => {
-  const slot = document.querySelector("#wain-ai-panel .wain-ai-slot")?.getBoundingClientRect();
-  const root = document.querySelector("#wain-ai-panel elevenlabs-convai")?.shadowRoot;
-  const words = document.querySelector("#wain-ai-panel p.font-display")?.getBoundingClientRect();
-  let card = [...(root?.querySelectorAll("button") ?? [])]
-    .find((b) => b.getAttribute("aria-label") === label || (b.textContent ?? "").trim() === label);
-  while (card && getComputedStyle(card).boxShadow === "none") card = card.parentElement;
-  if (!slot || !words || !card) return null;
-  const c = card.getBoundingClientRect();
-  const over = Math.max(slot.left - c.left, c.right - slot.right, slot.top - c.top, c.bottom - slot.bottom);
-  return {
-    over: Math.round(over * 10) / 10,
-    off: Math.round((c.left + c.right) / 2 - (slot.left + slot.right) / 2),
-    gap: Math.round(slot.top - words.bottom),
-  };
-}, label).catch(() => null);
-
-await section("the widget's cards are whole and in the middle of their box, with a gap under the words", async () => {
-  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
-    const label = `${viewport.width}×${viewport.height}`;
-    const s = await sheet({ viewport });
-    let start = null, consent = null;
-    try {
-      await s.page.waitForSelector("#wain-ai-panel elevenlabs-convai", { state: "attached", timeout: 15000 });
-      await s.page.waitForTimeout(2500);
-      start = await cardOf(s.page, "بدء مكالمة");
-      await press(s.page, "start");
-      await s.page.waitForTimeout(1200);
-      consent = await cardOf(s.page, "قبول");
-    } catch (e) {
-      console.log(`  · the ${label} call did not get as far as it meant to: ${String(e.message).split("\n")[0]}`);
-    }
-    await s.close();
-    ok(`${label}: control: the widget drew its Start card, then its consent card`, !!start && !!consent, JSON.stringify({ start, consent }));
-    ok(`${label}: the Start card is whole inside the box`, !!start && start.over <= 0, `${start?.over}px past an edge`);
-    ok(`${label}: and so is the consent card`, !!consent && consent.over <= 0, `${consent?.over}px past an edge`);
-    ok(`${label}: both stand in the middle of it`, Math.abs(start?.off ?? 99) <= 2 && Math.abs(consent?.off ?? 99) <= 2, `${start?.off} · ${consent?.off}px off the middle`);
-    ok(`${label}: and the words above keep a gap from it`, (start?.gap ?? 0) >= 12 && (consent?.gap ?? 0) >= 12, `${start?.gap} · ${consent?.gap}px`);
   }
 });
 

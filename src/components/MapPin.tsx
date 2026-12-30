@@ -2,13 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import LogoPin from "@/components/LogoPin";
 import PlaceIcon from "@/components/PlaceIcon";
 import { IconGo, IconStar } from "@/components/icons";
 import { toArabicNumber } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
 import { APPROX_PIN, PRICE_LABEL, SETTING_LABEL, pinLabel } from "@/lib/place-words";
-import { pinTip } from "@/lib/map-marks";
 
 /**
  * One place on a map, on both maps.
@@ -37,14 +35,55 @@ import { pinTip } from "@/lib/map-marks";
  * Every pin is the one colour: a colour per category made the map a rainbow.
  */
 
+/** The logo's pin, in the logo's own units (WainLogo.tsx, without the eye): a
+ *  head 152 round (152,152), and a tail that ends at TIP, down and to the left. */
+const SHAPE =
+  "M303.63 141.4C310.89 245.29 211.31 355.66 53.6 441.95A12 12 0 0 1 36.35 427.95C60.35 348.72 60.5 279.42 35.56 249.7A152 152 0 1 1 303.63 141.4Z";
+const HEAD = 304;
+const TIP = [44, 442] as const;
+
+/** From the head's top left corner to the tip, for a head `size` px across. */
+export const pinTip = (size: number) => ({ x: (size * TIP[0]) / HEAD, y: (size * TIP[1]) / HEAD });
+
+/** How much taller a pin gets under `hover:scale-110` / `focus-visible`. */
+const HOVER_SCALE = 1.1;
+
+/**
+ * How far a pin of this size reaches ABOVE the coordinate it names, in px.
+ *
+ * The pin points at its place rather than sitting on it, so the frame that
+ * draws it has to reserve this much above the northernmost point or the top
+ * pin's head is cut off against the frame's own clipped border — which is what
+ * used to happen to 79 of 438 drawn pins, the worst losing 23 of its 32px.
+ *
+ * Read off the drawing the pin is made of, so the frame cannot quietly stop
+ * matching the thing it is making room for. Hovering grows it about the tip.
+ */
+export const pinHeadroom = (size: number) => pinTip(size).y * HOVER_SCALE;
+
+/** And to the side: the head stands to the right of its tip. */
+export const pinSide = (size: number) => size - pinTip(size).x;
+
+/**
+ * The clear room kept between a pin and the frame's side and bottom borders.
+ *
+ * The frames used to keep 15% of the spread at the sides and 2% at the foot,
+ * which in pixels came to almost nothing on a phone: measured on the live
+ * build, /search «قهوة» drew a pin 10px from the border with half of it over
+ * the edge, and /pick's lowest pin had its tip on the frame's own line.
+ */
+export const PIN_EDGE_PX = 12;
+
 /**
  * What a pin looks like, for a box `size` px across: the logo's pin, or for an
  * approximate coordinate what it is, a round head over the area, dashed, with
- * no tip. A pointed pin claims a door, and some of the catalogue's coordinates
- * are only «the right area, not the right building» in its own words. Shape and
- * not a ring around it: a ring would need a radius, and no place has one.
+ * no tip. A pointed pin claims a door, and sixteen of the catalogue's
+ * coordinates are only «the right area, not the right building» in its own
+ * words. Shape and not a ring around it: a ring would need a radius, and no
+ * place has one.
  */
 export function PinShape({ slug, size, approx = false }: { slug: string; size: number; approx?: boolean }) {
+  const k = size / HEAD;
   const icon = <PlaceIcon slug={slug} className={`relative ${size >= 40 ? "size-6" : size >= 32 ? "size-5" : "size-4"}`} />;
   if (approx)
     // bg-clip-padding: the red ran on under the dashed edge and showed through
@@ -56,7 +95,16 @@ export function PinShape({ slug, size, approx = false }: { slug: string; size: n
     );
   return (
     <>
-      <LogoPin size={size} />
+      <svg
+        viewBox="-14 -14 332 471"
+        aria-hidden="true"
+        focusable="false"
+        data-pin=""
+        className="absolute"
+        style={{ left: -14 * k, top: -14 * k, width: 332 * k, height: 471 * k }}
+      >
+        <path d={SHAPE} strokeWidth={22} strokeLinejoin="round" className="fill-coral-600 stroke-white" style={{ paintOrder: "stroke" }} />
+      </svg>
       {icon}
     </>
   );
@@ -170,13 +218,7 @@ export default function MapPin({
 
   return (
     <span
-      style={{
-        ...style,
-        zIndex: active ? 1000 : (dim ? 100 : 200) + stack,
-        translate: `${-tip.x}px ${-tip.y}px`,
-        // The drawing takes a tap where this pin does (LogoPin).
-        ["--pin-hit" as string]: style?.pointerEvents ?? "auto",
-      }}
+      style={{ ...style, zIndex: active ? 1000 : (dim ? 100 : 200) + stack, translate: `${-tip.x}px ${-tip.y}px` }}
       data-approx={approx ? "" : undefined}
       className="absolute"
     >
@@ -233,7 +275,7 @@ export default function MapPin({
           // the place itself twitching.
           transformOrigin: `${tip.x}px ${tip.y}px`,
         }}
-        className={`relative grid place-items-center rounded-full text-white transition duration-200 hover:scale-110 focus-visible:scale-110 active:scale-95 in-data-held:scale-95 ${
+        className={`relative grid place-items-center rounded-full text-white transition duration-200 hover:scale-110 focus-visible:scale-110 active:scale-95 ${
           active ? "scale-110 drop-shadow-lg" : dim ? "opacity-85" : ""
         }`}
       >

@@ -63,15 +63,15 @@ export function CollectionDetails({ slug }: { slug: string }) {
         href={directions}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line-control bg-white px-3.5 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+        className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
       >
-        <IconOpen className="size-4" />
+        <IconOpen className="size-4 text-ink-900" />
         الطريق للمكان
       </a>
       {place.phone && (
         <a
           href={`tel:${place.phone.replace(/\s/g, "")}`}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line-control bg-white px-3.5 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+          className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
         >
           <IconPhone className="size-4 text-palm-600" />
           اتصل فيهم

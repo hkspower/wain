@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IconClose } from "@/components/icons";
-import { IconCamera } from "@/components/icons-rare";
+import { IconClose, IconSparkle } from "@/components/icons";
 import { haptic } from "@/lib/haptics";
 import { toArabicDigits } from "@/lib/place-kit";
 import {
@@ -107,18 +106,17 @@ export default function MediaUploader({
         <div className="flex flex-wrap items-center gap-4">
           <span
             aria-hidden="true"
-            className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-sun-300 text-ink-900"
+            className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border border-line bg-sand-100 text-sand-600"
           >
             {logo ? (
               // eslint-disable-next-line @next/next/no-img-element -- local object URL, never optimised
               <img src={logo.preview} alt="" className="size-full object-cover" />
             ) : (
-              <IconCamera className="size-7" />
+              <IconSparkle className="size-7" />
             )}
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            {/* The input is out of sight, so its label carries the focus ring. */}
-            <label className="inline-flex min-h-10 cursor-pointer items-center rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-900 transition hover:border-ink-900 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink-900 has-[:focus-visible]:ring-offset-2">
+            <label className="inline-flex min-h-tap cursor-pointer items-center rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900">
               {logo ? "بدّل الشعار" : "اختر شعار"}
               <input
                 type="file" accept={ACCEPT_ATTR} className="sr-only" disabled={disabled}
@@ -159,8 +157,8 @@ export default function MediaUploader({
             setDragging(false);
             acceptPhotos(e.dataTransfer.files);
           }}
-          className={`flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed px-4 py-5 text-center transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink-900 has-[:focus-visible]:ring-offset-2 ${
-            dragging ? "border-ink-900 bg-sun-100" : "border-line-strong bg-sand-100 hover:border-ink-900"
+          className={`flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed px-4 py-5 text-center transition ${
+            dragging ? "border-ink-900 bg-sun-50" : "border-line-strong bg-sand-100 hover:border-ink-900"
           }`}
         >
           <span className="text-sm font-semibold text-ink-700">
@@ -178,7 +176,7 @@ export default function MediaUploader({
         {photos.length > 0 && (
           <ul role="list" className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
             {photos.map((p) => (
-              <li key={p.id} className="group relative aspect-square overflow-hidden rounded-2xl border border-line">
+              <li key={p.id} className="group relative aspect-square overflow-hidden rounded-xl border border-line">
                 {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
                 <img src={p.preview} alt="" className="size-full object-cover" />
                 {/* Shown on touch, at the 40px touch floor: hover never comes
@@ -210,12 +208,10 @@ export default function MediaUploader({
         </ul>
       )}
 
-      <div className="rounded-2xl bg-sand-100 px-4 py-3 text-xs text-ink-600">
-        <p>
-          الصور تنراجع قبل ما تنشر. ارفع صور من عندك بس — لا ترفع صور مأخوذة من
-          حساب ثاني أو من الإنترنت.
-        </p>
-      </div>
+      <p className="rounded-2xl bg-sand-100 px-4 py-3 text-xs text-ink-600">
+        الصور تنراجع قبل ما تنشر. ارفع صور من عندك بس — لا ترفع صور مأخوذة من
+        حساب ثاني أو من الإنترنت.
+      </p>
     </div>
   );
 }

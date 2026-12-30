@@ -149,33 +149,39 @@ async function serverStatus() {
 console.log('\n── 1. she opens the site ──');
 await p.goto(B + '/', { waitUntil: 'networkidle' });
 ok('the home page loads', (await p.textContent('body')).includes('وين'));
-// The box itself is on the home page since the site became one screen (23
-// December), in a browser and installed alike, and there is one of it. It was a
-// link to another page, and before that a link no browser ever painted.
-const boxes = () => p.locator('input[aria-label="ابحث في كل محتوى وين"]:visible').count();
-ok('and offers a way to search', (await boxes()) === 1);
+// `:visible`, not a bare count. Counting is what let this pass while the home
+// page had no route to search at all: the only `href="/search/"` left after
+// the navbar went was AppTabBar's tab, which is `standalone:block` and so is
+// in the DOM and painted by nothing outside the installed app.
+ok('and offers a way to search', (await p.locator('a[href="/search/"]:visible').count()) > 0);
+// As the installed app — the attribute AppShell sets for a home-screen launch
+// or the Capacitor shell. The tab bar appears, and the pill under the dial
+// stands down so search is offered once, not twice. Put back afterwards: the
+// journey below is a browser's.
 await p.evaluate(() => { document.documentElement.dataset.standalone = 'true'; });
-ok('installed too, and once', (await boxes()) === 1);
+const appLinks = await p.locator('a[href="/search/"]:visible').evaluateAll((as) => as.map((a) => !!a.closest('nav')));
+ok('installed, search is offered exactly once — by the tab bar', appLinks.length === 1 && appLinks[0] === true, JSON.stringify(appLinks));
 await p.evaluate(() => { delete document.documentElement.dataset.standalone; });
 
-console.log('\n── 2. she taps the box and asks for tea ──');
+console.log('\n── 2. she follows the search link and asks for tea ──');
+// The link on the home page, followed rather than typed. This step used to
+// open the ⌘K palette from the navbar button, which was the thumb's route to
+// searching; the navbar was removed and took the palette with it, so this is
+// now the only route there is — which is exactly why it is worth walking.
+await p.locator('a[href="/search/"]:visible').first().click();
 const box = p.locator('input[aria-label="ابحث في كل محتوى وين"]');
-await box.tap();
-await p.waitForSelector('[data-search-panel]', { timeout: 15000 }).catch(() => {});
-ok('the box opens over the page, with things to look for', (await p.locator('[data-search-panel] button').count()) > 5);
-await box.pressSequentially('چاي كرك', { delay: 40 });
-await p.waitForSelector('[data-search-panel] [data-row="place"]', { timeout: 15000 }).catch(() => {});
-ok('places appear as she types', (await p.locator('[data-search-panel] [data-row="place"]').count()) > 0);
-await p.keyboard.press('Enter');
-await p.waitForSelector('[data-result-index]', { timeout: 15000 }).catch(() => {});
+await box.waitFor({ state: 'visible', timeout: 15000 });
+ok('the search page opened, and its bundle arrived', await box.isVisible());
+ok('and that is where she landed', p.url().includes('/search'), p.url());
+
+await box.fill('چاي كرك');
+await p.waitForTimeout(600);
 let body = await p.textContent('body');
-ok('and «بحث» shows them all', (await p.locator('[role="option"]').count()) > 0
+ok('results appear as she types', (await p.locator('[role="option"]').count()) > 0
   && (await p.locator('.border-dashed a[href^="/explore/?category="]').count()) === 0, body.slice(0, 160));
-await p.waitForURL((u) => u.pathname.startsWith('/search'), { timeout: 5000 }).catch(() => {});
-ok('at an address of its own', p.url().includes('/search/?q='), p.url());
 
 console.log('\n── 3. she opens the place from the results ──');
-const result = p.locator(`a[data-result-index][href*="/places/${SLUG}/"]`).first();
+const result = p.locator(`a[href*="/places/${SLUG}/"]`).first();
 ok('the tea houses are among the results', (await result.count()) > 0);
 await result.click();
 // waitForURL, not waitForLoadState: this is a client-side route change with

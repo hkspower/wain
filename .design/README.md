@@ -20,7 +20,7 @@ clear space and misuse.
 `_logo.txt` is the mark's geometry, lifted verbatim from
 `src/components/WainLogo.tsx` and shared across the artboards so the canvas and
 the product can never drift. Every colour is a token from `globals.css`; the
-type is IBM Plex Sans Arabic, the face the site had until 23 December.
+type is IBM Plex Sans Arabic, the face the site already ships.
 
 The one design decision in here that is not simply documentation is the
 favicon: the full mark carries a country outline, a pin, a stroked ؟ and a

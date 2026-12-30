@@ -346,9 +346,11 @@ abstract final class ChatCopy {
       : 'ما عجبتك؟ قول لي وش تبي بدالها وأدوّر لك.';
 
   /// A fact the guide does not hold — its hours, a booking, its number (the
-  /// web's `FACT_NOTE`, the owner's line of 2 December).
-  static String factNote(String name) =>
-      '$name: ما عندي ساعات دوامه ولا رقمه — عندي وصفه وأحسن وقت له، ومكانه على الخريطة تحت.';
+  /// web's `FACT_NOTE`, the owner's line of 2 December). [asked] is a thing
+  /// nothing here says of it, «فيه شيشة»: then that is the answer (`UNSAID`).
+  static String factNote(String name, [String? asked]) => asked == null
+      ? '$name: ما عندي ساعات دوامه ولا رقمه — عندي وصفه وأحسن وقت له، ومكانه على الخريطة تحت.'
+      : '$name: ما أدري${asked.isEmpty ? '' : ' إذا $asked'} — اللي عندي عنه بصفحته.';
 
   static String priceNote(String name, String band) => band.isNotEmpty
       ? '$name: ما عندي أسعاره بالضبط، بس مستواه «$band».'
@@ -400,11 +402,8 @@ abstract final class ChatCopy {
   /// An area named after an answer, with none of that answer's places in it.
   static String areaNone(String area) =>
       'ما عندي منها شي ب$area — هذي اللي عندي قبل.';
-
-  /// Under a place he was asked about: the way there, in the word the place's
-  /// own page uses for it, and that page.
-  static const directions = 'الاتجاهات';
-  static const openPlace = 'افتح الصفحة';
+  static const directions = 'الطريق';
+  static const openPlace = 'صفحته';
   static const followLabel = 'تبي';
   static const noResults = 'ما لقينا شي لـ';
 
@@ -423,7 +422,7 @@ abstract final class ChatCopy {
   /// After it, the place picked with the agent before, when the job it came
   /// with has one (agent_job.dart): «— واخترت «X»».
   static String fromPicked(String name) => ' — واخترت «$name»';
-  static const seeAll = 'شوف الكل';
+  static const seeAll = 'شوف الكل بالبحث';
   static const readAloud = 'اقرا لي الردود';
 }
 

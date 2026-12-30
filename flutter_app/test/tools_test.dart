@@ -48,22 +48,29 @@ void main() {
     expect(r.spoken, endsWith('لا تسكتين.'));
   });
 
-  test('the count agrees with its noun, in Arabic digits, for either agent', () {
-    var matched = 0;
-    for (final q in ['بحر', 'قهوة', 'مطعم', 'عشا', 'طلعة']) {
-      for (final salem in [false, true]) {
-        final r = showPlacesForCall(q, index, kPlaces, salem: salem);
-        if (r.total <= 0) continue;
-        matched++;
-        expect(
-          r.spoken,
-          startsWith(countAr(r.total, kMatchingPlacesCount)),
-          reason: '«$q» with ${salem ? 'سالم' : 'شوق'}: ${r.spoken}',
-        );
+  test(
+    'the count agrees with its noun, in Arabic digits, for either agent',
+    () {
+      var matched = 0;
+      for (final q in ['بحر', 'قهوة', 'مطعم', 'عشا', 'طلعة']) {
+        for (final salem in [false, true]) {
+          final r = showPlacesForCall(q, index, kPlaces, salem: salem);
+          if (r.total <= 0) continue;
+          matched++;
+          expect(
+            r.spoken,
+            startsWith(countAr(r.total, kMatchingPlacesCount)),
+            reason: '«$q» with ${salem ? 'سالم' : 'شوق'}: ${r.spoken}',
+          );
+        }
       }
-    }
-    expect(matched, greaterThan(0), reason: 'no query matched, so nothing was checked');
-  });
+      expect(
+        matched,
+        greaterThan(0),
+        reason: 'no query matched, so nothing was checked',
+      );
+    },
+  );
 
   test('the count forms: one, two, a few, many — as the web says them', () {
     expect(countAr(1, kMatchingPlacesCount), 'مكان واحد مطابق');
@@ -146,10 +153,7 @@ void main() {
   // on screen when fewer are drawn (salem-tools.ts, the same sentence).
   test('the typed chat says how many are on screen when not all are drawn', () {
     final r = showPlacesForChat('بحر', index, kPlaces);
-    // As many as the search finds, not a number: it was 22 until the places
-    // were corrected on 23 December, and it moves with every one of them.
-    expect(r.total, chatRanked('بحر', index, kPlaces).length);
-    expect(r.total, greaterThan(8));
+    expect(r.total, 22);
     expect(r.slugs, hasLength(8));
     expect(r.spoken, contains('، وقدام الزائر الحين أول ٨ أماكن منها، أولها:'));
     expect(r.spoken, isNot(contains(' الحين قدام الزائر، أولها')));

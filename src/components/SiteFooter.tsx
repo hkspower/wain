@@ -6,8 +6,9 @@ import WainLogo from "@/components/WainLogo";
  * It was missing since the top bar went (see the note in layout.tsx), so About,
  * Privacy and «سجّل مكانك» could be reached only from inside other pages.
  *
- * A server component on purpose — it adds no JavaScript to any route. globals.css
- * hides it on the page that is a full screen of its own (/salem's chat).
+ * A server component on purpose — it adds no JavaScript to any route, and
+ * /callcenter sits 37 bytes under its budget. globals.css hides it on the two
+ * pages that are a full screen of their own (/find's dark end, /salem's chat).
  */
 const LINKS = [
   { href: "/about/", label: "عن وين" },
@@ -17,9 +18,7 @@ const LINKS = [
 
 export default function SiteFooter() {
   return (
-    // The space above it is here, once: every page ends 8px under its last
-    // card, and /explore's stood on this line.
-    <footer className="site-footer mx-auto mt-6 w-full max-w-6xl border-t border-line px-2.5 py-3 sm:px-4">
+    <footer className="site-footer mx-auto w-full max-w-6xl border-t border-line px-2.5 py-3 sm:px-4">
       <WainLogo className="mx-auto mb-1.5 mt-1 h-8.5 w-auto" />
       <nav aria-label="روابط الموقع">
         <ul role="list" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm">

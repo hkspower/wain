@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import AddToCalendar from "@/components/AddToCalendar";
-import { IconCheck, IconClock, IconCopy, IconPeople, IconPinSolid, IconSend } from "@/components/icons";
+import { IconCheck, IconCopy, IconSend } from "@/components/icons";
 import { backendEnabled } from "@/lib/backend";
 import { haptic } from "@/lib/haptics";
 import type { Place } from "@/lib/places";
@@ -250,17 +250,11 @@ export default function ShareHangout({
           says it was chosen through aria-pressed. */}
       <div className="mt-3 flex items-start justify-between gap-3 rounded-2xl bg-sand-100 p-3" data-plan-line="">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 font-semibold text-ink-900">
-            <IconPinSolid className="size-4 shrink-0 text-coral-600" />
-            <span className="truncate" data-plan-what="">
-              {listMode ? listed.map((c) => c.nameAr).join("، ") : place.nameAr}
-            </span>
+          <p className="truncate font-semibold text-ink-900" data-plan-what="">
+            {listMode ? listed.map((c) => c.nameAr).join("، ") : place.nameAr}
           </p>
-          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-600">
-            <IconClock className="size-4 shrink-0 text-ink-900" />
-            <span data-plan-when="">
-              {ready && when ? planPhrase(when, now ? kuwaitDay(now) : null, now ?? undefined) : "…"}
-            </span>
+          <p className="mt-0.5 text-sm text-ink-600" data-plan-when="">
+            {ready && when ? planPhrase(when, now ? kuwaitDay(now) : null, now ?? undefined) : "…"}
           </p>
         </div>
         <button
@@ -268,7 +262,7 @@ export default function ShareHangout({
           onClick={() => { haptic("select"); setOpen((o) => !o); }}
           aria-expanded={open}
           aria-controls={id ? `${id}-choices` : undefined}
-          className="inline-flex min-h-tap shrink-0 items-center gap-1 rounded-full px-3 text-sm font-semibold text-ink-900 transition hover:bg-sand-200"
+          className="inline-flex min-h-tap shrink-0 items-center gap-1 rounded-full px-3 text-sm font-semibold text-ink-900 transition hover:bg-sun-50"
         >
           {open ? "تمام" : "غيّر"}
           <span aria-hidden="true" className={`transition ${open ? "-rotate-90" : ""}`}>‹</span>
@@ -292,8 +286,8 @@ export default function ShareHangout({
               type="button"
               onClick={() => { haptic("select"); setMode(id); }}
               aria-pressed={mode === id}
-              className={`min-h-10 rounded-full px-4 text-sm font-semibold transition ${
-                mode === id ? "bg-ink-900 text-white" : "text-ink-700 hover:text-ink-900"
+              className={`min-h-tap rounded-full px-4 text-sm font-semibold transition ${
+                mode === id ? "bg-white text-ink-900 shadow-sm" : "text-ink-600 hover:text-ink-900"
               }`}
             >
               {label}
@@ -324,7 +318,7 @@ export default function ShareHangout({
                     setPicked((prev) => (inList ? prev.filter((x) => x !== c.slug) : [...prev, c.slug]));
                   }}
                   aria-pressed={active}
-                  className={`min-h-10 max-w-full truncate rounded-full px-4 text-sm font-semibold transition disabled:opacity-40 ${
+                  className={`min-h-tap max-w-full truncate rounded-full px-4 text-sm font-semibold transition disabled:opacity-40 ${
                     active
                       ? "bg-ink-900 text-white"
                       : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
@@ -349,10 +343,10 @@ export default function ShareHangout({
                 type="button"
                 onClick={() => { setWhen(o.id); setOutcome(null); }}
                 aria-pressed={active}
-                className={`min-h-10 rounded-full px-4 text-sm font-semibold transition ${
+                className={`min-h-tap rounded-full px-4 text-sm font-semibold transition ${
                   active
-                    ? "bg-ink-900 text-white"
-                    : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
+                    ? "bg-ink-900 text-white shadow-sm"
+                    : "border border-line-control bg-sand-100 text-ink-700 hover:bg-sand-200"
                 }`}
               >
                 {o.labelAr}
@@ -372,9 +366,9 @@ export default function ShareHangout({
           type="button"
           onClick={send}
           disabled={!ready || busy || (listMode && listed.length < 2)}
-          // Not `min-h-tap`: that is 24px under a mouse, this line of type and
-          // no more, so on a computer the panel's one button was a flat sliver.
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-6 text-base font-semibold text-white transition hover:bg-ink-700 disabled:opacity-60"
+          // py-2: `tap` is 24px under a mouse, which is this line of type and no
+          // more, so on a computer the panel's one button was a flat sliver.
+          className="inline-flex min-h-tap items-center gap-2 rounded-xl bg-ink-900 px-6 py-2 text-base font-semibold text-white shadow-sm transition hover:bg-ink-700 disabled:opacity-60"
         >
           <IconSend className="size-4" />
           {busy ? "لحظة…" : listMode ? "رسّل القائمة" : "رسّلها"}
@@ -385,9 +379,8 @@ export default function ShareHangout({
           <button
             type="button"
             onClick={() => { haptic("select"); setMode(listMode ? "one" : "list"); }}
-            className="inline-flex min-h-tap items-center text-sm font-semibold link"
+            className="inline-flex min-h-tap items-center text-sm font-semibold text-ink-600 underline underline-offset-4 transition hover:text-ink-900"
           >
-            {!listMode && <IconPeople className="me-1.5 size-4" />}
             {listMode ? "مكان واحد بس" : "خلّهم يختارون"}
           </button>
         )}
@@ -396,14 +389,14 @@ export default function ShareHangout({
       {/* Only ever one line, and never one that scolds somebody for changing
           their mind — a cancelled share sheet says nothing at all. */}
       {outcome === "copied" && (
-        <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-ink-900" role={quiet ? undefined : "status"}>
-          <IconCheck className="size-4 text-palm-600" />
+        <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-palm-700" role={quiet ? undefined : "status"}>
+          <IconCheck className="size-4" />
           انتسخت — الصقها بالجروب.
         </p>
       )}
       {outcome === "whatsapp" && (
-        <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-ink-900" role={quiet ? undefined : "status"}>
-          <IconCheck className="size-4 text-palm-600" />
+        <p className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-palm-700" role={quiet ? undefined : "status"}>
+          <IconCheck className="size-4" />
           فتحنا لك واتساب.
         </p>
       )}
@@ -420,7 +413,7 @@ export default function ShareHangout({
             rows={6}
             aria-label="نص الرسالة"
             onFocus={(e) => e.currentTarget.select()}
-            className="mt-2 w-full rounded-xl border border-line-control bg-white p-2 text-sm leading-relaxed text-ink-800 pointer-coarse:text-base"
+            className="mt-2 w-full rounded-xl border border-line bg-sand-100 p-2 text-sm leading-relaxed text-ink-800 pointer-coarse:text-base"
           />
           <button
             type="button"
@@ -433,7 +426,7 @@ export default function ShareHangout({
                 /* the text is already on screen, selectable */
               }
             }}
-            className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+            className="mt-2 inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
           >
             <IconCopy className="size-4" />
             انسخ

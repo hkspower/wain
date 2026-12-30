@@ -147,9 +147,14 @@ List<String> tokenize(String value) {
   return normalise(value)
       .split(_nonWord)
       .where((t) => t.length > 1 && !kStopwords.contains(t))
-      .map((t) => (t.length > 3 && t.startsWith('ال')) ? t.substring(2) : t)
+      .map((t) => _dropAl(_dropAl(t)))
       .toList();
 }
+
+/// Without its «ال»; twice, because «ألعاب» loses the one it begins with, so
+/// «الألعاب» has to as well (`dropAl` on the web).
+String _dropAl(String t) =>
+    t.length > 3 && t.startsWith('ال') ? t.substring(2) : t;
 
 /// The synonym table keyed the way lookups arrive (normalised), colliding
 /// entries merged — built once at load, like `SYNONYM_LOOKUP` on the web.
@@ -246,6 +251,7 @@ List<String> _declitic(String token) {
   final out = <String>[];
   void add(String t) {
     if (t.length > 1 && !out.contains(t) && t != token) out.add(t);
+    if (_dropAl(t) != t) add(_dropAl(t));
   }
 
   for (final p in const [
@@ -261,16 +267,14 @@ List<String> _declitic(String token) {
     'بل',
     'عل',
   ]) {
-    if (token.startsWith(p) && token.length > p.length + 1) {
+    // «علمي» is science, and not «على مي».
+    final least = p == 'بل' || p == 'عل' ? 2 : 1;
+    if (token.startsWith(p) && token.length > p.length + least) {
       add(token.substring(p.length));
     }
   }
   for (final p in const ['و', 'ب', 'ل', 'ك', 'ف']) {
-    if (token.startsWith(p) && token.length > 3) {
-      final rest = token.substring(1);
-      add(rest);
-      if (rest.startsWith('ال') && rest.length > 3) add(rest.substring(2));
-    }
+    if (token.startsWith(p) && token.length > 3) add(token.substring(1));
   }
   return out;
 }
@@ -388,9 +392,6 @@ class SearchIndex {
 
   bool hasTerm(String t) => _postings.containsKey(t);
 
-  /// How many documents use a word (`index.postings.get(t)?.length`).
-  int docsWith(String t) => _postings[t]?.length ?? 0;
-
   /// The words of the area documents' titles (`index.areaTerms`).
   Set<String> get areaTerms => _areaTerms;
 
@@ -401,15 +402,13 @@ class SearchIndex {
 typedef _Cand = ({String term, double boost});
 
 List<_Cand> _candidates(String term, SearchIndex index) {
-  if ((kElsewhereInKuwait.contains(term) || notHere.contains(term)) &&
-      !index._postings.containsKey(term)) {
+  if (kElsewhereInKuwait.contains(term) && !index._postings.containsKey(term)) {
     return const [];
   }
   final found = <_Cand>[];
   if (index._postings.containsKey(term)) found.add((term: term, boost: 1.0));
   for (final stripped in _declitic(term)) {
-    // «كفيه» is «كافيه» with a slip, not ك + «فيه».
-    if (index._postings.containsKey(stripped) && !_isFiller(stripped)) {
+    if (index._postings.containsKey(stripped)) {
       found.add((term: stripped, boost: 0.95));
     }
   }
@@ -447,10 +446,6 @@ List<_Cand> _candidates(String term, SearchIndex index) {
   _stableSort(fuzzy, (a, b) => b.boost.compareTo(a.boost));
   return fuzzy.take(8).toList();
 }
-
-/// `Array#sort` keeps the order of what ties; `List.sort` does not.
-void stableSort<T>(List<T> list, int Function(T, T) cmp) =>
-    _stableSort(list, cmp);
 
 void _stableSort<T>(List<T> list, int Function(T, T) cmp) {
   final decorated = [for (var i = 0; i < list.length; i++) (i, list[i])];
@@ -540,8 +535,7 @@ bool _isGuess(String typed, String key) {
 String _misspeltKey(String token, SearchIndex index) {
   if (token.length < 4 ||
       index._postings.containsKey(token) ||
-      _synonymsOf(token).isNotEmpty ||
-      notHere.contains(token)) {
+      _synonymsOf(token).isNotEmpty) {
     return token;
   }
   if (_declitic(token)
@@ -550,10 +544,9 @@ String _misspeltKey(String token, SearchIndex index) {
   }
   if (index._terms.any((t) => t.startsWith(token))) return token;
   for (final key in _synonymLookup.keys) {
-    // Not another word by its first letter: «أبيع سيارتي» was «ربيع».
     if (key.length >= 4 &&
         _editDistance(token, key, 1) <= 1 &&
-        !(key[0] != token[0] && _isGuess(token, key))) {
+        !_isGuess(token, key)) {
       return key;
     }
   }
@@ -595,7 +588,12 @@ String fromLatin(String t, [SearchIndex? index]) =>
         kNearest.containsKey(t) ||
         (index?._terms.any((x) => x.startsWith(t)) ?? false)
     ? t
-    : kSounds[_sounds(t)] ?? t;
+    : kSounds[_sounds(t)] ??
+          kSounds[_sounds(t.replaceFirst(_latinAl, ''))] ??
+          t;
+
+/// «el3yal» is «العيال».
+final RegExp _latinAl = RegExp('^[aei]l(?=...)');
 
 final List<(RegExp, String)> _soundRules = [
   (RegExp(r'(.)\1+'), r'$1'),
@@ -660,10 +658,8 @@ final RegExp _number = RegExp(r'^\p{N}+$', unicode: true);
 /// How many, how old, how long: said around the question, never searched.
 bool isCounted(String t) => _number.hasMatch(t) || kCounted.hasMatch(t);
 
-final RegExp _notAsked = RegExp(r'^(?:ا(?:دري|عرف)|رحت|تتفوت|جربت|شفت)$');
 final RegExp _saidToHer = RegExp('^ت..');
-final RegExp _dayBefore = RegExp(r'^(?:يوم|صلاه)$');
-final RegExp _dayName = RegExp(r'^(?:احد|جمعه)$');
+final RegExp _clockTower = RegExp(r'^(?:برج|قصر|سيف)$');
 final RegExp _afterWord = RegExp(r'^(?:بعد|عقب|قبل)$');
 final RegExp _mealOrWork = RegExp(r'^(?:عشا|عشاء|غدا|غداء|فطور|شغل|مدرسه)$');
 final RegExp _elder = RegExp(r'^(?:كبير|كبيره|كبار)$');
@@ -678,7 +674,6 @@ List<String> queryTokens(String query, [SearchIndex? index]) {
     final t = raw[i];
     final next = i + 1 < raw.length ? raw[i + 1] : '';
     final prev = i > 0 ? raw[i - 1] : '';
-    if (_negators.contains(t) && _notAsked.hasMatch(next)) continue;
     if (t == 'الا' ||
         (t == 'لا' && _saidToHer.hasMatch(next)) ||
         (t.length > 1 &&
@@ -687,10 +682,8 @@ List<String> queryTokens(String query, [SearchIndex? index]) {
       out.add('مو');
       continue;
     }
-    if (t == 'ساعه' && [prev, next].any((x) => x == 'كم' || isCounted(x))) {
-      continue;
-    }
-    if (_dayBefore.hasMatch(_under(prev)) && _dayName.hasMatch(t)) continue;
+    // An hour, or a watch — unless it is the tower with the clock.
+    if (_under(t) == 'ساعه' && !raw.any(_clockTower.hasMatch)) continue;
     if (_afterWord.hasMatch(prev) && _mealOrWork.hasMatch(t)) continue;
     // «كبير بالسن»: an age, and not المسجد الكبير.
     if (_elder.hasMatch(t) && _inYears.hasMatch(next)) continue;
@@ -998,7 +991,7 @@ _readQuery(String query, SearchIndex index) {
   ];
   final guess = {
     for (var i = 0; i < raw.length; i++)
-      if (nearest[i] != null || _isGuess(typed[i], raw[i])) i,
+      if (nearest[i] != null) i,
   };
 
   bool elsewhere(String t) =>
@@ -1087,7 +1080,8 @@ List<SearchHit> search(
             (hitSure[p.docIndex] ??= <String>{}).add(typed[at]);
           } else if ((c.boost >= _confident && guess.contains(at)) ||
               _latinStart.hasMatch(token) ||
-              ownName(p.docIndex, c.term)) {
+              (ownName(p.docIndex, c.term) && c.term[0] == token[0])) {
+            // Not by another first letter: «إيراني» was الخيران.
             (hitGuess[p.docIndex] ??= <String>{}).add(typed[at]);
           }
         }

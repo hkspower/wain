@@ -120,13 +120,13 @@ export default function PickClient() {
         <div className="mt-5 flex flex-wrap gap-2">
           <Link
             href="/search/"
-            className="inline-flex min-h-11 items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+            className="inline-flex min-h-tap items-center rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
           >
             دوّر
           </Link>
           <Link
             href="/salem/"
-            className="inline-flex min-h-11 items-center rounded-xl border border-line-control bg-white px-5 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+            className="inline-flex min-h-tap items-center rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
           >
             اسأل سالم
           </Link>
@@ -144,7 +144,7 @@ export default function PickClient() {
       <h1 className="font-display text-2xl font-bold text-ink-900 sm:text-3xl">
         {passed ? "الوقت اللي اختاروه عدّى" : "ربعك يختارون"}
       </h1>
-      <p className="mt-1 text-pretty text-ink-600">
+      <p className="mt-1 text-ink-600">
         {when ? `وين نروح ${phrase}؟` : "وين نروح؟"} اختار واحد ورد عليهم.
       </p>
       {tally && tally.total > 0 && (
@@ -167,25 +167,18 @@ export default function PickClient() {
               // map under the tap, and iOS then swallows the click (see
               // SalemChat's rail, 8 October).
               onPointerEnter={(e) => e.pointerType === "mouse" && setActive(place.slug)}
-              className={`flex flex-wrap items-stretch gap-3 rounded-3xl border bg-white p-2 shadow-xs transition ${
+              className={`flex items-stretch gap-3 rounded-3xl border bg-white p-2 shadow-xs transition ${
                 active === place.slug ? "border-ink-900" : "border-line"
               }`}
             >
-              {/* The answer goes under the place when the letters are large:
-                  beside it, at twice the size, it left the card 20px wide. */}
-              <div className="flex min-w-0 flex-[1_1_10rem] gap-3">
-                <span
-                  aria-hidden="true"
-                  // Sun for the one they picked, or the one being pointed at.
-                  className={`grid w-9 shrink-0 place-items-center rounded-2xl font-display text-lg font-bold text-ink-900 transition ${
-                    chosen || active === place.slug ? "bg-sun-300" : "bg-sand-100"
-                  }`}
-                >
-                  {["١", "٢", "٣"][i]}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <PlaceCard place={place} headingLevel={2} />
-                </div>
+              <span
+                aria-hidden="true"
+                className="grid w-9 shrink-0 place-items-center rounded-2xl bg-sand-100 font-display text-lg font-bold text-ink-800"
+              >
+                {["١", "٢", "٣"][i]}
+              </span>
+              <div className="min-w-0 flex-1">
+                <PlaceCard place={place} headingLevel={2} />
               </div>
               <div className="flex shrink-0 flex-col justify-center">
                 <button
@@ -194,8 +187,8 @@ export default function PickClient() {
                   disabled={busy || passed}
                   aria-label={`أنا مع ${["١", "٢", "٣"][i]}: ${place.nameAr}`}
                   aria-pressed={poll ? chosen : undefined}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition disabled:opacity-50 ${
-                    replied || chosen ? "bg-palm-600 text-white" : "bg-ink-900 text-white hover:bg-ink-700"
+                  className={`inline-flex min-h-tap items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition disabled:opacity-50 ${
+                    replied || chosen ? "bg-palm-700 text-white" : "bg-ink-900 text-white hover:bg-ink-700"
                   }`}
                 >
                   {replied || chosen ? <IconCheck className="size-4" /> : <IconSend className="size-4" />}
@@ -209,7 +202,7 @@ export default function PickClient() {
                 {tally && tally.total > 0 && (
                   <span aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-sand-200">
                     <span
-                      className={`block h-full rounded-full ${top === place.slug ? "bg-ink-900" : "bg-sand-500"}`}
+                      className={`block h-full rounded-full ${top === place.slug ? "bg-palm-600" : "bg-sand-500"}`}
                       style={{ width: `${share}%` }}
                     />
                   </span>
@@ -253,7 +246,7 @@ export default function PickClient() {
         ولا واحد عاجبك؟
         <Link
           href={`/salem/?q=${encodeURIComponent(ask)}`}
-          className="inline-flex min-h-10 items-center rounded-full border border-line-control bg-white px-4 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+          className="inline-flex min-h-tap items-center rounded-full border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
         >
           اسأل سالم عن غيرها
         </Link>

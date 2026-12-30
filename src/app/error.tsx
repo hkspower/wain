@@ -18,27 +18,27 @@ import { IconCompass, IconGo, IconRetry } from "@/components/icons";
  */
 export default function RouteError({ reset }: { reset: () => void }) {
   return (
-    <div className="mx-auto flex max-w-2xl flex-col items-center gutter py-8 text-center">
+    <div className="mx-auto flex max-w-2xl flex-col items-center gutter py-8 text-center sm:py-8">
       <span
-        className="grid size-24 place-items-center rounded-3xl bg-sun-300 text-ink-900"
+        className="grid size-24 place-items-center rounded-3xl bg-gradient-to-b from-sun-200 to-sun-400 text-ink-900 shadow-lg shadow-sun-400/40"
         aria-hidden="true"
       >
         <IconCompass className="size-12" />
       </span>
       <h1 className="mt-6 font-display text-3xl font-bold text-ink-900 sm:text-4xl">صار خلل بهالصفحة</h1>
-      <p className="mt-3 text-balance text-ink-500">جرّب مرة ثانية — وإذا ما زبطت، الأماكن كلها موجودة.</p>
+      <p className="mt-3 text-ink-500">جرّب مرة ثانية — وإذا ما زبطت، الأماكن كلها موجودة.</p>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <button
           type="button"
           onClick={reset}
-          className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink-900 px-6 font-display text-lg font-semibold text-white transition hover:bg-ink-700 active:scale-[0.98]"
+          className="inline-flex min-h-tap items-center gap-2 rounded-2xl bg-ink-900 px-6 py-3 font-display text-lg font-semibold text-white shadow-md transition hover:bg-ink-800 active:scale-[0.98]"
         >
           <IconRetry className="size-5" />
           جرّب مرة ثانية
         </button>
         <Link
           href="/explore"
-          className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-line-control bg-white px-6 font-display text-lg font-semibold text-ink-900 transition hover:border-ink-900"
+          className="inline-flex min-h-tap items-center gap-2 rounded-2xl border border-line-control bg-white px-6 py-3 font-display text-lg font-semibold text-ink-800 transition hover:border-ink-900"
         >
           دوّر على مكان
           <IconGo className="size-5" />

@@ -1,16 +1,16 @@
 import {
-  IconBags,
+  IconBag,
   IconBurger,
   IconCutlery,
   IconDallah,
-  IconFamily,
+  IconFerris,
   IconGrid,
   IconMasks,
   IconPalm,
   IconTower,
-} from "@/components/icons-category";
+} from "@/components/icons";
 
-/** Maps a category's `icon` key to its drawing. */
+/** Maps a category's `icon` key to the shared icon system. */
 export default function CategoryIcon({
   name,
   className = "size-7",
@@ -32,12 +32,11 @@ export default function CategoryIcon({
     case "palm":
       return <IconPalm className={className} />;
     case "bag":
-      return <IconBags className={className} />;
+      return <IconBag className={className} />;
     case "masks":
       return <IconMasks className={className} />;
-    // The key is older than the drawing: it was a Ferris wheel.
     case "ferris":
-      return <IconFamily className={className} />;
+      return <IconFerris className={className} />;
     default:
       return <IconGrid className={className} />;
   }

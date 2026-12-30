@@ -52,7 +52,12 @@ final RegExp _costs = RegExp('^[يت]كلف');
 /// A fact asked for, and the question without the words that ask for it.
 /// `sure` when the words ask for nothing else (`factAsked` on the web).
 ({String what, String rest, bool sure})? factAsked(String query) {
-  final units = query.split(_space).where((u) => u.isNotEmpty).toList();
+  final units = query
+      .replaceFirst(w.opening, 'دوام')
+      .replaceFirst(w.carSpot, 'مواقف')
+      .split(_space)
+      .where((u) => u.isNotEmpty)
+      .toList();
   final fold = [for (final u in units) tokenize(u).firstOrNull ?? ''];
   final cost = fold.contains('كم');
   String? read(List<(String, RegExp)> list, int i) {

@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    // Every screen is laid out for a phone held upright — the call sheet, her
-    // call centre, سالم's chat — and none for landscape.
+    // Every screen is laid out for a phone held upright — the hero's sky
+    // reserve, the call sheet, /find's two halves — and none for landscape.
     orientation: "portrait",
     shortcuts: [
       {

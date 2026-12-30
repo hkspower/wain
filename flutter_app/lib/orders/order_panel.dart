@@ -250,7 +250,7 @@ class _OrderPanelState extends State<OrderPanel> {
           const SizedBox(height: 16),
           Row(
             children: [
-              WainSvg.icon('clock', size: 16, color: WainColors.ink900),
+              WainSvg.icon('clock', size: 16, color: WainColors.sea600),
               const SizedBox(width: 6),
               Text('وقت الاستلام', style: label),
             ],
@@ -334,7 +334,7 @@ class _OrderPanelState extends State<OrderPanel> {
             key: const ValueKey('order-send'),
             onPressed: _busy || count == 0 ? null : _send,
             style: FilledButton.styleFrom(
-              backgroundColor: WainColors.ink900,
+              backgroundColor: WainColors.palm600,
               foregroundColor: Colors.white,
               minimumSize: const Size(double.infinity, 48),
               shape: RoundedRectangleBorder(
@@ -477,46 +477,6 @@ class _OrderPanelState extends State<OrderPanel> {
     );
   }
 
-  /// On the sun while it still wants the visitor, white once it has gone.
-  BoxDecoration _placedBox({required bool blocked}) => BoxDecoration(
-    color: blocked ? WainColors.sun100 : Colors.white,
-    borderRadius: BorderRadius.circular(WainRadius.s3xl),
-    border: Border.all(color: blocked ? WainColors.sun300 : WainColors.line),
-    boxShadow: WainShadows.xs,
-  );
-
-  /// The tick is for an order that has gone; a message still to be sent by hand
-  /// is not one.
-  Widget _placedTitle(String title, {required bool blocked}) => Row(
-    children: [
-      Container(
-        width: 32,
-        height: 32,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: blocked ? WainColors.sun300 : WainColors.palm600,
-          shape: BoxShape.circle,
-        ),
-        child: WainSvg.icon(
-          blocked ? 'whatsapp' : 'check',
-          size: 20,
-          color: blocked ? WainColors.ink900 : Colors.white,
-        ),
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: Text(
-          title,
-          style: wainText(
-            WainText.xl,
-            weight: FontWeight.w700,
-            color: WainColors.ink900,
-          ),
-        ),
-      ),
-    ],
-  );
-
   /// «وصل طلبك» — the shop's board has it. OrderPanel.tsx's confirmation in
   /// db mode: the reference to say at the counter, the lines, a way to
   /// «طلباتي» where the status is followed.
@@ -526,11 +486,28 @@ class _OrderPanelState extends State<OrderPanel> {
       key: const ValueKey('order-placed'),
       margin: const EdgeInsets.only(top: 20),
       padding: const EdgeInsets.all(16),
-      decoration: _placedBox(blocked: false),
+      decoration: BoxDecoration(
+        color: WainColors.palm600.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(WainRadius.s3xl),
+        border: Border.all(color: WainColors.palm600.withValues(alpha: 0.3)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _placedTitle('وصل طلبك', blocked: false),
+          Row(
+            children: [
+              WainSvg.icon('check', size: 20, color: WainColors.palm600),
+              const SizedBox(width: 8),
+              Text(
+                'وصل طلبك',
+                style: wainText(
+                  WainText.xl,
+                  weight: FontWeight.w700,
+                  color: WainColors.ink900,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           Text.rich(
             TextSpan(
@@ -610,13 +587,33 @@ class _OrderPanelState extends State<OrderPanel> {
       key: ValueKey(blocked ? 'order-blocked' : 'order-placed'),
       margin: const EdgeInsets.only(top: 20),
       padding: const EdgeInsets.all(16),
-      decoration: _placedBox(blocked: blocked),
+      decoration: BoxDecoration(
+        color: blocked
+            ? WainColors.sun50
+            : WainColors.palm600.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(WainRadius.s3xl),
+        border: Border.all(
+          color: blocked
+              ? WainColors.sun500.withValues(alpha: 0.4)
+              : WainColors.palm600.withValues(alpha: 0.3),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _placedTitle(
-            blocked ? 'جهّزنا رسالتك' : 'فتحنا لك واتساب',
-            blocked: blocked,
+          Row(
+            children: [
+              WainSvg.icon('check', size: 20, color: WainColors.palm600),
+              const SizedBox(width: 8),
+              Text(
+                blocked ? 'جهّزنا رسالتك' : 'فتحنا لك واتساب',
+                style: wainText(
+                  WainText.xl,
+                  weight: FontWeight.w700,
+                  color: WainColors.ink900,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 8),
           Text.rich(
@@ -682,7 +679,14 @@ class _OrderPanelState extends State<OrderPanel> {
                 FilledButton.icon(
                   key: const ValueKey('order-open-wa'),
                   onPressed: () => shareBackend.openWhatsApp(placed.url!),
-                  style: primaryButton(),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: WainColors.palm600,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(WainRadius.xl),
+                    ),
+                  ),
                   icon: WainSvg.icon('whatsapp', size: 16, color: Colors.white),
                   label: Text(
                     'افتح واتساب',

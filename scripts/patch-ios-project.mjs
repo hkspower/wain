@@ -26,13 +26,14 @@
  * tap of its headline feature — and nothing here would have reported it: the
  * Simulator job screenshots the launch screen and passes.
  *
- * That third place went when the dial began to open a choice page, and came
- * back on 23 December as «موقعي» on the full map (MapView), which orders the
- * places from the nearest. The other two are in business registration
- * (`CoordinatePicker`, `AddBusinessClient`): place a pin where you are.
- * `NSLocationWhenInUseUsageDescription` below names both — Apple rejects a
- * description that does not match what the app does with the permission, and
- * this one has now been wrong in both directions once.
+ * That third place is gone now — the dial opens a choice page instead of
+ * ranking places by live GPS distance, and asks for no location at all. Two
+ * remain, both inside business registration (`CoordinatePicker`,
+ * `AddBusinessClient`), both the same purpose: place a pin where you are.
+ * `NSLocationWhenInUseUsageDescription` below was rewritten to match — Apple
+ * rejects a description that does not match what the app actually does with
+ * the permission, and "so we can sort places by distance" stopped being true
+ * the day the dial stopped doing that.
  *
  * ── 2. THE PRIVACY MANIFEST ───────────────────────────────────────────────
  *
@@ -96,7 +97,7 @@ if (!existsSync(PLIST) || !existsSync(PBX)) {
  */
 const STRINGS = {
   NSLocationWhenInUseUsageDescription:
-    "عشان نوريك على الخريطة الأماكن القريبة منك، ونحط الدبوس على محلك وأنت تسجّله. موقعك يبقى بجهازك إلا إذا أرسلت تسجيل محلك.",
+    "عشان نحط موقعك على الخريطة وأنت تسجّل مكانك. موقعك ما يطلع من جهازك.",
   NSMicrophoneUsageDescription:
     "عشان تتكلم مع شوق وتسألها وين تطلع.",
   NSSpeechRecognitionUsageDescription:

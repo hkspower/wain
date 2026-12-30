@@ -47,7 +47,7 @@
  * SalemChat loads it with the index, never up front.
  */
 import type { Place } from "@/lib/places";
-import { COMPANY_WORDS, foldWords, fromLatin, isTopicless, normalise, tokenize, variantsOf } from "@/lib/search";
+import { COMPANY_WORDS, foldWords, fromLatin, isCounted, isTopicless, normalise, tokenize, variantsOf } from "@/lib/search";
 import { readAsks } from "@/lib/answer-order";
 import { asksFact, factAsked, type FactAsked } from "@/lib/answer-wants";
 import { isKuwaitNight, isSummerMonth } from "@/lib/kuwait-time";
@@ -110,7 +110,7 @@ export type FollowUp =
   | { kind: "new"; query: string; opener?: Opener }
   | { kind: "refine"; query: string; added: string; area?: string; opener?: Opener }
   | { kind: "more"; opener?: Opener }
-  | { kind: "pick"; slug: string; price?: true; about?: "facts"; what?: FactAsked; opener?: Opener }
+  | { kind: "pick"; slug: string; price?: true; about?: "facts"; what?: FactAsked; asked?: string; opener?: Opener }
   | { kind: "where"; slug: string; opener?: Opener }
   | { kind: "count"; all?: true; opener?: Opener }
   | { kind: "beyond"; at: number; opener?: Opener }
@@ -226,7 +226,7 @@ const HOW = foldWords(["شلون", "كيف"]);
  * question back. Searched, «قريب مني» answered with a Friday market.
  */
 const NEAR = foldWords(["قريب", "قريبه", "اقرب", "الاقرب", "جنبي", "حذالي", "near", "nearby", "closest", "nearest"]);
-const NEAR_FILLER = foldWords(["مني", "منا", "عندي", "عندنا", "me", "us"]);
+const NEAR_FILLER = foldWords(["مني", "منا", "عندي", "عندنا", "بيتي", "لبيتي", "بيتنا", "لبيتنا", "me", "us"]);
 
 /**
  * Words that narrow an answer. «مو غالي» is two of them: the negator travels
@@ -534,26 +534,33 @@ const CAFE = foldWords(["قهوه", "كافيه", "كافيهات", "كوفي", 
 /** «عندهم», «عليه», «هناك», «هالمكان», «هو»: it, or the people who run it. */
 const IT = / (?:و|)(?:(?:عند|علي|في|عن|ل)(?:ه|ها|هم)|هناك|هالمكان|المكان|هو|هي|3e?ndhom|they|there|it) /;
 /** Something of its own: «تاريخه», «أكلهم». Listed — «قهوه» ends the same way. */
-const ITS = / (?:و|)(?:تاريخ|عمر|اسم|قصت|سالفت|شكل|يميز|اكل|قهوت|خدمت|صاحب|حجم|منيو|طعم|جو|صور|تقييم(?:ات)?|نجوم)(?:ه|ها|هم) | (?:تفاصيل|معلومات|details|reviews?|rating) /;
+const ITS = / (?:و|)(?:تاريخ|عمر|اسم|قصت|سالفت|شكل|يميز|اكل|قهوت|خدمت|صاحب|حجم|منيو|طعم|جو|صور|تقييم(?:ات)?|نجوم)(?:ه|ها|هم) | (?:تفاصيل|معلومات|كم نجم(?:ه|)|details|reviews?|rating) /;
 /** «يوصلون للبيت؟», «شنو يقدمون؟» — and not «يبون», «يحبون», who are the visitor's. */
 const THEY = / (?:و|)ي(?!بون|بغون|ودون|حبون|قولون|فضلون)\S{2,}ون /;
+/** …asked whether, when it comes first: «شنو يقدمون؟» asks what. */
+const DO_THEY = /^ (?:و|)(?:هل |)ي(?!بون|بغون|ودون|حبون|قولون|فضلون)\S{2,}ون /;
 /** «أقدر أدرس فيه؟», «مسموح التصوير؟», «يناسب الكبار؟»: whether it is all right there. */
 const CAN = /^ (?:و|)(?:هل )?(?:[انت]قدر|مسموح|ممنوع|لازم|ينفع|يصير|يصلح|يناسب|مناسب(?:ه|)|can|is) /;
-/** What is thought of it: «نظيف؟», «الماي بارد؟», «يستاهل؟». */
-const JUDGED = foldWords([
+/** What somebody who has been would know: «نظيف؟», «الماي بارد؟». */
+const SEEN = foldWords([
   "نظيف", "نظيفه", "وسخ", "وسخه", "بارد", "بارده", "كبير", "كبيره", "صغير", "صغيره", "وسيع", "وسيعه", "واسع", "ضيق", "ضيقه",
-  "مريح", "مريحه", "امن", "امان", "لذيذ", "لذيذه", "طازج", "طازه", "سريع", "سريعين", "مرتب", "مرتبه", "قديم", "قديمه", "مشهور",
-  "معروف", "خوش", "يستاهل", "يسوي", "يونس", "زين", "زينه", "حلو", "حلوه", "clean", "good", "nice", "worth",
+  "مريح", "مريحه", "امن", "امان", "لذيذ", "لذيذه", "طازج", "طازه", "سريع", "سريعين", "مرتب", "مرتبه", "قديم", "قديمه", "clean",
 ]);
+/** What is thought of it: those, and «حلو؟», «يستاهل؟», which are his to say. */
+const JUDGED = new Set([...SEEN, ...foldWords([
+  "مشهور", "معروف", "خوش", "يستاهل", "يسوي", "يونس", "زين", "زينه", "حلو", "حلوه", "good", "nice", "worth",
+])]);
 /** «أي واحد أكبر؟», «منو أنظف؟»: he chooses — the first, as for «أحسن واحد». */
 const CHOICE = /^ (?:و|)(?:اي|ايهم|انهو|منو|which) /;
 /** «فيه نت؟», «عندهم برجر؟», «أي واحد فيه سينما؟». «في الأفنيوز؟» is where. */
-const HAS_IT = /^ (?:و|)(?:هل |اي واحد |احد (?:فيهم |منهم )?|اللي |الي |do they |does it )?(?:فيه|فيها|في(?= (?!ال))|يوجد|have|is there|any) \S| (?:عنده|عندهم|3e?ndhom|have) \S/;
+const HAS_IT = /^ (?:و|)(?:هل |اي واحد |احد (?:فيهم |منهم )?|اللي |الي |do they |does it )?(?:فيه|فيها|في(?= (?!ال))|يوجد|have|is there|any) \S| (?:و|)(?:عنده|عندهم|3e?ndhom|have) \S/;
 /** Read whole, before the word lists take a part of it for a narrowing: why it,
  *  how long, when, say it again, send it on. */
 const ABOUT_IT = [
   /^ (?:و|)ليش(?: (?:هذا|هذي|هالمكان|المكان|بالذات|اخترت(?:ه|يه|ي|)|قلت(?:ه|يه|ي|)|رشحت(?:ه|يه|)|الاول|الثاني|الثالث|يعني))* $/,
   / (?:شنو|وش|ايش) (?:احسن|اطيب|الذ|اشهر|افضل|احلي) (?:شي|طبق|اكله|اكل|طلب) (?:عنده|عندهم|فيه|فيهم)/,
+  // «ما أعرف أي واحد أختار»: he chooses, as for «أحسن واحد».
+  / (?:اي|ايهم|ايها|شنو|وش)(?: واحد| مكان|) [انت]ختار /,
   / (?:ياخذ|تاخذ|يبيله|يبيلها|يطول|نحتاج) (?:وقت|كم|ساعه)| كم (?:ياخذ|يطول|يبيله) /,
   /^ (?:زحمه|هدوء|هادي) (?:هناك|عندهم|فيه|الحين) $/,
   / [انت]?رسل(?:ه|ها|هم|يه|ي|ي ه|) | [ان]?(?:دز|طرش|شارك)(?:ه|ها|هم|ي|يه|يها|) | (?:مشاركه|share|send) /,
@@ -561,6 +568,9 @@ const ABOUT_IT = [
   / (?:ال)?فرق /,
   / (?:احسن|احلي|افضل) وقت |^ (?:متي|اي وقت) (?:اروح|نروح|احسن|احلي|افضل|اييه|اخف)(?: (?:له|لها|لهم|احسن|احلي|زحمه))* $/,
 ];
+/** «وإذا كنا عشرين؟», «لعشرة أشخاص»: who is counted, beside how many. */
+const GROUP = /^(?:و|)(?:كنا|احنا|عددنا|(?:ل|)(?:شخص|اشخاص|نفر))$/;
+const SUPPOSE = foldWords(["اذا", "واذا", "لو", "ولو", "حق"]);
 /** «رحت له قبل», «رحت كل هذي», «الأول جربته»: the others, then. */
 const BEEN = /^ (?:(?:رحت|رحنا|رايح|رايحين|زرته|زرتهم|زرناه|مجربه|مجربته|مجربين|جربت|جربته|جربتهم|جربناه|شفته|شفتهم|شايفه|شايفهم|اعرفه|اعرفهم|انا|احنا|له|لها|لهم|لهالمكان|قبل|من|كل|كلهم|كلها|هذي|هذا|هذول|هالمكان|المكان|وايد|مره|مرات|اللي|قلته|اوريدي|اصلا|خلاص|كلنا|(?:و|)الاول|(?:و|)الثاني|(?:و|)الثالث) )+$/;
 const BEEN_VERB = / (?:رحت|رحنا|رايح|رايحين|زرته|زرتهم|زرناه|مجربه|مجربته|مجربين|جربت|جربته|جربتهم|جربناه|شفته|شفتهم|شايفه|شايفهم|اعرفه|اعرفهم) /;
@@ -715,9 +725,13 @@ function replacingAsks(query: string, added: string[], areas?: Map<string, strin
 export const FACT_NOTE = (name: string) =>
   `${name}: ما عندي ساعات دوامه ولا رقمه — عندي وصفه وأحسن وقت له، ومكانه على الخريطة تحت.`;
 
-/** The owner's line for a question about hours or a phone number (`about: "facts"`), or null. */
-export const factParts = (intent: { about?: string }, place: { nameAr: string }) =>
-  intent.about === "facts" ? [{ text: FACT_NOTE(place.nameAr) }] : null;
+/** …and for a thing nothing here says of it: «فيه شيشة؟», «نظيف؟». The line
+ *  about hours was said to those too, and answered nothing (23 December). */
+export const UNSAID = (name: string, asked: string) => `${name}: ما أدري${asked && ` إذا ${asked}`} — اللي عندي عنه بصفحته.`;
+
+/** What is said to a question about a place that the guide cannot answer (`about: "facts"`), or null. */
+export const factParts = (intent: { about?: string; asked?: string }, place: { nameAr: string }) =>
+  intent.about === "facts" ? [{ text: intent.asked === undefined ? FACT_NOTE(place.nameAr) : UNSAID(place.nameAr, intent.asked) }] : null;
 
 export function readFollowUp(
   message: string,
@@ -812,7 +826,8 @@ export function readFollowUp(
   // …or names: «فريج صويلح نظيف؟». A place named that is not on screen makes it
   // a question of its own.
   const names = areas && NAMES.get(areas);
-  const named = names ? kept.flatMap((x) => [x.w, x.w.replace(/^(?:[وبل]|لل)(?=.{4})/, "")].map(bareWord).find((n) => names.has(n)) ?? []) : [];
+  const unglued = (x: string) => [x, x.replace(/^(?:[وبل]|لل)(?=.{4})/, "")].map(bareWord);
+  const named = names ? kept.flatMap((x) => unglued(x.w).find((n) => names.has(n)) ?? []) : [];
   const owner = named.length ? ctx?.shown.find((s) => named.every((n) => screen?.get(s)?.name.includes(n))) : undefined;
   const stranger = named.length > 0 && !owner;
   const about = (read: (slug: string) => FollowUp): FollowUp =>
@@ -830,7 +845,8 @@ export function readFollowUp(
       return withOpener(onScreen ? { kind: "more" } : { kind: "ask", what: "subject" });
     }
     if (onScreen && WAY.test(said)) return about((slug) => ({ kind: "where", slug }));
-    if (!stranger && ABOUT_IT.some((re) => re.test(said))) return about((slug) => ({ kind: "pick", slug }));
+    const howMany = onScreen && restWords.length > 1 && restWords.some((x) => GROUP.test(x)) && restWords.every((x) => GROUP.test(x) || SUPPOSE.has(x) || isCounted(x));
+    if (howMany || (!stranger && ABOUT_IT.some((re) => re.test(said)))) return about((slug) => ({ kind: "pick", slug }));
   }
 
   // «بعيد», «مو بعيد», «كم يبعد؟» — there is nothing on this page to be far
@@ -880,9 +896,9 @@ export function readFollowUp(
       // «طيب غير الأول؟».
       if (head === OTHER_THAN && after.every((x) => ORDINALS.has(x) || LAST.has(x) || NOT_THIS.has(x))) return withOpener({ kind: "more" });
       const aboutArea = !!areaNamed(after, areas);
-      // «شي ثاني غير القهوة» after «قهوة», «بدون مشي» after «أتمشى»: the word
-      // is the topic, said another way.
-      const onTopic = after.some((x) => [...askedWords].some((a) => a.includes(bareWord(x)) || bareWord(x).includes(a)));
+      // «شي ثاني غير القهوة» after «قهوة», «بدون مشي» after «أتمشى», «غير
+      // المطاعم» after «مطعم»: the word is the topic, said another way.
+      const onTopic = after.map(bareWord).some((x) => [...askedWords].some((a) => a.includes(x) || x.includes(a) || variantsOf(a).includes(x)));
       const constraint =
         (CONSTRAIN.has(head) && !onTopic && after.every((x) => WITHOUT_THING.has(x) || !!areaNamed([x], areas))) ||
         ((NEGATORS_CHAT.has(head) || head === OTHER_THAN) && aboutArea) ||
@@ -990,6 +1006,12 @@ export function readFollowUp(
   const fact = factAsked(rest);
   const open = fact?.what === "hours" && !wish && !restWords.some((x) => x === PLACE);
   const its = owner ? screen!.get(owner)!.name : [];
+  // What is asked of the one it numbers or names, without the number or the
+  // name: with it there, «الثالث فيه شيشة؟» was not seen to ask, and «جرّب
+  // ميس الغانم» sounded like a yes.
+  const itsName = (x: string) => unglued(x).some((n) => its.includes(n));
+  const bare = kept.filter((x, k) => !(number >= 0 && (k === nth || restWords[k] === RAQM)) && !itsName(x.w));
+  const asksOfIt = line(bare.map((x) => x.w));
   if (fact && (fact.sure || open) && words(fact.rest).every((x) => small(x) || its.includes(bareWord(x)))) {
     const { what } = fact;
     return about((slug) => (what === "entry" ? { kind: "pick", slug, price: true, what } : { kind: "pick", slug, about: "facts", what }));
@@ -998,12 +1020,10 @@ export function readFollowUp(
   // A position on screen: «الثاني», «رقم ٢», «الأخير», «أحسن واحد», «اللي
   // بعده» — and where it is, when that is what was asked: «وين الثاني؟». A
   // position past the end of what is on screen is `beyond`, never a search.
-  const numbers = core.some((x) => ORDINALS.has(x));
   const priceWord = (x: string) => PRICE.has(x) || (HOW.has(x) && core.some((y) => PRICE.has(y)));
   const positional = (x: string) =>
     ORDINALS.has(x) || ORDINAL_FILLER.has(x) || LAST.has(x) || BEST.has(x) || WHERE.has(x) || priceWord(x) ||
-    // «المطعم الثاني».
-    NEXT.has(x) || PREV.has(x) || (numbers && x.startsWith("ال") && KINDS.has(x.slice(2)));
+    NEXT.has(x) || PREV.has(x);
   const price = core.some((x) => PRICE.has(x)) ? ({ price: true } as const) : {};
   if (core.length > 0 && core.every(positional)) {
     // Two positions — «الأول ولا الثاني؟» — is a choice, and the earlier is the
@@ -1059,19 +1079,20 @@ export function readFollowUp(
   // same narrowing — the «غيره» says nothing the narrowed answer does not. A
   // negator narrows nothing by itself: it travels with the word it negates
   // («مو غالي», read by `answerOrder`).
-  // «داخلي أحسن», «مثل الأول بس هادي»: the rest of it narrows.
+  // «داخلي أحسن», «خلنا نشوف شي داخلي», «مثل الأول بس هادي»: the rest of it
+  // narrows.
   const like = / (?:مثل|نفس|بس) /.test(said);
   const refining = core
     .filter(
       (x) =>
         !MORE.has(x) &&
-        !((FIT.has(x) || NEAR.has(x) || HAS.has(x) || BEST.has(x) || NEAR_IT.has(x) || (like && ORDINALS.has(x))) && core.length > 1)
+        !((FIT.has(x) || SEE.has(x) || NEAR.has(x) || HAS.has(x) || BEST.has(x) || NEAR_IT.has(x) || (like && ORDINALS.has(x))) && core.length > 1)
     )
     .map((x) => (OUTSIDE_BAD.has(x) ? INSIDE : x));
   const narrowing = refining.filter((x) => !NEGATORS_CHAT.has(x) && x !== AFTER);
   // «فيه شيشة؟», «عندهم برجر؟»: which of these has it — when one is said to.
   // Of the place being pointed at, it is a question about that place.
-  const has = HAS_IT.test(said);
+  const has = HAS_IT.test(asksOfIt);
   const says = (x: string) => variantsOf(x).some((v) => ctx.ranked.some((s) => screen?.get(s)?.says?.has(bareWord(v))));
   // «الجلسة برا ولا داخل؟», «بالليل أحسن ولا العصر؟»: which it is, not two asks.
   const or = restWords.findIndex((x, k) => k > 0 && /^(?:ولا|او)$/.test(x));
@@ -1080,8 +1101,7 @@ export function readFollowUp(
   if (
     narrowing.length > 0 &&
     refining.length <= SHORT &&
-    !either &&
-    !(has && pointed) &&
+    !(has && (pointed || owner || number >= 0)) &&
     narrowing.every((x) => REFINERS.has(x) || (has && says(x)))
   ) {
     // The soft words — «شوي», «مع» — are left out of what is added: the search
@@ -1116,7 +1136,8 @@ export function readFollowUp(
   // Salmiya, not everything in Salmiya. An area replaces one said before
   // (U12): the list before the first cut is searched for the second, or, when
   // the first was part of the question, the question is asked again.
-  const area = areaNamed(core, areas);
+  // «بنفس المنطقة» is where the place pointed at is.
+  const area = areaNamed(core, areas) ?? (/ (?:ب|)نفس المنطقه /.test(said) ? screen?.get(pointed ?? ctx.shown[0])?.area : null);
   if (area) {
     const base = withoutWords(ctx.query, () => false, areas);
     const query = `${base} ${area}`.trim();
@@ -1134,9 +1155,12 @@ export function readFollowUp(
     core.some(kind) ||
     restWords.includes(WHERE_ALONE) ||
     restWords.some((x, k) => (KINDS.has(x) || (/^(?:مكان|اماكن|محل|واحد|شي)$/.test(x) && !/^(?:اي|احد)$/.test(restWords[k - 1] ?? ""))) && HAS.has(restWords[k + 1] ?? "")) ||
-    (has && !/عند|have/.test(said) && (/\S في /.test(said) || kept.some((x) => /^(?:بال|لل)/.test(x.w) && !known(canon(x.w)))));
+    (has && !/عند|have/.test(said) && (/\S في /.test(asksOfIt) || bare.some((x) => x.w.startsWith("بال") && !known(canon(x.w)))));
   if (!asksNew || (number >= 0 && !stranger && !core.some(kind))) {
-    const things = core.filter((x) => !small(x) && !HAS.has(x) && !JUDGED.has(x) && !REFINERS.has(x) && !BEST.has(x) && !again(x));
+    const things = core.filter((x) => !small(x) && !HAS.has(x) && !JUDGED.has(x) && !REFINERS.has(x) && !BEST.has(x) && !again(x) && !itsName(x));
+    // «يبيعون ذهب؟» is about the gold; «يوصلون؟» about nothing else.
+    const claims = things.filter((x) => things.length < 2 || !DO_THEY.test(line([x])));
+    const whether = has || [CAN, DO_THEY].some((re) => re.test(asksOfIt));
     const pointsAtIt =
       number >= 0 || !!owner || dear || has || either || [IT, ITS, THEY, CAN, CHOICE].some((re) => re.test(said)) || (core.some((x) => JUDGED.has(x)) && things.length < 2);
     if (pointsAtIt) {
@@ -1145,7 +1169,12 @@ export function readFollowUp(
         if (dear) return { kind: "pick", slug, price: true };
         // A thing the guide does not say of it is one it does not hold.
         const holds = (x: string) => variantsOf(x).some((v) => screen?.get(slug)?.says?.has(bareWord(v)));
-        return has && things.length > 0 && !things.every(holds) ? { kind: "pick", slug, about: "facts" } : { kind: "pick", slug };
+        if ([...(whether ? claims : []), ...core.filter((x) => SEEN.has(x))].every(holds)) return { kind: "pick", slug };
+        // Not in his own mouth: «ما أدري إذا أقدر أسبح فيه». Nor with the «و»
+        // it was joined on with.
+        const and = bare.length > 0 && bare[0].w.startsWith("و") && (canon(bare[0].w) === bare[0].w.slice(1) || DO_THEY.test(asksOfIt));
+        const asked = [...new Set(bare.map((x) => x.unit))].map((u) => units[u]).join(" ").slice(and ? 1 : 0).replace(/^هل\s+/, "").replace(/[\s\p{P}]+$/u, "");
+        return { kind: "pick", slug, about: "facts", asked: /[a-z]|^[أان]قدر/i.test(asked) ? "" : asked };
       });
     }
   }

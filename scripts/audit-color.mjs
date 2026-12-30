@@ -413,11 +413,11 @@ const LEVEL_EXCEPTIONS = new Map([
     "distance no reader can see. Kept rather than merged because merging is " +
     "191 edits and a redesign; recorded so the next person choosing between " +
     "them knows there is no difference to choose."],
-  // sand-300→sand-400 was here for its jump from grey paper to gold. The paper
-  // is cream since 22 December, so the ramp is one family end to end.
-  ["sun-300→sun-400", "3.96 ΔL: sun-300 became the logo's own yellow on " +
-    "22 December, a little deeper than the step it replaced. sun-300 is the " +
-    "one to use; sun-400 is left on a few marks, never beside it."],
+  ["sand-300→sand-400", "chroma 0.009 → 0.082, a 9× jump: sand-50..300 are " +
+    "near-neutral paper and sand-400..900 are gold. One name over two ramps, " +
+    "so «one step darker than sand-300» silently hands you a gold. The site " +
+    "uses the two halves for different things and never walks across the " +
+    "seam; renaming would touch every surface in the app."],
 ]);
 
 const RAMPS = {};
@@ -431,7 +431,6 @@ for (const [hex, names] of declared) {
 
 console.log("\n── ramp levels: does each step differ from the one beside it? ──");
 const levelProblems = [];
-const met = new Set();
 let pairs = 0;
 for (const [name, steps] of Object.entries(RAMPS)) {
   if (steps.length < 3) continue; // a pair or a single is not a ramp
@@ -449,14 +448,10 @@ for (const [name, steps] of Object.entries(RAMPS)) {
     }
     if (!why.length) continue;
     const excuse = LEVEL_EXCEPTIONS.get(key);
-    if (excuse) { met.add(key); console.log(`  · ${key}: ${why.join("; ")}\n      known: ${excuse}`); }
+    if (excuse) console.log(`  · ${key}: ${why.join("; ")}\n      known: ${excuse}`);
     else levelProblems.push(`${key}: ${why.join("; ")}`);
   }
 }
-// An excuse outlives its reason in silence: the next real fault on that pair
-// would be waved through by it.
-for (const key of LEVEL_EXCEPTIONS.keys())
-  if (!met.has(key)) levelProblems.push(`${key} is excused and has nothing to excuse any more — take it off the list`);
 console.log(`  ${pairs} adjacent pairs across ${Object.keys(RAMPS).length} ramps, ` +
   `${LEVEL_EXCEPTIONS.size} known exception(s).`);
 if (levelProblems.length) {

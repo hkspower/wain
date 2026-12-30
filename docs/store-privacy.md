@@ -63,9 +63,7 @@ is behind on the name and phone (open, item 4).
   *App Functionality*.
 - **Precise Location**: a registration's coordinates, read from the device only when
   the owner taps «موقعي» (wrapper only). Declared linked, because the same submission
-  carries a phone number. *App Functionality*. («موقعي» on the full map reads it too,
-  since 23 December, and sends it nowhere: Apple's «collected» means leaving the device,
-  so it adds nothing here. The Flutter app has no such button and no permission.)
+  carries a phone number. *App Functionality*.
 - **Tracking:** none, for any of these.
 
 *Analytics*: ElevenLabs runs topic and sentiment analysis on conversations (see

@@ -87,20 +87,13 @@ ok('a waiting turn can be given up', (await p.locator('button:has-text("ألغِ
 ok('and there is somewhere to go', (await p.locator('a[href*="google.com/maps/dir"]').count()) >= 1);
 
 console.log('\n── the way back appears once there is a turn ──');
-// A tab in the bar on a phone, the tray on a computer, and `:visible`, for the
-// reasons written up in order-tracking.test.mjs.
+// Was the QueueLink pill in the navbar, then nothing at all, now LiveTray.
+// `:visible` for the reason written up in order-tracking.test.mjs.
 await p.goto(B + '/', { waitUntil: 'networkidle' });
 await p.waitForTimeout(400);
 const link = p.locator('nav[aria-label="طلباتك الحالية"] a[href*="/queue"]:visible');
-const tab = p.locator('nav[aria-label="تنقّل التطبيق"] a[href*="/queue"]:visible');
-ok('a phone gets a tab back to دوري', (await tab.count()) === 1);
-ok('…and no tray over it', (await link.count()) === 0);
-await p.setViewportSize({ width: 1280, height: 800 });
-await p.waitForTimeout(200);
-ok('a computer gets the tray', (await link.count()) === 1);
-ok('…with the count in Arabic digits', ((await link.first().textContent({ timeout: 3000 }).catch(() => '')) ?? '').includes('١'));
-ok('…and no tab under it', (await tab.count()) === 0);
-await p.setViewportSize({ width: 390, height: 900 });
+ok('a browser gets a visible way back to دوري', (await link.count()) === 1);
+ok('with the count in Arabic digits', (await link.first().textContent()).includes('١'));
 
 console.log('\n── yesterday\'s number is not today\'s ──');
 // The salon restarted at one this morning. Showing a stale number on a screen

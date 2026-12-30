@@ -156,18 +156,15 @@ export default function ShouqAnswer({
           screen further down, unmentioned.
 
           «جوابها كامل» is last and takes the whole line when it opens, so
-          what it unfolds reads as a paragraph and not as a fourth column.
-
-          Under 390 the first gives up its icon, or the fourth is on a line of
-          its own: Rubik is wider than the font this row was fitted in. */}
+          what it unfolds reads as a paragraph and not as a fourth column. */}
       <div data-answer-actions="" className="mt-3 flex flex-wrap items-start gap-1 sm:gap-2">
         {recommended && onShare && (
           <button
             type="button"
             onClick={() => onShare(recommended)}
-            className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-ink-900 px-2.5 text-sm font-semibold text-white transition hover:bg-ink-700 max-[374px]:px-2 sm:px-3"
+            className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-ink-900 px-2.5 text-sm font-semibold text-white transition hover:bg-ink-700 sm:px-3"
           >
-            <IconSend className="size-4 max-[389px]:hidden" aria-hidden="true" />
+            <IconSend className="size-4" aria-hidden="true" />
             رسّلها للربع
           </button>
         )}
@@ -175,7 +172,7 @@ export default function ShouqAnswer({
           <Link
             href={salemHandoff(query, fromCall ? "call" : "shouq")}
             onClick={onToSalem}
-            className="inline-flex min-h-tap items-center rounded-xl border border-line-control bg-white px-2.5 text-sm font-semibold text-ink-900 transition hover:border-ink-900 max-[374px]:px-2 sm:px-3"
+            className="inline-flex min-h-tap items-center rounded-xl border border-line-control bg-white px-2.5 text-sm font-semibold text-ink-900 transition hover:border-ink-900 sm:px-3"
           >
             {WAIN_AI_COPY.toSalem}
           </Link>
@@ -220,7 +217,7 @@ function Part({ part, lead = false }: { part: SpeechPart; lead?: boolean }) {
 
   if (isWarning(part.key)) {
     return (
-      <p className="mt-2 rounded-2xl bg-sun-100 px-3 py-2 text-sm leading-relaxed text-ink-900">
+      <p className="mt-2 rounded-2xl bg-sun-50 px-3 py-2 text-sm leading-relaxed text-sun-800">
         {part.text}
       </p>
     );

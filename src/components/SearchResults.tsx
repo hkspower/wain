@@ -9,24 +9,20 @@ import { PLACE_TINT, getCategory, toArabicDigits, toArabicNumber } from "@/lib/p
 import { places } from "@/lib/places";
 import type { DocKind, SearchHit, highlight as Highlight } from "@/lib/search";
 
-/** What a row is, where it is not a place: 40 rows each saying «مكان» said nothing (23 December). */
-const KIND_LABEL: Partial<Record<DocKind, string>> = {
+const KIND_LABEL: Record<DocKind, string> = {
+  place: "مكان",
   category: "تصنيف",
   area: "منطقة",
   page: "صفحة",
 };
 
-/**
- * Wrap matched words so it is obvious why a result came back. In yellow in the
- * name; only darker in the line under it, where ten rows each marking «مطاعم»
- * were ten yellow boxes saying the same thing.
- */
-function Marked({ text, matched, highlight, quiet = false }: { text: string; matched: string[]; highlight: typeof Highlight; quiet?: boolean }) {
+/** Wrap matched words so it is obvious why a result came back. */
+function Marked({ text, matched, highlight }: { text: string; matched: string[]; highlight: typeof Highlight }) {
   return (
     <>
       {highlight(text, matched).map((part, i) =>
         part.hit ? (
-          <mark key={i} className={quiet ? "bg-transparent font-semibold text-ink-700" : "rounded bg-sun-200 px-0.5 text-ink-900"}>
+          <mark key={i} className="rounded bg-sun-200 px-0.5 text-ink-900">
             {part.text}
           </mark>
         ) : (
@@ -72,17 +68,16 @@ function Thumb({ hit }: { hit: SearchHit }) {
 }
 
 /**
- * Rating and price for a place hit: the two things that decide whether it is
- * worth opening. The price has room from `sm`; a phone's row keeps the rating,
- * which it did not have until the «مكان» badge gave up the room for it.
+ * Rating and price for a place hit. A result row is wide and carried only a
+ * name and one subtitle line, so most of it was empty — and the reader still
+ * had to open a place to learn the two things that decide whether it is worth
+ * opening. Shown only for places; the other kinds have no rating to give.
  */
 function PlaceMeta({ id }: { id: string }) {
   const place = places.find((p) => p.slug === id.replace(/^place:/, ""));
   if (!place) return null;
-  // Found by its name, and shut: how it was rated is not the news.
-  if (place.closed) return <span className="shrink-0 rounded-full bg-ink-900 px-2 py-0.5 text-xs font-semibold text-white">مسكّر</span>;
   return (
-    <span className="flex shrink-0 items-center gap-3">
+    <span className="hidden shrink-0 items-center gap-3 sm:flex">
       {place.rating !== undefined && (
         // text-xs, matching PlaceView's hero badge — this is a result row,
         // not an image overlay, so there is no thumbnail scale to match. See
@@ -97,7 +92,7 @@ function PlaceMeta({ id }: { id: string }) {
         </span>
       )}
       <span
-        className="hidden items-center gap-1 text-2xs font-semibold text-sand-700 sm:flex"
+        className="flex items-center gap-1 text-2xs font-semibold text-sand-700"
         role="img"
         aria-label={`مستوى السعر ${toArabicDigits(place.priceLevel)} من ٣، د.ك`}
       >
@@ -177,7 +172,6 @@ export default function SearchResults({
             href={hit.doc.url}
             onClick={onNavigate}
             data-result-index={i}
-            data-name={slug ? hit.doc.title : undefined}
             id={listboxId ? optionId(listboxId, i) : undefined}
             role={listboxId ? "option" : undefined}
             aria-selected={listboxId ? i === activeIndex : undefined}
@@ -190,11 +184,11 @@ export default function SearchResults({
             onPointerLeave={(e) => e.pointerType === "mouse" && slug && onActiveSlug?.(null)}
             onFocus={() => slug && onActiveSlug?.(slug)}
             onBlur={() => slug && onActiveSlug?.(null)}
-            className={`group flex items-center gap-2 rounded-2xl border p-2 transition ${
+            className={`group flex items-center gap-2 rounded-xl border p-2 transition ${
               i === activeIndex
-                ? "border-ink-900 bg-sun-100 ring-2 ring-sun-300"
+                ? "border-ink-900 bg-sun-50/60 ring-2 ring-sun-200"
                 : linked
-                  ? "border-ink-900 bg-sun-100"
+                  ? "border-ink-900 bg-sun-50/40"
                   : "border-line bg-white hover:border-line-strong hover:bg-sand-100"
             }`}
           >
@@ -204,14 +198,12 @@ export default function SearchResults({
                 <span className="truncate font-semibold text-ink-900">
                   <Marked text={hit.doc.title} matched={hit.matched} highlight={highlight} />
                 </span>
-                {KIND_LABEL[hit.doc.kind] && (
-                  <span className="rounded-full bg-sand-100 px-2 py-0.5 text-xs font-semibold text-ink-600">
-                    {KIND_LABEL[hit.doc.kind]}
-                  </span>
-                )}
+                <span className="rounded-full bg-sand-100 px-2 py-0.5 text-xs font-semibold text-ink-600">
+                  {KIND_LABEL[hit.doc.kind]}
+                </span>
               </span>
               <span className="mt-0.5 block truncate text-xs text-ink-500">
-                <Marked text={hit.doc.subtitle} matched={hit.matched} highlight={highlight} quiet />
+                <Marked text={hit.doc.subtitle} matched={hit.matched} highlight={highlight} />
               </span>
             </span>
             {hit.doc.kind === "place" && <PlaceMeta id={hit.doc.id} />}

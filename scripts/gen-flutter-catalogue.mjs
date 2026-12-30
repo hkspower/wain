@@ -71,7 +71,7 @@ function menu(items) {
 // that this list does not know, the run stops instead of quietly shipping a
 // native app that cannot see it.
 const KNOWN = new Set([
-  "slug","name","nameAr","category","area","areaAr","lat","lng","coordsUnverified","closed","rating","priceLevel",
+  "slug","name","nameAr","category","area","areaAr","lat","lng","coordsUnverified","rating","priceLevel",
   "emoji","taglineAr","descriptionAr","highlightsAr","bestTimeAr","setting","seasonAr","summerOk","shisha",
   "tagsAr","featured","logoUrl","bioAr","imageUrls","phone","instagram","website","productsAr","menuAr",
   "acceptsOrders","orderNoteAr","orderPrepMinutes","orderWhatsApp","salonKind","takesQueue","queueServiceMinutes",
@@ -105,7 +105,7 @@ const placeEntries = places
     shisha: ${p.shisha === undefined ? "null" : dbool(p.shisha)},
     summerOk: ${p.summerOk === undefined ? "null" : dbool(p.summerOk)},${
       p.coordsUnverified ? "\n    coordsUnverified: true," : ""
-    }${opt("closed", p.closed, "str")}${opt("logoUrl", p.logoUrl, "str")}${opt("bioAr", p.bioAr, "str")}${opt("imageUrls", p.imageUrls, "list")}${opt("phone", p.phone, "str")}${opt("instagram", p.instagram, "str")}${opt("website", p.website, "str")}${opt("productsAr", p.productsAr, "list")}${menu(p.menuAr)}${opt("acceptsOrdersFlag", p.acceptsOrders, "bool")}${opt("orderNoteAr", p.orderNoteAr, "str")}${opt("orderPrepMinutes", p.orderPrepMinutes, "num")}${opt("orderWhatsApp", p.orderWhatsApp, "str")}${opt("salonKind", p.salonKind, "str")}${opt("takesQueueFlag", p.takesQueue, "bool")}${opt("queueServiceMinutes", p.queueServiceMinutes, "num")}
+    }${opt("logoUrl", p.logoUrl, "str")}${opt("bioAr", p.bioAr, "str")}${opt("imageUrls", p.imageUrls, "list")}${opt("phone", p.phone, "str")}${opt("instagram", p.instagram, "str")}${opt("website", p.website, "str")}${opt("productsAr", p.productsAr, "list")}${menu(p.menuAr)}${opt("acceptsOrdersFlag", p.acceptsOrders, "bool")}${opt("orderNoteAr", p.orderNoteAr, "str")}${opt("orderPrepMinutes", p.orderPrepMinutes, "num")}${opt("orderWhatsApp", p.orderWhatsApp, "str")}${opt("salonKind", p.salonKind, "str")}${opt("takesQueueFlag", p.takesQueue, "bool")}${opt("queueServiceMinutes", p.queueServiceMinutes, "num")}
   )`;
   })
   .join(",\n");

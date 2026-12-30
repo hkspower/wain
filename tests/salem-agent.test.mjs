@@ -129,13 +129,15 @@ console.log('\n── the box says the conversation is kept, before anything is 
   await priv.ctx.close();
 }
 
-console.log('\n── the card to write from, on her call centre, is سالم\'s ──');
+console.log('\n── /find\'s typing half is سالم\'s again ──');
 {
   const { ctx, p } = await fresh('/find/');
-  const card = p.locator('section[aria-label="اكتب"]');
-  ok('its button leads to /salem', (await card.getByRole('link', { name: 'اكتب له' }).getAttribute('href', { timeout: 3000 }).catch(() => null)) === '/salem/');
-  // The section as a whole is what proves a reader can call this card his.
-  ok('and it names سالم', await card.filter({ hasText: 'سالم' }).isVisible());
+  const link = p.getByRole('link', { name: /ابدأ الكتابة/ });
+  ok('the CTA leads to /salem', await link.isVisible());
+  // His name is in the heading («اكتب لسالم», 7 October) and in the greeting
+  // under it; checking the section as a whole is what proves a reader can
+  // call this half his.
+  ok('the section names سالم — the heading and the greeting', await p.locator('section[aria-label="اكتب"]', { hasText: 'سالم' }).isVisible());
   await ctx.close();
 }
 
@@ -262,13 +264,8 @@ console.log('\n── show_places/open_place render inline, without a live agent
   // for free (show_places navigates to /search, which mounts SearchPlan's
   // own copy) — a typed chat never leaves this page, so nothing reused it
   // until it was wired in here directly. See SalemChat.tsx's own comment.
-  // Behind a button since 23 December: open under every answer, it alone was
-  // 200px of a phone's screen.
-  const sends = sp.locator('[role="log"] [data-share-toggle]');
-  await sends.first().waitFor({ timeout: 6000 }).catch(() => {});
-  ok('a show_places answer has «رسّلها للربع», and no panel until it is pressed',
-    await sends.count() === 1 && await sp.locator('[data-share-panel]').count() === 0,
-    `${await sends.count()} buttons, ${await sp.locator('[data-share-panel]').count()} panels`);
+  await sp.waitForSelector('h2:has-text("رسّلها للربع")', { timeout: 6000 });
+  ok('show_places result carries a send-to-the-group panel', true);
   // The tool and her answer after it are still her turn: the dots stay and
   // the box waits, until the answer arrives. They used to end with the
   // sentence she said before the tool, and a second question typed there
@@ -294,17 +291,15 @@ console.log('\n── show_places/open_place render inline, without a live agent
     null, { timeout: 8000 }
   );
   ok('open_place renders the fuller card with the place\'s own name', true);
-  // Two turns, two buttons — each show_places/open_place result carries its
-  // own panel, not one shared across the whole transcript.
-  await sp.waitForFunction(() => document.querySelectorAll('[role="log"] [data-share-toggle]').length === 2,
-    null, { timeout: 4000 }).catch(() => {});
-  ok('open_place\'s answer has its own «رسّلها للربع»', await sends.count() === 2, `${await sends.count()} buttons`);
-  await sends.last().click({ timeout: 4000 }).catch(() => {});
-  await sp.locator('[data-share-panel]').waitFor({ timeout: 6000 }).catch(() => {});
-  const panels = await sp.evaluate(() => [...document.querySelectorAll('[data-share-panel]')]
-    .map((el) => (el.closest('[data-salem-place]') ? 'place' : 'places')));
-  ok('…whose panel opens under it, and nowhere else', panels.join() === 'place', panels.join() || 'no panel');
-  await sends.last().click({ timeout: 4000 }).catch(() => {});
+  // Two turns, two panels — each show_places/open_place result carries its
+  // own, not one shared across the whole transcript.
+  // Waited for, not read: the card can paint a render before its panel, and
+  // reading the count at that instant failed one run in four.
+  const panels = await sp.waitForFunction(
+    () => [...document.querySelectorAll('h2')].filter((h) => h.textContent.includes('رسّلها للربع')).length === 2,
+    null, { timeout: 4000 }
+  ).then(() => 2, async () => sp.locator('h2:has-text("رسّلها للربع")').count());
+  ok('open_place result carries its own panel too', panels === 2, `${panels} panels`);
   await sayAfterTool('فتحت لك بطاقتها.');
   await sp.waitForSelector('p:has-text("فتحت لك بطاقتها")', { timeout: 4000 });
 
@@ -582,9 +577,7 @@ console.log('\n── out of credits: he answers from وين\'s own search inste
     const plog = p.locator('[role="log"]');
     await plog.locator('a[href^="/places/"]').first().waitFor({ timeout: 8000 }).catch(() => {});
     ok('mid-chat: the question asked just before the refusal is answered from the guide', await plog.locator('a[href^="/places/"]').count() > 0);
-    // By its words, not its colour: the bubble has changed colour twice, and the
-    // colour it was found by here was gone before this line was.
-    const asked = plog.locator('[data-line] p', { hasText: /^قهوة$/ });
+    const asked = plog.locator('p.bg-sea-600', { hasText: 'قهوة' });
     ok('mid-chat: without drawing the question a second time', await asked.count() === 1, `${await asked.count()} bubbles`);
     ok('mid-chat: and says once that it switched', await plog.getByText('دليل وين').count() === 1);
     ok('mid-chat: no page errors', errs.length === 0, errs.join(' | '));

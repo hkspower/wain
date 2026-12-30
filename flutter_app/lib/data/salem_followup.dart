@@ -33,7 +33,7 @@ import 'answer_wants.dart' show asksFact, factAsked;
 import 'followup_data.g.dart' as w;
 import 'models.dart';
 import 'search.dart'
-    show fromLatin, isTopicless, normalise, tokenize, variantsOf;
+    show fromLatin, isCounted, isTopicless, normalise, tokenize, variantsOf;
 import 'search_data.g.dart' show kCompanyWords;
 import 'social_act.dart';
 import 'social_reader.dart';
@@ -116,6 +116,10 @@ class FollowUp {
   /// day the guide holds it: «متى يفتح؟» is `hours`.
   final String? fact;
 
+  /// …or what was asked of the place that nothing here says («فيه شيشة»),
+  /// as it stands after «ما أدري إذا»; empty when it cannot stand there.
+  final String? asked;
+
   /// A [FollowUpKind.count] of the whole guide («كم مكان عندكم بالكل؟»).
   final bool all;
 
@@ -141,6 +145,7 @@ class FollowUp {
     this.price = false,
     this.facts = false,
     this.fact,
+    this.asked,
     this.all = false,
     this.at,
     this.act,
@@ -157,6 +162,7 @@ class FollowUp {
     price: price,
     facts: facts,
     fact: fact,
+    asked: asked,
     all: all,
     at: at,
     act: act,
@@ -190,6 +196,10 @@ final String _after = normalise('بعد');
 final String _inside = normalise('داخلي');
 final String _place = normalise('مكان');
 final Set<String> _company = {for (final x in kCompanyWords) normalise(x)};
+
+final RegExp _whether = RegExp(r'^هل\s+');
+final RegExp _marksAtEnd = RegExp(r'[\s\p{P}]+$', unicode: true);
+final RegExp _notHis = RegExp('[a-z]|^[أان]قدر', caseSensitive: false);
 
 /// A line for the patterns: a space at each end, so a word is whole.
 String _line(Iterable<String> words) => ' ${words.join(' ')} ';
@@ -497,11 +507,11 @@ final RegExp _plate = RegExp(
   r'^(?:ال|)(?:اكل|عشا|غدا|ريوق|فطور|قهوه|وجبه|طبق|كوب|جلسه)$',
 );
 final RegExp _likeIt = RegExp(' (?:مثل|نفس|بس) ');
+final RegExp _sameArea = RegExp(' (?:ب|)نفس المنطقه ');
 final RegExp _somewhere = RegExp(r'^(?:مكان|اماكن|محل|واحد|شي)$');
 final RegExp _anyOf = RegExp(r'^(?:اي|احد)$');
 final RegExp _theirs = RegExp('عند|have');
 final RegExp _inThere = RegExp(r'\S في ');
-final RegExp _atThe = RegExp('^(?:بال|لل)');
 
 FollowUp readFollowUp(
   String message,
@@ -630,23 +640,22 @@ FollowUp readFollowUp(
   // Which place a reply is about: the one it numbers («ليش الثاني؟»), the one
   // it names, the one pointed at, or the first. A number with neither «ال» nor
   // «رقم» counts something: «فاتح ٢٤ ساعة؟».
-  var number = -1;
-  for (var k = 0; k < restWords.length && number < 0; k++) {
+  var nth = -1;
+  for (var k = 0; k < restWords.length && nth < 0; k++) {
     if (w.ordinals.containsKey(restWords[k]) &&
         (restWords[k].startsWith('ال') ||
             (k > 0 && restWords[k - 1] == _raqm))) {
-      number = w.ordinals[restWords[k]]!;
+      nth = k;
     }
   }
+  final number = nth < 0 ? -1 : w.ordinals[restWords[nth]]!;
   // A place named that is not on screen makes it a question of its own.
   final names = areas == null ? null : _names[areas];
+  Iterable<String> unglued(String x) =>
+      [x, x.replaceFirst(_particle, '')].map(_bareWord);
   final named = [
     if (names != null)
-      for (final x in kept)
-        ?[
-          x.w,
-          x.w.replaceFirst(_particle, ''),
-        ].map(_bareWord).where(names.contains).firstOrNull,
+      for (final x in kept) ?unglued(x.w).where(names.contains).firstOrNull,
   ];
   final owner = named.isEmpty
       ? null
@@ -676,7 +685,15 @@ FollowUp readFollowUp(
       return onScreen ? more() : ask(AskWhat.subject);
     }
     if (onScreen && w.way.hasMatch(said)) return about(where);
-    if (!stranger && w.aboutIt.any((re) => re.hasMatch(said))) {
+    // «وإذا كنا عشرين؟»: how many are coming is asked of the place.
+    final howMany =
+        onScreen &&
+        restWords.length > 1 &&
+        restWords.any(w.group.hasMatch) &&
+        restWords.every(
+          (x) => w.group.hasMatch(x) || w.suppose.contains(x) || isCounted(x),
+        );
+    if (howMany || (!stranger && w.aboutIt.any((re) => re.hasMatch(said)))) {
       return about(pick);
     }
   }
@@ -781,11 +798,14 @@ FollowUp readFollowUp(
         return more();
       }
       final aboutArea = _areaNamed(after, areas) != null;
-      final onTopic = after.any(
-        (x) => askedWords.any(
-          (a) => a.contains(_bareWord(x)) || _bareWord(x).contains(a),
-        ),
-      );
+      final onTopic = after
+          .map(_bareWord)
+          .any(
+            (x) => askedWords.any(
+              (a) =>
+                  a.contains(x) || x.contains(a) || variantsOf(a).contains(x),
+            ),
+          );
       final constraint =
           (w.constrain.contains(head) &&
               !onTopic &&
@@ -957,9 +977,20 @@ FollowUp readFollowUp(
   // or the first. The list stays. «فاتح» and «مفتوح» are one only of what is on
   // screen: «مكان مفتوح» is open air.
   final fact = factAsked(rest);
+  final its = owner == null ? const <String>[] : screen![owner]!.name;
+  // What is asked of the one it numbers or names, without the number or the
+  // name: with it there, «الثالث فيه شيشة؟» was not seen to ask, and «جرّب
+  // ميس الغانم» sounded like a yes.
+  bool itsName(String x) => unglued(x).any(its.contains);
+  final bare = [
+    for (var k = 0; k < kept.length; k++)
+      if (!(number >= 0 && (k == nth || restWords[k] == _raqm)) &&
+          !itsName(kept[k].w))
+        kept[k],
+  ];
+  final asksOfIt = _line([for (final x in bare) x.w]);
   if (fact != null) {
     final open = fact.what == 'hours' && !wish && !restWords.contains(_place);
-    final its = owner == null ? const <String>[] : screen![owner]!.name;
     if ((fact.sure || open) &&
         _words(fact.rest)
             .every((x) => _small(x) || its.contains(_bareWord(x)))) {
@@ -978,7 +1009,6 @@ FollowUp readFollowUp(
   // A position on screen: «الثاني», «رقم ٢», «الأخير», «أحسن واحد», «اللي
   // بعده» — and where it is, when that is what was asked: «وين الثاني؟». A
   // position past the end of what is on screen is [FollowUpKind.beyond].
-  final numbers = core.any(w.ordinals.containsKey);
   final price = core.any(w.price.contains);
   bool priceWord(String x) =>
       w.price.contains(x) || (price && w.how.contains(x));
@@ -990,9 +1020,7 @@ FollowUp readFollowUp(
       w.where.contains(x) ||
       priceWord(x) ||
       w.next.contains(x) ||
-      w.prev.contains(x) ||
-      // «المطعم الثاني».
-      (numbers && x.startsWith('ال') && w.kinds.contains(x.substring(2)));
+      w.prev.contains(x);
   if (core.isNotEmpty && core.every(positional)) {
     // Two positions — «الأول ولا الثاني؟» — the earlier is the pick.
     final positions = core.map((x) => w.ordinals[x]).nonNulls;
@@ -1069,6 +1097,7 @@ FollowUp readFollowUp(
   bool beside(String x) =>
       core.length > 1 &&
       (w.fit.contains(x) ||
+          w.see.contains(x) ||
           w.near.contains(x) ||
           w.has.contains(x) ||
           w.best.contains(x) ||
@@ -1084,7 +1113,7 @@ FollowUp readFollowUp(
   );
   // «فيه شيشة؟», «عندهم برجر؟»: which of these has it — when one is said to.
   // Of the place being pointed at, it is a question about that place.
-  final has = w.hasIt.hasMatch(said);
+  final has = w.hasIt.hasMatch(asksOfIt);
   bool holds(String slug, String x) =>
       variantsOf(x)
           .any((v) => screen?[slug]?.says.contains(_bareWord(v)) ?? false);
@@ -1106,8 +1135,7 @@ FollowUp readFollowUp(
   }
   if (narrowing.isNotEmpty &&
       refining.length <= _short &&
-      !either &&
-      !(has && pointed != null) &&
+      !(has && (pointed != null || owner != null || number >= 0)) &&
       narrowing.every((x) => w.refiners.contains(x) || (has && says(x)))) {
     // The soft words — «شوي», «مع» — are left out of what is added.
     final asTyped =
@@ -1144,8 +1172,11 @@ FollowUp readFollowUp(
     }
   }
 
-  // An area: the last answer, there. An area replaces one said before.
-  final area = _areaNamed(core, areas);
+  // An area: the last answer, there. An area replaces one said before, and
+  // «بنفس المنطقة» is where the place pointed at is.
+  String? here() => screen?[pointed ?? shown.first]?.area;
+  final area =
+      _areaNamed(core, areas) ?? (_sameArea.hasMatch(said) ? here() : null);
   if (area != null) {
     final base = _withoutWords(ctx.query, (_) => false, areas);
     final query = '$base $area'.trim();
@@ -1177,8 +1208,8 @@ FollowUp readFollowUp(
       wantsOneWith() ||
       (has &&
           !_theirs.hasMatch(said) &&
-          (_inThere.hasMatch(said) ||
-              kept.any((x) => _atThe.hasMatch(x.w) && !_known(_canon(x.w)))));
+          (_inThere.hasMatch(asksOfIt) ||
+              bare.any((x) => x.w.startsWith('بال') && !_known(_canon(x.w)))));
   if (!asksNew || (number >= 0 && !stranger && !core.any(kind))) {
     final things = [
       for (final x in core)
@@ -1187,9 +1218,16 @@ FollowUp readFollowUp(
             !w.judged.contains(x) &&
             !w.refiners.contains(x) &&
             !w.best.contains(x) &&
-            !again(x))
+            !again(x) &&
+            !itsName(x))
           x,
     ];
+    // «يبيعون ذهب؟» is about the gold; «يوصلون؟» about nothing else.
+    final claims = things.where(
+      (x) => things.length < 2 || !w.doThey.hasMatch(_line([x])),
+    );
+    final whether =
+        has || w.can.hasMatch(asksOfIt) || w.doThey.hasMatch(asksOfIt);
     final pointsAtIt =
         number >= 0 ||
         owner != null ||
@@ -1205,9 +1243,25 @@ FollowUp readFollowUp(
         }
         if (dear) return priceOf(slug);
         // A thing the guide does not say of it is one it does not hold.
-        return has && things.isNotEmpty && !things.every((x) => holds(slug, x))
-            ? FollowUp._(FollowUpKind.pick, slug: slug, facts: true)
-            : pick(slug);
+        final wanted = [if (whether) ...claims, ...core.where(w.seen.contains)];
+        if (wanted.every((x) => holds(slug, x))) return pick(slug);
+        // Not in his own mouth: «ما أدري إذا أقدر أسبح فيه». Nor with the «و»
+        // it was joined on with.
+        final front = bare.firstOrNull?.w ?? '';
+        final and =
+            front.startsWith('و') &&
+            (_canon(front) == front.substring(1) ||
+                w.doThey.hasMatch(asksOfIt));
+        final asked = unitsOf({for (final x in bare) x.unit})
+            .substring(and ? 1 : 0)
+            .replaceFirst(_whether, '')
+            .replaceFirst(_marksAtEnd, '');
+        return FollowUp._(
+          FollowUpKind.pick,
+          slug: slug,
+          facts: true,
+          asked: _notHis.hasMatch(asked) ? '' : asked,
+        );
       });
     }
   }

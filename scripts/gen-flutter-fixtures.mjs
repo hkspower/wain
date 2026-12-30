@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Records the web's own answers for the helpers the Flutter app re-implements
- * by hand — count agreement, distances, speech preparation, what a map draws
- * for each place, and the whole hangout planner — so the Dart ports are checked
- * against the originals instead of against the porter's reading of them.
+ * by hand — count agreement, distances, place variants, speech preparation,
+ * and the whole hangout planner — so the Dart ports are checked against the
+ * originals instead of against the porter's reading of them.
  *   npm run flutter:fixtures     (add --check to diff without writing)
  *
  * Search has its own oracle (gen-flutter-search.mjs). This one covers the rest
@@ -32,14 +32,7 @@ writeFileSync(
     `export { calendarEntry } from ${JSON.stringify(join(ROOT, "src/lib/hangout-calendar.ts"))};`,
     `export * from ${JSON.stringify(join(ROOT, "src/lib/find-moment.ts"))};`,
     `export { formatKwd, parseKwd, timeAr, pickupSlots, orderReference, normalisePhone, validateOrder, buildOrderMessage, whatsappOrderUrl, cancelOrderMessage, MAX_NOTE_CHARS } from ${JSON.stringify(join(ROOT, "src/lib/order-kit.ts"))};`,
-    `export { buildWords, readTyping } from ${JSON.stringify(join(ROOT, "src/lib/suggest.ts"))};`,
-    `export { closeHits, narrowings } from ${JSON.stringify(join(ROOT, "src/lib/narrow.ts"))};`,
-    `export { searchIdeas } from ${JSON.stringify(join(ROOT, "src/lib/search-ideas.ts"))};`,
-    `export { buildIndex, search } from ${JSON.stringify(join(ROOT, "src/lib/search.ts"))};`,
-    `export { answerOrder, readQuestion } from ${JSON.stringify(join(ROOT, "src/lib/answer-order.ts"))};`,
     `export { places } from ${JSON.stringify(join(ROOT, "src/lib/places.ts"))};`,
-    `export { fitFrame, project } from ${JSON.stringify(join(ROOT, "src/lib/map-frame.ts"))};`,
-    `export * as marks from ${JSON.stringify(join(ROOT, "src/lib/map-marks.ts"))};`,
   ].join("\n")
 );
 const bundle = join(tmp, "entry.mjs");
@@ -64,7 +57,7 @@ F.toArabicNumber = [4.7, 0.05, 12.35, 1.005, 2.5, 0.35, 4.44, 4.45, 9.99, 0, 100
   { v, d: 2, out: K.toArabicNumber(v, 2) },
 ]);
 
-const kms = [0, 0.04, 0.05, 0.149, 0.15, 0.25, 0.3, 0.35, 0.949, 0.95, 0.999, 1, 1.04, 1.05, 1.25, 1.5, 1.75, 2, 2.449, 2.95, 7.3, 12.05, 25, 40.6];
+const kms = [0, 0.04, 0.05, 0.149, 0.15, 0.25, 0.3, 0.35, 0.95, 0.999, 1, 1.04, 1.05, 1.25, 1.5, 1.75, 2, 2.449, 2.95, 7.3, 12.05, 25, 40.6];
 F.distanceAr = kms.flatMap((km) => [
   { km, rough: false, out: K.distanceAr(km) },
   { km, rough: true, out: K.distanceAr(km, true) },
@@ -298,100 +291,6 @@ for (let month = 0; month < 12; month++)
     input, phoneRequired, out: K.validateOrder(input, { phoneRequired }),
   })));
   F.orderKit = O;
-}
-
-// The search box («improve search», 23 December): what half a word is read as,
-// where an answer ends, what cuts it, and what to look for at this hour. Every
-// question is typed a letter at a time, because half of one is the whole point.
-{
-  const index = K.buildIndex(ps);
-  const words = K.buildWords(ps);
-  const bySlug = new Map(ps.map((p) => [p.slug, p]));
-  const clock = { month: 12, hour: 19 };
-  const answer = (q) => {
-    const read = K.readQuestion(q);
-    return K.answerOrder(q, read.social ? [] : K.search(read.query, index, { limit: 40 }), index, ps, clock);
-  };
-  const placesOf = (hits) => hits.flatMap((h) => (h.doc.kind === "place" ? [bySlug.get(h.doc.id.slice(6))] : []));
-  const find = (q) => placesOf(K.closeHits(answer(q).hits).close);
-  const whole = [
-    "قهوة هادية بالسالمية", "مطعم رخيص", "عشا على البحر", "وين أودي عيالي اليوم", "أبي مكان هادي", "سوق المباركية",
-    "سوق الجابرية", "الأفنيوز", "شاطئ المارينا", "كافيه عالبحر", "للعيال", "مول وقهوة", "مجمع ٣٦٠", "متحف", "أكل كويتي بالمباركية",
-    "مكان مكيّف", "بحر", "برا بالليل", "سينما", "شيشة", "ريوق", "ههههه", "مرحبا", "coffee", "cafe in salmiya", "avenues mall",
-    "ba7ar", "mat3am", "شي حلو ببلاش", "قريب مني", "عشا مع الربع", "ألعاب", "حديقة الشهيد", "أبراج الكويت", "حولي", "  بحر ",
-  ];
-  const typed = new Set();
-  for (const q of whole) for (let n = 1; n <= q.length; n++) typed.add(q.slice(0, n));
-  for (const p of ps) for (const name of [p.nameAr, p.name]) for (let n = 1; n <= 6; n++) typed.add(name.slice(0, n));
-  F.typing = {
-    clock,
-    said: [...typed].map((t) => {
-      const { query, ideas } = K.readTyping(t, words, index, find);
-      return [t, query, ideas.map((i) => (i.kind === "place" ? `place ${i.slug} ${i.text}` : `word ${i.count ?? "-"} ${i.text}`)).join(" | ")];
-    }),
-    cuts: whole.map((q) => {
-      const { close, rest } = K.closeHits(answer(q).hits);
-      return { q, close: close.map((h) => h.doc.id), rest: rest.length, cuts: K.narrowings(placesOf(close)).map((c) => `${c.id} ${c.n} ${c.label} ${c.icon ?? "-"}`) };
-    }),
-    ideas: Array.from({ length: 12 }, (_, m) => Array.from({ length: 24 }, (_, h) => K.searchIdeas(h, m + 1).join("|"))),
-  };
-}
-
-// The map (map-marks.ts, lib/map/map_marks.dart): what every place is drawn as
-// on a phone, on the same map brought closer and on a computer, with nobody, the
-// first and one of the crowd being pointed at; and what a finger means at every
-// 24px round that crowd. One line to a place and one to a row of fingers, so a
-// change here reads as the places it moved.
-{
-  const M = K.marks;
-  const r3 = (n) => Math.round(n * 1000) / 1000;
-  const crowded = ps.findIndex((p) => p.slug === "souq-al-safafeer");
-  const views = [[370, 1], [370, 4], [1000, 2]].map(([w, step]) => {
-    const f = K.fitFrame(ps, { maxAspect: 1.2, frameW: w });
-    const size = { w: w * step, h: r3((w * step) / f.aspect) };
-    const spots = ps.map((p) => {
-      const q = K.project(f, p);
-      // A name's room is measured in the page's type, which is not here: about
-      // six pixels a letter, two lines at the most.
-      const name = { w: Math.min(104, p.nameAr.length * 6), h: p.nameAr.length > 17 ? 26 : 13 };
-      return { x: r3(q.x * size.w), y: r3(q.y * size.h), approx: !!p.coordsUnverified, name };
-    });
-    const from = { x: Math.max(12, r3(spots[crowded].x - 168)), y: Math.max(12, r3(spots[crowded].y - 120)) };
-    // A still map's edge, drawn through the places so that it costs some a name.
-    const frame = { w: r3(size.w * 0.53), h: r3(size.h * 0.55) };
-    const cases = [
-      { active: -1, grown: 1 },
-      { active: -1, grown: 1, frame },
-      { active: 0, grown: M.PIN_GROWN },
-      { active: crowded, grown: M.PIN_GROWN },
-      { active: crowded, grown: 1, unnamed: true, frame },
-    ].map(({ active, grown, unnamed = false, frame }) => {
-      // The place a callout names is not named a second time under its pin.
-      const at = spots.map((s, i) => (unnamed && i === active ? { ...s, name: undefined } : s));
-      const marks = M.layMarks(at, active, grown, frame);
-      const fingers = [];
-      for (let j = 0; j < 11; j++) {
-        const row = [];
-        for (let i = 0; i < 15; i++) {
-          const hit = M.markAt(at, marks, from.x + i * 24, from.y + j * 24, active, grown);
-          row.push(hit === null ? "-" : hit.crowd.length ? `${hit.i}/${hit.crowd.join("+")}` : `${hit.i}`);
-        }
-        fingers.push(row.join(" "));
-      }
-      return {
-        active, grown, unnamed, frame: frame ? [frame.w, frame.h] : null,
-        // n: a pin and its name, p: a pin, d: a dot; a letter to a place.
-        marks: marks.map((m) => (m.pin ? (m.name ? "n" : "p") : "d")).join(""),
-        fingers,
-      };
-    });
-    return { w: size.w, h: size.h, from, spots: spots.map((s) => [s.x, s.y, s.approx ? 1 : 0, s.name.w, s.name.h].join(" ")), cases };
-  });
-  F.mapMarks = {
-    pinPx: M.PIN_PX, pinGrown: M.PIN_GROWN, dotPx: M.DOT_PX, pinEdgePx: M.PIN_EDGE_PX, namePad: M.NAME_PAD,
-    pins: [24, 32, 44].map((size) => ({ size, tip: M.pinTip(size), headroom: M.pinHeadroom(size), side: M.pinSide(size) })),
-    views,
-  };
 }
 
 const text = JSON.stringify(F, null, 1) + "\n";

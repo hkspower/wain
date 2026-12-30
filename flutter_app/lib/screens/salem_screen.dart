@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,7 +12,6 @@ import '../ai/config.dart';
 import '../ai/salem_transcript.dart';
 import '../app/app_state.dart';
 import '../app/online.dart';
-import '../app/shell.dart';
 import '../ai/salem_chat.dart';
 import '../ai/tools.dart';
 import '../data/catalogue.dart';
@@ -32,24 +30,16 @@ import '../share/hangout.dart' show kChoiceMax;
 import '../share/hangout_panel.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
-import '../voice/voice_service.dart' hide Clip;
+import '../voice/voice_service.dart';
 import '../widgets/back_fab.dart';
-import '../widgets/layout.dart';
 import '../widgets/place_card.dart';
 import '../widgets/svg.dart';
 import '../widgets/typing_dots.dart';
 
 /// The typed conversation with سالم, on his own agent (14 October): text only.
 /// `show_places` / `open_place` put REAL place cards in the transcript instead
-/// of navigating — this screen IS the conversation, and a place opened over it
-/// would hide the reply that names it.
-///
-/// His own tab since 23 December, and light like every other page: the visitor
-/// in sun, سالم in white with a line. A tab keeps its page when another is
-/// opened, so this one is built once and has to be told what the page used to
-/// learn by being opened and closed: a second question handed over
-/// ([_SalemScreenState.didUpdateWidget]), and that nobody is looking at it
-/// ([_SalemScreenState.didChangeDependencies]).
+/// of navigating — this screen IS the conversation, and a route change would
+/// close the socket mid-sentence.
 ///
 /// The free answer (3 October, mirrored from the web's SalemChat.tsx)
 /// remembers what it said (data/salem_followup.dart), so «أرخص», «غيره»,
@@ -171,11 +161,11 @@ class _SalemScreenState extends State<SalemScreen> {
   /// The row under the newest line: the typing bubble or the starters.
   int get _tail => (_typing || _startersRow.isNotEmpty) ? 1 : 0;
 
-  List<String> _startersFor(bool connected) {
+  List<String> _startersFor(BuildContext context, bool connected) {
+    final mq = MediaQuery.of(context);
+    final short = mq.size.height - mq.viewInsets.bottom < 360;
     final suggesting =
-        _room >= 360 &&
-        _input.text.trim().length >= 2 &&
-        _suggestions.isNotEmpty;
+        !short && _input.text.trim().length >= 2 && _suggestions.isNotEmpty;
     final asked = _free
         ? _entries.any(
             (l) => l is ChatPlaces || l is ChatPlace || l is ChatWhere,
@@ -203,11 +193,7 @@ class _SalemScreenState extends State<SalemScreen> {
       children: [
         Text(
           ChatCopy.starterLabel,
-          style: wainText(
-            WainText.sm,
-            weight: FontWeight.w600,
-            color: WainColors.ink600,
-          ),
+          style: wainText(WainText.xs, color: WainColors.sand200),
         ),
         for (final q in _startersRow)
           _SuggestChip(
@@ -249,71 +235,6 @@ class _SalemScreenState extends State<SalemScreen> {
 
   bool get _free => (widget.salemAgentId ?? kSalemAgentId).isEmpty;
 
-  /// Whether his tab is the one on screen, with nothing opened over it.
-  bool _shown = true;
-
-  /// The room the chat has: what the keyboard and the tab bar leave of the
-  /// window. Read off the box itself, because the tabs' frame takes the
-  /// keyboard out of what MediaQuery says.
-  double _room = 0;
-
-  /// When the job his agent was last told was written, so a line that stays
-  /// open is told a new one and never the same one twice.
-  int? _toldAt;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final shown = TickerMode.valuesOf(context).enabled;
-    if (_shown && !shown && (_app?.salemReadAloud ?? false)) {
-      // Leaving the chat should not leave him talking. After the frame: the
-      // voice tells its listeners, and this runs while they are being built.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _voice?.stop());
-    }
-    // Back from another agent, on a line that stayed open.
-    if (!_shown && shown) _tellJob();
-    _shown = shown;
-  }
-
-  /// A question handed over while the chat is already open («كمّل مع سالم», an
-  /// invitation's «اسأل سالم»): the tab keeps its page, so it arrives here.
-  @override
-  void didUpdateWidget(SalemScreen old) {
-    super.didUpdateWidget(old);
-    if (widget.initialQuery == old.initialQuery) return;
-    final q = _cut(widget.initialQuery);
-    if (q.isEmpty) return;
-    _handoff = q;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final over =
-          _status == ChatStatus.disconnected || _status == ChatStatus.error;
-      // A line that has ended cannot be asked. The question opens a new one,
-      // as opening the chat with it did.
-      if (over && _retryReady && !_awaitingConsent) {
-        _connect();
-      } else {
-        _askHandoff();
-      }
-    });
-  }
-
-  static String _cut(String? q) {
-    final t = q?.trim() ?? '';
-    return t.length > 120 ? t.substring(0, 120) : t;
-  }
-
-  /// The job the visitor brings from another agent, as background
-  /// (agent_job.dart). jobToTell, not jobFor: a job written from words answered
-  /// on the device stays there (#1 of the 14 October handover).
-  void _tellJob() {
-    if (_free || _status != ChatStatus.connected) return;
-    final job = jobToTell(JobAgent.salemChat);
-    if (job == null || job.at == _toldAt) return;
-    _toldAt = job.at;
-    _handle?.tell(jobContext(job, _nameOf, salem: true));
-  }
-
   @override
   void initState() {
     super.initState();
@@ -328,8 +249,8 @@ class _SalemScreenState extends State<SalemScreen> {
       final asked = _call?.takeSalemAsk();
       if (asked != null) _answerOwn(asked);
     });
-    final q = _cut(widget.initialQuery);
-    if (q.isNotEmpty) _handoff = q;
+    final q = widget.initialQuery?.trim() ?? '';
+    if (q.isNotEmpty) _handoff = q.length > 120 ? q.substring(0, 120) : q;
     if (_free) {
       // Nothing to connect to and nothing recorded, so nothing to agree to:
       // he greets in words this screen owns, and the box works at once. Or
@@ -401,14 +322,17 @@ class _SalemScreenState extends State<SalemScreen> {
           widget.connect ?? (uri, protocols) => defaultChannel(uri, protocols),
       onStatus: (s) {
         if (!mounted) return;
-        setState(() => _status = s);
-        // The line is open: the job goes in before anything is asked — the
-        // handed-over question waits for his greeting, so it comes after this.
-        // A new line knows nothing of the last one's.
+        // The line is open: the job the visitor brings from another agent
+        // goes in as background before anything is asked (agent_job.dart) —
+        // the handed-over question waits for his greeting, so it comes after
+        // this.
         if (s == ChatStatus.connected) {
-          _toldAt = null;
-          _tellJob();
+          // jobToTell, not jobFor: a job written from words answered on the
+          // device stays there (agent_job.dart, #1 of the 14 October handover).
+          final job = jobToTell(JobAgent.salemChat);
+          if (job != null) _handle?.tell(jobContext(job, _nameOf, salem: true));
         }
+        setState(() => _status = s);
         // She speaks first: connected means her greeting is on its way.
         _wait(s == ChatStatus.connected);
       },
@@ -577,10 +501,8 @@ class _SalemScreenState extends State<SalemScreen> {
   void _readAloud(List<SpeechPart> parts) {
     // A reply that lands after the chat was left (the socket closes, but a
     // frame already in flight is still delivered) must not read `context`:
-    // on an unmounted State that throws (review, app-calls-5). And his tab may
-    // be there and not on screen: a reply is not read over another page.
-    if (!mounted || !_shown || parts.isEmpty) return;
-    if (!(_app?.salemReadAloud ?? false)) return;
+    // on an unmounted State that throws (review, app-calls-5).
+    if (!mounted || parts.isEmpty || !(_app?.salemReadAloud ?? false)) return;
     // Not into a call's open microphone: a reply typed while his call is up,
     // or after «كلّم سالم» was tapped, was read into the line (2 December; the
     // web's callListening(), 12 November).
@@ -601,11 +523,8 @@ class _SalemScreenState extends State<SalemScreen> {
   void _askHandoff() {
     final q = _handoff;
     if (q == null || !mounted) return;
-    // [_typing], not only a reply awaited: an answer held for its beat
-    // ([_beatThenAnswer]) refuses a message too, and the question was gone.
-    if (_status != ChatStatus.connected || _typing) return;
+    if (_status != ChatStatus.connected || _waiting) return;
     _handoff = null;
-    _tellJob();
     // A NEW question, whatever this chat remembers: read against an older
     // chat, «شي رخيص» from her came out as a narrowing of that chat's
     // subject. Asked fresh, the same ordering her answer uses puts the same
@@ -654,12 +573,6 @@ class _SalemScreenState extends State<SalemScreen> {
       );
     }
     _submit(q);
-    // Asked, so it leaves the address: the same question handed over again is
-    // then a new one, and his tab tapped again is «already here». Only while
-    // his is the page on screen; `go` would close one opened over it.
-    final router = GoRouter.maybeOf(context);
-    final at = router?.state.uri;
-    if (at != null && at.path == '/salem' && at.hasQuery) router!.go('/salem');
   }
 
   /// The transcript is a REVERSED list — offset 0 is the newest end — so a
@@ -680,6 +593,11 @@ class _SalemScreenState extends State<SalemScreen> {
       );
     });
   }
+
+  /// The keyboard opening shrinks the transcript from below, so the newest
+  /// message — the one being answered — slid under the input. It follows the
+  /// keyboard up now, the way a messaging app does.
+  double _lastInset = 0;
 
   void _send() {
     if (_submit(_input.text)) _input.clear();
@@ -718,18 +636,7 @@ class _SalemScreenState extends State<SalemScreen> {
   /// awaited, which dropped the question (the web's `own` handover). A
   /// follow-up, not a new question: «الثاني» means what this chat showed —
   /// on a socket, the list his agent showed, which the job holds.
-  ///
-  /// His call can be put away and another tab opened under it: the answer then
-  /// waits for this one to be on screen (the call has asked for it), or it
-  /// would be given out of sight and not read aloud.
   void _answerOwn(String question) {
-    if (_shown) return _answerHeard(question);
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _answerHeard(question),
-    );
-  }
-
-  void _answerHeard(String question) {
     final q = question.trim();
     if (q.isEmpty || !mounted) return;
     if (!_free) {
@@ -767,7 +674,6 @@ class _SalemScreenState extends State<SalemScreen> {
       if (!mounted) return;
       setState(() => _doing = null);
       _answerLocally(text, asked);
-      _askHandoff();
     });
   }
 
@@ -981,6 +887,8 @@ class _SalemScreenState extends State<SalemScreen> {
                   ),
                 ),
               ]
+            : intent.asked != null
+            ? [SpeechPart(text: ChatCopy.factNote(place.nameAr, intent.asked))]
             : intent.facts
             ? [SpeechPart(text: ChatCopy.factNote(place.nameAr))]
             : placeParts(place);
@@ -1127,212 +1035,175 @@ class _SalemScreenState extends State<SalemScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: WainColors.sand100,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            // The keyboard opening shrinks the transcript from below, so the
-            // newest message — the one being answered — slid under the input.
-            // It follows the keyboard up, the way a messaging app does.
-            if (box.maxHeight < _room) _toNewest();
-            _room = box.maxHeight;
-            return _page(context, box.maxWidth);
-          },
-        ),
-      ),
-    );
-  }
-
-  /// A tablet's chat is a column in the middle, as the site's is: a bubble at
-  /// each edge of a wide screen is not one conversation.
-  static const double _column = 720;
-
-  Widget _page(BuildContext context, double width) {
     final connected = _status == ChatStatus.connected;
-    _startersRow = _startersFor(connected);
+    _startersRow = _startersFor(context, connected);
     final over =
         _status == ChatStatus.disconnected || _status == ChatStatus.error;
-    Widget column(Widget child) => Center(
-      heightFactor: 1,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _column + 24),
-        child: child,
-      ),
-    );
-    return Column(
-      children: [
-        DecoratedBox(
-          decoration: const BoxDecoration(
-            color: WainColors.sand50,
-            border: Border(bottom: BorderSide(color: WainColors.line)),
-          ),
-          child: column(_header(context, connected)),
-        ),
-        Expanded(
-          child: ListView.builder(
-            key: _listKey,
-            controller: _scroll,
-            reverse: true,
-            padding: EdgeInsets.symmetric(
-              horizontal: math.max(12, (width - _column) / 2),
-              vertical: 12,
-            ),
-            itemCount: _entries.length + _tail,
-            findChildIndexCallback: _rowOf,
-            // Reversed: row 0 is the newest — the typing bubble while
-            // he writes, otherwise his latest line.
-            itemBuilder: (_, row) {
-              final i = _entries.length + _tail - 1 - row;
-              if (i == _entries.length) {
-                return _typing
-                    ? _TypingBubble(doing: _doing)
-                    : _startersBlock(connected);
-              }
-              final line = _entries[i];
-              final child = _line(line, i, connected);
-              return identical(line, _replyStart)
-                  ? KeyedSubtree(key: _replyKey, child: child)
-                  : child;
-            },
-          ),
-        ),
-        DecoratedBox(
-          decoration: const BoxDecoration(
-            color: WainColors.sand50,
-            border: Border(top: BorderSide(color: WainColors.line)),
-          ),
-          child: column(
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_awaitingConsent)
-                  _ConsentPanel(onAgree: _agree)
-                else if (over && _unavailable && !_retryReady)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      ChatCopy.unavailable,
-                      key: const ValueKey('chat-unavailable'),
-                      textAlign: TextAlign.center,
-                      style: wainText(WainText.base, color: WainColors.ink700),
-                    ),
-                  )
-                else if (over)
-                  Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: FilledButton(
-                      key: const ValueKey('chat-reconnect'),
-                      onPressed: _connect,
-                      style: primaryButton().copyWith(
-                        minimumSize: const WidgetStatePropertyAll(
-                          Size(220, 48),
-                        ),
-                      ),
-                      child: Text(
-                        _unavailable ? ChatCopy.retryLater : ChatCopy.reconnect,
-                      ),
-                    ),
-                  )
-                else ...[
-                  // The web says this over its box too (WAIN_AI_RECORDING): the
-                  // agreement was given once, the reminder is read every time.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    // The free chat sends nothing anywhere, so it says that;
-                    // a recording notice over it would be untrue.
-                    child: Text(
-                      _free ? ChatCopy.freeNotice : AiPrivacyCopy.chatNotice,
-                      key: ValueKey(
-                        _free ? 'chat-free-notice' : 'chat-recording-notice',
-                      ),
-                      style: wainText(WainText.xs, color: WainColors.ink600),
-                    ),
-                  ),
-                  ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: _input,
-                    builder: (_, draft, _) => _foot(draft, connected),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _header(BuildContext context, bool connected) => Padding(
-    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-    child: Row(
-      children: [
-        // A tab has nothing under it to pop: back is the first tab, as it was
-        // left, with the page he was opened from on it.
-        BackFab(onBack: () => leaveTab(context)),
-        const SizedBox(width: 8),
-        const CircleAvatar(
-          radius: 20,
-          backgroundImage: AssetImage('assets/img/salem-face.jpg'),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
+    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    if (inset > _lastInset) _toNewest();
+    _lastInset = inset;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: kChromeOnDark,
+      child: Scaffold(
+        backgroundColor: WainColors.sea950,
+        body: SafeArea(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // A heading, as the web's name is (app-salem#3).
-              Semantics(
-                header: true,
-                child: Text(
-                  kSalemName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: wainText(
-                    WainText.base,
-                    weight: FontWeight.w700,
-                    color: WainColors.ink900,
-                  ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+                child: Row(
+                  children: [
+                    const BackFab(fallback: '/find'),
+                    const SizedBox(width: 8),
+                    const CircleAvatar(
+                      radius: 20,
+                      backgroundImage: AssetImage('assets/img/salem-face.jpg'),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // A heading, as the web's name is (app-salem#3).
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              kSalemName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: wainText(
+                                WainText.lg,
+                                weight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              _statusText,
+                              key: const ValueKey('chat-status'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: wainText(
+                                WainText.xs,
+                                color: connected
+                                    ? WainColors.palm400
+                                    : WainColors.sand300,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // His voice, on request: off until pressed, and
+                    // remembered (AppState, `wain-salem-read`).
+                    _ReadAloudToggle(
+                      on: context.watch<AppState>().salemReadAloud,
+                      onTap: _toggleReadAloud,
+                    ),
+                    const SizedBox(width: 8),
+                    // His call, placed from here (7 October, as her call; his
+                    // since 14 October): it was a way to /find, a screen and a
+                    // second tap.
+                    const _CallSalemButton(),
+                  ],
                 ),
               ),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  _statusText,
-                  key: const ValueKey('chat-status'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: wainText(
-                    WainText.xs,
-                    color: _status == ChatStatus.error
-                        ? WainColors.coral600
-                        : WainColors.ink500,
-                  ),
+              Expanded(
+                child: ListView.builder(
+                  key: _listKey,
+                  controller: _scroll,
+                  reverse: true,
+                  padding: const EdgeInsets.all(12),
+                  itemCount: _entries.length + _tail,
+                  findChildIndexCallback: _rowOf,
+                  // Reversed: row 0 is the newest — the typing bubble while
+                  // she writes, otherwise her latest line.
+                  itemBuilder: (_, row) {
+                    final i = _entries.length + _tail - 1 - row;
+                    if (i == _entries.length) {
+                      return _typing
+                          ? _TypingBubble(doing: _doing)
+                          : _startersBlock(connected);
+                    }
+                    final line = _entries[i];
+                    final child = _line(line, i, connected);
+                    return identical(line, _replyStart)
+                        ? KeyedSubtree(key: _replyKey, child: child)
+                        : child;
+                  },
                 ),
               ),
+              if (_awaitingConsent)
+                _ConsentPanel(onAgree: _agree)
+              else if (over && _unavailable && !_retryReady)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    ChatCopy.unavailable,
+                    key: const ValueKey('chat-unavailable'),
+                    textAlign: TextAlign.center,
+                    style: wainText(WainText.base, color: Colors.white),
+                  ),
+                )
+              else if (over)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: FilledButton(
+                    key: const ValueKey('chat-reconnect'),
+                    onPressed: _connect,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: WainColors.sea600,
+                      minimumSize: const Size(220, 48),
+                    ),
+                    child: Text(
+                      _unavailable ? ChatCopy.retryLater : ChatCopy.reconnect,
+                      style: wainText(
+                        WainText.base,
+                        weight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                )
+              else ...[
+                // The web says this over its box too (WAIN_AI_RECORDING): the
+                // agreement was given once, the reminder is read every time.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  // The free chat sends nothing anywhere, so it says that;
+                  // a recording notice over it would be untrue.
+                  child: Text(
+                    _free ? ChatCopy.freeNotice : AiPrivacyCopy.chatNotice,
+                    key: ValueKey(
+                      _free ? 'chat-free-notice' : 'chat-recording-notice',
+                    ),
+                    style: wainText(WainText.xs, color: WainColors.sand200),
+                  ),
+                ),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _input,
+                  builder: (context, draft, _) =>
+                      _foot(context, draft, connected),
+                ),
+              ],
             ],
           ),
         ),
-        const SizedBox(width: 8),
-        // His voice, on request: off until pressed, and remembered (AppState,
-        // `wain-salem-read`).
-        _ReadAloudToggle(
-          on: context.watch<AppState>().salemReadAloud,
-          onTap: _toggleReadAloud,
-        ),
-        const SizedBox(width: 8),
-        // His call, placed from here (7 October, as her call; his since
-        // 14 October): it was a way to /find, a screen and a second tap.
-        const _CallSalemButton(),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   /// The foot: the starters or the suggestions, then the box and send.
-  Widget _foot(TextEditingValue draft, bool connected) {
+  Widget _foot(BuildContext context, TextEditingValue draft, bool connected) {
+    final mq = MediaQuery.of(context);
     // Under 360 tall the transcript keeps its room: no suggestion row and a
-    // two-line box (the owner, 9 December).
-    final short = _room < 360;
-    // An empty box has nothing to send, and says so.
-    final ready = connected && !_typing && draft.text.trim().isNotEmpty;
+    // two-line box (the owner, 9 December) — the web's window height, which a
+    // keyboard shrinks, so the keyboard is taken off here too.
+    final tall = mq.size.height - mq.viewInsets.bottom;
+    final short = tall < 360;
     final suggestions = short || draft.text.trim().length < 2
         ? const <sug.Suggestion>[]
         : _suggestions;
@@ -1350,7 +1221,7 @@ class _SalemScreenState extends State<SalemScreen> {
               Center(
                 child: Text(
                   ChatCopy.starterLabel,
-                  style: wainText(WainText.xs, color: WainColors.ink600),
+                  style: wainText(WainText.xs, color: WainColors.sand200),
                 ),
               ),
               for (final (label, send) in items)
@@ -1390,7 +1261,7 @@ class _SalemScreenState extends State<SalemScreen> {
         else
           const SizedBox.shrink(),
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -1406,7 +1277,7 @@ class _SalemScreenState extends State<SalemScreen> {
                   // of a question.
                   minLines: 1,
                   // One at 300 or less, as the web's `fit`.
-                  maxLines: _room <= 300 ? 1 : (short ? 2 : 3),
+                  maxLines: tall <= 300 ? 1 : (short ? 2 : 3),
                   keyboardType: TextInputType.text,
                   // The key sends and keeps the keyboard up, as the
                   // site's box does (15 October): the platform's own
@@ -1414,23 +1285,16 @@ class _SalemScreenState extends State<SalemScreen> {
                   textInputAction: TextInputAction.send,
                   onEditingComplete: () {},
                   onSubmitted: (_) => _send(),
-                  style: wainText(WainText.base, color: WainColors.ink900),
+                  style: wainText(WainText.base, color: WainColors.ink800),
                   decoration: InputDecoration(
                     hintText: ChatCopy.placeholder,
-                    enabledBorder: _box(WainColors.lineControl),
-                    disabledBorder: _box(WainColors.lineControl),
-                    focusedBorder: _box(WainColors.ink900, 2),
                     suffixIcon: draft.text.isEmpty
                         ? null
                         : IconButton(
                             key: const ValueKey('chat-clear'),
                             tooltip: ChatCopy.clear,
                             onPressed: _input.clear,
-                            icon: WainSvg.icon(
-                              'close',
-                              size: 18,
-                              color: WainColors.ink600,
-                            ),
+                            icon: const Icon(Icons.close, size: 18),
                           ),
                   ),
                 ),
@@ -1442,10 +1306,9 @@ class _SalemScreenState extends State<SalemScreen> {
                 child: IconButton.filled(
                   key: const ValueKey('chat-send'),
                   tooltip: ChatCopy.send,
-                  onPressed: ready ? _send : null,
+                  onPressed: connected ? _send : null,
                   style: IconButton.styleFrom(
-                    backgroundColor: WainColors.ink900,
-                    disabledBackgroundColor: _sendFaded,
+                    backgroundColor: WainColors.sea600,
                     minimumSize: const Size(48, 48),
                   ),
                   icon: WainSvg.icon('send', size: 20, color: Colors.white),
@@ -1463,20 +1326,15 @@ class _SalemScreenState extends State<SalemScreen> {
 /// 9 December; the web's `BEAT_MS`).
 const Duration kFreeBeat = Duration(milliseconds: 400);
 
-/// The box is as round as the button beside it.
-OutlineInputBorder _box(Color color, [double width = 1]) => OutlineInputBorder(
-  borderRadius: BorderRadius.circular(24),
-  borderSide: BorderSide(color: color, width: width),
+/// What his chips are filled with: 10% white over the page, mixed here rather
+/// than left to the screen. A chip paints on a white sheet of its own, so the
+/// see-through colour came out as white under white words (22 December).
+final Color _chipFill = Color.alphaBlend(
+  Colors.white.withValues(alpha: 0.1),
+  WainColors.sea950,
 );
 
-/// The send button with nothing to send: the web's 40% of black, mixed with the
-/// cream it stands on rather than left see-through.
-final Color _sendFaded = Color.alphaBlend(
-  WainColors.ink900.withValues(alpha: 0.4),
-  WainColors.sand50,
-);
-
-/// A chip in the foot, under an answer, or under his miss line.
+/// A chip in the foot or under his miss line: the follow-up chips' look.
 class _SuggestChip extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
@@ -1484,17 +1342,9 @@ class _SuggestChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ActionChip(
-    label: Text(
-      label,
-      style: wainText(
-        WainText.sm,
-        weight: FontWeight.w600,
-        color: WainColors.ink900,
-      ),
-    ),
-    backgroundColor: Colors.white,
-    disabledColor: Colors.white,
-    side: const BorderSide(color: WainColors.lineControl),
+    label: Text(label, style: wainText(WainText.sm, color: Colors.white)),
+    backgroundColor: _chipFill,
+    side: const BorderSide(color: Colors.white24),
     shape: const StadiumBorder(),
     materialTapTargetSize: MaterialTapTargetSize.padded,
     onPressed: onPressed,
@@ -1541,21 +1391,17 @@ extension on _SalemScreenState {
         final offer = t.offer;
         if (offer == null) return bubble;
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             bubble,
-            Padding(
-              // Under his words, not under his face.
-              padding: const EdgeInsetsDirectional.only(start: _faceRoom),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: _SuggestChip(
-                  key: ValueKey('chat-meant-${offer.label}'),
-                  label: offer.label,
-                  onPressed: connected && !_typing
-                      ? () => _submit(offer.send, t.context, t.local)
-                      : null,
-                ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: _SuggestChip(
+                key: ValueKey('chat-meant-${offer.label}'),
+                label: offer.label,
+                onPressed: connected && !_typing
+                    ? () => _submit(offer.send, t.context, t.local)
+                    : null,
               ),
             ),
           ],
@@ -1620,13 +1466,15 @@ class _ReadAloudToggle extends StatelessWidget {
         key: const ValueKey('chat-read-aloud'),
         onPressed: onTap,
         style: IconButton.styleFrom(
-          backgroundColor: on ? WainColors.ink900 : WainColors.sand200,
+          backgroundColor: on
+              ? WainColors.coral600
+              : Colors.white.withValues(alpha: 0.1),
           minimumSize: const Size(48, 48),
         ),
         icon: WainSvg.icon(
           on ? 'speaker' : 'speakeroff',
           size: 20,
-          color: on ? Colors.white : WainColors.ink900,
+          color: Colors.white,
         ),
       ),
     );
@@ -1637,9 +1485,8 @@ class _ReadAloudToggle extends StatelessWidget {
 /// call button ([placeCall]), on his agent: a free call with his name when he
 /// has none. The words go before the name does: under 400 wide the header holds
 /// the back button, his face, his name and two controls, so the button is its
-/// icon (and its label is still read). Green whether or not he is on the line,
-/// as her button is (call_button.dart): a red handset says «hang up», and this
-/// never does. While his call is up it wears the same ring hers does.
+/// icon (and its label is still read). Green, as /find's call button is: a red
+/// handset reads as «hang up» on a phone.
 class _CallSalemButton extends StatelessWidget {
   const _CallSalemButton();
 
@@ -1647,6 +1494,9 @@ class _CallSalemButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 400;
     final icon = WainSvg.icon('call', size: 16, color: Colors.white);
+    // Coral while HIS call is up, as every call button is while its call is
+    // in progress (call_button.dart): the pill stayed green over his own
+    // live call until 14 October.
     final call = context.watch<CallController>();
     final live = call.active && call.persona == CallPersona.salem;
     void place() => placeCall(context, persona: CallPersona.salem);
@@ -1662,18 +1512,11 @@ class _CallSalemButton extends StatelessWidget {
         key: const ValueKey('chat-call-salem'),
         onPressed: place,
         style: FilledButton.styleFrom(
-          backgroundColor: WainColors.palm600,
+          backgroundColor: live ? WainColors.coral600 : WainColors.palm600,
           foregroundColor: Colors.white,
           minimumSize: const Size(48, 48),
           padding: EdgeInsets.symmetric(horizontal: wide ? 14 : 0),
           shape: const StadiumBorder(),
-          side: live
-              ? const BorderSide(
-                  color: WainColors.palm500,
-                  width: 4,
-                  strokeAlign: BorderSide.strokeAlignOutside,
-                )
-              : null,
         ),
         child: wide
             ? Row(
@@ -1716,7 +1559,7 @@ class _ConsentPanel extends StatelessWidget {
             key: const ValueKey('chat-consent-body'),
             style: wainText(
               WainText.sm,
-              color: WainColors.ink700,
+              color: WainColors.sand200,
               height: 1.7,
             ),
           ),
@@ -1724,77 +1567,36 @@ class _ConsentPanel extends StatelessWidget {
             alignment: AlignmentDirectional.centerStart,
             child: TextButton(
               onPressed: () => context.push('/privacy'),
-              style: TextButton.styleFrom(
-                minimumSize: const Size(48, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                AiPrivacyCopy.details,
+                style: wainText(
+                  WainText.sm,
+                  weight: FontWeight.w600,
+                  color: Colors.white,
+                ),
               ),
-              child: Text(AiPrivacyCopy.details, style: linkText(WainText.sm)),
             ),
           ),
           FilledButton(
             key: const ValueKey('chat-consent-agree'),
             onPressed: onAgree,
-            style: primaryButton(),
-            child: const Text(AiPrivacyCopy.agree),
+            style: FilledButton.styleFrom(
+              backgroundColor: WainColors.sea600,
+              minimumSize: const Size.fromHeight(48),
+            ),
+            child: Text(
+              AiPrivacyCopy.agree,
+              style: wainText(
+                WainText.base,
+                weight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
-}
-
-/// His face beside a reply, at the foot of the bubble where the tail is, so a
-/// reply reads as said by someone and not as a note from the page (`ReplyFace`).
-const double _face = 28;
-const double _faceRoom = _face + 8;
-
-class _ReplyFace extends StatelessWidget {
-  const _ReplyFace();
-
-  @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsetsDirectional.only(end: _faceRoom - _face),
-    child: CircleAvatar(
-      radius: _face / 2,
-      backgroundImage: AssetImage('assets/img/salem-face.jpg'),
-    ),
-  );
-}
-
-/// How wide a bubble may grow: 80% of a phone, and on a tablet a line of text
-/// an eye can come back from.
-double _bubbleWidth(BuildContext context) =>
-    math.min(MediaQuery.sizeOf(context).width * 0.8, 520);
-
-/// A line from the page itself — where a question came from, a new
-/// conversation, a miss — between the two of them and in neither one's colour.
-class _Note extends StatelessWidget {
-  final String text;
-  final bool live;
-  const _Note(this.text, {this.live = false});
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Center(
-      child: Container(
-        constraints: BoxConstraints(maxWidth: _bubbleWidth(context)),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: WainColors.sun100,
-          borderRadius: BorderRadius.circular(WainRadius.s2xl),
-        ),
-        child: Semantics(
-          liveRegion: live,
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: wainText(WainText.xs, color: WainColors.ink700),
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 class _Bubble extends StatelessWidget {
@@ -1807,49 +1609,51 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (entry.role == 'system') return _Note(entry.text, live: live);
+    if (entry.role == 'system') {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Center(
+          child: Semantics(
+            liveRegion: live,
+            child: Text(
+              entry.text,
+              textAlign: TextAlign.center,
+              style: wainText(WainText.xs, color: WainColors.sand300),
+            ),
+          ),
+        ),
+      );
+    }
     final mine = entry.role == 'user';
     final play = !entry.seen;
     entry.seen = true;
     return BubbleIn(
       play: play,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        // The visitor's words at the end and his at the start, as the site has
-        // them. They were the other way round here until 23 December.
-        child: Row(
-          mainAxisAlignment: mine
-              ? MainAxisAlignment.end
-              : MainAxisAlignment.start,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            if (!mine) const _ReplyFace(),
-            Flexible(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                constraints: BoxConstraints(maxWidth: _bubbleWidth(context)),
-                decoration: BoxDecoration(
-                  color: mine ? WainColors.sun300 : Colors.white,
-                  borderRadius: _bubbleRadius(mine: mine),
-                  border: mine ? null : Border.all(color: WainColors.line),
-                ),
-                child: Semantics(
-                  liveRegion: live,
-                  child: Text(
-                    entry.text,
-                    style: wainText(
-                      WainText.base,
-                      color: WainColors.ink900,
-                      height: 1.6,
-                    ),
-                  ),
-                ),
+      child: Align(
+        alignment: mine
+            ? AlignmentDirectional.centerStart
+            : AlignmentDirectional.centerEnd,
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * 0.8,
+          ),
+          decoration: BoxDecoration(
+            color: mine ? WainColors.sea600 : Colors.white,
+            borderRadius: _bubbleRadius(mine: mine),
+          ),
+          child: Semantics(
+            liveRegion: live,
+            child: Text(
+              entry.text,
+              style: wainText(
+                WainText.base,
+                color: mine ? Colors.white : WainColors.ink800,
+                height: 1.6,
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -1864,13 +1668,13 @@ BorderRadiusDirectional _bubbleRadius({required bool mine}) {
   return BorderRadiusDirectional.only(
     topStart: r,
     topEnd: r,
-    bottomStart: mine ? r : tail,
-    bottomEnd: mine ? tail : r,
+    bottomStart: mine ? tail : r,
+    bottomEnd: mine ? r : tail,
   );
 }
 
-/// His bubble while he is writing — the height of one line of his reply,
-/// on his side, so the reply lands where the dots were.
+/// Her bubble while she is writing — the height of one line of her reply,
+/// on her side, so the reply lands where the dots were.
 class _TypingBubble extends StatelessWidget {
   /// What he is looking for, «يدوّر عن «X»…» (T3), shown in place of the
   /// dots; null for the plain «يكتب…».
@@ -1881,41 +1685,27 @@ class _TypingBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     return BubbleIn(
       play: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            const _ReplyFace(),
-            Flexible(
-              child: Container(
-                key: const ValueKey('chat-typing'),
-                height: 44,
-                constraints: BoxConstraints(maxWidth: _bubbleWidth(context)),
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: _bubbleRadius(mine: false),
-                  border: Border.all(color: WainColors.line),
+      child: Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: Container(
+          key: const ValueKey('chat-typing'),
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: _bubbleRadius(mine: false),
+          ),
+          child: doing == null
+              ? const TypingDots(label: ChatCopy.typing)
+              : Text(
+                  doing!,
+                  key: const ValueKey('chat-doing'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: wainText(WainText.sm, color: WainColors.ink700),
                 ),
-                child: Center(
-                  widthFactor: 1,
-                  child: doing == null
-                      ? const TypingDots(label: ChatCopy.typing)
-                      : Text(
-                          doing!,
-                          key: const ValueKey('chat-doing'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: wainText(
-                            WainText.sm,
-                            color: WainColors.ink700,
-                          ),
-                        ),
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -1998,7 +1788,16 @@ class _PlacesResultState extends State<_PlacesResult> {
   Widget build(BuildContext context) {
     final places = widget.places;
     if (places.isEmpty) {
-      return _Note('${ChatCopy.noResults} «${widget.query}»');
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Center(
+          child: Text(
+            '${ChatCopy.noResults} «${widget.query}»',
+            textAlign: TextAlign.center,
+            style: wainText(WainText.xs, color: WainColors.sand200),
+          ),
+        ),
+      );
     }
     final active = places.any((p) => p.slug == _slug) ? _slug : null;
     final target = places.firstWhere(
@@ -2020,9 +1819,6 @@ class _PlacesResultState extends State<_PlacesResult> {
               key: const ValueKey('chat-rail'),
               controller: _rail,
               scrollDirection: Axis.horizontal,
-              // Past the page's gutter to the screen's own edge, which is what
-              // says there are more.
-              clipBehavior: Clip.none,
               padding: const EdgeInsets.symmetric(vertical: 4),
               itemCount: places.length,
               separatorBuilder: (_, _) => const SizedBox(width: 8),
@@ -2039,11 +1835,9 @@ class _PlacesResultState extends State<_PlacesResult> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(WainRadius.s3xl + 2),
                       border: Border.all(
-                        // Black, as the chosen one is on the map's own row: a
-                        // sun ring is hardly there on this ground.
                         color: p.slug == active
-                            ? WainColors.ink900
-                            : WainColors.ink900.withValues(alpha: 0),
+                            ? WainColors.sun400
+                            : Colors.transparent,
                         width: 2,
                       ),
                     ),
@@ -2054,8 +1848,13 @@ class _PlacesResultState extends State<_PlacesResult> {
             ),
           ),
           const SizedBox(height: 8),
-          Panel(
-            radius: WainRadius.s3xl,
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(WainRadius.s3xl),
+              border: Border.all(color: WainColors.line),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -2071,14 +1870,24 @@ class _PlacesResultState extends State<_PlacesResult> {
                   // to 1.6:1 on 7 October.
                   height: 230,
                 ),
-                const SizedBox(height: 12),
-                OutlinedButton(
+                TextButton.icon(
                   key: const ValueKey('chat-see-all'),
                   onPressed: () => context.go(
                     '/search?q=${Uri.encodeQueryComponent(widget.query)}',
                   ),
-                  style: secondaryButton(),
-                  child: const Text(ChatCopy.seeAll),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    foregroundColor: WainColors.sea700,
+                  ),
+                  icon: WainSvg.icon('map', size: 14, color: WainColors.sea700),
+                  label: Text(
+                    ChatCopy.seeAll,
+                    style: wainText(
+                      WainText.xs,
+                      weight: FontWeight.w600,
+                      color: WainColors.sea700,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -2102,12 +1911,19 @@ class _PlacesResultState extends State<_PlacesResult> {
               children: [
                 Text(
                   ChatCopy.followLabel,
-                  style: wainText(WainText.xs, color: WainColors.ink600),
+                  style: wainText(WainText.xs, color: WainColors.sand200),
                 ),
                 for (final c in chips)
-                  _SuggestChip(
+                  ActionChip(
                     key: ValueKey('chat-chip-$c'),
-                    label: c,
+                    label: Text(
+                      c,
+                      style: wainText(WainText.sm, color: Colors.white),
+                    ),
+                    backgroundColor: _chipFill,
+                    side: BorderSide.none,
+                    shape: const StadiumBorder(),
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
                     onPressed: () => widget.onChip(c),
                   ),
               ],
@@ -2152,45 +1968,70 @@ class _Where extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return Container(
       key: const ValueKey('chat-where'),
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Panel(
-        radius: WainRadius.s3xl,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            WainMap(
-              places: [place],
-              about: place.slug,
-              activeSlug: place.slug,
-              height: 200,
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  key: const ValueKey('chat-directions'),
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    openDirections(place);
-                  },
-                  style: primaryButton(),
-                  icon: WainSvg.icon('open', size: 16, color: Colors.white),
-                  label: const Text(ChatCopy.directions),
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(WainRadius.s3xl),
+        border: Border.all(color: WainColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          WainMap(places: [place], activeSlug: place.slug, height: 200),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                key: const ValueKey('chat-directions'),
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  openDirections(place);
+                },
+                style: FilledButton.styleFrom(
+                  backgroundColor: WainColors.sea600,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 48),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(WainRadius.xl),
+                  ),
                 ),
-                OutlinedButton(
-                  key: const ValueKey('chat-open-place'),
-                  onPressed: () => context.push('/places/${place.slug}'),
-                  style: secondaryButton(),
-                  child: const Text(ChatCopy.openPlace),
+                icon: WainSvg.icon('open', size: 16, color: Colors.white),
+                label: Text(
+                  ChatCopy.directions,
+                  style: wainText(
+                    WainText.sm,
+                    weight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+              OutlinedButton(
+                key: const ValueKey('chat-open-place'),
+                onPressed: () => context.push('/places/${place.slug}'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  side: const BorderSide(color: WainColors.lineControl),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(WainRadius.xl),
+                  ),
+                ),
+                child: Text(
+                  ChatCopy.openPlace,
+                  style: wainText(
+                    WainText.sm,
+                    weight: FontWeight.w600,
+                    color: WainColors.ink700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

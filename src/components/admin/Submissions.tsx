@@ -62,7 +62,7 @@ export function submissionToPlace(s: SubmissionRow): EditablePlace {
 
 const STATUS_LABEL = { pending: "بانتظار المراجعة", approved: "معتمد", rejected: "مرفوض" } as const;
 const STATUS_TONE = {
-  pending: "bg-sun-100 text-ink-900",
+  pending: "bg-sun-100 text-sun-900",
   approved: "bg-palm-500/12 text-palm-700",
   rejected: "bg-sand-200 text-ink-600",
 } as const;

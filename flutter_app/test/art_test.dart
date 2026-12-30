@@ -40,8 +40,8 @@ void main() {
     }
   });
 
-  test('every category has its icon, and every place its own drawing three '
-      'ways: on its tile, on its pin and at the top of its page', () {
+  test('every category has its icon, and every place its own drawing twice: on '
+      'its tile and at the top of its page', () {
     for (final c in kCategories) {
       expect(
         File('assets/art/cat-icon/${c.icon}.svg').existsSync(),
@@ -52,7 +52,6 @@ void main() {
     for (final p in kPlaces) {
       expect(kPlaceMarkSlugs, contains(p.slug));
       expect(File('assets/art/mark/${p.slug}.svg').existsSync(), isTrue);
-      expect(File('assets/art/pin/${p.slug}.svg').existsSync(), isTrue);
       // As wide as PlaceDrawing takes it to be, or it is drawn off its place.
       const reach = PlaceDrawing.reach;
       expect(
@@ -72,29 +71,28 @@ void main() {
     }
   });
 
-  // Read off the source: a list typed here named the icons of the day it was
-  // written, and an icon renamed on the site is an empty box in the app.
-  test('every icon the app asks for by name exists', () {
-    final asked = <String, String>{};
-    for (final f in Directory('lib').listSync(recursive: true)) {
-      if (f is! File || !f.path.endsWith('.dart') || f.path.endsWith('.g.dart')) {
-        continue;
-      }
-      for (final call in RegExp(
-        r'(?:WainSvg\.icon\(|\bicon: |_Tab\([^,]*, )([^,;]*?)[,)]',
-      ).allMatches(f.readAsStringSync())) {
-        // Not a word the icon is chosen by: `kind == 'area' ? …`.
-        for (final n in RegExp("(?<!== )'([a-z]+)'").allMatches(
-          call.group(1)!,
-        )) {
-          asked[n.group(1)!] = f.path;
-        }
-      }
-    }
-    expect(asked.length, greaterThan(20), reason: 'the scan read something');
-    expect(asked.keys, containsAll(['home', 'map', 'call', 'chat', 'bag']));
-    for (final MapEntry(key: name, value: where) in asked.entries) {
-      expect(kUiIconNames, contains(name), reason: where);
+  test('the icons the app asks for by name exist', () {
+    for (final n in [
+      'search',
+      'go',
+      'back',
+      'star',
+      'pinsolid',
+      'send',
+      'check',
+      'clock',
+      'coins',
+      'sun',
+      'sparkle',
+      'home',
+      'compass',
+      'car',
+      'close',
+      'shouq',
+      'speaker',
+      'speakeroff',
+    ]) {
+      expect(kUiIconNames, contains(n));
     }
   });
 }

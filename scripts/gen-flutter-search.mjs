@@ -52,17 +52,17 @@ const LISTS = {
   "social.ts": ["SOCIAL_PHRASES", "VOCATIVE", "AROUND", "SILENT", "PRIORITY", "DISTRESS", "NOT_OURS", "PRAISE", "GIRLS", "ONE_THING"],
   "answer-order.ts": [
     "ASKS_OUTSIDE", "ASKS_INSIDE", "ASKS_PART", "PART_OF_BEST", "ASKS_CHEAP", "DEAR", "HOURS", "OUTING_AT", "NIGHT_OUT",
-    "WEATHER", "COUNTRY", "SEAT", "GUESTS", "EITHER",
+    "WEATHER", "COUNTRY", "EITHER", "OPEN_AIR", "HAS_IT", "NO_THING", "MALL",
   ],
-  "answer-wants.ts": ["FACTS", "WITH_IT", "DAY", "ABOUT_A_PLACE", "CAFE_TAGS", "TRENDS"],
+  "answer-wants.ts": ["FACTS", "WITH_IT", "OPENING", "CAR_SPOT", "DAY", "ABOUT_A_PLACE", "CAFE_TAGS", "TRENDS"],
   "salem-followup.ts": [
     "FILLER", "MORE", "WHERE", "ORDINALS", "ORDINAL_FILLER", "NEXT", "PREV", "CARDINAL", "LAST", "BEST", "PRICE", "HOW",
     "NEAR", "NEAR_FILLER", "REFINERS", "ALIAS", "CLITICS", "COUNT_ASK", "COUNT_NOUN", "COUNT_WORDS", "NEGATORS_CHAT",
     "WANT", "NOT_THIS", "WRONG", "DEAR", "OPPOSITE", "THERE_IS", "FACT_FILLER", "THEN", "NEAR_IT", "CONSTRAIN", "UNSAY",
     "WITHOUT_THING", "COMPLAINT", "FAR", "AREA_LEAD", "GUIDE", "KINDS", "NOT_A_NAME", "DEAR_ASK", "ASKING", "SOFT",
-    "FIT", "SEE", "HAS", "OUTSIDE_BAD", "GOING", "SEA", "DINNER", "CAFE", "IT", "ITS", "THEY", "CAN", "JUDGED", "CHOICE",
+    "FIT", "SEE", "HAS", "OUTSIDE_BAD", "GOING", "SEA", "DINNER", "CAFE", "IT", "ITS", "THEY", "DO_THEY", "CAN", "SEEN", "JUDGED", "CHOICE",
     "HAS_IT", "ABOUT_IT", "BEEN", "BEEN_VERB", "SAME", "IS_THERE_MORE", "WAY", "DEAR_SAID", "QUESTION", "BROKE",
-    "AREA_ALIAS", "ASK_GROUPS", "PARTS", "MOOD",
+    "AREA_ALIAS", "ASK_GROUPS", "PARTS", "MOOD", "GROUP", "SUPPOSE",
   ],
 };
 const lists = Object.entries(LISTS).map(([file, names], i) => {
@@ -83,7 +83,7 @@ writeFileSync(
     `export { answerParts } from ${JSON.stringify(join(ROOT, "src/lib/voice-lines.ts"))};\n` +
     // سالم's memory reads a short reply against the last answer, folding words
     // with this same search's `normalise` — so it is replayed with it too.
-    `export { readFollowUp, nextPlaces, followUpChips, withinAnswer, areaIndex, screenOf, fitFirst, elsewhereNamed } from ${JSON.stringify(join(ROOT, "src/lib/salem-followup.ts"))};\n` +
+    `export { readFollowUp, nextPlaces, followUpChips, withinAnswer, areaIndex, screenOf, fitFirst, elsewhereNamed, factParts } from ${JSON.stringify(join(ROOT, "src/lib/salem-followup.ts"))};\n` +
     // سالم's typing help checks every offer by asking the chat's own answer
     // path what it would show, so it is replayed on the same search.
     `export * as Sug from ${JSON.stringify(join(ROOT, "src/lib/salem-suggest.ts"))};\n`
@@ -401,6 +401,8 @@ const followClocks = [{ month: 0, hour: 20 }, { month: 7, hour: 13 }];
 // Rows, as SalemChat passes them: a row carries its English area too.
 const areas = S.areaIndex(S.places);
 const followups = {
+  // What he says to a question about a place that nothing here answers.
+  factLines: [undefined, "فيه شيشة", ""].map((asked) => ({ asked, line: S.factParts({ about: "facts", asked }, S.places[0])[0].text })),
   noContext: [...new Set(followMessages)].map((m) => ({ m, out: S.readFollowUp(m, null, null, areas) })),
   contexts: [],
 };
@@ -440,8 +442,9 @@ for (const q of followBases) {
       next: S.nextPlaces(ctx),
       reads: [
         ...[...new Set(followMessages)].map((m) => read(m)),
-        // Pointed at the third: «اللي بعده», «قريب منه», «متى يفتح؟».
-        ...["اللي بعده", "اللي قبله", "قريب منه", "مطعم قريب منه", "متى يفتح؟", "كم سعره؟"].map((m) => read(m, shown[2] ?? null)),
+        // Pointed at the third: «اللي بعده», «قريب منه», «متى يفتح؟», and
+        // «فيه شيشة؟» of the one place, not of the list.
+        ...["اللي بعده", "اللي قبله", "قريب منه", "مطعم قريب منه", "متى يفتح؟", "كم سعره؟", "فيه شيشة؟", "بنفس المنطقة"].map((m) => read(m, shown[2] ?? null)),
         read("وين بالضبط؟", shown[3] ?? null),
         read("وين بالضبط؟", "not-a-place"),
       ],

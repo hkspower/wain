@@ -64,8 +64,7 @@ console.log('\n── on a phone, the transitions a button has are its own ─�
   ok('the context is a touch device', await p.evaluate(() => matchMedia('(pointer: coarse)').matches));
   const call = await p.locator('section[aria-label="اتصال"] button').first().evaluate(TRANSITIONS);
   ok('the call button keeps its colour and shadow transitions on touch', call.includes('background-color') && call.includes('box-shadow'), call.join(' '));
-  // His card's own link: the page's top bar has one to /salem too, hidden on a phone.
-  const link = await p.locator('section[aria-label="اكتب"] a[href="/salem/"]').evaluate(TRANSITIONS);
+  const link = await p.locator('a[href="/salem/"]').first().evaluate(TRANSITIONS);
   ok('the typing link keeps its colour and shadow transitions on touch', link.includes('background-color') && link.includes('box-shadow'), link.join(' '));
   await ctx.close();
 }
@@ -74,57 +73,22 @@ console.log('\n── a finger presses each control to its own depth ──');
 {
   const callHeld = await heldScale('/find/', 'section[aria-label="اتصال"] button');
   ok('the call button is pressed by the utility alone (0.95), not squeezed twice', callHeld.active && Math.abs(callHeld.scale - 0.95) < 0.005, JSON.stringify(callHeld));
-  // «اكتب له» is a plain black button since 23 December, with no press of its
-  // own (it had one while it was a pill on a photograph), so it takes the
-  // default every such button takes.
-  const linkHeld = await heldScale('/find/', 'section[aria-label="اكتب"] a[href="/salem/"]');
-  ok('the typing link gets the default press, 0.975', linkHeld.active && Math.abs(linkHeld.scale - 0.975) < 0.005, JSON.stringify(linkHeld));
+  const linkHeld = await heldScale('/find/', 'a[href="/salem/"]');
+  ok('the typing link is pressed to 0.95', linkHeld.active && Math.abs(linkHeld.scale - 0.95) < 0.005, JSON.stringify(linkHeld));
   const plainHeld = await heldScale('/find/', '#press-probe', { inject: true });
   ok('a control with no press utility still gets the default 0.975', plainHeld.active && Math.abs(plainHeld.scale - 0.975) < 0.005, JSON.stringify(plainHeld));
-  // A pin on a touch screen takes no pointer events of its own since 23 December:
-  // the frame reads the finger, because a phone pulls a tap onto the nearest
-  // link. So the frame is what makes it sink (MapMarks.tsx, pressMarks), and
-  // the finger here is a real touch. On the results' small map, and on the
-  // big one, where the pin under the finger is already grown.
-  const pinPress = async (path, frame, before) => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ar-KW' });
-    const p = await ctx.newPage();
-    await p.route(/openstreetmap/, (r) => r.abort());
-    await p.goto(`${B}${path}`, { waitUntil: 'networkidle' });
-    if (before) await before(p);
-    await p.waitForSelector(`${frame} [data-mark="pin"]`, { timeout: 8000 }).catch(() => {});
-    await p.waitForTimeout(900);
-    // Its head, clear of the page's own bars.
-    const at = await p.evaluate((frame) => {
-      const heads = [...document.querySelectorAll(`${frame} [data-mark="pin"]`)].map((e) => ({ slug: e.dataset.slug, r: e.firstElementChild.getBoundingClientRect() }));
-      const h = heads.find(({ r }) => r.left > 24 && r.right < innerWidth - 80 && r.top > 170 && r.bottom < innerHeight - 260);
-      return h ? { slug: h.slug, x: h.r.left + h.r.width / 2, y: h.r.top + h.r.height / 2 } : null;
-    }, frame);
-    const size = () => p.evaluate(({ frame, slug }) => {
-      const el = document.querySelector(`${frame} [data-slug="${slug}"]`)?.firstElementChild;
-      return el ? parseFloat(getComputedStyle(el.querySelector?.('a') ?? el).scale) || 1 : null;
-    }, { frame, slug: at?.slug });
-    const cdp = await ctx.newCDPSession(p);
-    const rest = await size();
-    const touch = (type, dx = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: at.x + dx, y: at.y }] });
-    if (at) await touch('touchStart');
-    await p.waitForTimeout(350);
-    const held = await size();
-    // A finger that moves is moving the map.
-    if (at) await touch('touchMove', 24);
-    await p.waitForTimeout(350);
-    const moved = await size();
-    if (at) await touch('touchEnd');
-    await ctx.close();
-    return { rest, held, moved };
-  };
-  const MAP = 'section[aria-labelledby="search-map-heading"] [data-map-frame]';
-  const small = await pinPress(`/search/?q=${encodeURIComponent('قهوة')}`, MAP, async (p) => {
-    await p.getByRole('button', { name: /اعرض الخريطة/ }).tap();
+  // A pin's hover:scale-110 sticks after a tap, and it used to beat the base
+  // press, so a finger got no press at all on a pin (owner's yes, 1 November).
+  // heldScale moves the pointer over it first, so this is that sticky hover.
+  // On a phone the map opens from a bar under the result count (map-pin.test.mjs).
+  const MAP = 'section[aria-labelledby="search-map-heading"]';
+  const pinHeld = await heldScale(`/search/?q=${encodeURIComponent('قهوة')}`, `${MAP} a[href^="/places/"]`, {
+    before: async (p) => {
+      await p.getByRole('button', { name: /اعرض الخريطة/ }).tap();
+      await p.locator(MAP).waitFor({ timeout: 8000 });
+    },
   });
-  ok('a pin sinks under a finger, and lets go when it moves', small.rest > 0 && small.held < small.rest - 0.03 && small.moved > small.held, JSON.stringify(small));
-  const big = await pinPress('/map/', '[data-map-view]');
-  ok('and so does one on the big map', big.rest > 0 && big.held < big.rest - 0.03 && big.moved > big.held, JSON.stringify(big));
+  ok('a map pin is pressed to 0.95 under a finger, over its own hover', pinHeld.active && Math.abs(pinHeld.scale - 0.95) < 0.005, JSON.stringify(pinHeld));
 }
 
 console.log('\n── a mouse keeps its transitions and its hover ──');

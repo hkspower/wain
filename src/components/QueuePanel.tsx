@@ -92,11 +92,9 @@ export default function QueuePanel({ place }: { place: Place }) {
 
   if (joined !== null) {
     return (
-      <section className="mt-5 rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">
-        <h2 className="flex items-center gap-2.5 font-display text-xl font-bold text-ink-900">
-          <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-palm-600 text-white">
-            <IconCheck className="size-5" />
-          </span>
+      <section className="mt-5 rounded-3xl border border-palm-500/30 bg-palm-500/8 p-4 sm:p-5">
+        <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink-900">
+          <IconCheck className="size-5 text-palm-600" />
           خذيت دورك
         </h2>
         <p className="mt-3 text-sm text-ink-600">رقمك اليوم في {place.nameAr}</p>
@@ -108,7 +106,7 @@ export default function QueuePanel({ place }: { place: Place }) {
         </p>
         <Link
           href="/queue"
-          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700 active:scale-[0.98]"
+          className="mt-4 inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-800 active:scale-[0.98]"
         >
           تابع دورك
           <IconGo className="size-4" />
@@ -198,7 +196,7 @@ export default function QueuePanel({ place }: { place: Place }) {
         type="button"
         onClick={join}
         disabled={busy || !backendEnabled}
-        className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-ink-900 px-6 font-semibold text-white transition hover:bg-ink-700 active:scale-[0.99] disabled:opacity-50 sm:w-auto"
+        className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-ink-900 px-6 font-semibold text-white transition hover:bg-ink-800 active:scale-[0.99] disabled:opacity-50 sm:w-auto"
       >
         {busy ? "ناخذ لك دور…" : "خذ دوري"}
       </button>

@@ -26,7 +26,7 @@ class CategoryChip extends StatelessWidget {
       leading: WainSvg(
         'assets/art/cat-icon/${category?.icon ?? 'all'}.svg',
         size: 16,
-        color: active ? Colors.white : WainColors.ink600,
+        color: active ? WainColors.sea700 : WainColors.ink600,
       ),
     );
   }

@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import CategoryIcon from "@/components/CategoryIcon";
 import { BusinessBio, BusinessBrand, BusinessContact, BusinessGallery, BusinessProducts } from "@/components/BusinessProfile";
 import OrderPanel from "@/components/OrderPanel";
 import QueuePanel from "@/components/QueuePanel";
@@ -13,12 +12,13 @@ import {
   IconBack,
   IconCheck,
   IconClock,
+  IconOpen,
   IconPinSolid,
   IconSend,
   IconStar,
   IconSparkle,
 } from "@/components/icons";
-import { IconBoth, IconCoins, IconCool, IconOutdoors, IconRoute, IconShisha, IconSun } from "@/components/icons-rare";
+import { IconSun } from "@/components/icons-rare";
 // place-kit, never places: this is a client component, and importing the
 // catalogue here would ship all 52 records to every place page. See the header
 // of place-kit.ts. The Place TYPE is erased at compile time, so it is free.
@@ -27,24 +27,18 @@ import type { Place } from "@/lib/places";
 import { PRICE_LABEL, SETTING_LABEL } from "@/lib/place-words";
 import { directionsLink } from "@/lib/directions";
 
-/** A chip on the header's sea: the facts that decide an outing, a sign and a word.
- *  The sign is there to be skipped by: four white pills of words were read one by
- *  one to find «مكيّف». It costs each chip 20px, so on a phone they stand closer:
- *  at the old spacing the signs pushed the last fact onto a line of its own. */
-const CHIP =
-  "flex items-center gap-1 rounded-full bg-white px-2 py-1 text-xs font-semibold text-ink-900 sm:gap-1.5 sm:px-2.5";
-
-const SETTING_ICON = { indoor: IconCool, outdoor: IconOutdoors, mixed: IconBoth } as const;
+/** A chip on the header's sea: the facts that decide an outing, in words. */
+const CHIP = "flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-ink-900";
 
 /** One line of «when to go»: what it is at the start, the answer at the end. */
 function Fact({ icon, name, children }: { icon: ReactNode; name: string; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-start gap-x-3 py-2.5 text-sm sm:items-center">
+    <div className="flex items-start gap-3 py-2.5 text-sm sm:items-center">
       <dt className="flex shrink-0 items-center gap-2 font-semibold text-ink-900">
         {icon}
         {name}
       </dt>
-      <dd className="min-w-0 flex-[1_1_8rem] text-end text-ink-600">{children}</dd>
+      <dd className="min-w-0 flex-1 text-end text-ink-600">{children}</dd>
     </div>
   );
 }
@@ -71,7 +65,6 @@ export default function PlaceView({
   heroKind,
   art,
   credit,
-  facts,
   related,
   relatedPlaces,
 }: {
@@ -87,16 +80,12 @@ export default function PlaceView({
   art: ReactNode;
   /** Photo credit, which renders nothing unless a licence needs naming. */
   credit: ReactNode;
-  /** Its hours, what it costs and who to ring, or that it has closed: rendered
-   *  on the server from the facts file (PlaceFacts). */
-  facts: ReactNode;
   /** The «أماكن مشابهة» cards, rendered on the server from the snapshot. */
   related: ReactNode;
   /** The same places as data, for the map's pins. */
   relatedPlaces: Place[];
 }) {
   const category = getCategory(place.category);
-  const SettingIcon = SETTING_ICON[place.setting];
   // A long name comes down a step, or it is three lines beside the drawing.
   const long = place.nameAr.length > 18;
 
@@ -127,7 +116,7 @@ export default function PlaceView({
   // sending it to the group, whose panel is further down.
   const actions = (
     <>
-      <ul role="list" className="flex flex-wrap gap-1 sm:gap-1.5">
+      <ul role="list" className="flex flex-wrap gap-1.5">
         {place.rating !== undefined && (
           <li className={CHIP}>
             <span role="img" aria-label={`التقييم ${toArabicNumber(place.rating)} من ٥`} className="flex items-center gap-1">
@@ -136,55 +125,37 @@ export default function PlaceView({
             </span>
           </li>
         )}
-        {category && (
-          <li className={CHIP}>
-            <CategoryIcon name={category.icon} className="size-4" />
-            {category.ar}
-          </li>
-        )}
+        {category && <li className={CHIP}>{category.ar}</li>}
         <li className={CHIP}>
-          <IconCoins className="size-4" />
           <span className="sr-only">مستوى الأسعار: </span>
           {PRICE_LABEL[place.priceLevel]}
         </li>
-        <li className={CHIP}>
-          <SettingIcon className="size-4" />
-          {SETTING_LABEL[place.setting]}
-        </li>
+        <li className={CHIP}>{SETTING_LABEL[place.setting]}</li>
         {/* Only ever the positive. An absent flag means «we do not know»,
             not «no» — see `shisha` in lib/places — so there is nothing to
             render for the places without one. */}
-        {place.shisha && (
-          <li className={CHIP}>
-            <IconShisha className="size-4" />
-            فيه شيشة
-          </li>
-        )}
+        {place.shisha && <li className={CHIP}>فيه شيشة</li>}
       </ul>
-      {/* Nobody is sent to a place that has closed, or asked to bring the group.
-          They wrap, for large letters: the header cuts what runs past it. */}
-      {!place.closed && (
-        <div className="mt-3.5 flex flex-wrap gap-2 whitespace-nowrap sm:mt-0 sm:shrink-0">
-          <a
-            href={directionsLink(place)}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-top-directions=""
-            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-ink-900 px-3 text-sm font-semibold text-white transition hover:bg-ink-700 sm:flex-none sm:px-6"
-          >
-            <IconRoute className="size-5" aria-hidden="true" />
-            الاتجاهات
-          </a>
-          <a
-            href="#share"
-            data-top-share=""
-            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-semibold text-ink-900 transition hover:bg-sand-100 sm:flex-none sm:px-6"
-          >
-            <IconSend className="size-5" aria-hidden="true" />
-            رسّلها للربع
-          </a>
-        </div>
-      )}
+      <div className="mt-3.5 flex gap-2 sm:mt-0 sm:shrink-0">
+        <a
+          href={directionsLink(place)}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-top-directions=""
+          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-ink-900 px-3 text-sm font-semibold text-white transition hover:bg-ink-700 sm:flex-none sm:px-6"
+        >
+          <IconOpen className="size-4" aria-hidden="true" />
+          الاتجاهات
+        </a>
+        <a
+          href="#share"
+          data-top-share=""
+          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-semibold text-ink-900 transition hover:bg-sand-100 sm:flex-none sm:px-6"
+        >
+          <IconSend className="size-4" aria-hidden="true" />
+          رسّلها للربع
+        </a>
+      </div>
     </>
   );
 
@@ -193,7 +164,7 @@ export default function PlaceView({
       {/* The breadcrumb «استكشف / <name>» stood here until 3 October, one
           line under the round back button — two ways back, stacked, the second
           repeating the heading under it. The back button falls back to
-          the list for a place opened from a link, which is where the crumb
+          /explore for a place opened from a link, which is where the crumb
           went, and «رجوع للاستكشاف» is still at the foot of the page. */}
 
       {/* The header: the place's drawing or picture, its name, the facts that
@@ -243,12 +214,11 @@ export default function PlaceView({
         )}
       </header>
       {credit}
-      {place.closed && facts}
 
       {/* Above the description, because for an invited visitor this is why
           they opened the page at all — and below the header, so they can see
           what they have been invited to before being told when. */}
-      {!place.closed && <InviteBanner place={place} />}
+      <InviteBanner place={place} />
 
       {/* The cap stays in ch, not in the .measure class — that one styles a
           prose container's children, and this is the paragraph itself.
@@ -261,12 +231,10 @@ export default function PlaceView({
           71 after. */}
       <p className="mt-4 max-w-[46ch] text-base text-ink-600">{place.descriptionAr}</p>
 
-      {!place.closed && facts}
-
       {/* When to go and what is there, before the panels: both decide the
           outing. Price, setting and shisha are chips in the header now. */}
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        <dl className="divide-y divide-line rounded-3xl border border-line bg-white px-4 py-1 shadow-xs sm:grid sm:px-5">
+        <dl className="divide-y divide-line rounded-2xl border border-line bg-white px-3 py-0.5 shadow-xs sm:grid">
           <Fact icon={<IconClock className="size-5 text-ink-900" />} name="أحسن وقت">
             {place.bestTimeAr}
           </Fact>
@@ -276,7 +244,7 @@ export default function PlaceView({
             {place.seasonAr}
           </Fact>
         </dl>
-        <div className="rounded-3xl border border-line bg-white p-4 shadow-xs sm:p-5">
+        <div className="rounded-2xl border border-line bg-white p-3 shadow-xs">
           <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink-900">
             <IconSparkle className="size-5 text-ink-900" />
             أبرز ما فيه
@@ -284,7 +252,7 @@ export default function PlaceView({
           <ul role="list" className="mt-2 space-y-1.5">
             {place.highlightsAr.map((h) => (
               <li key={h} className="flex items-start gap-2 text-sm text-ink-600">
-                <IconCheck className="mt-0.5 size-4 shrink-0 text-palm-600" />
+                <IconCheck className="mt-0.5 size-4 shrink-0 text-palm-500" />
                 {h}
               </li>
             ))}
@@ -297,7 +265,7 @@ export default function PlaceView({
       <BusinessProducts place={place} />
       <OrderPanel place={place} />
       <QueuePanel place={place} />
-      {!place.closed && <ShareHangout place={place} id="share" />}
+      <ShareHangout place={place} id="share" />
       <BusinessGallery place={place} />
 
       <PlaceMap place={place} related={relatedPlaces} />
@@ -307,7 +275,7 @@ export default function PlaceView({
       <div className="mt-6 text-center">
         <Link
           href="/explore"
-          className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-line-control bg-white px-6 font-semibold text-ink-900 transition hover:border-ink-900"
+          className="inline-flex items-center gap-2 rounded-xl border border-line-control bg-white px-6 py-3 font-semibold text-ink-700 shadow-sm transition hover:border-ink-900 hover:text-ink-900"
         >
           <IconBack className="size-4" />
           رجوع للاستكشاف

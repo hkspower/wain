@@ -1,7 +1,6 @@
 import PlaceMapFrame from "@/components/PlaceMapFrame";
 import VoiceControls, { SpeakButton } from "@/components/VoiceControls";
 import { IconMap, IconOpen } from "@/components/icons";
-import { IconRoute } from "@/components/icons-rare";
 import type { Place } from "@/lib/places";
 import { osmLink } from "@/lib/map-frame";
 import { directionsLink, whereInEnglish } from "@/lib/directions";
@@ -39,32 +38,30 @@ export default function PlaceMap({
       </h2>
       <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-xs">
         <PlaceMapFrame place={place} related={related} />
-        <div className="flex flex-wrap items-center gap-2 border-t border-line p-4">
+        <div className="flex flex-wrap items-center gap-3 border-t border-line p-4">
           <a
             href={gmapsPoi}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
+            className="inline-flex min-h-tap items-center gap-2 rounded-xl bg-ink-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-700"
           >
-            <IconOpen className="size-4" />
+            <IconMap className="size-4" />
             افتح في خرائط جوجل
           </a>
           <a
             href={directionsLink(place)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+            className="inline-flex min-h-tap items-center gap-2 rounded-xl border border-line-control bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
           >
-            <IconRoute className="size-4" />
+            <IconOpen className="size-4" />
             الاتجاهات
           </a>
           <a
             href={osm}
             target="_blank"
             rel="noopener noreferrer"
-            // Its 40px tap height is for the finger, not for the eye: on a
-            // phone it has a row to itself, and stood in a hole in the card.
-            className="ms-auto inline-flex min-h-tap items-center text-xs text-ink-500 underline-offset-2 hover:underline max-sm:-my-2"
+            className="ms-auto inline-flex min-h-tap items-center text-xs text-ink-500 underline-offset-2 hover:underline"
           >
             بيانات الخريطة © OpenStreetMap
           </a>

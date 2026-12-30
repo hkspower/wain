@@ -181,43 +181,28 @@ void main() {
     expect(v.resolveClips([part])!.single.asset, 'b.mp3');
   });
 
-  // Corrected in the place list on 23 December 2026: four areas, six best
-  // times, and the best times of six places that have closed. Her recordings
-  // said the old ones and were dropped; the phone's voice says these until the
-  // new takes come in (npm run voice:import), and then this list is empty.
-  // `social-care`, for somebody in distress, is new that day and waits too.
-  const toRecord = [
-    'social-care',
-    'try-jacc',
-    'try-al-salam-palace',
-    'try-abdullah-al-salem-cultural-centre',
-    'try-amricani-cultural-centre',
-    'try-aqua-park',
-    'best-tareq-rajab-museum',
-    'best-modern-art-museum',
-    'best-kuwait-national-museum',
-    'best-abdullah-al-salem-cultural-centre',
-    'best-fish-market',
-    'best-wafra-farms',
-    'best-souq-sharq',
-    'best-aqua-park',
-    'best-entertainment-city',
-    'best-kuwait-zoo',
-    'best-bait-lothan',
-    'best-dickson-house',
-  ];
-
   test(
     'every sentence she can be asked to say has its recording in the app',
     () async {
       // The list is written by a script; the files are what pubspec.yaml ships.
       final lines = buildClipLines(PersonaId.shouq, kPlaces);
-      expect([
-        for (final key in lines.keys)
-          if (!kVoiceClips.containsKey('shouq/$key')) key,
-      ], unorderedEquals(toRecord));
-      for (final (file, _) in kVoiceClips.values) {
-        expect(File('assets/$file').existsSync(), isTrue, reason: file);
+      // The line for somebody in distress (23 December) waits for her voice;
+      // until then the phone's own says it. Its recording takes it off here.
+      const waiting = {'social-care'};
+      expect(
+        waiting.where((k) => kVoiceClips.containsKey('shouq/$k')),
+        isEmpty,
+      );
+      expect(waiting.where(lines.containsKey), hasLength(waiting.length));
+      lines.removeWhere((k, _) => waiting.contains(k));
+      for (final key in lines.keys) {
+        final found = kVoiceClips['shouq/$key'];
+        expect(found, isNotNull, reason: key);
+        expect(
+          File('assets/${found!.$1}').existsSync(),
+          isTrue,
+          reason: found.$1,
+        );
       }
       expect(
         File('pubspec.yaml').readAsStringSync(),
@@ -225,7 +210,7 @@ void main() {
       );
       expect(
         kVoiceClips,
-        hasLength(lines.length - toRecord.length),
+        hasLength(lines.length),
         reason: 'and none for a sentence nobody says',
       );
     },

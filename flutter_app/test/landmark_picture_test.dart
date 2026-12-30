@@ -93,7 +93,7 @@ void main() {
   setUpAll(() async {
     final loader = FontLoader(kFontFamily);
     for (final w in const ['Regular', 'SemiBold', 'Bold']) {
-      loader.addFont(rootBundle.load('assets/fonts/Rubik-$w.ttf'));
+      loader.addFont(rootBundle.load('assets/fonts/IBMPlexSansArabic-$w.ttf'));
     }
     await loader.load();
   });

@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AddToCalendar from "@/components/AddToCalendar";
-import { IconCheck, IconSend } from "@/components/icons";
-import { IconRoute } from "@/components/icons-rare";
+import { IconCheck, IconOpen, IconSend } from "@/components/icons";
 import { haptic } from "@/lib/haptics";
 import { getCategory } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
@@ -88,7 +87,7 @@ export default function InviteBanner({ place }: { place: Place }) {
       // appears after hydration rather than in the markup they first saw.
       aria-label="دعوة"
       className={`mt-6 rounded-3xl border p-4 sm:p-5 shadow-xs ${
-        passed ? "border-line bg-sand-100" : "border-sun-300 bg-sun-100"
+        passed ? "border-line bg-sand-100" : "border-sun-300 bg-sun-50"
       }`}
     >
       <p className="font-display text-lg font-semibold text-ink-900">
@@ -115,7 +114,7 @@ export default function InviteBanner({ place }: { place: Place }) {
           <button
             type="button"
             onClick={propose}
-            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+            className="mt-3 inline-flex min-h-tap items-center gap-2 rounded-2xl bg-ink-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-ink-700"
           >
             <IconSend className="size-4" />
             اقترح وقت ثاني
@@ -127,7 +126,7 @@ export default function InviteBanner({ place }: { place: Place }) {
             type="button"
             onClick={accept}
             disabled={busy}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700 disabled:opacity-60"
+            className="inline-flex min-h-tap items-center gap-2 rounded-2xl bg-ink-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-ink-700 disabled:opacity-60"
           >
             {outcome ? <IconCheck className="size-4" /> : <IconSend className="size-4" />}
             {outcome ? "رديت عليهم" : "تمام، أنا معكم"}
@@ -136,10 +135,10 @@ export default function InviteBanner({ place }: { place: Place }) {
             href={mapsUrl(place)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+            className="inline-flex min-h-tap items-center gap-1.5 rounded-2xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
           >
             الطريق
-            <IconRoute className="size-4" />
+            <IconOpen className="size-4" />
           </a>
           <AddToCalendar
             place={place}

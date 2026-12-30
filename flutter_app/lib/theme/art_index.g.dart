@@ -2,18 +2,10 @@
 // Which drawings exist, so the app asks before it tries to load one.
 library;
 
-/// Slugs with a drawing of their own: mark/ on a tile, pin/ in the head of a
-/// map pin, drawing/ at the top of the place's page. The rest use their
-/// category's icon.
+/// Slugs with a drawing of their own: mark/ on a tile, drawing/ at the top
+/// of the place's page. The rest use their category's icon.
 const Set<String> kPlaceMarkSlugs = {'abdullah-al-salem-cultural-centre', 'al-fanar-mall', 'al-hamra-tower', 'al-kout-mall', 'al-salam-palace', 'al-shaab-beach', 'al-shaheed-park', 'amricani-cultural-centre', 'aqua-park', 'bait-al-othman', 'bait-lothan', 'dickson-house', 'entertainment-city', 'failaka-island', 'fish-market', 'freej-swaileh', 'friday-market', 'grand-mosque', 'green-island', 'gulf-road-cafes', 'hamad-al-mubarak-street', 'jacc', 'khiran', 'kuwait-fairground', 'kuwait-national-museum', 'kuwait-science-centre', 'kuwait-towers', 'kuwait-zoo', 'liberation-tower', 'mais-alghanim', 'mall-360', 'marina-beach', 'marina-crescent', 'marina-mall', 'messilah-beach', 'mirror-house', 'modern-art-museum', 'mubarakiya-tea-houses', 'sabah-al-ahmad-sea-city', 'sadu-house', 'salem-al-mubarak-street', 'salhia-complex', 'seif-palace', 'sheikh-jaber-causeway', 'souq-al-mubarakiya', 'souq-al-safafeer', 'souq-al-watiya', 'souq-sharq', 'tareq-rajab-museum', 'the-avenues', 'tunis-street', 'wafra-farms'};
-
-/// The map pin (map-pin.svg), in its own units: the head's width, where the
-/// tip is from the head's top left corner, and the box the drawing is in.
-const double kPinHead = 304.0;
-const double kPinTipX = 44.0, kPinTipY = 442.0;
-const double kPinBoxX = -14.0, kPinBoxY = -14.0;
-const double kPinBoxW = 332.0, kPinBoxH = 471.0;
 
 const Set<String> kCategoryIconKeys = {'all', 'bag', 'burger', 'coffee', 'cutlery', 'ferris', 'masks', 'palm', 'tower'};
 
-const Set<String> kUiIconNames = {'back', 'bag', 'bags', 'bagsolid', 'both', 'burger', 'calendar', 'call', 'callsolid', 'camera', 'car', 'chat', 'chatsolid', 'check', 'chevron', 'clock', 'clocksolid', 'close', 'closed', 'coins', 'compass', 'cool', 'copy', 'cup', 'cutlery', 'dallah', 'edit', 'endcall', 'family', 'fill', 'filter', 'globe', 'go', 'grid', 'headset', 'hold', 'home', 'homesolid', 'info', 'instagram', 'keypad', 'kids', 'locate', 'map', 'mapsolid', 'masks', 'menu', 'mic', 'micoff', 'minus', 'near', 'new', 'open', 'outdoors', 'palm', 'parking', 'pause', 'people', 'phone', 'pinsolid', 'play', 'plus', 'recent', 'repeat', 'retry', 'route', 'search', 'send', 'share', 'shisha', 'shouq', 'sparkle', 'speaker', 'speakeroff', 'star', 'sun', 'ticket', 'tower', 'transfer', 'trash', 'trend', 'whatsapp'};
+const Set<String> kUiIconNames = {'back', 'bag', 'burger', 'calendar', 'call', 'camera', 'car', 'check', 'chevron', 'clock', 'close', 'coins', 'compass', 'copy', 'cutlery', 'dallah', 'edit', 'endcall', 'ferris', 'filter', 'globe', 'go', 'grid', 'home', 'info', 'instagram', 'locate', 'map', 'masks', 'menu', 'mic', 'micoff', 'minus', 'open', 'palm', 'pause', 'people', 'phone', 'pinsolid', 'play', 'plus', 'retry', 'search', 'send', 'share', 'shouq', 'sparkle', 'speaker', 'speakeroff', 'star', 'sun', 'ticket', 'tower', 'trash', 'whatsapp'};

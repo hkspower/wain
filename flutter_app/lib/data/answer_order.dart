@@ -111,17 +111,19 @@ Asks readAsks(String query) {
   );
 }
 
+/// Is a place's best time another part of the day than the one asked for? One
+/// that names no part, or names this one too, is left alone.
+bool _offHour(Place p, DayPart part) =>
+    !_bestNames(part, p.bestTimeAr) &&
+    DayPart.values.any((k) => _bestNames(k, p.bestTimeAr));
+
 /// The multiplier the season, the price and the hour asked for put on one
 /// place's score.
 double answerFactor(Place p, Asks asks, AnswerClock clock) {
   var f = 1.0;
-  // A place whose best time is another part of the day than the one asked
-  // for; one that names no part, or names this one too, is left alone.
   final part = asks.part;
   if (part != null && p.bestTimeAr.isNotEmpty) {
-    final best = p.bestTimeAr;
-    final other = DayPart.values.any((k) => k != part && _bestNames(k, best));
-    if (!_bestNames(part, best) && other) f *= kOtherPart;
+    if (_offHour(p, part)) f *= kOtherPart;
   } else if (part == null &&
       p.bestTimeAr.isNotEmpty &&
       isKuwaitNight(clock.hour) &&
@@ -244,6 +246,7 @@ List<Place> defaultPicks(
   List<Place> places,
   AnswerClock clock, {
   int limit = 8,
+  bool outdoors = false,
 }) {
   final slot = _slots.firstWhere((s) => s.when(clock));
   final scored = <({Place p, int i, int n, int fits})>[];
@@ -252,7 +255,7 @@ List<Place> defaultPicks(
     final n = slot.tags.where(p.tagsAr.contains).length;
     if (n == 0) continue;
     if (slot.indoorOnly && p.setting != 'indoor') continue;
-    if (slot.outdoorOnly && p.setting == 'indoor') continue;
+    if ((outdoors || slot.outdoorOnly) && p.setting == 'indoor') continue;
     scored.add((
       p: p,
       i: i,
@@ -305,7 +308,7 @@ final RegExp _joiningWa = RegExp(r'^و(?=\S{4})');
 const Set<String> _malls = {'coffee', 'restaurants', 'fastfood'};
 
 final RegExp _compared = RegExp(
-  r'(^|\s)(ارخص|اغلي|احسن|افضل|اكبر|اصغر|ابعد|اقرب|احلي|غير)\s+(من|عن)\s',
+  r'(^|\s)(ارخص|اغلي|احسن|افضل|اكبر|اصغر|ابعد|اقرب|احلي|اهدي|اجمل|ازين|غير)\s+(من|عن)\s',
 );
 
 /// The kind of place a word names, through its synonyms; «كويت» names none.
@@ -346,7 +349,6 @@ List<String> _missedWords(
         w.asksInside.contains(r) ||
         w.asksCheap.contains(r) ||
         w.dear.contains(r) ||
-        w.guests.contains(r) ||
         w.hours.contains(r) ||
         r == 'عصر',
   );
@@ -357,23 +359,41 @@ List<String> _missedWords(
   ];
   // «تو صحيت وأبي ريوق»: what stands before «وأبي» is why, and nothing to lack.
   final why = units.lastIndexWhere((u) => _andWant.hasMatch(normalise(u)));
-  // Only what was typed is said back: a rewrite's words are not.
-  int typedAt(String word) => units.indexWhere((u) {
-    final t = tokenize(u).firstOrNull;
-    return t != null && [t, ...declitic(t)].contains(word);
-  });
+  // Only what was typed is said back: a rewrite's words are not. After «فيه» it
+  // is what was asked for: «مصلى» is read «مسجد».
+  final has = named
+      ? units
+            .take(units.length - 1)
+            .toList()
+            .indexWhere((u) => w.hasIt.hasMatch(normalise(u)))
+      : -1;
+  int typedAt(String word) {
+    final at = units.indexWhere((u) {
+      final t = tokenize(u).firstOrNull;
+      return t != null && [t, ...declitic(t)].contains(word);
+    });
+    return at < 0 && has >= 0 ? has + 1 : at;
+  }
+
+  // Asked for by name: only a word naming another kind of place is not had, or
+  // a thing it is asked whether it has. A mall named holds cafés and
+  // restaurants (the web's note).
+  bool notThere(String word) {
+    final kind = _kindOf(word, index);
+    final at = typedAt(word);
+    if (at >= 0 && w.noThing.hasMatch(normalise(units[at]))) return false;
+    if (kind == null) return has >= 0 && at > has;
+    return kind != top.doc.category &&
+        !(top.doc.category == 'shopping' && _malls.contains(kind));
+  }
+
   final lacked = {
     for (final word in words)
       if (!sure.contains(word) &&
           !asked(word) &&
           !_count.hasMatch(word) &&
           !company.contains(word) &&
-          // Asked for by name: only a word naming another kind of place. A
-          // mall named holds cafés and restaurants (the web's note).
-          (!named ||
-              ![null, top.doc.category].contains(_kindOf(word, index)) &&
-                  !(top.doc.category == 'shopping' &&
-                      _malls.contains(_kindOf(word, index)))) &&
+          (!named || notThere(word)) &&
           (!either || !ordered.any((h) => h.tokens.contains(word))) &&
           // A kind of place the guide has is not something it lacks.
           (named || _kindOf(word, index) == null))
@@ -539,12 +559,14 @@ Answer _orderAnswer(
   List<Place> places,
   AnswerClock c,
 ) {
+  // Whether the picks are to be out of doors: «أبي أقعد برا».
+  var outdoors = false;
   final docs = {for (final d in index.docs) d.id: d};
   List<SearchHit> picksAsHits([List<Place>? from, int? hour]) {
     final picks = defaultPicks(from ?? places, (
       month: c.month,
       hour: hour ?? c.hour,
-    ));
+    ), outdoors: outdoors);
     return [
       for (var i = 0; i < picks.length; i++)
         if (docs['place:${picks[i].slug}'] case final doc?)
@@ -581,18 +603,25 @@ Answer _orderAnswer(
   final at = w.outingAt
       .where((o) => said1.any((t) => _readings(t).any(o.$2.contains)))
       .firstOrNull;
-  if (at != null) {
+  // «أبي أقعد برا بالليل» is one too, out of doors: searched, a tower that is
+  // lit, and shut, led again. At noon in July it is this evening's.
+  final air = said1.any(w.openAir.contains) && !said1.any(_negators.contains);
+  if (at != null || air) {
     bool isHour(String t) =>
         _readings(t).any((r) => w.outingAt.any((o) => o.$2.contains(r)));
     final rest = [
       for (final t in said1)
         w.nightOut.contains(t)
             ? 'نطلع'
-            : isHour(t)
+            : w.openAir.contains(t) || isHour(t)
             ? ''
             : t,
-    ];
-    if (isTopicless(rest.join(' '))) return thePicks(picksAsHits(null, at.$1));
+    ].join(' ');
+    if (isTopicless(rest) || (air && rest.trim().isEmpty)) {
+      outdoors = air;
+      final now = picksAsHits(null, at?.$1);
+      return thePicks(now.isEmpty ? picksAsHits(null, 20) : now);
+    }
   }
   if (isNearOnly(q)) {
     return _answer(
@@ -681,9 +710,11 @@ Answer _orderAnswer(
         if (t != 'شيخ') t,
     ];
     final latin = tokenize(h.doc.keywords.firstOrNull ?? '');
-    if (title.isNotEmpty &&
-        title.every(saidOrSyn.contains) &&
-        title.any(said.contains)) {
+    // «مول ٣٦٠», «مجمع المارينا»: said of either name.
+    bool taken(String t) =>
+        saidOrSyn.contains(t) ||
+        w.mall.contains(t) && said.any(w.mall.contains);
+    if (title.isNotEmpty && title.every(taken) && title.any(said.contains)) {
       return title.length;
     }
     if (latin.isNotEmpty && latin.every(said.contains)) return latin.length;
@@ -729,6 +760,22 @@ Answer _orderAnswer(
       ? head
       : null;
 
+  // …but a meal is a thing as well as an hour: «فطور» is had in the Avenues of a
+  // morning, so a street that is for the night goes behind.
+  final meals = part == null
+      ? const <String>{}
+      : w.asksPart.firstWhere((x) => x.$1 == part.name).$2;
+  final first = words.where((x) => _kindOf(x, index) != null).firstOrNull;
+  final served =
+      first != null &&
+      isW(first, meals.contains) &&
+      places.any(
+        (p) =>
+            !_offHour(p, part!) &&
+            p.tagsAr.any((t) => meals.contains(normalise(t))),
+      );
+  final anyHour = served ? null : spare;
+
   // A thing only a few places have is not a word beside others: when some place
   // answers every topic word, the ones without the rare thing go behind it.
   final placeHits = [
@@ -750,7 +797,6 @@ Answer _orderAnswer(
       ? [
           for (final x in topic)
             if (!where(x) &&
-                !w.seat.contains(x) &&
                 (_foodKind.hasMatch(_kindOf(x, index) ?? '') ||
                     (holders(x) > 0 && holders(x) <= _few)))
               x,
@@ -777,7 +823,7 @@ Answer _orderAnswer(
         final p = bySlug[_slugOf(h)];
         final nb = namedBy(h);
         final named = compared ? -nb.sign : nb;
-        final loose = spare != null && h.doc.category == spare;
+        final loose = anyHour != null && h.doc.category == anyHour;
         final factor = p != null && named <= 0
             ? answerFactor(
                 p,
@@ -814,7 +860,9 @@ Answer _orderAnswer(
                   title.length
             : 0.0;
         // Behind the kind asked for, when it is the hour that brought it.
-        final stray = spare != null && !loose && named <= 0 ? kOtherPart : 1.0;
+        final stray = anyHour != null && !loose && named <= 0
+            ? kOtherPart
+            : 1.0;
         return (
           h: h,
           named: named,
@@ -857,9 +905,19 @@ Answer _orderAnswer(
 
     final kind = besides.any((x) => _kindOf(x, index) != null);
     final any = scored.any((x) => inArea(x.h) && onTopic(x.h));
+    // «أقرب سينما من حولي»: a thing a few places have, and none of them there,
+    // is still the thing asked for.
+    final thing = [
+      for (final x in besides)
+        if (holders(x) <= _few &&
+            placeHits.any((h) => h.tokens.contains(x) && isFor(h, x)))
+          x,
+    ];
+    bool near(SearchHit h) =>
+        thing.isEmpty ? inArea(h) : thing.any(h.tokens.contains);
     int rank(SearchHit h) => inArea(h) && onTopic(h)
         ? 2
-        : inArea(h) && !kind && !any
+        : near(h) && !kind && !any
         ? 1
         : 0;
     _sortStable(scored, (a, b) {
@@ -881,13 +939,23 @@ Answer _orderAnswer(
     (x) => _slugOf(x.h),
   );
   // A review lifts a place within its band, never over one that answers more
-  // of the question.
+  // of the question, nor, words even, over one that is open to the hour asked.
+  int off(_Scored x) {
+    final p = bySlug[_slugOf(x.h)];
+    return part != null && p != null && _offHour(p, part) ? 1 : 0;
+  }
+
+  int more(_Scored a, _Scored b) {
+    final n = a.h.tokens.length - b.h.tokens.length;
+    return n != 0 ? n : off(b) - off(a);
+  }
+
   final was = {for (var i = 0; i < scored.length; i++) scored[i].h: i};
   for (var i = 1; i < rest.length; i++) {
     for (
       var j = i;
       j > 0 &&
-          rest[j].h.tokens.length > rest[j - 1].h.tokens.length &&
+          more(rest[j], rest[j - 1]) > 0 &&
           was[rest[j].h]! < was[rest[j - 1].h]!;
       j--
     ) {
@@ -924,10 +992,11 @@ Answer _orderAnswer(
         if (!out.contains('place:${p.slug}')) p,
     ];
     // «مو لازم بحر» on a mild afternoon rules out the whole of its slot: a
-    // walk then, as in the morning.
+    // walk then, as in the morning, or an evening out.
     final left = [
       picksAsHits(others),
       picksAsHits(others, 9),
+      picksAsHits(others, 20),
     ].where((x) => x.isNotEmpty).firstOrNull;
     if (out.isNotEmpty && left != null) return thePicks(left);
   }
@@ -993,7 +1062,10 @@ Answer _orderAnswer(
       ordered.isNotEmpty) {
     return _answer(outHits, special: const NearSpecial(), opener: opener);
   }
-  final missed = _missedWords(q, index, ordered, lead.isNotEmpty);
+  // «أحسن من المركز العلمي»: the name was said to be left out, not to be had.
+  final missed = compared
+      ? const <String>[]
+      : _missedWords(q, index, ordered, lead.isNotEmpty);
   // The place named has to answer what the question is FOR: a word that is
   // missed is only owned up to when the place answers another that says what it
   // IS. A stray word of its text, a season or an hour is not that, and the
@@ -1002,9 +1074,15 @@ Answer _orderAnswer(
   if (missed.isNotEmpty && lead.isEmpty) {
     final top = ordered.first;
     final guessed = top.guessed ?? const <String>[];
+    final name = tokenize(
+      '${top.doc.title} ${top.doc.keywords.firstOrNull ?? ''}',
+    );
     bool says(String x) =>
         !isW(x, (r) => w.hours.contains(r) || w.weather.contains(r)) &&
-        (_kindOf(x, index) != null || isFor(top, x));
+        (_kindOf(x, index) != null ||
+            isFor(top, x) ||
+            // «Souq Sha», on its way to a name, is that name's so far.
+            (x == raw.last && name.any((m) => m.startsWith(x))));
     if (![
       ...top.tokens,
       ...guessed,

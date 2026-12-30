@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
-import 'svg.dart';
 
 /// The page gutter: 10px on a phone, 16px from `sm` — one value each, every
 /// route, which is what the site's `audit:padding` asserts.
@@ -13,19 +12,6 @@ EdgeInsets pageGutter(BuildContext context, {double vertical = 8}) {
     horizontal: wide ? 16 : 10,
     vertical: wide ? 12 : vertical,
   );
-}
-
-/// Each line, heading and button in it is a stop of its own for a screen reader.
-/// Flutter joins loose words to whatever stands beside them, so «شوق»'s whole half
-/// was one button, the search box was read as the voice switch, and the heading
-/// of «وين؟ شنو هذا» was the whole page (23 December).
-class Stops extends StatelessWidget {
-  final Widget child;
-  const Stops({super.key, required this.child});
-
-  @override
-  Widget build(BuildContext context) =>
-      Semantics(container: true, explicitChildNodes: true, child: child);
 }
 
 /// Centres content at a readable width on tablets and the web build, and gives
@@ -47,10 +33,7 @@ class PageColumn extends StatelessWidget {
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
-        child: Padding(
-          padding: padding ?? pageGutter(context),
-          child: Stops(child: child),
-        ),
+        child: Padding(padding: padding ?? pageGutter(context), child: child),
       ),
     );
   }
@@ -61,13 +44,11 @@ class Panel extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
   final Color color;
-  final double radius;
   const Panel({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(12),
     this.color = Colors.white,
-    this.radius = WainRadius.s2xl,
   });
 
   @override
@@ -76,7 +57,7 @@ class Panel extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: BorderRadius.circular(WainRadius.s2xl),
         border: Border.all(color: WainColors.line),
         boxShadow: WainShadows.xs,
       ),
@@ -111,6 +92,7 @@ class HitArea extends StatelessWidget {
   }
 }
 
+/// A filter chip in the site's two states: ink-filled when on, bordered when off.
 /// Chips in one row that a finger swipes, instead of three rows of them: on a
 /// 390 phone Explore's categories pushed the first place to the middle of the
 /// screen (22 December, on request). The chip at the edge is cut by it, which
@@ -174,21 +156,17 @@ class _ChipRailState extends State<ChipRail> {
   );
 }
 
-/// A filter chip in the site's two states: black with white words when it is
-/// the chosen one, white with a line when it is not.
 class WainChip extends StatelessWidget {
   final String label;
   final bool active;
   final VoidCallback? onTap;
   final Widget? leading;
-  final Widget? trailing;
   const WainChip({
     super.key,
     required this.label,
     required this.active,
     this.onTap,
     this.leading,
-    this.trailing,
   });
 
   @override
@@ -207,10 +185,10 @@ class WainChip extends StatelessWidget {
         child: Opacity(
           opacity: onTap == null ? 0.4 : 1,
           child: Material(
-            color: active ? WainColors.ink900 : Colors.white,
+            color: active ? WainColors.sea100 : Colors.white,
             shape: StadiumBorder(
               side: BorderSide(
-                color: active ? WainColors.ink900 : WainColors.lineControl,
+                color: active ? WainColors.sea200 : WainColors.lineControl,
               ),
             ),
             child: InkWell(
@@ -237,13 +215,9 @@ class WainChip extends StatelessWidget {
                         style: wainText(
                           WainText.xs,
                           weight: FontWeight.w600,
-                          color: active ? Colors.white : WainColors.ink600,
+                          color: active ? WainColors.sea700 : WainColors.ink600,
                         ),
                       ),
-                      if (trailing != null) ...[
-                        const SizedBox(width: 6),
-                        trailing!,
-                      ],
                     ],
                   ),
                 ),
@@ -256,86 +230,7 @@ class WainChip extends StatelessWidget {
   }
 }
 
-/// An icon on the sun: what a tile is on every page (`rounded-2xl bg-sun-300`).
-class IconTile extends StatelessWidget {
-  final String icon;
-  final double size;
-  final double iconSize;
-  final Color ground;
-  const IconTile(
-    this.icon, {
-    super.key,
-    this.size = 44,
-    this.iconSize = 22,
-    this.ground = WainColors.sun300,
-  });
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: ground,
-      borderRadius: BorderRadius.circular(WainRadius.s2xl),
-    ),
-    child: WainSvg.icon(icon, size: iconSize, color: WainColors.ink900),
-  );
-}
-
-/// The site's two buttons, for what a page is mainly there to do: black, and
-/// white with a line. 48 tall, so a thumb finds either.
-ButtonStyle primaryButton({double minHeight = 48, EdgeInsets? padding}) =>
-    FilledButton.styleFrom(
-      minimumSize: Size(0, minHeight),
-      padding: padding ?? const EdgeInsets.symmetric(horizontal: 20),
-      backgroundColor: WainColors.ink900,
-      foregroundColor: Colors.white,
-      disabledBackgroundColor: WainColors.sand200,
-      disabledForegroundColor: WainColors.ink500,
-      textStyle: wainText(WainText.sm, weight: FontWeight.w600),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(WainRadius.xl),
-      ),
-    );
-
-ButtonStyle secondaryButton({double minHeight = 48, EdgeInsets? padding}) =>
-    OutlinedButton.styleFrom(
-      minimumSize: Size(0, minHeight),
-      padding: padding ?? const EdgeInsets.symmetric(horizontal: 20),
-      backgroundColor: Colors.white,
-      foregroundColor: WainColors.ink900,
-      side: const BorderSide(color: WainColors.lineControl),
-      textStyle: wainText(WainText.sm, weight: FontWeight.w600),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(WainRadius.xl),
-      ),
-    );
-
-/// A link inside a line of text: black words on a sun underline, the web's
-/// `link`.
-TextStyle linkText(double size, {FontWeight weight = FontWeight.w600}) =>
-    wainText(size, weight: weight, color: WainColors.ink900).copyWith(
-      decoration: TextDecoration.underline,
-      decorationColor: WainColors.sun300,
-      decorationThickness: 2,
-    );
-
-/// The logo, «وين» with its red pin. 28 tall at the end of the row that tops
-/// every inner page, opposite the way back (PageTop.tsx).
-class WainLogo extends StatelessWidget {
-  final double height;
-  const WainLogo({super.key, this.height = 28});
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    image: true,
-    label: 'وين',
-    child: WainSvg('assets/art/logo.svg', height: height),
-  );
-}
-
-/// The site's empty state: a panel, a compass on the sun, a line, an action.
+/// The site's empty state: dashed panel, compass tile, a line, an action.
 class EmptyState extends StatelessWidget {
   final String title;
   final String? body;
@@ -354,7 +249,19 @@ class EmptyState extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const IconTile('compass', size: 56, iconSize: 28),
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: WainColors.sand100,
+              borderRadius: BorderRadius.circular(WainRadius.s3xl),
+            ),
+            child: const Icon(
+              Icons.explore_outlined,
+              size: 36,
+              color: WainColors.sand600,
+            ),
+          ),
           const SizedBox(height: 16),
           Text(
             title,

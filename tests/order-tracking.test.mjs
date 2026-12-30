@@ -86,25 +86,20 @@ ok('it repeats that payment is on collection', body.includes('الدفع عند 
 
 console.log('\n── the way back exists once there is an order ──');
 // `:visible`, not a count. This assertion was `header a[href*="/orders"]`
-// against the navbar pill; when the navbar went, the only link left was in the
-// DOM and painted by nothing in a browser. A count cannot tell those apart, and
-// that is exactly how the same class of break shipped for /search.
-//
-// One way back at each size (23 December): the tab bar, which every small
-// screen has now, grows a tab for it, and a computer, with no bar, has the
-// tray. Both at once would be the same offer drawn twice.
+// against the navbar pill; when the navbar went, the only link left was
+// AppTabBar's, which is `standalone:block` — in the DOM and painted by
+// nothing in a browser. A count cannot tell those apart, and that is exactly
+// how the same class of break shipped for /search. LiveTray is the browser's
+// route now, and it must be a link a thumb can actually reach.
 await p.goto(B + '/', { waitUntil: 'networkidle' });
 await p.waitForTimeout(400);
 const tray = p.locator('nav[aria-label="طلباتك الحالية"] a[href*="/orders"]:visible');
-const tab = p.locator('nav[aria-label="تنقّل التطبيق"] a[href*="/orders"]:visible');
-ok('a phone gets a tab back to طلباتي', (await tab.count()) === 1);
-ok('…and no tray over it', (await tray.count()) === 0);
-await p.setViewportSize({ width: 1280, height: 800 });
-await p.waitForTimeout(200);
-ok('a computer gets the tray', (await tray.count()) === 1);
-ok('…with the count in Arabic digits', ((await tray.first().textContent({ timeout: 3000 }).catch(() => '')) ?? '').includes('١'));
-ok('…and no tab under it', (await tab.count()) === 0);
-await p.setViewportSize({ width: 390, height: 900 });
+ok('a browser gets a visible way back to طلباتي', (await tray.count()) === 1);
+ok('and it carries the count in Arabic digits', (await tray.first().textContent()).includes('١'));
+// The installed app grows its own tab for this, so the tray must stand down
+// there or the same offer is drawn twice.
+ok('the app tab bar still offers it too',
+  (await p.locator('nav[aria-label="تنقّل التطبيق"] a[href*="/orders"]').count()) === 1);
 
 console.log('\n── forgetting an order ──');
 await p.goto(B + '/orders/', { waitUntil: 'networkidle' });

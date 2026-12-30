@@ -1,4 +1,5 @@
 import type { CSSProperties, SVGProps } from "react";
+import CategoryIcon from "@/components/CategoryIcon";
 
 /**
  * One bespoke drawing per place.
@@ -37,15 +38,12 @@ const S = {
  * not a light touch. In a search result row that put a starved mark next to a
  * normal one.
  *
- * So the weight follows the size instead of being constant: it eases off as the
- * mark grows, which is what optical sizing means. Both ends came down by the
- * same 1.5/1.8 on 2 October, with the UI set: 3.0 at 16px and 2.0 at the hero.
+ * So the weight follows the size instead of being constant. Small marks match
+ * the UI family exactly; the weight eases off as the mark grows, which is what
+ * optical sizing means and keeps the 80px hero at the 2.4 it was drawn for.
  *
- * The UI set went to 2 on its 24 on 23 December and these did not follow. At
- * that ratio (4.0) a drawing with twice the detail closes up at 16px: the
- * towers' legs become one block, the Grand Mosque's door fills in. The two meet
- * where they stand side by side instead: a mark at 32px and an icon at 20 or 24
- * are both lines of 1.7 to 2 pixels.
+ * Both ends came down by the same 1.5/1.8 on 2 October, when the UI set went
+ * to 1.5: 3.0 at 16px (0.0625, the UI ratio again) and 2.0 at the hero.
  */
 const HERO_PX = 80;
 const SMALL_PX = 16;
@@ -58,6 +56,7 @@ function renderedPx(className: string): number {
 
 function strokeFor(px: number): number {
   const t = Math.min(1, Math.max(0, (px - SMALL_PX) / (HERO_PX - SMALL_PX)));
+  // 3.0 == 0.0625 × 48, the UI family's ratio. 2.0 is the hero's weight.
   return +(3.0 - t * 1.0).toFixed(3);
 }
 
@@ -94,9 +93,7 @@ export function Art({ slug }: { slug: string }) {
         <>
           <circle cx="20" cy="17" r="7" style={SEA} />
           <circle cx="20" cy="7.5" r="3" style={SEA} />
-          {/* The two spheres touch, so nothing joins them: a neck was drawn
-              here too, and at the top of the page it was a black dot. */}
-          <path d="M17.6 23.6 16 40M22.4 23.6 24 40" />
+          <path d="M20 10.5V10M17.6 23.6 16 40M22.4 23.6 24 40" />
           <circle cx="32" cy="27" r="4.4" style={SEA} />
           <path d="M32 22.6V19M30.5 31.2 29.5 40M33.5 31.2 34.5 40" />
           <path d="M10 40l1.5-13M14.5 40 13 27M12.25 27v-4" />
@@ -108,8 +105,8 @@ export function Art({ slug }: { slug: string }) {
     case "souq-al-mubarakiya":
       return (
         <>
-          {/* Both arches under the roof: the left one stood through it. */}
-          <path d="M9 40V28a6 6 0 0 1 12 0v12M27 40V28a6 6 0 0 1 12 0v12" style={WHITE} />
+          <path d="M9 40V22a6 6 0 0 1 12 0v18" style={WHITE} />
+          <path d="M27 40V25a5 5 0 0 1 10 0v15" style={WHITE} />
           <path d="M6 18h36" />
           <path d="M24 8v4" />
           <path d="M20.5 18 24 12l3.5 6" style={SEA} />
@@ -246,10 +243,7 @@ export function Art({ slug }: { slug: string }) {
     case "jacc":
       return (
         <>
-          {/* The back shell's own foot stops short: it is behind the front one,
-              and it showed under the ground as a dot. */}
-          <path d="M5 40v-3c0-9 5-16 12-16s12 7 12 16v3Z" style={{ ...WHITE, stroke: "none" }} />
-          <path d="M5 40v-3c0-9 5-16 12-16s12 7 12 16v2" />
+          <path d="M5 40v-3c0-9 5-16 12-16s12 7 12 16v3" style={WHITE} />
           <path d="M19 40v-3c0-11 6-19 14-19s10 8 10 19v3" style={SEA} />
           <path d="M26 22.5V37" opacity={0.5} style={DETAIL} />
           <path d="M33 18v-4" />
@@ -358,7 +352,7 @@ export function Art({ slug }: { slug: string }) {
               silhouette people recognise from the skyline. */}
           <path d="M17 40 19 12h10l6 28" style={WHITE} />
           <path d="M19 12h10" />
-          <path d="M22 20h8M21 28h10.5" style={DETAIL} opacity={0.55} />
+          <path d="M22 20h9M21 28h11" style={DETAIL} opacity={0.55} />
           <path d="M24 12V7" />
           {GROUND}
         </>
@@ -402,12 +396,10 @@ export function Art({ slug }: { slug: string }) {
     case "khiran":
       return (
         <>
-          {/* A boat, for its marina. The two channels it was drawn as were two
-              bars with a flag on them to anybody who had not drawn them. */}
-          <path d="M26 7v18h13Z" style={SEA} />
-          <path d="M21 13v12h-9Z" style={WHITE} />
-          <path d="M8 29h32l-5 7H13Z" style={WHITE} />
-          <path d="M4 40c4 0 4 2.5 8 2.5s4-2.5 8-2.5 4 2.5 8 2.5 4-2.5 8-2.5 4 2.5 8 2.5" opacity={0.5} style={WATER} />
+          {/* Water cut into the desert: two channels and a boat, not a beach. */}
+          <path d="M4 20h40v6H4ZM4 31h40v6H4Z" style={SEA} />
+          <path d="M17 20V9l10 5-10 4.6Z" style={WHITE} />
+          {GROUND}
         </>
       );
 
@@ -575,7 +567,7 @@ export function Art({ slug }: { slug: string }) {
           <path d="M9 12v28M39 12v28" />
           <path d="M7 14h34M7 36h34" />
           <path d="M13 18h22v14H13Z" style={WHITE} />
-          <path d="M15 30l4.5-7 4.5 7M24 30l4.5-7 4.5 7" style={DETAIL_SEA} opacity={0.7} />
+          <path d="M15 30l5-7 5 7M26 30l5-7 5 7" style={DETAIL_SEA} opacity={0.7} />
           <path d="M13 25h22" style={DETAIL} opacity={0.4} />
           {GROUND}
         </>
@@ -671,12 +663,11 @@ export function Art({ slug }: { slug: string }) {
       return (
         <>
           {/* The wheel. Aqua Park has the flume, so the theme park has the
-              thing you can see from the motorway. On its two legs: the stand
-              was a V under the wheel, and the two together were a map pin. */}
+              thing you can see from the motorway. */}
           <circle cx="24" cy="19" r="13" style={WHITE} />
+          <circle cx="24" cy="19" r="2.5" style={DETAIL_SEA} />
           <path d="M24 6v26M11 19h26M15 10l18 18M33 10 15 28" style={DETAIL} opacity={0.5} />
-          <path d="M24 19 15.5 40M24 19l8.5 21" />
-          <circle cx="24" cy="19" r="3.2" style={DETAIL_SEA} />
+          <path d="M18 30 24 40 30 30" />
           {GROUND}
         </>
       );
@@ -751,13 +742,13 @@ export function Art({ slug }: { slug: string }) {
     case "sabah-al-ahmad-sea-city":
       return (
         <>
-          {/* Villas standing over a cut canal, on piles the whole way along.
-              Al-Khiran next door has the boat. */}
+          {/* Villas on a cut canal with a jetty — Al-Khiran next door is drawn
+              as the channels themselves, so this is what was built on them. */}
           <path d="M5 28v-8l7-5.5L19 20v8" style={WHITE} />
           <path d="M23 28v-6l6-4.5L35 22v6" style={WHITE} />
           <path d="M10 28v-4h4v4M27 28v-3.5h4V28" style={DETAIL_SEA} opacity={0.6} />
           <path d="M4 28h40" />
-          <path d="M9 28v6M24 28v6M39 28v6" style={DETAIL} opacity={0.6} />
+          <path d="M38 28v9M42 28v9M40 28v11" style={DETAIL} opacity={0.6} />
           <path d="M4 34c4 0 4 2.5 8 2.5s4-2.5 8-2.5 4 2.5 8 2.5 4-2.5 8-2.5 4 2.5 8 2.5" opacity={0.5} style={WATER} />
           <path d="M4 40c4 0 4 2.5 8 2.5s4-2.5 8-2.5 4 2.5 8 2.5 4-2.5 8-2.5 4 2.5 8 2.5" opacity={0.32} style={WATER} />
         </>
@@ -912,7 +903,7 @@ export function Art({ slug }: { slug: string }) {
 /** The sun a drawing stands in front of, and the two fills, for `style`. */
 export const IN_COLOUR = { "--white": "#fff", "--sea": "var(--color-sea-400)", "--tube": 6.2, "--no": "none" };
 export const Sun = (p: { cx?: number; cy?: number; r?: number }) => (
-  <circle data-sun="" cx="24" cy="24" r="19" {...p} style={{ fill: "var(--color-sun-300)", stroke: "none" }} />
+  <circle cx="24" cy="24" r="19" {...p} style={{ fill: "var(--color-sun-300)", stroke: "none" }} />
 );
 
 export default function PlaceIcon({ slug, className = "size-10", colour, style, ...rest }: Props) {
@@ -927,20 +918,12 @@ export default function PlaceIcon({ slug, className = "size-10", colour, style, 
   // used to look the place up to draw its category, and that one lookup is
   // what imported all 52 records into every page with a pin or a card on it.
   // The general mark is the price of not shipping the catalogue for a case
-  // the build cannot know about. It was CategoryIcon's «الكل», which is a sign
-  // for all of them, and brought the nine category drawings to every page with a
-  // card on it; it is a pin now, before the sun like the rest. On the 24 grid,
-  // which is how the scripts tell it from a drawing.
-  const w = strokeFor(renderedPx(className));
+  // the build cannot know about.
   if (Art({ slug }) === null) {
-    return (
-      <svg {...S} viewBox="0 0 24 24" className={className} strokeWidth={w / 2} style={colour ? (IN_COLOUR as CSSProperties) : undefined} aria-hidden="true" focusable="false">
-        {colour && <Sun cx={12} cy={12} r={9.5} />}
-        <path d="M12 4a5.6 5.6 0 0 0-5.6 5.6c0 4.2 5.6 10.4 5.6 10.4s5.6-6.2 5.6-10.4A5.6 5.6 0 0 0 12 4Z" style={WHITE} />
-        <circle cx="12" cy="9.6" r="2" style={SEA} />
-      </svg>
-    );
+    return <CategoryIcon name="all" className={className} />;
   }
+
+  const w = strokeFor(renderedPx(className));
   return (
     <svg
       {...S}

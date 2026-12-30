@@ -1,9 +1,8 @@
-// سالم's chips have to be read against what is really painted behind them. Their
-// words were white and their ground named as a 10% white over the page's navy,
-// and a chip paints its colour on a sheet of its own first — an opaque white
-// one — so on a phone every suggestion was a blank white pill (22 December). A
-// colour read off the widget says 10% white either way; only the painted pixels
-// tell the two apart. Black words on white since 23 December, held the same way.
+// سالم's chips are white words, so what is painted behind them has to be dark.
+// They named a 10% white over the page's navy, and a chip paints its colour on
+// a sheet of its own first — an opaque white one — so on a phone every
+// suggestion was a blank white pill (22 December). A colour read off the widget
+// says 10% white either way; only the painted pixels tell the two apart.
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -33,16 +32,7 @@ Future<Color> _painted(WidgetTester t, Finder chip) async {
   }))!;
 }
 
-/// The contrast of the chip's own words against what is painted behind them.
-Future<double> _contrast(WidgetTester t, Finder chip) async {
-  final words = t
-      .widget<Text>(find.descendant(of: chip, matching: find.byType(Text)))
-      .style!
-      .color!;
-  final a = words.computeLuminance() + 0.05;
-  final b = (await _painted(t, chip)).computeLuminance() + 0.05;
-  return a > b ? a / b : b / a;
-}
+double _onWhite(Color c) => 1.05 / (c.computeLuminance() + 0.05);
 
 void main() {
   setUp(() {
@@ -65,7 +55,7 @@ void main() {
       matching: find.byType(ActionChip),
     );
     expect(chip, findsWidgets);
-    expect(await _contrast(t, chip.first), greaterThan(4.5));
+    expect(_onWhite(await _painted(t, chip.first)), greaterThan(4.5));
     await t.pumpWidget(const SizedBox());
   });
 
@@ -75,7 +65,7 @@ void main() {
     final chip = find.byKey(const ValueKey('chat-chip-غيره'));
     await t.ensureVisible(chip);
     await t.pump(const Duration(seconds: 1));
-    expect(await _contrast(t, chip), greaterThan(4.5));
+    expect(_onWhite(await _painted(t, chip)), greaterThan(4.5));
     await t.pumpWidget(const SizedBox());
   });
 }

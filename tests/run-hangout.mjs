@@ -9,10 +9,6 @@
  *                   popup and the clipboard each removed in turn. Only one
  *                   link of that fallback chain ever runs on a given device,
  *                   which is what makes the other two worth testing.
- *   one-app       — the one screen the home page, the list, the search and the
- *                   map are since 23 December: moving inside it, the box and
- *                   what it offers, a place that slides up over it, the map
- *                   under a finger, and «موقعي».
  *   map-pin       — the pins, on a phone and on a desktop. The two behaviours
  *                   that must not drift back together: one tap on a touch
  *                   device selects, one click on a desktop still opens.
@@ -37,8 +33,6 @@
  *                   archives made for it. No browser.
  *   late-scripts  — each page with one of its script files held back in turn:
  *                   React must take the page over in place, not draw it again.
- *   icons-in-place — the solid tab, the kinds of place on a white and on a
- *                   black chip, and a sign on every fact of all 52 places.
  *   landmarks     — «معالم الكويت»: on a normal build, that none of it shows;
  *                   on a preview build (NEXT_PUBLIC_SHOW_STANDINS=1), the
  *                   slideshow under the hero (bars, jump, swipe, pause, reduced
@@ -117,9 +111,6 @@ console.log("\n════ الطلعة: the panel, and every way it can fail �
   const env = { ...process.env, WAIN_URL: `http://127.0.0.1:${PORT}` };
   failed += (await run("node", ["tests/hangout-page.test.mjs"], { env })) === 0 ? 0 : 1;
 
-  console.log("\n════ وين كله بشاشة وحدة: the list, the box, a place, the map ════");
-  failed += (await run("node", ["tests/one-app.test.mjs"], { env })) === 0 ? 0 : 1;
-
   console.log("\n════ الخريطة: the pins, on a phone and on a desktop ════");
   failed += (await run("node", ["tests/map-pin.test.mjs"], { env })) === 0 ? 0 : 1;
 
@@ -147,9 +138,6 @@ console.log("\n════ الطلعة: the panel, and every way it can fail �
 
   console.log("\n════ اللمس: a finger's press, and the transitions a phone keeps ════");
   failed += (await run("node", ["tests/press.test.mjs"], { env })) === 0 ? 0 : 1;
-
-  console.log("\n════ الأيقونات: each one in its place ════");
-  failed += (await run("node", ["tests/icons-in-place.test.mjs"], { env })) === 0 ? 0 : 1;
 
   console.log("\n════ معالم الكويت: the slideshow under the hero ════");
   failed += (await run("node", ["tests/landmarks.test.mjs"], { env })) === 0 ? 0 : 1;

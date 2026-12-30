@@ -8,7 +8,6 @@ import '../data/models.dart';
 import '../data/text_kit.dart';
 import '../share/directions.dart';
 import '../theme/app_theme.dart';
-import '../theme/art_index.g.dart';
 import '../theme/colors.dart';
 import 'art.dart';
 import 'landmark_picture.dart';
@@ -21,12 +20,12 @@ const kSettingLabel = {
 };
 
 /// The top of a place's page: its drawing or picture, its name, the facts that
-/// decide an outing and the two things to do about it, in one box
-/// (`PlaceView.tsx`).
+/// decide an outing and the two things to do about it, in one box (the owner's
+/// pick, 22 December; `PlaceView.tsx`).
 ///
-/// The ground the drawing stands on is the line between the box's two halves:
-/// the sky with the name over it, the sea with the facts under it (the owner's
-/// pick, 23 December, after the home page's own picture).
+/// Unlike the site's, it has the round back button on it (router.dart), at the
+/// start corner, where the name would be: the name goes under the button, and
+/// the drawing beside both is larger for it.
 class PlaceHeader extends StatelessWidget {
   final Place place;
 
@@ -34,6 +33,9 @@ class PlaceHeader extends StatelessWidget {
   final VoidCallback onShare;
 
   const PlaceHeader({super.key, required this.place, required this.onShare});
+
+  /// The back button is 48 tall, 16 down; 8 of air under it.
+  static const double backRoom = 72;
 
   /// From here the box is a computer's: facts and buttons on one line.
   static const double wide = 600;
@@ -43,8 +45,8 @@ class PlaceHeader extends StatelessWidget {
     final picture = placePictureOf(place.slug);
     return ClipRRect(
       borderRadius: BorderRadius.circular(WainRadius.s3xl),
-      child: ColoredBox(
-        color: picture != null ? WainColors.sea400 : kPlaceTint,
+      child: DecoratedBox(
+        decoration: BoxDecoration(gradient: placeGradient(place)),
         child: LayoutBuilder(
           builder: (context, box) {
             final w = box.maxWidth;
@@ -56,12 +58,12 @@ class PlaceHeader extends StatelessWidget {
     );
   }
 
-  /// The drawing stands beside the name. Its ground is at 40 of its 48 units,
-  /// so it hangs a sixth of itself under the line. It draws the sea from its
-  /// own ground, or its wave, to its foot; from there down it is painted here.
+  /// The drawing stands beside the name, on a line across the box. Its ground
+  /// is at 40 of its 48 units, so it hangs a sixth of itself under the line:
+  /// a sea has room there.
   Widget _withDrawing(double w) {
     final isWide = w >= wide;
-    final d = isWide ? 208.0 : (w * 0.36).clamp(104.0, 132.0);
+    final d = isWide ? 200.0 : (w * 0.4).clamp(112.0, 160.0);
     final inset = isWide ? 56.0 : 14.0;
     final side = isWide ? 28.0 : 16.0;
     return Column(
@@ -69,22 +71,17 @@ class PlaceHeader extends StatelessWidget {
       children: [
         Stack(
           clipBehavior: Clip.none,
-          alignment: AlignmentDirectional.bottomStart,
           children: [
             ConstrainedBox(
               constraints: BoxConstraints(minHeight: d * 5 / 6 + 16),
               child: Padding(
                 padding: EdgeInsetsDirectional.fromSTEB(
                   side,
-                  side,
-                  inset + d + (isWide ? 24 : 10),
-                  isWide ? 20 : 16,
+                  backRoom,
+                  inset + d + 8,
+                  isWide ? 20 : 14,
                 ),
-                child: Align(
-                  alignment: AlignmentDirectional.bottomStart,
-                  heightFactor: 1,
-                  child: _Name(place: place, isWide: isWide),
-                ),
+                child: _Name(place: place, isWide: isWide),
               ),
             ),
             PositionedDirectional(
@@ -94,29 +91,9 @@ class PlaceHeader extends StatelessWidget {
             ),
           ],
         ),
-        Stack(
-          children: [
-            // A pixel up under the drawing's own water, or the seam between
-            // the two shows as a pale hair. A place with no drawing yet has no
-            // water to carry on.
-            if (kPlaceMarkSlugs.contains(place.slug))
-              Positioned.fill(
-                top: d / 6 - 1,
-                child: const ColoredBox(
-                  key: ValueKey('header-sea'),
-                  color: WainColors.sea400,
-                ),
-              ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                side,
-                d / 6 + 2,
-                side,
-                isWide ? 24 : 16,
-              ),
-              child: _Actions(place: place, onShare: onShare, isWide: isWide),
-            ),
-          ],
+        Padding(
+          padding: EdgeInsets.fromLTRB(side, d / 6 + 2, side, isWide ? 24 : 16),
+          child: _Actions(place: place, onShare: onShare, isWide: isWide),
         ),
       ],
     );
@@ -135,7 +112,12 @@ class PlaceHeader extends StatelessWidget {
         children: [
           Expanded(
             child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(28, 24, 20, 24),
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                28,
+                backRoom,
+                20,
+                24,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -195,7 +177,7 @@ class _Name extends StatelessWidget {
                     ? (long ? WainText.s4xl : WainText.s5xl)
                     : (long ? WainText.s2xl : WainText.s4xl),
                 weight: FontWeight.w700,
-                color: WainColors.ink900,
+                color: Colors.white,
               ),
             ),
           ),
@@ -205,21 +187,18 @@ class _Name extends StatelessWidget {
             child: Text(
               place.name,
               textAlign: TextAlign.right,
-              style: wainText(
-                isWide ? WainText.base : WainText.sm,
-                color: WainColors.ink600,
-              ),
+              style: wainText(WainText.sm, color: WainColors.sea200),
             ),
           ),
           const SizedBox(height: 8),
           Row(
             children: [
-              WainSvg.icon('pinsolid', size: 16, color: WainColors.coral600),
+              WainSvg.icon('pinsolid', size: 16, color: WainColors.sea300),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
                   place.areaAr,
-                  style: wainText(WainText.sm, color: WainColors.ink700),
+                  style: wainText(WainText.sm, color: WainColors.sea100),
                 ),
               ),
             ],
@@ -254,7 +233,7 @@ class _Actions extends StatelessWidget {
             _Chip(
               toArabicNumber(place.rating!),
               says: 'التقييم ${toArabicNumber(place.rating!)} من ٥',
-              icon: WainSvg.icon('star', size: 14, color: WainColors.sun500),
+              icon: WainSvg.icon('star', size: 14, color: WainColors.sun400),
             ),
           if (category != null) _Chip(category.ar),
           _Chip(
@@ -282,27 +261,28 @@ class _Actions extends StatelessWidget {
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 48),
         padding: EdgeInsets.symmetric(horizontal: isWide ? 24 : 12),
-        backgroundColor: WainColors.ink900,
-        foregroundColor: Colors.white,
+        backgroundColor: Colors.white,
+        foregroundColor: WainColors.sea800,
         shape: shape,
       ),
-      icon: WainSvg.icon('open', size: 18, color: Colors.white),
-      label: label('الاتجاهات'),
+      icon: WainSvg.icon('open', size: 18, color: WainColors.sea800),
+      label: label('الطريق'),
     );
-    final share = FilledButton.icon(
+    final share = OutlinedButton.icon(
       key: const ValueKey('header-share'),
       onPressed: () {
         HapticFeedback.selectionClick();
         onShare();
       },
-      style: FilledButton.styleFrom(
+      style: OutlinedButton.styleFrom(
         minimumSize: const Size(0, 48),
         padding: EdgeInsets.symmetric(horizontal: isWide ? 24 : 12),
-        backgroundColor: Colors.white,
-        foregroundColor: WainColors.ink900,
+        backgroundColor: Colors.white.withValues(alpha: 0.1),
+        foregroundColor: Colors.white,
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.4)),
         shape: shape,
       ),
-      icon: WainSvg.icon('send', size: 18, color: WainColors.ink900),
+      icon: WainSvg.icon('send', size: 18, color: Colors.white),
       label: label('رسّلها للربع'),
     );
     if (isWide) {
@@ -333,7 +313,7 @@ class _Actions extends StatelessWidget {
   }
 }
 
-/// A chip on the header's sea: a fact in words.
+/// A chip on the dark box: a fact in words.
 class _Chip extends StatelessWidget {
   final String text;
   final String? says;
@@ -347,7 +327,7 @@ class _Chip extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Colors.white.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(99),
       ),
       child: Row(
@@ -360,7 +340,7 @@ class _Chip extends StatelessWidget {
               style: wainText(
                 WainText.xs,
                 weight: FontWeight.w600,
-                color: WainColors.ink900,
+                color: Colors.white,
               ),
             ),
           ),

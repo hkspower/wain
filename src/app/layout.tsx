@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
-import AppFrame from "@/components/app/AppFrame";
+import { Rubik } from "next/font/google";
 import AppShell from "@/components/AppShell";
 import SiteFooter from "@/components/SiteFooter";
 import AppTabBar from "@/components/AppTabBar";
@@ -12,7 +11,6 @@ import WainAi from "@/components/WainAi";
 import { OG_BASE, OG_DEFAULT_IMAGE } from "@/lib/site-meta";
 import { SHOW_STANDINS } from "@/lib/landmark-gate";
 import { LANDMARKS } from "@/lib/landmarks.g";
-import { liveTrends } from "@/lib/trends";
 import "./globals.css";
 
 /**
@@ -41,12 +39,7 @@ const PREVIEW = SHOW_STANDINS && LANDMARKS.some((l) => l.source !== "ai") ? "sta
 const STANDALONE_BEFORE_PAINT =
   'try{var a=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches||' +
   'window.Capacitor?.isNativePlatform?.()===true;' +
-  'document.documentElement.setAttribute("data-standalone",a?"true":"false")}catch(e){}' +
-  // And whether the address asks for something. The HTML of the list is the
-  // same whatever is asked, so 52 places flashed in front of the four a shared
-  // search is for; globals.css hides them until the app has read the address
-  // (WainApp takes the mark off).
-  'if(/[?&](q|category)=./.test(location.search))document.documentElement.setAttribute("data-asking","");';
+  'document.documentElement.setAttribute("data-standalone",a?"true":"false")}catch(e){}';
 
 /**
  * One family for the whole site: Rubik (23 December, «use new font»).
@@ -58,57 +51,19 @@ const STANDALONE_BEFORE_PAINT =
  * Plex Sans Arabic, the family before it, had. Three weights in two subsets are
  * 110KB against Plex's 146KB. Hierarchy still comes from weight alone.
  *
- * The files are in the project (src/fonts, with the font's licence) and not
- * fetched from Google while building. On 23 December Google began answering
- * about one request in six with a new kind of address, which Next's loader
- * cannot read: the build stopped, at random, on a page nobody had touched. Two
- * files, one variable font each, all the weights in it; the other four Google
- * hands out (Hebrew, Cyrillic, the rest of Latin) draw nothing on this site.
- *
- * Keep the Latin file even though no Latin *word* is ever set here. Its range
- * covers U+0000–00FF, which includes the space character, so Arabic text asks
- * for it regardless. (The loader reads these values without running them: each
- * has to be one literal, long line and all.)
+ * Keep "latin" in the subsets even though no Latin *word* is ever set here.
+ * The Latin subset's unicode-range covers U+0000–00FF, which includes the
+ * space character, so Arabic text matches it regardless. Dropping the subset
+ * does not stop the download — it only stops the preload, so the same bytes
+ * arrive later and block render for longer. Measured both ways.
  */
-const latin = localFont({
-  src: "../fonts/rubik-latin.woff2",
-  weight: "400 700",
+const rubik = Rubik({
+  subsets: ["arabic", "latin"],
+  // 500 was requested for two labels and cost two preloaded font files;
+  // those now use 600, which the site loads anyway.
+  weight: ["400", "600", "700"],
   variable: "--font-arabic",
-  declarations: [
-    { prop: "font-family", value: "Rubik" },
-    {
-      prop: "unicode-range",
-      value: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD",
-    },
-  ],
 });
-
-/** The same family, for the Arabic letters. It names the same variable with the
- *  same value, so it does not matter which of the two rules comes last. */
-const arabic = localFont({
-  src: "../fonts/rubik-arabic.woff2",
-  weight: "400 700",
-  variable: "--font-arabic",
-  adjustFontFallback: false,
-  fallback: ["'Rubik Fallback'"],
-  declarations: [
-    { prop: "font-family", value: "Rubik" },
-    {
-      prop: "unicode-range",
-      value: "U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC",
-    },
-  ],
-});
-
-/**
- * What is on in Kuwait, for the home screen's row (NowRail). Chosen here because
- * the one-screen app is drawn from the layout: only what can be opened, soonest
- * to end first, and only the words a card shows. The records stay on the server.
- */
-const NOW = liveTrends()
-  .filter((t) => t.placeSlug || t.url || t.instagram)
-  .slice(0, 8)
-  .map((t) => ({ id: t.id, title: t.titleAr, where: t.whereAr, from: t.from, until: t.until }));
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.wainkw.com"),
@@ -184,7 +139,7 @@ export default function RootLayout({
     <html
       lang="ar"
       dir="rtl"
-      className={`${latin.variable} ${arabic.variable}`}
+      className={rubik.variable}
       suppressHydrationWarning
       {...(PREVIEW ? { "data-preview": PREVIEW } : {})}
     >
@@ -202,25 +157,31 @@ export default function RootLayout({
             Left as it was, so the next reader does not re-fix it. */}
         <a
           href="#main-content"
-          // Its own surface, so what it reads against is never the page's
-          // business: over a page that ended dark the clipped link measured
-          // 1.10:1 to audit:color. Focused, it is white on ink-900.
+          // Its own surface: the body is dark under /find's end (globals.css,
+          // data-dark-end), and a clipped link inheriting ink over sea-950
+          // read 1.10:1 to audit:color. Focused, it is ink-900 on white as before.
           className="sr-only bg-white text-ink-900 focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-ink-900 focus:px-4 focus:py-2 focus:font-semibold focus:text-white focus:shadow-lg"
         >
           تخطَّ إلى المحتوى
         </a>
+        {/* No top bar. Removed deliberately, and it took the site's only
+            browser-side navigation with it: the home link, the ⌘K search
+            palette (and its keydown listener, which lived in SearchPalette
+            and is now never mounted), and استكشف/عن وين. AppTabBar is
+            `standalone:block`, so it does not stand in for any of that
+            outside the installed app. Two of the losses were real enough to
+            answer: the home page carries the site's one link to /search, and
+            LiveTray below carries the order and ticket pills. */}
         <main id="main-content" className="flex-1">
-          {/* The one-screen app stays on the page behind whatever is opened
-              from it (components/app/AppFrame). */}
-          <AppFrame now={NOW}>{children}</AppFrame>
+          {children}
         </main>
         <SiteFooter />
         {/* Renders nothing at all unless this device has a live order or
             today's ticket, which is why it is not the top bar coming back —
             see LiveTray. */}
         <LiveTray />
-        {/* Above the router, offered on her call centre and in سالم's header.
-            It has to outlive a route change because `open_place` is a
+        {/* Above the router, offered on /find (hers) and in سالم's header
+            (his). It has to outlive a route change because `open_place` is a
             route change: a call mounted by the page that offered it would be
             killed by its own tool. See WainAi. */}
         <WainAi />

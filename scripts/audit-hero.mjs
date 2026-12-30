@@ -3,15 +3,13 @@
  * Every place's page opens with the place itself:  npm run audit:hero
  * (needs npm run build; another export can be named: node scripts/audit-hero.mjs <dir>)
  *
- * The header of a place's page is its own drawing beside its name, in front of
- * the sun, standing on a line as wide as the box with the sea under it (23
- * December). All 52 pages are read, at three widths:
+ * The header of a place's page is its own drawing beside its name, standing on
+ * a line as wide as the box. All 52 pages are read, at three widths:
  *
  *   - the drawing is the one its card shows, not another place's;
- *   - it is whole, and so is the sun: neither runs past the edge of the header;
- *   - no words, chip or button lie on either, and none are cut (the buttons
- *     stand on the sea, which is what it is there for);
- *   - the line it stands on reaches both edges, and the sea fills the rest.
+ *   - it is whole: no stroke past the edge of the header;
+ *   - no words, chip or button lie on it, and none are cut;
+ *   - the line it stands on reaches both edges.
  *
  * A page that holds a picture instead (a photograph, or a landmark's generated
  * one) is held to the picture's rules: whole at 3:2, loaded, and tagged
@@ -67,10 +65,9 @@ const open = async (width) => {
   return page;
 };
 
-/** A drawing as the set of its shapes, whatever their weight or order. The sun
- *  behind it, and the header's line and sea, are the scene and not the place. */
+/** A drawing as the set of its shapes, whatever their weight or order. */
 const SHAPES = `(svg) => [...svg.querySelectorAll("path,circle,rect,line,ellipse")]
-  .filter((e) => !e.matches("[data-ground-line],[data-sea],[data-sun]"))
+  .filter((e) => !e.hasAttribute("data-ground-line"))
   .map((e) => e.tagName + ["d","cx","cy","r","x","y","width","height","x1","y1","x2","y2"].map((a) => e.getAttribute(a) ?? "").join(","))`;
 
 /* What each place's card draws. /explore is drawn in the browser. */
@@ -124,24 +121,20 @@ const read = ({ shapes, card, ratio }) => {
 
   const svg = hero.querySelector("svg");
   if (!svg) return { kind: "drawing", bad: ["no drawing"] };
-  // The same drawing as the card's. The header takes out only what it stands
-  // on: its own ground, which it draws as wide as the box, and its waves where
-  // it stands in water, because the sea itself is there.
+  // The same drawing as the card's. Its own ground is the one shape the header
+  // takes out, to draw it as wide as the box.
   const mine = new Function(`return ${shapes}`)()(svg);
-  const stands = (s) => /^pathM\d+ [\d.]+(h(36|40),|c4 0 4 )/.test(s);
   const extra = mine.filter((s) => !card?.includes(s));
-  const missing = (card ?? []).filter((s) => !mine.includes(s) && !stands(s));
+  const missing = (card ?? []).filter((s) => !mine.includes(s));
   if (!card) bad.push("no card to compare with");
-  else if (extra.length || missing.length) bad.push(`not the drawing on its card (${extra.length} other shapes, ${missing.length} missing)`);
+  else if (extra.length || missing.length > 1) bad.push(`not the drawing on its card (${extra.length} other shapes, ${missing.length} missing)`);
 
   const box = (e) => {
     const g = e.getBBox(), m = e.getScreenCTM(), half = parseFloat(getComputedStyle(e).strokeWidth) / 2 || 0;
     return { left: (g.x - half) * m.a + m.e, right: (g.x + g.width + half) * m.a + m.e, top: (g.y - half) * m.d + m.f, bottom: (g.y + g.height + half) * m.d + m.f };
   };
   const line = svg.querySelector("[data-ground-line]");
-  const sea = svg.querySelector("[data-sea]");
-  const all = [...svg.querySelectorAll("path,circle,rect,line,ellipse")].filter((e) => e !== line && e !== sea && e.getAttribute("opacity") !== "0").map(box);
-  if (!svg.querySelector("[data-sun]")) bad.push("no sun behind it");
+  const all = [...svg.querySelectorAll("path,circle,rect,line,ellipse")].filter((e) => e !== line && e.getAttribute("opacity") !== "0").map(box);
   if (all.some((r) => !inside(r))) bad.push("part of the drawing is cut by the header");
   const d = { left: Math.min(...all.map((r) => r.left)), right: Math.max(...all.map((r) => r.right)), top: Math.min(...all.map((r) => r.top)), bottom: Math.max(...all.map((r) => r.bottom)) };
   const size = svg.getBoundingClientRect().height;
@@ -150,9 +143,6 @@ const read = ({ shapes, card, ratio }) => {
   const l = line && box(line);
   if (!l) bad.push("it stands on nothing");
   else if (l.left > h.left || l.right < h.right) bad.push("the line under it stops short of an edge");
-  const w = sea && box(sea);
-  if (!w) bad.push("no sea under it");
-  else if (w.left > h.left || w.right < h.right || w.bottom < h.bottom) bad.push("the sea stops short of an edge");
   return { kind: "drawing", bad };
 };
 

@@ -1,51 +1,17 @@
 # The icon set
 
-On a 24-unit grid with 2px rounded strokes (1.5 until 23 December), in four files:
-
-| File | What is in it |
-|---|---|
-| `src/components/icons.tsx` | the outlines many pages draw. Every page downloads this file whole |
-| `icons-rare.tsx` | the outlines one or two pages draw. Its header says what may never go in it |
-| `icons-category.tsx` | the kinds of place, in two colours: `CategoryIcon` draws them |
-| `icons-tabs.tsx` | the tab you are on, solid: `AppTabBar` draws them |
-
-The 52 places' own drawings are `PlaceIcon.tsx`, on a 48 grid, in colour on a card
-and an outline on a map pin (`npm run audit:place-icons`).
+The icons are in `src/components/icons.tsx` and `icons-rare.tsx` (`npm run audit:icons` counts them), all on a 24-unit grid with 1.5px
+rounded strokes and no fill — a clean outline since 2 October. IconStar and
+IconPinSolid stay solid: a rating and a selected pin are read by their fill.
+The 52 place marks in `PlaceIcon.tsx` went outline-only the same day, and
+`audit:place-icons` now flags a tint instead of asking for one.
 
 ```
 npm run audit:icons
 ```
 
-Renders every icon in a browser, measures it, and writes a contact sheet to
-`docs/icons.png`. It exits 1 on anything out of line, since 23 December: it only
-ever printed, so a scan with six things to look at in it was a green scan.
-
-## Two colours, and a solid tab, 23 December
-
-The owner asked for better icons five times. What he liked was the drawings on the
-cards: a black line, the sun, one part in the sea's blue. The signs around them were
-thin and colourless and could have been any site's. So:
-
-- **The kinds of place speak the drawings' language.** The outline is
-  `currentColor`, because the same picture stands on a white chip and, chosen, on a
-  black one. The fills are fixed, the sun and the sea and nothing else: red is the
-  logo's and the pins'. A black mark (the seeds on the bun) may lie on a fill and
-  nowhere else, or it is gone on the black chip. They are drawn for 20 to 24px, and
-  hold at 16.
-- **The tab you are on is solid**, on its sun. Each is its outline twin filled, so
-  nothing moves when one turns into the other, and what was drawn inside it is cut
-  out in the sun.
-- **Eighteen signs the site had no picture for**, outlines: Recent, Trend, New, Near,
-  Cool, Outdoors, Both, Kids, Shisha, Parking, Closed, Cup, Keypad, Headset,
-  Transfer, Repeat, Hold, Fill.
-- **Redrawn because they read weakly at 16px**: Sparkle's small star is solid (it was
-  a blob with a pinhole), a coin says «١», the ticket has three dots for its tear,
-  Open's box stops short of its arrow, Locate has a dot the size of a person, Home
-  has an arch for a door, WhatsApp's handset is solid as WhatsApp's own is.
-
-A fill is written as a style (`fill: var(--color-sun-300)`), not a class: the phone
-app and the Figma sheet take the icons out of a page that has no stylesheet.
-`scripts/lib/theme-tokens.mjs` turns the tokens into colours for them.
+Renders every icon in a browser, measures where each one actually sits on the
+grid, and writes a contact sheet to `docs/icons.png`.
 
 ## The second half, 22 December
 
@@ -81,31 +47,15 @@ same way — take it off and look at what is left.
 
 ## What the audit measures, and why
 
-**Each family has its own rule.** One rule for all three could only be a loose one.
-
 **Size is judged on area, not height.** Height was the obvious measure and it
 was wrong: a car and a speaker are wider than they are tall, and forcing either
 to the height of a clock face turns the car into a van. What makes one icon
 look a different size from its neighbours is how much ink it puts down, so
-that is what is checked — against the middle of its own family, with a generous
-30% band. This is for catching the glaring, not for tuning.
+that is what is checked — against the median, with a generous 30% band. This
+is for catching the glaring, not for tuning.
 
 **Centring is checked on everything.** A glyph a unit off the grid's centre
 looks dropped or floating next to the text it sits beside.
-
-**An outline has the set's line and no colour of its own.** Every line is 2, and
-how much of the box is line stays within half of the set's middle: a blot or a
-hairline is outside it.
-
-**A kind of place shows both its colours.** They are counted in pixels, because a
-dot of blue in a black ring is a black ring: the dallah's lid was 2.4% of its box
-before it was drawn bigger, and 3% is the least that shows. No third colour, and
-no black mark off its fill.
-
-**A solid tab is seen at arm's length**, where an icon is a smudge of some
-darkness, so it is measured as one, in the bar's own colours: at least half as dark
-again as its outline. The bar used to draw the same outline in black on the sun,
-which is 1.2 times. The new ones are 1.7 to 2.5.
 
 **Some marks are meant to be short**, and the audit knows which. A horizontal
 arrow drawn to the full 17 units would tower over its label; a tick and a cross
@@ -134,9 +84,11 @@ is why the sheet exists:
 - **Palm**, redrawn once, was still wrong. Its fronds were closed shapes about
   two units across, and a 1.8 stroke centred on a two-unit shape fills it in
   completely — four of them merged into one canopy that read as a mushroom.
-  They are open strokes now.
+  They are open strokes now, like the tower, which is the clearest glyph in the
+  set for exactly that reason.
 - **Cutlery** had a two-tined fork, which reads as a tuning fork. It has three.
 
+The audit now reports nothing out of line.
 
 ## Accessibility
 

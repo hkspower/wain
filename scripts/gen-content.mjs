@@ -51,9 +51,6 @@ const load = async (rel) => {
 const { places, categories } = await load("src/lib/places.ts");
 const { HUB_ACTIONS } = await load("src/lib/wain-hub.ts");
 const { PERSONAS, buildClipLines, forSpeech } = await load("src/lib/voice-lines.ts");
-const { PLACE_FACTS } = await load("src/lib/place-facts.g.ts");
-const { CAFES } = await load("src/lib/cafes.g.ts");
-const { TRENDS } = await load("src/lib/trends.g.ts");
 rmSync(tmp, { recursive: true, force: true });
 
 /* ── routes ───────────────────────────────────────────────────────────────
@@ -118,8 +115,7 @@ const price = (n) => "·".repeat(n) + ` (${n})`;
    field's own comment in places.ts. */
 const COVERAGE = [
   ["rating", (p) => p.rating !== undefined, "absent = no rating known, not zero"],
-  ["coordsUnverified", (p) => p.coordsUnverified, "the pin is the right area and not a door"],
-  ["closed", (p) => p.closed, "nobody can go there; never offered, still found by name"],
+  ["coordsUnverified", (p) => p.coordsUnverified, "drafted coordinate, pin is approximate"],
   ["summerOk", (p) => p.summerOk, "outdoors that summer does not ruin"],
   ["shisha", (p) => p.shisha, "absent = unknown, never «no»"],
   ["featured", (p) => p.featured, "shown on the home page rail"],
@@ -256,47 +252,6 @@ rule(3);
 for (const [name, fn, meaning] of COVERAGE) {
   row([`\`${name}\``, `${has(fn)}`, meaning]);
 }
-w();
-
-/* The facts, cafés and what is on come from data/*.json (`npm run
-   place-facts`), where every line has its sources. A count here is what the
-   site can say; what is missing is what nobody could prove. */
-const facts = Object.values(PLACE_FACTS);
-w("## Before you set out");
-w();
-w("Hours, prices and numbers, from `data/place-facts.json`. A place without one");
-w("has none we could prove.");
-w();
-row(["fact", "places"]);
-rule(2);
-for (const f of ["hoursAr", "entryAr", "phone", "hotline", "instagram", "website", "noteAr"]) {
-  row([`\`${f}\``, facts.filter((x) => x[f]).length]);
-}
-for (const s of [...new Set(facts.map((x) => x.status))].sort()) {
-  row([`status \`${s}\``, facts.filter((x) => x.status === s).length]);
-}
-w();
-
-w("## Cafés by name");
-w();
-w(`**${CAFES.length}** from \`data/cafes.json\`. They have no page, no rating and no pin.`);
-w();
-row(["منطقة", "count", "cafés"]);
-rule(3);
-for (const area of new Set(CAFES.map((c) => c.areaAr))) {
-  const list = CAFES.filter((c) => c.areaAr === area);
-  row([area, list.length, list.map((c) => c.nameAr ?? c.name).join("، ")]);
-}
-w();
-
-w("## What is on");
-w();
-w("From `data/trends.json`. A thing past its last day is not offered; one with");
-w("none goes quiet three months after it was looked at.");
-w();
-row(["", "from", "last day", "looked at"]);
-rule(4);
-for (const t of TRENDS) row([t.titleAr, t.from ?? "", t.until ?? "", t.checked]);
 w();
 
 w("## What the catalogue cannot answer yet");

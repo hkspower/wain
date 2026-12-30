@@ -3,7 +3,6 @@
  * Put recorded takes into the site's clip library.
  *
  *   npm run voice:import -- <folder>
- *   npm run voice:import -- --prune
  *
  * gen-voice.mjs records with an API key against api.elevenlabs.io. Where
  * neither is available the takes come through the ElevenLabs connector
@@ -26,11 +25,6 @@
  *
  * Clips already in the library are kept unless the folder holds a new take for
  * them, so a second folder can fix one line.
- *
- * --prune records nothing. It drops the clips of sentences the site no longer
- * writes: a corrected area or best time left her saying the old one aloud over
- * the new one in writing (17 of them on 23 December 2026). Until the new
- * sentence is recorded, the phone's own voice says it.
  */
 import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -42,47 +36,15 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const VOICE_DIR = process.env.WAIN_VOICE_DIR
-  ? path.resolve(process.env.WAIN_VOICE_DIR)
-  : path.join(root, "public/voice");
-const MANIFEST = path.join(VOICE_DIR, "manifest.json");
-
-/** Every sentence the site writes, by persona and key. */
-const allLines = JSON.parse(
-  execFileSync("node", ["scripts/gen-voice.mjs", "--lines"], { cwd: root, encoding: "utf8" })
-);
-
-/** Write the manifest, and delete the files nothing in it plays any more. */
-function save(manifest) {
-  writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
-  const used = new Set(Object.values(manifest.clips));
-  for (const persona of Object.keys(manifest.personas)) {
-    const folder = path.join(VOICE_DIR, persona);
-    if (!existsSync(folder)) continue;
-    for (const f of readdirSync(folder)) if (!used.has(`/voice/${persona}/${f}`)) rmSync(path.join(folder, f));
-  }
-}
-
-if (process.argv[2] === "--prune") {
-  const manifest = JSON.parse(readFileSync(MANIFEST, "utf8"));
-  const old = Object.keys(manifest.clips).filter((id) => {
-    const cut = id.indexOf("/");
-    return allLines[id.slice(0, cut)]?.[id.slice(cut + 1)] !== manifest.texts?.[id];
-  });
-  for (const id of old) for (const part of ["clips", "texts", "hashes", "gains"]) delete manifest[part]?.[id];
-  save(manifest);
-  console.log(`voice:import: ${old.length} clip(s) dropped, ${Object.keys(manifest.clips).length} kept.`);
-  for (const id of old) console.log(`  ${id}`);
-  process.exit(0);
-}
-
 const dir = process.argv[2] && path.resolve(process.argv[2]);
 if (!dir || !existsSync(path.join(dir, "takes.json"))) {
   console.error("voice:import <folder> — the folder needs a takes.json (see the header of this script).");
   process.exit(1);
 }
 const { persona, voiceId, model, takes } = JSON.parse(readFileSync(path.join(dir, "takes.json"), "utf8"));
-const lines = allLines[persona];
+const lines = JSON.parse(
+  execFileSync("node", ["scripts/gen-voice.mjs", "--lines"], { cwd: root, encoding: "utf8" })
+)[persona];
 if (!lines) {
   console.error(`voice:import: no persona «${persona}».`);
   process.exit(1);
@@ -96,6 +58,10 @@ if (strangers.length) {
   process.exit(1);
 }
 
+const VOICE_DIR = process.env.WAIN_VOICE_DIR
+  ? path.resolve(process.env.WAIN_VOICE_DIR)
+  : path.join(root, "public/voice");
+const MANIFEST = path.join(VOICE_DIR, "manifest.json");
 const FORMAT = "mp3_44100_64";
 const manifest = existsSync(MANIFEST)
   ? JSON.parse(readFileSync(MANIFEST, "utf8"))
@@ -197,7 +163,11 @@ try {
     // No playback volumes: every file is already at one loudness. voice:levels
     // can only turn clips down, to the quietest of them, by a cruder measure.
     delete manifest.gains;
-    save(manifest);
+    writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
+    const used = new Set(Object.values(manifest.clips).map((url) => path.basename(url)));
+    for (const f of readdirSync(path.join(VOICE_DIR, persona))) {
+      if (!used.has(f)) rmSync(path.join(VOICE_DIR, persona, f));
+    }
     const missing = Object.keys(lines).filter((k) => !manifest.clips[`${persona}/${k}`]);
     const secs = texts.reduce((s, t) => s + done[t].seconds, 0);
     console.log(

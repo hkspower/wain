@@ -48,10 +48,6 @@ void main() {
         );
         expect(t.getRect(bar).top, lessThan(t.getRect(firstRow.first).top));
 
-        // On a 320 phone the bar is under the first screen since the logo took a
-        // row of its own at the top (23 December).
-        await t.ensureVisible(bar);
-        await t.pump();
         await t.tap(bar);
         await t.pump(const Duration(milliseconds: 300));
         final map = find.byKey(const ValueKey('search-map'));

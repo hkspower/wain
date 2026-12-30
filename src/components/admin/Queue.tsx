@@ -42,7 +42,7 @@ const STATUS_LABEL: Record<TicketStatus, string> = {
 };
 
 const STATUS_TONE: Record<TicketStatus, string> = {
-  waiting: "bg-sun-100 text-ink-900",
+  waiting: "bg-sun-100 text-sun-900",
   called: "bg-sun-50 text-ink-900",
   served: "bg-palm-500/12 text-palm-700",
   no_show: "bg-coral-50 text-coral-700",
@@ -204,7 +204,7 @@ export default function Queue({ onCountChange }: { onCountChange?: (n: number) =
 
       {/* Call next — the one action a counter repeats all day. */}
       {next && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-ink-900 bg-sun-100 p-4 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-ink-900 bg-sun-50 p-4 sm:p-5">
           <span className="text-sm font-semibold text-ink-900">
             التالي: رقم{" "}
             <strong className="font-display text-2xl">{toArabicDigits(next.number)}</strong>

@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wain/ai/call_controller.dart';
 import 'package:wain/ai/config.dart';
-import 'package:wain/ai/salem_transcript.dart';
 import 'package:wain/app/app_state.dart';
 import 'package:wain/main.dart';
 import 'package:wain/map/wain_map.dart';
@@ -60,7 +59,7 @@ void main() {
   setUpAll(() async {
     final loader = FontLoader(kFontFamily);
     for (final w in const ['Regular', 'SemiBold', 'Bold']) {
-      loader.addFont(rootBundle.load('assets/fonts/Rubik-$w.ttf'));
+      loader.addFont(rootBundle.load('assets/fonts/IBMPlexSansArabic-$w.ttf'));
     }
     await loader.load();
   });
@@ -451,7 +450,6 @@ void main() {
         // 7 October: switching from her call to his chat used to mean
         // starting over — the last screen offered another call and nothing
         // else, and سالم knew nothing of what she had found.
-        SalemTranscript.instance.clear();
         final sessions = await placeCall(t, FakeKeepAlive());
         await sessions.single.tools['show_places']!({'query': 'بحر'});
         await t.pump(const Duration(milliseconds: 300));
@@ -463,24 +461,9 @@ void main() {
           await t.pump(const Duration(milliseconds: 100));
         }
         expect(find.byKey(const ValueKey('call-sheet')), findsNothing);
-        // Asked once, as the visitor's own words, and out of his tab's address
-        // the moment it was (23 December).
-        expect(find.byType(SalemScreen), findsOneWidget);
-        final lines = SalemTranscript.instance.lines.whereType<ChatText>();
-        expect(
-          [
-            for (final l in lines)
-              if (l.role == 'user') l.text,
-          ],
-          ['بحر'],
-        );
-        expect(
-          [
-            for (final l in lines)
-              if (l.role == 'system') l.text,
-          ],
-          ['${ChatCopy.fromCall}: «بحر»'],
-        );
+        final salem = t.widget<SalemScreen>(find.byType(SalemScreen));
+        expect(salem.initialQuery, 'بحر');
+        expect(salem.handoffFrom, 'call');
         await t.pumpWidget(const SizedBox());
       },
     );

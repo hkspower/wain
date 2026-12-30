@@ -207,17 +207,12 @@ class SpeechPart {
   /// word (`_saidFor`). The text is what is on screen, and what the phone's
   /// voice says.
   final String? clip;
-
-  /// How it is said, where that is not how it is written: «٨ ص – ١١ م» is
-  /// «من ٨ الصبح لين ١١ بالليل», and a phone number is read digit by digit.
-  final String? say;
   const SpeechPart({
     this.key,
     required this.text,
     this.optional = false,
     this.note = false,
     this.clip,
-    this.say,
   });
 }
 
@@ -308,18 +303,6 @@ List<SpeechPart> answerParts(
     ];
   }
   final top = places.first;
-  // Asked for by its name, and there is nothing to go to: that first, and then
-  // somewhere that is open (23 December, `answerParts` on the web).
-  if (top.closed != null) {
-    final next = places.where((p) => p.closed == null).firstOrNull;
-    return [
-      ...echo,
-      ...open,
-      SpeechPart(text: '${top.nameAr}: ${top.closed}', note: next != null),
-      if (next != null)
-        SpeechPart(key: 'try-${next.slug}', text: placeTryLine(next)),
-    ];
-  }
   return [
     ...echo,
     ...open,

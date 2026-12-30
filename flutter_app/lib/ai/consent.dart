@@ -20,7 +20,6 @@ import 'package:provider/provider.dart';
 import '../app/app_state.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
-import '../widgets/layout.dart';
 import 'config.dart';
 
 /// True when the visitor has agreed — now or before. False leaves everything
@@ -33,9 +32,7 @@ Future<bool> ensureAiConsent(BuildContext context) async {
     isScrollControlled: true,
     backgroundColor: WainColors.sand50,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(WainRadius.s3xl),
-      ),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (_) => const AiConsentSheet(),
   );
@@ -52,69 +49,81 @@ class AiConsentSheet extends StatelessWidget {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-        child: Stops(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  AiPrivacyCopy.consentTitle,
-                  style: wainText(
-                    WainText.lg,
-                    weight: FontWeight.w700,
-                    color: WainColors.ink900,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                AiPrivacyCopy.consentBody,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                AiPrivacyCopy.consentTitle,
                 style: wainText(
-                  WainText.sm,
-                  color: WainColors.ink600,
-                  height: 1.75,
+                  WainText.lg,
+                  weight: FontWeight.w700,
+                  color: WainColors.ink900,
                 ),
               ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
-                  key: const ValueKey('ai-consent-details'),
-                  onPressed: () {
-                    // Close the question first: a details page opened over an
-                    // unanswered modal leaves the answer hanging behind it.
-                    final router = GoRouter.of(context);
-                    Navigator.of(context).pop(false);
-                    router.push('/privacy');
-                  },
-                  child: Text(
-                    AiPrivacyCopy.details,
-                    style: linkText(WainText.sm),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              AiPrivacyCopy.consentBody,
+              style: wainText(
+                WainText.sm,
+                color: WainColors.ink600,
+                height: 1.75,
+              ),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: const ValueKey('ai-consent-details'),
+                onPressed: () {
+                  // Close the question first: a details page opened over an
+                  // unanswered modal leaves the answer hanging behind it.
+                  final router = GoRouter.of(context);
+                  Navigator.of(context).pop(false);
+                  router.push('/privacy');
+                },
+                child: Text(
+                  AiPrivacyCopy.details,
+                  style: wainText(
+                    WainText.sm,
+                    weight: FontWeight.w600,
+                    color: WainColors.sea700,
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              FilledButton(
-                key: const ValueKey('ai-consent-agree'),
-                onPressed: () => Navigator.of(context).pop(true),
-                style: primaryButton(),
-                child: const Text(AiPrivacyCopy.agree),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              key: const ValueKey('ai-consent-agree'),
+              onPressed: () => Navigator.of(context).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: WainColors.sea600,
+                minimumSize: const Size.fromHeight(48),
               ),
-              const SizedBox(height: 4),
-              TextButton(
-                key: const ValueKey('ai-consent-decline'),
-                onPressed: () => Navigator.of(context).pop(false),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size.fromHeight(44),
-                ),
-                child: Text(
-                  AiPrivacyCopy.notNow,
-                  style: wainText(WainText.base, color: WainColors.ink700),
+              child: Text(
+                AiPrivacyCopy.agree,
+                style: wainText(
+                  WainText.base,
+                  weight: FontWeight.w600,
+                  color: Colors.white,
                 ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 4),
+            TextButton(
+              key: const ValueKey('ai-consent-decline'),
+              onPressed: () => Navigator.of(context).pop(false),
+              style: TextButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+              ),
+              child: Text(
+                AiPrivacyCopy.notNow,
+                style: wainText(WainText.base, color: WainColors.ink700),
+              ),
+            ),
+          ],
         ),
       ),
     );

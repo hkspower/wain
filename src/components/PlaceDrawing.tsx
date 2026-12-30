@@ -28,20 +28,19 @@ const DEEP = 400;
 
 /**
  * How far down a drawing comes to stand at the sea's edge. On a card these
- * have a line or two of water under them and air between; here the sea itself
- * is under them, and they floated over it. Their upper wave goes too, for the
- * same reason.
+ * eight have a line or two of water under them and air between; here the sea
+ * itself is under them, and they floated over it. Their upper wave goes too,
+ * for the same reason.
  */
 const LOWER: Record<string, number> = {
   "souq-sharq": 7,
-  "marina-beach": 4,
+  "marina-beach": 8,
   "messilah-beach": 7,
   "marina-crescent": 12,
   "sabah-al-ahmad-sea-city": 6,
   "failaka-island": 8,
   "green-island": 10,
   "gulf-road-cafes": 3,
-  khiran: 5,
 };
 const isWave = (n: ReactNode) => isValidElement<{ d?: string }>(n) && /^M\d+ [\d.]+c4 0 4 /.test(n.props.d ?? "");
 

@@ -24,20 +24,26 @@ export type Wants =
 
 const FACTS: [FactAsked, RegExp][] = [
   ["hours", /^(?:[يت](?:فتح|سكر|بطل|قفل)(?:ون)?|دوام(?:ه|هم|ها)?|اوقات|مواعيد|opens?|closes?|closed|hours|opening|closing)$/],
-  ["entry", /^(?:دخول(?:يه|ه|هم|ها)?|تذكر(?:ه|ته|تهم)|تذاكر|تيكت|tickets?|entry|entrance|admission)$/],
+  ["entry", /^(?:رسوم|دخول(?:يه|ه|هم|ها)?|تذكر(?:ه|ته|تهم)|تذاكر|تيكت|tickets?|entry|entrance|admission)$/],
   ["phone", /^(?:(?:رقم|تلفون|تليفون|هاتف)(?:ه|ها|هم)?|[انت]تصل(?:هم|ي)?|[انت]كلم(?:ه|ها|هم)|phone|number)$/],
   ["instagram", /^(?:انست[قغج]رام(?:ه|ها|هم)?|انستا(?:هم)?|حساب(?:ه|ها|هم)?|instagram|insta)$/],
-  ["website", /^(?:ويب|سايت(?:هم)?|ويبسايت|الكتروني|كتروني|website)$/],
+  // «كتروني» is «إلكتروني» without the «ال» it begins with (tokenize).
+  ["website", /^(?:ويب|سايت(?:هم)?|ويبسايت|كتروني|website)$/],
   ["booking", /^(?:[انت]?حجز(?:ه|هم|ي|لي)?|حجوزات|book|booking|reserve|reservations?)$/],
   ["parking", /^(?:مواقف(?:ه|هم)?|موقف|[انت]وقف|باركن(?:ج|ق|غ)?|باركينج|parking)$/],
 ];
 /** What goes with the asking, and names no place: whose ticket it is, the car
- *  to park, the table to book. */
+ *  to park, the table to book, «موقعهم الإلكتروني» — «موقع» alone is where. */
 const WITH_IT: Partial<Record<FactAsked, RegExp>> = {
   entry: /^(?:كبار|صغار|اطفال|طفل|عيال|شخص|حق|adults?|kids|child)$/,
   parking: /^سيار(?:ه|ات|تي|تنا)$/,
   booking: /^(?:طاوله|طاولات|table)$/,
+  website: /^موقع(?:ه|ها|هم)?$/,
 };
+/** «ساعات عمل الأفنيوز»: «عمل» alone is a job. */
+const OPENING = /(?:ساعات|[أا]وقات) +(?:ال|)عمل(?= |$)/;
+/** «فيه مكان حق السيارات؟»: parking, in more words. */
+const CAR_SPOT = /مكان +(?:حق +(?:ال|)|لل|ل)سيار(?:[هة]|ات|تي|تنا)/;
 /** «يفتح الجمعة؟», «دوامه بالسبت»: when, not where — while «سوق الجمعة» is a
  *  name. */
 const DAY = /^(?:جمعه|سبت|احد|اثنين|ثلاثاء|اربعاء|خميس|ويكند)$/;
@@ -53,7 +59,7 @@ const ABOUT_A_PLACE: [FactAsked, RegExp][] = [
 /** A fact asked for, and the question without the words that ask for it.
  *  `sure` when the words ask for nothing else. */
 export function factAsked(query: string): { what: FactAsked; rest: string; sure: boolean } | null {
-  const units = query.split(/\s+/).filter(Boolean);
+  const units = query.replace(OPENING, "دوام").replace(CAR_SPOT, "مواقف").split(/\s+/).filter(Boolean);
   const fold = units.map((u) => tokenize(u)[0] ?? "");
   const cost = fold.includes("كم");
   const read = (list: [FactAsked, RegExp][], t: string, i: number) =>
@@ -104,9 +110,10 @@ export function cafeTags(tokens: string[]): CafeTag[] {
 const TRENDS: [TrendKind | undefined, RegExp][] = [
   ["season", / (?:[انتي]خيم|(?:ال)?مخيم(?:ات)?|(?:ال)?تخييم|(?:ال)?كشت(?:ه|ات)|camp(?:ing)?|(?:ال)?موسم) /],
   ["sport", / (?:ال)?(?:مبارا(?:ه|ت)|مباريات|ماتش|رالي|match) /],
-  ["place", / (?:مطاعم|مطعم|كافيه|كافيهات|كوفي|قهاوي|مقاهي|محلات|اماكن)(?: \S+)? (?:ال)?(?:جديد|يديد)(?:ه)? | (?:جديد|يديد) (?:كافيه|كافيهات|مطاعم) /],
-  ["event", / (?:ال)?(?:فعالي(?:ه|ات)|مهرجان(?:ات)?|حفلات|كونسرت|معرض|بازار|events?|concerts?|festival) /],
-  [undefined, / (?:شنو|وش|شو|ايش) (?:ال)?(?:صاير|يصير|جديد|يديد) | (?:ال)?(?:ترند(?:ات)?|trends?|trending) | (?:شنو|وش) (?:فيه|في|عندكم|عندك|اكو) (?:اليوم|هالاسبوع|هالويكند|هالشهر|الويكند|باجر|شي (?:جديد|يديد)|جديد|يديد) /],
+  ["place", / (?:مطاعم|مطعم|كافيه|كافيهات|كوفي|قهاوي|مقاهي|محلات|اماكن)(?: \S+)? (?:ال)?(?:جديد|يديد)(?:ه)? | (?:جديد|يديد) (?:كافيه|كافيهات|مطاعم|فتح|افتتح) /],
+  ["event", / (?:ال)?(?:فعالي(?:ه|ات)|مهرجان(?:ات)?|حفلات|كونسرت|معرض|بازار|العاب (?:ال)?ناريه|events?|concerts?|festival|fireworks) /],
+  // «هبّة» is a craze.
+  [undefined, / (?:شنو|وش|شو|ايش) (?:ال)?(?:صاير|يصير|جديد|يديد) | (?:ال)?(?:ترند(?:ات)?|هب(?:ه|ات)|trends?|trending) | (?:شنو|وش) (?:فيه|في|عندكم|عندك|اكو) (?:اليوم|هالاسبوع|هالويكند|هالشهر|الويكند|باجر|شي (?:جديد|يديد)|جديد|يديد) /],
 ];
 /** «شنو صاير بالكويت؟», «وين نخيّم؟», «شنو الترند؟»: what is on, and of which
  *  kind when it says. */
