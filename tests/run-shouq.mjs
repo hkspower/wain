@@ -69,6 +69,12 @@ function build(env) {
     : agents.some((a) => a) ? " (with test agent ids)"
     : " (as it ships)";
   console.log(`\n▸ building${which}…`);
+  /* A build over an existing .next crashes in webpack's hashing here
+     (TypeError: reading 'length', WasmHash.update). This script builds twice,
+     so the second build always found one: test:shouq failed on 30 December
+     2026 after its local half had passed, and the agent half never ran. Clear
+     it before every build. */
+  rmSync(join(ROOT, ".next"), { recursive: true, force: true });
   const r = spawnSync("npm", ["run", "build"], {
     cwd: ROOT,
     env: { ...process.env, ...env },
