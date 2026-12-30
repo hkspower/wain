@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState } from "react";
+import SalemChat from "@/app/salem/SalemChat";
 import ShouqCallButton from "@/components/ShouqCallButton";
 import Link from "next/link";
 
@@ -126,11 +127,7 @@ export default function CallCenter() {
       </div>
 
       <div role="tabpanel" id="cc-panel-salem" aria-labelledby="cc-tab-salem" hidden={tab !== "salem"} className="mt-4">
-        {salemOpened && (
-          <Link href="/salem/" className={LINK}>
-            اكتب لسالم
-          </Link>
-        )}
+        {salemOpened && <SalemChat inline active={tab === "salem"} />}
       </div>
 
       <div className="mt-6 text-center">

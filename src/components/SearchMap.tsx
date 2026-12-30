@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import MapMarks, { nameSize, pressMarks } from "@/components/MapMarks";
-import MapPin from "@/components/MapPin";
-import { PIN_EDGE_PX, PIN_PX, layMarks, markAt, pinHeadroom, pinSide, type Mark, type Spot } from "@/lib/map-marks";
+import { useEffect, useId, useMemo, useState } from "react";
+import ClusterPin from "@/components/ClusterPin";
+import MapPin, { pinHeadroom, pinSide, pinTip, PIN_EDGE_PX } from "@/components/MapPin";
 import { IconMap, IconPinSolid } from "@/components/icons";
 import { RESULTS_COUNT, countAr, toArabicDigits } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
 import {
   calloutSide,
+  clusterPoints,
   embedUrl,
   fitFrame,
   osmLink,
@@ -43,18 +43,31 @@ import { useLiveMap } from "@/lib/useLiveMap";
  * not, and it is the only map here when the chunk cannot arrive.
  */
 
+/** Pin diameter in px. Below the 44px tap floor on purpose: a pin's position
+ *  is its meaning, so padding it out would either move it off its place or
+ *  bury its neighbours — WCAG 2.5.8's exception for essential presentation.
+ *  It still clears the 24px AA minimum. */
+const PIN_PX = 32;
 /** Frame width below which a wide frame has too little height left to read. */
 const PHONE_FRAME_PX = 520;
-/** Hovering tells this visitor nothing, so a tap has to (MapPin). */
-const finger = () => window.matchMedia("(hover: none)").matches;
 
 /**
- * What a tall frame shares the screen with before anything scrolls: the app's
- * two rows at the top, the map's own header row and a margin below. The frame
- * starts at 158px on a computer since the list, the search and the map became
- * one screen (23 December); at the old page's 120 it ran 38px off a 720 screen.
+ * How far a surveyed pin's head stands above its tip and to the right of it
+ * (MapPin). An approximate place is a round head centred on its point, so it
+ * has none. `clusterPoints` merges groups whose heads would cover each other
+ * as well as groups whose points are close.
  */
-const TALL_CHROME_PX = 174;
+const LIFT = { x: PIN_PX / 2 - pinTip(PIN_PX).x, y: pinTip(PIN_PX).y - PIN_PX / 2 };
+const NONE = { x: 0, y: 0 };
+const headLift = (p: Place) => (p.coordsUnverified ? NONE : LIFT);
+
+/**
+ * What a tall frame shares the screen with before anything scrolls: the page's
+ * top padding, the map's own header row above it and a margin below — the
+ * frame starts at 105px on /search at 1280. 80 fitted the sticky position and
+ * still ran 25px off a 720px screen at load.
+ */
+const TALL_CHROME_PX = 120;
 
 
 export default function SearchMap({
@@ -117,7 +130,7 @@ export default function SearchMap({
   const live = useLiveMap();
 
   /**
-   * The places of a crowd the visitor pressed: the static frame refits to
+   * The places of a bubble the visitor pressed: the static frame refits to
    * just them, which is the static map's way of zooming — a new view from
    * the same embed, no 42K of Leaflet. Cleared when the results change.
    */
@@ -176,8 +189,8 @@ export default function SearchMap({
   const pins = useMemo(() => {
     if (!f) return [];
     const at = places.map((p) => project(f, p));
-    // Only once zoomed into a crowd: on the wide view, places closer than a
-    // pin are dots instead, and the nudge — capped at 60m on the ground —
+    // Only once zoomed into a bubble: on the wide view, places closer than a
+    // pin are grouped instead, and the nudge — capped at 60m on the ground —
     // moved them half a pixel on a country-wide frame while costing O(n²).
     if (!focus) return at;
     const size = PIN_PX / frameW;
@@ -187,78 +200,38 @@ export default function SearchMap({
     return spreadPins(at, size, f.aspect, pinShiftCap(f, size));
   }, [places, f, frameW, focus]);
 
-  /** What was drawn last, and where: what a finger on the map is read against. */
-  const drawn = useRef<{ spots: Spot[]; marks: Mark[]; on: number }>({ spots: [], marks: [], on: -1 });
-
   if (places.length === 0) return null;
 
   /**
-   * The places, drawn the same whichever map is underneath them.
+   * One pin, drawn the same whichever map is underneath it.
    *
-   * Pins are links here (MapPin), with their callout, because this map stands
-   * in a page: a finger on one points at it and the next opens it. A dot is too
-   * small to be one, so the frame, or Leaflet, says where the finger landed and
-   * `pressed` below reads it.
+   * The static frame knows where a pin goes as a fraction of itself; Leaflet
+   * answers in container pixels. Both are passed through here so the callout
+   * logic — which edge to hang off, whether to drop below — is written once
+   * and cannot come to differ between the two maps.
    */
-  const draw = (at: { x: number; y: number }[], w: number, h: number) => {
-    const on = places.findIndex((p) => p.slug === active);
-    const spots: Spot[] = places.map((p, i) => ({
-      ...at[i],
-      approx: !!p.coordsUnverified,
-      // The one being pointed at says its name in its callout.
-      name: i === on ? undefined : nameSize(p.nameAr),
-    }));
-    const marks = layMarks(spots, on, 1, { w, h });
-    drawn.current = { spots, marks, on };
+  const rank = new Map(places.map((p, i) => [p.slug, i]));
+  const renderPin = (p: Place, style: React.CSSProperties, x: number, y: number, w: number) => {
+    // The frame clips its overflow, so a callout centred on a pin near an
+    // edge would lose the half with the name on it.
+    const side = calloutSide(x, y, w);
     return (
-      <MapMarks
-        places={places}
-        spots={spots}
-        marks={marks}
-        active={on}
-        grown={1}
-        pin={(p, s) => {
-          // The frame clips its overflow, so a callout centred on a pin near an
-          // edge would lose the half with the name on it.
-          const side = calloutSide(s.x, s.y, w);
-          return (
-            <MapPin
-              place={p}
-              active={active === p.slug}
-              onActive={(slug) => onActive?.(slug)}
-              size={PIN_PX}
-              align={side.align}
-              below={side.below}
-              // Written out: with neither side given, a right-to-left page hangs
-              // the pin by its right edge, a whole head west of its place.
-              // On a touch screen the frame reads every finger (`pressed`): a
-              // phone's browser pulls a tap onto the nearest link, so a dot ten
-              // pixels from the picked pin opened that pin's place.
-              style={{ left: 0, top: 0, pointerEvents: finger() ? "none" : "auto" }}
-            />
-          );
-        }}
+      <MapPin
+        key={p.slug}
+        place={p}
+        active={active === p.slug}
+        onActive={(slug) => onActive?.(slug)}
+        size={PIN_PX}
+        align={side.align}
+        below={side.below}
+        stack={places.length - (rank.get(p.slug) ?? places.length)}
+        style={style}
       />
     );
   };
-  const meant = (x: number, y: number) => markAt(drawn.current.spots, drawn.current.marks, x, y, drawn.current.on);
-  /** A tap or a click that no pin took. `closer` brings a crowd nearer. */
-  const pressed = (x: number, y: number, closer: ((crowd: Place[]) => void) | null) => {
-    const hit = meant(x, y);
-    if (!hit) return;
-    if (closer && hit.crowd.length > 2) return closer(hit.crowd.map((i) => places[i]));
-    const p = places[hit.i];
-    // The second tap opens, as on every map; a mouse has pointed at it already.
-    const pin = (p.slug === active || !finger()) && frameRef.current?.querySelector<HTMLElement>(`[data-slug="${p.slug}"] a`);
-    if (pin) pin.click();
-    else onActive?.(p.slug);
-  };
-  const pointed = (at: { x: number; y: number } | null) => {
-    const hit = at && meant(at.x, at.y);
-    const slug = hit ? places[hit.i].slug : null;
-    if (slug !== active) onActive?.(slug);
-    return !!hit;
-  };
+  // Never inside a bubble: the place being pointed at, and the one the search
+  // ranked first — the answer is not a number on a disc.
+  const apart = (p: Place) => p.slug === active || p.slug === places[0]?.slug;
 
   return (
     <section className={compact ? "" : "mb-4"} aria-labelledby={headingId}>
@@ -345,23 +318,6 @@ export default function SearchMap({
         // inside it — that measurement happens in a layout effect, so this
         // state is never painted.
         style={f ? { aspectRatio: String(f.aspect) } : undefined}
-        {...pressMarks((x, y) => {
-          const hit = meant(x, y);
-          return hit ? places[hit.i].slug : null;
-        })}
-        {...(!live.live && {
-          onClick: (e) => {
-            if ((e.target as Element).closest("a, button")) return;
-            const r = e.currentTarget.getBoundingClientRect();
-            pressed(e.clientX - r.left, e.clientY - r.top, focus ? null : (crowd) => setFocus(crowd.map((p) => p.slug)));
-          },
-          onMouseMove: (e) => {
-            if ((e.target as Element).closest("a, button") || finger()) return;
-            const r = e.currentTarget.getBoundingClientRect();
-            e.currentTarget.style.cursor = pointed({ x: e.clientX - r.left, y: e.clientY - r.top }) ? "pointer" : "";
-          },
-          onMouseLeave: () => !finger() && pointed(null),
-        })}
         className="relative isolate w-full overflow-hidden rounded-3xl border border-line bg-sand-100 shadow-xs"
       >
         {/* Ground for before the tiles paint — and for offline, where the pins
@@ -378,11 +334,42 @@ export default function SearchMap({
             // «نتيجة» after the digits is wrong for 3–10, and a screen reader
             // is the one visitor who hears the whole phrase.
             ariaLabel={`خريطة ${countAr(places.length, RESULTS_COUNT)}، تقدر تحركها`}
-            // At street level every dot is as far apart as it will get.
-            onTap={(x, y, view) => pressed(x, y, (view.zoom ?? 0) < 16 ? (crowd) => view.fitTo(crowd) : null)}
-            onHover={pointed}
           >
-            {(at, box) => at && draw(at, box.w, box.h)}
+            {(at, box, view) => {
+              if (!at) return null;
+              // Every place, including the ones panned out of view: a pan moves
+              // the overlay by a transform and only re-projects when it ends,
+              // so a pin dropped for being off-screen would stay missing while
+              // the visitor drags it back in. The frame's overflow clips them.
+              const shown = places.map((p, i) => ({ x: at[i].x, y: at[i].y, item: p }));
+              // At street level every place is drawn as itself — a bubble
+              // that a press cannot split would be a trap.
+              const groups =
+                (view.zoom ?? 0) >= 16
+                  ? shown.map((q) => ({ x: q.x, y: q.y, members: [q.item] }))
+                  : clusterPoints(shown, apart, headLift);
+              return groups.map((g) =>
+                g.members.length === 1 ? (
+                  renderPin(
+                    g.members[0],
+                    // `pointerEvents` because the overlay layer is
+                    // `pointer-events-none` — it must not swallow the drag
+                    // that pans the map, and a pin must still be tappable.
+                    { left: g.x, top: g.y, pointerEvents: "auto" },
+                    g.x,
+                    g.y,
+                    box.w
+                  )
+                ) : (
+                  <ClusterPin
+                    key={`group:${g.members[0].slug}:${g.members.length}`}
+                    count={g.members.length}
+                    onZoom={() => view.fitTo(g.members)}
+                    style={{ left: g.x, top: g.y, pointerEvents: "auto" }}
+                  />
+                )
+              );
+            }}
           </live.LiveMap>
         ) : (
           <>
@@ -399,11 +386,38 @@ export default function SearchMap({
                 // open windows, or navigate the page out from under the visitor.
                 sandbox="allow-scripts"
                 referrerPolicy="no-referrer"
-                className="map-tone pointer-events-none absolute inset-0 block h-full w-full border-0"
+                className="pointer-events-none absolute inset-0 block h-full w-full border-0"
               />
             )}
 
-            {f && draw(pins.map((p) => ({ x: p.x * frameW, y: (p.y * frameW) / f.aspect })), frameW, frameW / f.aspect)}
+            {f &&
+              (() => {
+                const W = frameW;
+                const H = frameW / f.aspect;
+                const shown = places
+                  .map((p, i) => ({ x: pins[i].x * W, y: pins[i].y * H, item: p }))
+                  .filter((q) => q.x > -PIN_PX && q.x < W + PIN_PX && q.y > -PIN_PX && q.y < H + PIN_PX * 2);
+                // Zoomed into a bubble, every place is drawn as itself (and
+                // nudged apart, above); on the wide view, grouped by point or head.
+                const groups = focus
+                  ? shown.map((q) => ({ x: q.x, y: q.y, members: [q.item] }))
+                  : clusterPoints(shown, apart, headLift);
+                return groups.map((g) => {
+                  // Physical left/top on purpose. The page is RTL, but
+                  // geography is not — a logical inset would mirror the map.
+                  const style = { left: `${(g.x / W) * 100}%`, top: `${(g.y / H) * 100}%` };
+                  return g.members.length === 1 ? (
+                    renderPin(g.members[0], style, g.x, g.y, W)
+                  ) : (
+                    <ClusterPin
+                      key={`group:${g.members[0].slug}:${g.members.length}`}
+                      count={g.members.length}
+                      onZoom={() => setFocus(g.members.map((m) => m.slug))}
+                      style={style}
+                    />
+                  );
+                });
+              })()}
           </>
         )}
       </div>

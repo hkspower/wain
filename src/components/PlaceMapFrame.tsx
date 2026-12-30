@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import MapPin, { PinShape } from "@/components/MapPin";
-import { PIN_EDGE_PX, pinHeadroom, pinSide, pinTip } from "@/lib/map-marks";
+import MapPin, { PinShape, pinHeadroom, pinSide, pinTip, PIN_EDGE_PX } from "@/components/MapPin";
 import { IconPinSolid } from "@/components/icons";
 import type { Place } from "@/lib/places";
 import { calloutSide, embedUrl, pinShiftCap, project, spreadPins } from "@/lib/map-frame";
@@ -238,7 +237,7 @@ export default function PlaceMapFrame({
               // See SearchMap: scripts only, no same-origin, no top navigation.
               sandbox="allow-scripts"
               referrerPolicy="no-referrer"
-              className="map-tone pointer-events-none absolute inset-0 block h-full w-full border-0"
+              className="pointer-events-none absolute inset-0 block h-full w-full border-0"
             />
           )}
 
