@@ -831,6 +831,7 @@ def browser_checks():
         service_checks(br)
         flow_checks(br)
         record_checks(br)
+        double_press_checks(br)
         kept_checks(br)
         found_checks(br)
         console_checks(br)
@@ -4045,6 +4046,51 @@ def record_checks(br):
     press(".rows li a"); p.wait_for_timeout(100)
     check(S, "a record on المركز المالي leads to where it is kept", p.evaluate("location.hash") == "#/delivery" and p.is_visible("#del-log"), p.evaluate("location.hash"))
     check(S, "none of this raised an error", not errs, str(errs[:2])); c.close()
+
+
+def double_press_checks(br):
+    """A double tap on «حذف» removes one record, not two. The list moves up under the finger after
+    the first press, so the second press landed on the record that followed; the press inside the
+    moment is refused, and «تراجع» puts back the one that went. Real mouse presses at one point."""
+    S = "records"
+    # a taller screen: at 844 the toast covers the row's حذف, so the second press falls on the toast and the fault stays hidden
+    c = br.new_context(viewport={"width": 390, "height": 1400}, is_mobile=True, has_touch=True, locale="ar-KW", reduced_motion="reduce")
+    p = c.new_page(); errs = []; p.on("pageerror", lambda e: errs.append(str(e)))
+
+    def go(url):
+        p.goto("about:blank"); p.goto(f"{BASE}/{url}", wait_until="networkidle"); p.wait_for_timeout(120)
+
+    def seed(pairs):
+        p.evaluate("kv => { localStorage.clear(); for (const [k, v] of kv) localStorage.setItem(k, JSON.stringify(v)); }", pairs)
+
+    def store(key):
+        return p.evaluate("k => JSON.parse(localStorage.getItem('nokhatha-' + k) || 'null')", key)
+
+    def double_tap(q):
+        p.locator(q).first.scroll_into_view_if_needed(); box = p.locator(q).first.bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        p.mouse.click(x, y); p.mouse.click(x, y); p.wait_for_timeout(120)
+
+    shares = [{"ticker": t, "name": t, "qty": 10, "cost": 100, "price": 110} for t in ("AAA", "BBB", "CCC")]
+    go("nizam.html#/safi"); seed([["nokhatha-safi-v1", shares]]); go("nizam.html#/safi")
+    double_tap('button[data-del-safi="0"]')
+    left = [h["ticker"] for h in store("safi-v1") or []]
+    check(S, "a double tap on a share's حذف removes one share, not two", left == ["BBB", "CCC"], str(left))
+    p.locator("#toast button").first.tap(); p.wait_for_timeout(120)
+    back = [h["ticker"] for h in store("safi-v1") or []]
+    check(S, "تراجع after it puts back that share, and all three stand", sorted(back) == ["AAA", "BBB", "CCC"], str(back))
+
+    orders = [{"id": f"ORD-000{i}", "customer": f"عميل {i}", "phone": "99887766", "address": "الجهراء", "items": "طلب",
+               "amount": 5, "courier": "", "status": 3, "createdAt": "2026-12-29T09:00:00Z"} for i in (1, 2, 3)]
+    # the newest order is on top, so the card under it moves up under the finger; the bottom one would leave nothing to move
+    go("nizam.html#/delivery"); seed([["nokhatha-delivery-orders-v1", orders]]); go("nizam.html#/delivery")
+    double_tap('button[data-drop="ORD-0003"]')
+    left = [o["id"] for o in store("delivery-orders-v1") or []]
+    check(S, "a double tap on a delivered order's حذف removes one order, not two", left == ["ORD-0001", "ORD-0002"], str(left))
+    p.locator("#toast button").first.tap(); p.wait_for_timeout(120)
+    back = [o["id"] for o in store("delivery-orders-v1") or []]
+    check(S, "تراجع after it puts back that order, and all three stand", sorted(back) == ["ORD-0001", "ORD-0002", "ORD-0003"], str(back))
+    check(S, "none of the double presses raised an error", not errs, str(errs[:2])); c.close()
 
 
 def kept_checks(br):

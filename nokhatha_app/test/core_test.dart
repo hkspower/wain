@@ -39,7 +39,7 @@ void main() {
       expect(parseKwdToFils('9' * 19), isNull);
       expect(parseKwdToFils('9' * 40), isNull);
       expect(parseKwdToFils('٩' * 25), isNull, reason: 'Arabic-Indic too');
-      expect(parseKwdToFils('-' + '9' * 30), isNull);
+      expect(parseKwdToFils('-${'9' * 30}'), isNull);
       expect(parseKwdToFils('9' * 19 + '.500'), isNull);
     });
 

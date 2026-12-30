@@ -1061,6 +1061,16 @@
   var STORAGE_FULL = "تعذّر الحفظ على هذا الجهاز — المساحة ممتلئة أو التصفح الخاص مفعّل.";
 
   var STATUSES = ["جديد", "قيد التحضير", "في الطريق", "تم التسليم", "ملغي"];
+  /* a second tap on a «حذف» in the moment the first one takes is the same tap again: the list had
+     already moved up under the finger, so the record that followed went too. The second destructive
+     press inside 700ms is refused here, before any screen's own handler sees it. */
+  var lastGone = 0;
+  document.addEventListener("click", function (ev) {
+    var t = ev.target && ev.target.closest && ev.target.closest("button[data-del-safi], button[data-drop-report], button[data-del-courier], button[data-drop]");
+    if (!t) return;
+    if (Date.now() - lastGone < 700) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+    lastGone = Date.now();
+  }, true);
   var STEPS = ["ابدأ التحضير", "أرسله للتوصيل", "أكّد التسليم"];     // what the button does, not the state it leads to
   var DELIVERED = 3, CANCELLED = 4;
 
