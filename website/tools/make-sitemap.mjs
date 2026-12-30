@@ -56,7 +56,7 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
   يكذب على إحداهما.
   يُحدَّث بـ: node website/tools/make-sitemap.mjs
 
-  النطاق يُستبدل آليًا عند البناء: --domain=نطاقك
+  النطاق يُستبدل آليًا عند البناء: domain=نطاقك
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${entries}
