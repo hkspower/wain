@@ -124,8 +124,15 @@ export default function PlaceSheet({
     if (sheet.current) sheet.current.style.transform = "";
   };
 
+  // Pinned to the screen's bottom edge, not to --tabbar. --tabbar is 0 while a
+  // text field has focus on a touch screen (the tabs step aside for the
+  // keyboard), so the sheet's bottom moved by the bar's height on every blur.
+  // The order's «أرسل الطلب» sits at the bottom of the sheet: the tap focused
+  // it, the field blurred, the bar came back, the edge rose past the button,
+  // and the click was released over the list behind (journey, 30 December).
+  // The body below keeps the bar's height clear of the content instead.
   return (
-    <div data-place-sheet="" className="fixed inset-x-0 bottom-(--tabbar) top-0 z-40">
+    <div data-place-sheet="" className="fixed inset-x-0 bottom-0 top-0 z-40">
       {/* The list's own edge: a tap on it goes back to it. Named by the ×. */}
       <div aria-hidden="true" onClick={leave} className="animate-dim-in absolute inset-0 bg-ink-900/45" />
       <div
@@ -168,7 +175,7 @@ export default function PlaceSheet({
           ref={body}
           data-sheet-body=""
           onScroll={(e) => readTo.current.set(path, e.currentTarget.scrollTop)}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:pb-0"
         >
           {children ?? <Waiting name={name} />}
         </div>

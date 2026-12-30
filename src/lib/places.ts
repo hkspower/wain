@@ -318,14 +318,6 @@ export const places: Place[] = [
   },
   {
     slug: "mubarakiya-tea-houses",
-    acceptsOrders: true,
-    orderPrepMinutes: 15,
-    orderNoteAr: "الاستلام من الكاشير.",
-    menuAr: [
-      { id: "m1", nameAr: "چاي كرك", priceFils: 250 },
-      { id: "m2", nameAr: "قهوة عربية", priceFils: 500 },
-      { id: "m3", nameAr: "كيك اليوم", priceFils: 1750, soldOut: true },
-    ],
     name: "Mubarakiya Tea Houses",
     nameAr: "مقاهي المباركية",
     category: "coffee",

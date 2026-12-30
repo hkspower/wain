@@ -663,8 +663,8 @@ console.log('\n── out of credits: he answers from وين\'s own search inste
     await greet(p);
     await p.waitForFunction(() => (window.__salemSocket?.sent ?? []).some((d) => d.includes('user_message')), null, { timeout: 4000 }).catch(() => {});
     await refuse(p);
-    await p.locator('[role="log"] p', { hasText: 'ما لقيت شي يطابق' }).first().waitFor({ timeout: 10000 }).catch(() => {});
-    ok('a /search question refused mid-chat is said from the device', await p.locator('[role="log"] p', { hasText: 'ما لقيت شي يطابق' }).count() >= 1);
+    await p.locator('[role="log"] p', { hasText: 'ما لقيت لك شي' }).first().waitFor({ timeout: 10000 }).catch(() => {});
+    ok('a /search question refused mid-chat is said from the device', await p.locator('[role="log"] p', { hasText: 'ما لقيت لك شي' }).count() >= 1);
     const job = await p.evaluate(() => JSON.parse(sessionStorage.getItem('wain:job:v1') || 'null')).catch(() => null);
     ok('and its job is marked local once the answer is made here', job?.local === true, JSON.stringify(job));
     ok('the job still names the question it came from', job?.asked === 'زززققق', JSON.stringify(job));

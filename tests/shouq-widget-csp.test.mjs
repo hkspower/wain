@@ -451,7 +451,7 @@ ok("and the device remembers it", refused.flag !== null);
 // remember it and the next call rang the agent again.
 const notAvailable = await runCredits({ mode: "unavailable" });
 ok("«not available» at the door is the account too, said as she is not available",
-  notAvailable.alert.includes("شوق مو متاحة الحين"), notAvailable.alert || "(no alert)");
+  notAvailable.alert.includes("الخدمة مو متاحة الحين"), notAvailable.alert || "(no alert)");
 ok("and the widget is taken off the sheet", notAvailable.widgets === 0, `${notAvailable.widgets} widgets`);
 ok("and the device remembers it, for both agents", notAvailable.flag !== null, String(notAvailable.flag));
 // The caller's own words reach that shadow root as the call's transcript. This
