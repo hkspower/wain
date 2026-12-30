@@ -105,11 +105,15 @@ function store_invoice_number_try(PDO $db, int $orderId): ?int
         // A deadlock or lock timeout has already rolled back the whole transaction: the savepoint is gone and the
         // payment must be retried by its caller, as the settlement does for any retryable error.
         if (store_invoice_is_retryable($e)) throw $e;
+        // If the savepoint cannot be restored, the counter's change may still be in this transaction. Committing
+        // then would advance the counter with no number recorded (a gap), so the whole payment is rolled back and
+        // retried by its caller instead of being carried on.
         try {
             $db->exec('ROLLBACK TO SAVEPOINT invoice_no');
             $db->exec('RELEASE SAVEPOINT invoice_no');
         } catch (Throwable $again) {
             error_log('invoice number savepoint could not be restored for order ' . $orderId);
+            throw $again;
         }
         // Logged, not alerted: a failure of numbering is never allowed to unpay a payment the bank has taken. The backfill
         // numbers the order later, and an integrity error (a duplicate number) stays visible in the server log.
