@@ -894,6 +894,416 @@ a.tile-acc::before, a.tile-outlet::before { content: none; }
   }
 }
 
+/* ==== ORDER PAGES 1223 (2026-12-23, owner: "improve order page") =========================================================
+ * The pages a shopper sees after ordering: the confirmation (/payment/result), the tracker (/track) and, for the two
+ * rules that apply to it, the invoice above (/invoice/<order>). Markup: pages/PaymentResult.jsx, pages/TrackOrder.jsx,
+ * components/OrderParts.jsx. Proof: npm run test:order-pages-1223 (each rule below is cut in turn and its check must fail).
+ *
+ * The shop is dark only, so the colours are the dark page's own: #e8eaed words and #9aa3ae quieter words (6.3:1 and
+ * more on the card), the logo orange #ff7b17 for the one accent, and no red anywhere: a payment that failed is said in
+ * words and drawn with a plain ring. Unlayered, like the rest of this file (the global focus ring and the dark theme's
+ * remaps are unlayered, and a layered rule never beats them).
+ *
+ * [op-1] NOTHING JUMPS. An order page holds a screen's height from its first paint, so the footer starts below the
+ *        fold: whatever the answer brings (a short "payment failed" or a long order), the footer is never thrown down
+ *        the screen. 7rem is the shortest the header can be, so page + header is always more than the screen. A sheet
+ *        of paper has no fold: none when printing. `position: relative` keeps the page's screen-reader-only lines
+ *        (they are absolutely placed) inside it. */
+.op-page {
+  position: relative;
+  min-height: calc(100svh - 7rem);
+}
+/* The page, and the tracker's result, take the focus when the control that had it goes away (a "Try again" that has
+   been answered). They are not controls, so they draw no ring; the next Tab goes on from there. */
+.op-page:focus,
+[data-track-result]:focus {
+  outline: none;
+}
+@media print {
+  .op-page {
+    min-height: 0;
+  }
+  /* ON PAPER the confirmation and the tracker are black on white, like the invoice. Their words are the dark page's
+     light ones, which cannot be read on the white the print rules above give every sheet; and a printed charcoal page
+     is a page of ink. One rule for everything on them (the invoice has its own, class by class): dark words, no
+     fills, a grey line where the page has a line. `:root:root` outranks the dark theme's own !important remaps.
+     What is for the screen only (buttons, the lookup box, the links) carries .no-print. */
+  :root:root [data-order-page='result'] *,
+  :root:root [data-order-page='track'] *,
+  :root:root [data-order-page='result'] *::before {
+    color: #171a1e !important;
+    background-color: transparent !important;
+    border-color: #94a3b8 !important;
+    box-shadow: none !important;
+  }
+}
+/* The answer arrives in one piece and settles in: a short fade, no travel (none for a visitor who asked for less motion:
+   the rule for that is at the top of this file, for the whole site). */
+@keyframes op-in {
+  from { opacity: 0; }
+}
+[data-order-result],
+[data-track-result] > * {
+  animation: op-in 0.18s ease-out;
+}
+
+/* [op-2] THE MARK above the title. A filled orange disc with an ink tick is kept for an order that stands; everything
+ *        else is a plain ring whose drawing says what it is (a clock, a cross, a glass). */
+.op-mark {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 999px;
+  border: 2px solid rgb(255 255 255 / 0.3);
+  color: #e8eaed;
+}
+.op-mark--good {
+  border-color: #ff7b17;
+  background: #ff7b17;
+  color: #171a1e;
+}
+
+/* A panel of the page: the order number, the order, what happens next. One tone above the canvas with a hairline
+   edge; inside the tracker's card (which is that tone already) it is one tone above the card. */
+.op-panel {
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 1rem;
+  background: #1b2026;
+  padding: 1rem 1.25rem;
+  color: #e8eaed;
+}
+.card .op-panel {
+  background: #20252c;
+}
+.op-h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #e8eaed;
+}
+
+/* [op-3] THE ORDER NUMBER: the one handle a guest has. Large (it was 12px), figures of one width, and allowed to
+ *        break anywhere rather than push the page sideways at 320px. Its direction is on the span inside
+ *        (dir="ltr"), so the line itself still starts where the page's lines start, in either language. */
+.op-number {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: #fff;
+}
+@media (min-width: 40rem) {
+  .op-number {
+    font-size: 1.5rem;
+  }
+}
+
+/* [op-4] COPY: a finger's height and width (44px), and ONE width whichever word it shows. Both words are in the
+ *        button, stacked in one grid cell with one of them invisible, so "Copied" never widens it and nothing beside
+ *        it moves. */
+.op-copy {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0 1rem;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #e8eaed;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.op-copy > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.op-copy:hover,
+.op-copy[data-copied] {
+  border-color: #ff7b17;
+  color: #ff7b17;
+}
+.op-copy:focus-visible,
+.op-input:focus-visible,
+.op-chip__go:focus-visible,
+.op-chip__x:focus-visible {
+  border-radius: 0.75rem;
+}
+
+/* The lines of an order: a hairline between them, the same one the panel's other rules are drawn with. (Tailwind's
+   divide-* is not one of the classes the dark theme repaints: it drew a white line across a charcoal card.) */
+.op-lines > li + li {
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+}
+
+/* The rows of money (and of the bank's record): the name at the start, the figure at the end, on one line. */
+.op-money > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.25rem;
+  font-size: 0.9375rem;
+}
+.op-money dt {
+  min-width: 0;
+  color: #9aa3ae;
+}
+.op-money dd {
+  flex-shrink: 0;
+  max-width: 62%;
+  text-align: end;
+  font-weight: 600;
+  color: #e8eaed;
+}
+/* [op-5] THE TOTAL is the row the page is for: its name in the page's own ink and its figure large. Where the two
+ *        do not fit on one line (a 320px phone, the tracker's card) the name keeps its line and the figure takes the
+ *        next one, at the end; the name is never squeezed into three short lines beside it. */
+.op-money > .op-money__total {
+  flex-wrap: wrap;
+  margin-top: 0.25rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+  font-size: 1rem;
+}
+.op-money > .op-money__total dt {
+  font-weight: 700;
+  white-space: nowrap;
+  color: #e8eaed;
+}
+.op-money > .op-money__total dd {
+  max-width: 100%;
+  margin-inline-start: auto;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #ff7b17;
+}
+/* A bank reference is a long run with no spaces: it may break rather than push the card wider than the screen. */
+.op-code {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+/* [op-6] WHAT HAPPENS NEXT: three numbered steps. The numbers are drawn by the list itself (a counter), each in a
+ *        small ring at the start of its line, which is the right side in Arabic without a rule saying so. */
+.op-next {
+  counter-reset: op-step;
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.75rem;
+}
+.op-next > li {
+  counter-increment: op-step;
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  align-items: start;
+  line-height: 1.5;
+  color: #e8eaed;
+}
+.op-next > li::before {
+  content: counter(op-step);
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid rgb(255 123 23 / 0.7);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #ff7b17;
+}
+.op-next > li > * {
+  grid-column: 2;
+  padding-top: 0.125rem;
+}
+
+/* [op-7] A LINK ON AN ORDER PAGE IS A FINGER HIGH (44px): the invoice, the tracker, returns, help, the way back.
+ *        ("View invoice" was 20px tall.) The words are the shop's orange on the dark page (6.7:1), underlined. */
+.op-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #ff7b17;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.op-link:hover {
+  color: #ff9a4d;
+}
+
+/* [op-8] THE ORDER NUMBER BOX of the tracker. Its edge can be seen (#8b95a1 is 5.5:1 on the box; the old edge was
+ *        white at 12%, about 1.5:1), it is 48px high, and its type is 16px so a phone does not zoom the page in. */
+.op-input {
+  min-height: 3rem;
+  border: 1px solid #8b95a1;
+  border-radius: 0.75rem;
+  background: #1b2026;
+  padding: 0.625rem 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+.op-input::placeholder {
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #9aa3ae;
+}
+.op-input:focus {
+  border-color: #ff7b17;
+}
+
+/* [op-9] AN ORDER PLACED ON THIS DEVICE, as a chip under the box: the number opens it, the cross forgets it. Each is
+ *        a 44px target of its own. */
+.op-chip {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 0.75rem;
+  background: #1b2026;
+}
+.op-chip__go {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: #e8eaed;
+}
+.op-chip__go:hover,
+.op-chip__go[aria-current] {
+  color: #ff7b17;
+}
+.op-chip__x {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  border-inline-start: 1px solid rgb(255 255 255 / 0.16);
+  color: #9aa3ae;
+  cursor: pointer;
+}
+.op-chip__x:hover {
+  color: #ff7b17;
+}
+
+/* [op-10] THE PAYMENT, IN WORDS, beside the number. Orange for money that is in or will be handed to the driver;
+ *         a plain edge for everything else. (It was an amber or a rose pill: neither is one of the shop's colours.) */
+.op-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #e8eaed;
+}
+.op-badge--good {
+  border-color: rgb(255 123 23 / 0.6);
+  background: rgb(255 123 23 / 0.12);
+  color: #ff7b17;
+}
+
+/* [op-11] THE DELIVERY STEPS, down the card. Each is a mark, the step's name and the time it was reached, on lines
+ *         of their own, so no name is cut and none is under 12px (across the card they were 11px, their dates 10px).
+ *         The mark sits at the start of the line and the thread between marks follows it: inset-inline-start is the
+ *         right edge in Arabic, so the list reads from the right there with no rule of its own.
+ *         done: an orange disc with an ink tick.  now: an orange ring with a dot.  to come: a grey ring.
+ *         A step still to come is written in #9aa3ae, 6.3:1 on the card: readable, only quieter. */
+.op-steps {
+  margin-top: 0.875rem;
+}
+.op-steps > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  column-gap: 0.75rem;
+  padding-bottom: 1rem;
+}
+.op-steps > li:last-child {
+  padding-bottom: 0;
+}
+.op-steps > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 1.5rem;
+  bottom: 0;
+  inset-inline-start: calc(0.75rem - 1px);
+  width: 2px;
+  background: rgb(255 255 255 / 0.16);
+}
+.op-steps > li[data-step-state='done']:not(:last-child)::after {
+  background: #ff7b17;
+}
+.op-steps__mark {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid #7c8797;
+  border-radius: 999px;
+  color: #171a1e;
+}
+[data-step-state='done'] > .op-steps__mark {
+  border-color: #ff7b17;
+  background: #ff7b17;
+}
+[data-step-state='now'] > .op-steps__mark {
+  border-color: #ff7b17;
+}
+[data-step-state='now'] > .op-steps__mark::after {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: #ff7b17;
+}
+.op-steps__text {
+  display: block;
+  min-width: 0;
+  padding-top: 0.0625rem;
+}
+.op-steps__name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #9aa3ae;
+}
+[data-step-state='done'] .op-steps__name,
+[data-step-state='now'] .op-steps__name {
+  color: #e8eaed;
+}
+[data-step-state='now'] .op-steps__name {
+  font-weight: 700;
+}
+.op-steps__time {
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: #9aa3ae;
+}
+/* ==== end ORDER PAGES 1223 */
+
 /* ---- Contact, legal and policy pages (/contact, /terms, /privacy, /returns) ----
  * Plain rules, not @layer components, on purpose: the global :focus-visible ring
  * above is unlayered, and an unlayered rule beats a layered one whatever its

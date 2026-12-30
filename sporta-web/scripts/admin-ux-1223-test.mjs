@@ -382,7 +382,8 @@ async function groupTablet(only) {
   await ctx.close()
 }
 
-// The quick order. `only`: 'moved' re-runs just the "a total that moved is refused" step (for its mutant).
+// The quick order. `only`: 'moved' stops after the "a total that moved is refused" step, 'message' after the message for
+// the customer (each for its mutant).
 async function groupNewOrder(only) {
   head('New order: an order for a customer who writes or calls')
   const sizes = await seed()
@@ -438,7 +439,7 @@ async function groupNewOrder(only) {
   await place()
   const refused = await until(async () => (await page.locator('[data-new-order-error]').count()) === 1, 6000)
   is(refused && (await orderCount()) === before, 'a total that moved is refused: nothing is ordered at a price nobody saw', `orders ${await orderCount()} (was ${before}), done shown ${await page.locator('[data-new-order-done]').count()}`)
-  if (only) { await ctx.close(); return }
+  if (only === 'moved') { await ctx.close(); return }
   const second = await quote()
   is(await until(async () => (await total()) === second.total) && second.total !== first.total, 'and the dialog shows the new total')
   await place()
@@ -450,6 +451,9 @@ async function groupNewOrder(only) {
   is((await rig.num(`select count(*) from order_items i join orders o on o.id = i.order_id where o.track_id = ${q(o[0])}`)) === 2, 'with its two lines')
   const msg = await page.locator('[data-new-order-message]').innerText()
   is(msg.includes(o[0]) && msg.includes(second.total.toFixed(3)), 'the message for the customer carries the order number and the total', msg.replace(/\n/g, ' / '))
+  // the tracker reads the order from the address (ORDER PAGES 1223): the customer taps the link and sees the order, not an empty box
+  is(msg.split('\n').some((l) => l.endsWith(`https://www.sporta.com.kw/track?id=${o[0]}`)), 'and its tracking link opens that very order', msg.split('\n').at(-1))
+  if (only) { await ctx.close(); return }
   is(seen.orders.at(-1).expected_total_fils === second.total_fils && seen.orders.at(-1).attribution?.utm_medium === 'staff', 'the request named the total the person saw')
 
   // A DOUBLE TAP is one order.
@@ -609,6 +613,8 @@ try {
     editStaged('AdminApp-', '.css', 'contain:inline-size;position:relative;', 'contain:inline-size;'), () => groupTablet(['orders']))
   await mutant('the quick order stops naming the total the person saw', 'a total that moved is refused',
     editStaged('NewOrder-', '.js', 'expected_total_fils', 'x_expected_total_fils'), () => groupNewOrder('moved'))
+  await mutant('the message links to an empty tracker', 'its tracking link opens that very order',
+    editStaged('NewOrder-', '.js', 'www.sporta.com.kw/track?id=', 'www.sporta.com.kw/track?x='), () => groupNewOrder('message'))
   console.log('building the tree again with three rules cut in the source …')
   const MUT = join(SCRATCH, 'build-mut')
   build(mutantRoot('src', [

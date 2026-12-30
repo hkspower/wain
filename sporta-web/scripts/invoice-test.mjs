@@ -189,8 +189,11 @@ async function open(lang) {
   is(body.includes(TRACK), 'the order number survives intact inside Arabic text',
      body.match(/SP\w+/)?.[0] ?? 'not found')
 
-  // The date must not be rearranged into 30-07-2026 or have its colon moved.
-  is(/2026-07-30 21:13/.test(body), 'the date is not rearranged by the bidi algorithm',
+  // The date must not be rearranged into 31-07-2026 or have its colon moved.
+  // It is KUWAIT's date (ORDER PAGES 1223): the order was placed at 21:13 UTC on the 30th, which is 00:13 on the
+  // 31st in Kuwait, and that is what an invoice issued in Kuwait says. (This used to expect "2026-07-30 21:13",
+  // the server's UTC figure printed as if it were local: three hours early, and the day before.)
+  is(/2026-07-31 00:13/.test(body), 'the date is Kuwait\'s (00:13 on the 31st for 21:13 UTC on the 30th) and is not rearranged by the bidi algorithm',
      body.match(/\d{4}-\d{2}-\d{2}[^\n]*/)?.[0] ?? 'not found')
 
   // Arabic copy, not English left in place.

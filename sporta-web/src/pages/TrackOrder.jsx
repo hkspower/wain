@@ -1,58 +1,46 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
-import { ltr } from '../lib/bidi'
-import { formatKWD } from '../lib/format'
-import { phpOrderStatus } from '../lib/backend'
+import { OrderHelp, OrderSummary } from '../components/OrderParts'
+import { IconCheck, IconClose } from '../components/icons'
+import { cleanOrderId, forgetOrder, orderForms, orderInAddress, orderPath, recentOrders, returnsOpen, trackView, whatsappLink, within } from '../lib/orders'
+import { formatKWD, formatServerDateTime } from '../lib/format'
+import { phpContent, phpOrderInvoice, phpOrderStatus } from '../lib/backend'
 import { usePageMeta } from '../lib/seo'
 
-// The delivery steps, in order. A status the server does not list is never drawn as a step.
-const STEP_ORDER = ['unfulfilled', 'packed', 'shipped', 'delivered']
+// ORDER TRACKING (ORDER PAGES 1223), by the order number of the confirmation page.
+//
+// THE ADDRESS NAMES THE ORDER. /track?id=<number> (and ?trackid=<number>, which the bank's own pages and older links
+// use) loads that order at once; pressing Track puts the number in the address; the back button goes to the lookup
+// before. So a link from the confirmation, from Sporta AI or from a message opens the order itself and not an empty
+// box, and a reload keeps what is on screen. (It used to read nothing from the address: every such link opened the
+// empty form.)
+//
+// WHAT IS SHOWN is the server's: the state of the order and of its payment (?r=status), and what is in it from the
+// public LIMITED invoice (?r=invoice), the same two answers the confirmation page draws. lib/orders.js trackView turns
+// the state into the badge, the one sentence and the steps.
 
-// A server timestamp is "YYYY-MM-DD HH:MM:SS" in UTC; shown in Kuwait time, in the page's language.
-function dayOf(value, lang) {
-  if (!value) return ''
-  const d = new Date(String(value).replace(' ', 'T') + 'Z')
-  if (Number.isNaN(d.getTime())) return ''
-  try {
-    return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-KW-u-nu-latn' : 'en-KW', {
-      timeZone: 'Asia/Kuwait', dateStyle: 'medium', timeStyle: 'short',
-    }).format(d)
-  } catch {
-    return ''
-  }
-}
-
-// PROGRESS (owner request 2026-12-12: "improve order tracking inside profile user", option 1): the four delivery steps as a
-// progress bar. Each step that has been reached shows the day it was reached (from the order's own event list). A cancelled
-// order says so instead. The bar is a list, and the current step is marked for screen readers.
-function Progress({ row, lang, t }) {
-  if (row.fulfilment_status === 'cancelled') {
-    return <p className="mt-4 rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700">{t.cancelled}</p>
-  }
-  const current = STEP_ORDER.indexOf(row.fulfilment_status)
-  if (current < 0) return null
-  const when = {}
-  for (const e of row.events || []) if (e && e.status && e.occurred_at && !when[e.status]) when[e.status] = e.occurred_at
-  const placed = dayOf(when.unfulfilled || row.created_at, lang)
+// The delivery steps as a list down the card: a mark, the step's name and the time it was reached. Down, not across:
+// four names side by side on a phone were 11px, cut, and their dates 10px. A list holds any name in either language,
+// and in Arabic it simply starts from the right. A step that is done carries a tick, the one the order is at is
+// ringed, and each says so in words as well ("done", "now", "to come"), so they are not told apart by colour alone.
+function Progress({ steps, lang, t }) {
   return (
     <div className="mt-5">
-      <p className="text-sm font-semibold text-slate-800">{t.progress}</p>
-      {placed && <p className="mt-0.5 text-xs text-slate-500">{t.placed.replace('{d}', placed)}</p>}
-      <ol className="mt-3 grid grid-cols-4 gap-1" aria-label={t.progress}>
-        {STEP_ORDER.map((s, i) => {
-          const reached = i <= current
-          const stamp = dayOf(when[s], lang)
+      <h2 className="op-h2">
+        {t.progress} <span className="ms-1 text-sm font-normal text-slate-600">({t.kuwait})</span>
+      </h2>
+      <ol data-track-steps className="op-steps">
+        {steps.map((s) => {
+          const at = s.at ? formatServerDateTime(s.at, lang, '') : ''
           return (
-            <li key={s} aria-current={i === current ? 'step' : undefined} className="min-w-0 text-center">
-              <span
-                aria-hidden="true"
-                className={`mx-auto block h-2.5 w-full rounded-full ${reached ? 'bg-brand-bright' : 'bg-slate-200'}`}
-              />
-              <span className={`mt-2 block text-[11px] font-semibold leading-tight ${reached ? 'text-slate-900' : 'text-slate-500'}`}>
-                {t.steps[s]}
+            <li key={s.status} data-step={s.status} data-step-state={s.state} aria-current={s.state === 'now' ? 'step' : undefined}>
+              <span aria-hidden="true" className="op-steps__mark">{s.state === 'done' && <IconCheck size={16} bold />}</span>
+              <span className="op-steps__text">
+                <span className="op-steps__name">{t.steps[s.status]}</span>
+                <span className="sr-only"> ({t.stepState[s.state]})</span>
+                {at && <span data-step-time className="op-steps__time">{at}</span>}
               </span>
-              {stamp && <span className="mt-0.5 block text-[10px] leading-tight text-slate-500">{stamp}</span>}
             </li>
           )
         })}
@@ -61,8 +49,6 @@ function Progress({ row, lang, t }) {
   )
 }
 
-// Order tracking by the track id shown after checkout. Reads status through the
-// get_order_status RPC (orders are not client-readable under RLS).
 export default function TrackOrder() {
   const { t, lang } = useLang()
   const [id, setId] = useState('')
@@ -81,75 +67,204 @@ export default function TrackOrder() {
   const ticket = useRef(0)
   useEffect(() => () => { ticket.current += 1 }, [])
 
-  async function submit(e) {
-    e.preventDefault()
-    const trackId = id.trim()
-    if (!trackId) return
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const asked = orderInAddress(params, ['id', 'trackid'])
+  // Pressing Track on the number that is already shown asks again (a shopper watching an order move).
+  const [round, setRound] = useState(0)
+  const [recent, setRecent] = useState(() => recentOrders())
+  const box = useRef(null)
+  // Where the focus goes when the control that had it goes away (a "Try again" that has been answered, the last
+  // recent order taken off the list): these two stay, so the keyboard keeps its place on the page.
+  const page = useRef(null)
+  const result = useRef(null)
+
+  // The box and the card follow the address BEFORE the page is painted (a layout effect), so a link that names an
+  // order never shows the empty form first.
+  useLayoutEffect(() => {
     const mine = ++ticket.current
-    setState({ status: 'loading' })
-    try {
-      const row = await phpOrderStatus(trackId)
-      if (mine !== ticket.current) return
-      if (!row) return setState({ status: 'notfound' })
-      // The row does not carry the track id — it IS the query. Put it back so
-      // the card can print the number that was actually looked up.
-      setState({ status: 'found', row: { ...row, track_id: trackId } })
-    } catch {
-      if (mine === ticket.current) setState({ status: 'error' })
+    if (!asked) {
+      setState({ status: 'idle' })
+      return
     }
+    setId(asked)
+    setState({ status: 'loading', id: asked })
+    ;(async () => {
+      const contact = within(phpContent(), 4000, null)
+      let s, inv, form
+      // The number as it is written; then, for a hyphen somebody typed into it, its letters and digits alone
+      // (lib/orders.js orderForms: one form for nearly every number).
+      for (form of orderForms(asked)) {
+        // The order's state is the answer the card cannot do without; the lines dress it and are waited for a few
+        // seconds at most. The card is drawn once, whole, and nothing is slid into it afterwards.
+        ;[s, inv] = await Promise.all([
+          within(phpOrderStatus(form).then((row) => ({ row }), () => ({ failed: true })), 12000, { failed: true }),
+          within(phpOrderInvoice(form), 6000, null),
+        ])
+        if (mine !== ticket.current) return
+        if (s.failed || s.row) break
+      }
+      const content = await contact
+      if (mine !== ticket.current) return
+      if (s.failed) setState({ status: 'error', id: asked })
+      else if (!s.row) setState({ status: 'notfound', id: asked, content })
+      else setState({ status: 'found', id: form, row: s.row, inv, content })
+    })()
+  }, [asked, round])
+
+  function submit(e) {
+    e.preventDefault()
+    const typed = cleanOrderId(id)
+    // Nothing to look up: the cursor goes to the box, so the press is answered (it used to do nothing at all).
+    if (!typed) {
+      box.current?.focus()
+      return
+    }
+    if (typed === asked) {
+      setRound((r) => r + 1)
+      return
+    }
+    navigate(linkTo(typed))
   }
 
-  const badge = {
-    paid: 'bg-brand-light text-brand-dark',
-    pending: 'bg-amber-100 text-amber-700',
-    failed: 'bg-rose-100 text-rose-700',
+  // The address of an order on this page. The rest of the address stays, and an English page says so in it
+  // (lib/orders.js orderPath), so a reload, or the link sent to somebody, opens in the language being READ: the
+  // address's own `lang` goes first, because the language may have been changed on the page since it was opened.
+  const linkTo = (order) => {
+    const next = new URLSearchParams(params)
+    next.delete('trackid')
+    next.delete('lang')
+    next.set('id', order)
+    return orderPath(`/track?${next}`, lang)
   }
+
+  // Take one order off this device's list. Its "remove" button goes with it, so the focus moves to the next one's
+  // (or the one before, at the end of the list), and to the page when none is left.
+  const forget = (order, n) => {
+    setRecent(forgetOrder(order))
+    requestAnimationFrame(() => {
+      const left = page.current?.querySelectorAll('.op-chip__x') ?? []
+      ;(left[Math.min(n, left.length - 1)] ?? page.current)?.focus()
+    })
+  }
+
+  // "Try again" is replaced by the answer: the result's own place takes the focus and keeps it.
+  const askAgain = () => {
+    result.current?.focus()
+    setRound((r) => r + 1)
+  }
+
+  const R = t.result
+  const found = state.status === 'found' ? state : null
+  const view = found ? trackView(found.row) : null
+  // The number as the shop stores it, when the invoice gave it.
+  const shown = found?.inv?.track_id ? String(found.inv.track_id) : state.id
+  const wa = found ? whatsappLink(found.content, R.waText.replace('{id}', shown)) : null
+  // Nothing found: the message says so, with the number that was looked up.
+  const waLost = state.status === 'notfound' ? whatsappLink(state.content, t.track.waText.replace('{id}', state.id)) : null
+  const policy = found?.content?.returns
+  const returnsWord = policy && policy.allow_return === false ? t.returns.aExchange
+    : policy && policy.allow_exchange === false ? t.returns.aReturn : t.track.returns
+  const said = state.status === 'loading' ? t.track.looking
+    : state.status === 'notfound' ? t.track.notfound
+      : state.status === 'error' ? t.track.error
+        : found ? t.track.notes[view.note] : ''
 
   return (
-    <section className="mx-auto max-w-xl px-4 py-16">
+    <section ref={page} tabIndex={-1} data-order-page="track" data-state={state.status} className="op-page mx-auto w-full max-w-xl px-4 pb-12 pt-10 sm:pt-14">
       <h1 className="text-3xl font-extrabold text-slate-900">{t.track.title}</h1>
-      <p className="mt-2 text-slate-500">{t.track.sub}</p>
+      <p className="no-print mt-2 text-slate-600">{t.track.sub}</p>
 
-      <form onSubmit={submit} className="mt-6 flex flex-col gap-3 sm:flex-row">
-        <input
-          value={id}
-          onChange={(e) => setId(e.target.value)}
-          placeholder={t.track.placeholder}
-          aria-label={t.track.placeholder}
-          className="flex-1 rounded-full border border-black/15 bg-white px-5 py-3 outline-none focus:border-brand-dark"
-        />
-        <button className="btn btn-primary w-full sm:w-auto">{t.track.cta}</button>
+      <form onSubmit={submit} noValidate className="no-print mt-6">
+        <label htmlFor="track-id" className="mb-1.5 block text-sm font-bold text-slate-900">{t.track.label}</label>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <input
+            ref={box} id="track-id" name="order" value={id} onChange={(e) => setId(e.target.value)}
+            placeholder={t.track.placeholder} maxLength={64}
+            autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="search"
+            className="op-input min-w-0 flex-1"
+          />
+          <button className="btn btn-primary w-full sm:w-auto">{t.track.cta}</button>
+        </div>
       </form>
 
-      <div className="mt-8">
-        {state.status === 'loading' && <div className="skeleton h-20 rounded-2xl" />}
-        {state.status === 'notfound' && <p className="text-slate-600">{t.track.notfound}</p>}
-        {state.status === 'error' && <p className="text-slate-600">{t.track.error}</p>}
-        {state.status === 'found' && (
-          <div className="card p-6">
-            <div className="flex items-center justify-between gap-3">
-              {/* The order number is a Latin run: isolated so Arabic cannot
-                  reorder it, and slate-600 because slate-500 on this card was
-                  under the contrast floor. */}
-              <span dir="ltr" className="font-mono text-sm text-slate-600">{ltr(state.row.track_id)}</span>
-              <span className={`rounded-full px-3 py-1 text-xs font-bold ${badge[state.row.payment_status] || ''}`}>
-                {t.track.states[state.row.payment_status] || state.row.payment_status}
+      {recent.length > 0 && (
+        <div data-track-recent className="no-print mt-5">
+          <h2 className="text-sm font-bold text-slate-900">{t.track.recent}</h2>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {recent.map((o, n) => (
+              <li key={o.id} className="op-chip">
+                <Link to={linkTo(o.id)} dir="ltr" aria-current={o.id === asked ? 'true' : undefined} className="op-chip__go">{o.id}</Link>
+                <button
+                  type="button" className="op-chip__x" aria-label={t.track.forget.replace('{id}', o.id)}
+                  onClick={() => forget(o.id, n)}
+                >
+                  <IconClose size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1.5 text-sm text-slate-600">{t.track.recentNote}</p>
+        </div>
+      )}
+
+      {/* One line a screen reader hears for each lookup: looking, then what was found. */}
+      <p role="status" aria-live="polite" className="sr-only">{said}</p>
+
+      <div ref={result} tabIndex={-1} className="mt-8" data-track-result>
+        {state.status === 'loading' && <div aria-hidden="true" className="skeleton h-72 rounded-3xl" />}
+
+        {state.status === 'notfound' && (
+          <div data-track-missing className="op-panel">
+            <p className="font-semibold text-slate-900">{t.track.notfound}</p>
+            <p className="mt-1 text-sm text-slate-600">{t.track.notfoundHelp}</p>
+            <OrderHelp wa={waLost} t={t} ask={false} className="mt-1 justify-start" />
+          </div>
+        )}
+
+        {state.status === 'error' && (
+          <div data-track-error className="op-panel">
+            <p className="font-semibold text-slate-900">{t.track.error}</p>
+            <button type="button" onClick={askAgain} className="btn btn-ghost mt-3 text-slate-900">{R.retry}</button>
+          </div>
+        )}
+
+        {found && (
+          <article data-track-card className="card p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-slate-600">{t.track.label}</p>
+                <p className="op-number"><span dir="ltr" data-order-id>{shown}</span></p>
+              </div>
+              <span data-track-pay={view.badge} className={`op-badge ${view.badge === 'paid' || view.badge === 'cash' ? 'op-badge--good' : ''}`}>
+                {t.track.pay[view.badge]}
               </span>
             </div>
-            {/* formatKWD, not a hand-built string: "10.000 KWD" put the
-                currency on the wrong side in Arabic and used the wrong digits.
-                Intl knows where د.ك goes. */}
-            <p className="text-accent mt-3 font-display text-2xl font-extrabold tabular-nums">
-              {formatKWD(state.row.amount, lang)}
+
+            {/* formatKWD, not a hand-built string: Intl knows where the currency goes in each language. */}
+            <p className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span data-track-amount className="amount text-accent font-display text-2xl font-extrabold tabular-nums">{formatKWD(found.row.amount, lang)}</span>
+              <span data-track-amount-note className="text-sm text-slate-600">{view.due ? t.track.due : t.track.total}</span>
             </p>
-            <Progress row={state.row} lang={lang} t={t.track} />
-            <Link
-              to={`/invoice/${encodeURIComponent(state.row.track_id)}`}
-              className="text-accent mt-4 inline-block text-sm font-semibold underline underline-offset-2"
-            >
-              {t.invoice.view}
-            </Link>
-          </div>
+
+            <p data-track-note className="mt-3 text-slate-900">{t.track.notes[view.note]}</p>
+
+            {view.steps && <Progress steps={view.steps} lang={lang} t={t.track} />}
+
+            {found.inv && (
+              <OrderSummary
+                inv={found.inv} amount={found.row.amount} lang={lang} t={t} className="mt-5"
+                totalLabel={view.due ? R.totalCash : view.badge === 'paid' ? R.totalPaid : t.cart.total}
+              />
+            )}
+
+            <div data-track-links className="no-print mt-4 flex flex-wrap gap-x-6">
+              <Link to={orderPath(`/invoice/${encodeURIComponent(shown)}`, lang)} data-track-invoice className="op-link">{t.invoice.view}</Link>
+              {/* Only while the owner's return window is open (lib/orders.js returnsOpen). */}
+              {returnsOpen(view, policy) && <Link to={orderPath('/returns', lang)} data-track-returns className="op-link">{returnsWord}</Link>}
+            </div>
+            <OrderHelp wa={wa} t={t} className="justify-start" />
+          </article>
         )}
       </div>
     </section>

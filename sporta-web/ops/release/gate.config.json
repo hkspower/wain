@@ -386,6 +386,7 @@
       "knet-refund-ui",
       "payment-receipt",
       "order-pages-1120",
+      "order-pages-1223",
       "track-input-1121",
       "xss-config",
       "arabic",
@@ -2964,6 +2965,23 @@
         "@storefront-js",
         "@storefront-css",
         "@storefront-src"
+      ]
+    },
+    {
+      "name": "order-pages-1223",
+      "needs": "browser",
+      "parallelSafe": false,
+      "timeoutSec": 1200,
+      "minOk": 1,
+      "parse": "auto",
+      "measured": false,
+      "quick": false,
+      "note": "ORDER PAGES 1223: the React confirmation (/payment/result), tracker (/track) and invoice on a build of its own, a private MariaDB and PHP (race-rig) and a test bank a browser can visit (KNET's protocol). Real orders through the order route in every state; Arabic and English at 320, 390, 768 and 1280px; the rules in Node, CSS and script mutants, and a second build with one switched cut per rule.",
+      "triggers": [
+        "@storefront-src",
+        "@storefront-css",
+        "@storefront-js",
+        "@php-all"
       ]
     },
     {

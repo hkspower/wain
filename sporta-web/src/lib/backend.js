@@ -31,13 +31,27 @@ async function phpGet(route) {
 
 export const phpProducts = () => phpGet('products')
 
+// What the owner saved under Site content (?r=content): the shop's contact details, the returns rules, the categories.
+// ONE request on a visit, shared: the shop page asks for the categories, the order pages for the shop's WhatsApp number
+// and its returns window, and they read one answer. null when it cannot be read; that is not kept, so "Check again" on an
+// order page, once the connection is back, gets the shop's number as well.
+let contentOnce = null
+export function phpContent() {
+  if (!contentOnce) {
+    const asked = phpGet('content').catch(() => null)
+    contentOnce = asked
+    asked.then((d) => { if (!d && contentOnce === asked) contentOnce = null })
+  }
+  return contentOnce
+}
+
 // The owner's categories (names, order, shown / hidden), from the same answer as the page's other reworded text (?r=content).
 // Cached once per page like the slides: every page that lists products asks for the same list. null = not available, so the
 // caller keeps the bundled list.
 let categoriesOnce = null
 export function phpCategories() {
   if (!categoriesOnce) {
-    categoriesOnce = phpGet('content')
+    categoriesOnce = phpContent()
       .then((d) => (Array.isArray(d?.categories) ? d.categories : null))
       .catch(() => null)
   }
@@ -106,13 +120,26 @@ export async function phpDiscountCheck({ items, code, governorate }) {
   }
   return body
 }
-export const phpOrderStatus = (trackId) => phpGet(`status&id=${encodeURIComponent(trackId)}`)
+// AN ORDER'S OWN ANSWERS: "THERE IS NO SUCH ORDER" AND "WE COULD NOT ASK" ARE TWO DIFFERENT THINGS (ORDER PAGES 1223).
+// The server answers an unknown order number with 200 and `null`. phpGet above also answers null for a refusal
+// (429 when the route's limit is met, a 5xx), so the tracker told a shopper whose request was refused "No order
+// found with that number" about an order that exists. These two throw instead: null means the server looked and
+// found nothing, and anything else that is not an answer is an error the page reports as "try again".
+// Still without cookies: the order pages read the public, limited answers.
+async function phpAsk(route) {
+  const res = await fetch(`${phpBase()}/api.php?r=${route}`, { credentials: 'omit' })
+  if (!res.ok) throw new Error(`http_${res.status}`)
+  return res.json()
+}
+// A key the server issued, and only in the one shape it has; anything else is not sent.
+const keyArg = (key) => (/^[0-9]{9,11}\.[a-f0-9]{32}$/.test(key || '') ? `&k=${encodeURIComponent(key)}` : '')
+// The order's payment and delivery state. With the receipt key the bank's own return carries (?k= on the result
+// page) the answer also holds the bank's fields for that payment (`receipt`); without it, the state alone.
+export const phpOrderStatus = (trackId, key = '') => phpAsk(`status&id=${encodeURIComponent(trackId)}${keyArg(key)}`)
 // The order number alone opens the LIMITED invoice (no full name or street
 // address). A signed key the server issued (`?k=` on the invoice link) opens
 // the full one; anything not shaped like a key is not sent.
-export const phpOrderInvoice = (trackId, key = '') =>
-  phpGet(`invoice&id=${encodeURIComponent(trackId)}${
-    /^[0-9]{9,11}\.[a-f0-9]{32}$/.test(key || '') ? `&k=${encodeURIComponent(key)}` : ''}`)
+export const phpOrderInvoice = (trackId, key = '') => phpAsk(`invoice&id=${encodeURIComponent(trackId)}${keyArg(key)}`)
 
 // Create an order. Throws the machine tokens api.php raises, so checkout.js's
 // messageFor() turns them into something a shopper can act on.

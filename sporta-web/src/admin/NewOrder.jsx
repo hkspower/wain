@@ -297,8 +297,8 @@ export default function NewOrder({ onClose, onPlaced, onOpen }) {
     const payLink = `${configValue('payBaseUrl', import.meta.env.VITE_PAY_BASE_URL) || 'https://www.sporta.com.kw/knet'}/pay.php?${new URLSearchParams({ trackid: done.track, lang: custLang })}`
     const cash = done.method === 'cod'
     const message = custLang === 'ar'
-      ? [`مرحبًا ${c.name.trim()}، تم تسجيل طلبك لدى سبورتا.`, `رقم الطلب: ${done.track}`, `الإجمالي: ${kwd(done.amount)}${cash ? ' (الدفع نقدًا عند الاستلام)' : ''}`, cash ? '' : `رابط الدفع: ${payLink}`, 'لتتبّع الطلب: https://www.sporta.com.kw/track'].filter(Boolean).join('\n')
-      : [`Hello ${c.name.trim()}, your Sporta order is in.`, `Order number: ${done.track}`, `Total: ${kwd(done.amount)}${cash ? ' (cash on delivery)' : ''}`, cash ? '' : `Pay here: ${payLink}`, 'Track it: https://www.sporta.com.kw/track?lang=en'].filter(Boolean).join('\n')
+      ? [`مرحبًا ${c.name.trim()}، تم تسجيل طلبك لدى سبورتا.`, `رقم الطلب: ${done.track}`, `الإجمالي: ${kwd(done.amount)}${cash ? ' (الدفع نقدًا عند الاستلام)' : ''}`, cash ? '' : `رابط الدفع: ${payLink}`, `لتتبّع الطلب: https://www.sporta.com.kw/track?id=${done.track}`].filter(Boolean).join('\n')
+      : [`Hello ${c.name.trim()}, your Sporta order is in.`, `Order number: ${done.track}`, `Total: ${kwd(done.amount)}${cash ? ' (cash on delivery)' : ''}`, cash ? '' : `Pay here: ${payLink}`, `Track it: https://www.sporta.com.kw/track?id=${done.track}&lang=en`].filter(Boolean).join('\n')
     return (
       <Modal title={t('Order placed', 'تم تسجيل الطلب')} onClose={onClose} closeLabel={t('Close', 'إغلاق')} data-new-order-done
         foot={<><Btn onClick={again}>{t('Take another order', 'خذ طلبًا آخر')}</Btn><Btn kind="primary" onClick={() => onOpen?.(done.track)}>{t('Open the order', 'افتح الطلب')}</Btn></>}>
