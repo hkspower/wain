@@ -16,8 +16,7 @@ import pathlib
 import re
 import sys
 
-import shared_css
-from css_tools import bare
+from css_tools import bare, cut, vocabulary
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "almuhallab"
@@ -25,15 +24,15 @@ OUT = SITE / "en" / "index.html"
 WORDS = json.loads((ROOT / "design" / "en_page.json").read_text(encoding="utf-8"))
 ARABIC = re.compile("[\u0600-\u06ff]")
 
-OWN = """
-    /* ═══════ read from the left ═══════ */
-    .work .dom { margin: 0 var(--in) 0 0; }
-    @media (max-width: 374px), (min-width: 641px) and (max-width: 760px) { .work .dom { margin: 0 var(--in); } }
-    html.motion .svc[open] .bar { transform-origin: left center; }
-    /* each half of the claim on a line of its own, as in Arabic: the English is longer */
-    .hero h1 { font-size: clamp(26px, 9vw, 60px); }
-    @media (min-width: 1001px) { .hero h1 { font-size: clamp(38px, 4.1vw, 48px); } }
-"""
+# what is written for a page read from the right, and what this one says instead. Changed where
+# it stands, so no rule is written only for a later one to undo
+TURNED = (
+    (".work .dom { margin-left: var(--in); }", ".work .dom { margin-right: var(--in); }"),
+    ("transform-origin: right center;", "transform-origin: left center;"),
+    # each half of the claim on a line of its own, as in Arabic: the English is longer
+    ("font-size: clamp(36px, 11.4vw, 60px);", "font-size: clamp(26px, 9vw, 60px);"),
+    (".duo h1 { font-size: clamp(46px, 5.3vw, 58px); }", ".duo h1 { font-size: clamp(38px, 4.1vw, 48px); }"),
+)
 
 
 def say(text, kind=""):
@@ -81,7 +80,12 @@ def page():
         js = re.sub(r'"([^"\n]*[\u0600-\u06ff][^"\n]*)"', lambda q: json.dumps(html.unescape(say(q[1], "js:"))), js)
         return f"<script{m[1]}>{js}</script>"
 
-    whole = markup(head) + "<style>\n" + bare(style).strip() + bare(OWN) + "\n  </style>" + markup(tail)
+    css = bare(style)
+    for old, new in TURNED:
+        assert css.count(old) == 1, f"index.html says this another way now: {old}"
+        css = css.replace(old, new)
+    head, tail = markup(head), markup(tail)
+    whole = head + "<style>\n" + cut(css, *vocabulary(head + tail)) + "\n  </style>" + tail
     whole = re.sub(r"(?s)<script\b([^>]*)>(.*?)</script>", script, whole)
     # links into the sentence's own message, and everything asked for from one folder down
     whole = re.sub(r'(https://wa\.me/96565894110)\?text=[^"]*', lambda m: f'{m[1]}?text={ASK}', whole)

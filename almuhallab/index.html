@@ -548,12 +548,12 @@
     }
     .work h3 { margin: 0; padding-inline-start: var(--in); font-size: var(--t-name); white-space: nowrap; }
     .work .dom { margin-left: var(--in); }     /* it reads left to right, so its own end is the other side */
-    /* where a card has no room for both in one line, the address stands under the name */
-    @media (max-width: 374px), (min-width: 641px) and (max-width: 760px) {
-      .work .dom { grid-column: 1 / -1; justify-self: start; margin: 0 var(--in); }
-    }
     /* no address yet: where the work stands, in the same place */
     .work .state { margin-inline-end: var(--in); color: var(--muted); font-size: var(--t-cap); font-weight: 700; }
+    /* where a card has no room for both in one line, the address stands under the name */
+    @media (max-width: 374px), (min-width: 641px) and (max-width: 760px) {
+      .work .dom, .work .state { grid-column: 1 / -1; justify-self: start; margin: 0 var(--in); }
+    }
     .mails { margin-top: 12px; }
     .work p { grid-column: 1 / -1; margin: 0; padding-inline: var(--in); color: var(--muted); }
 
@@ -1063,7 +1063,7 @@
       <h2 class="section">لماذا المهلب كود</h2>
       <p class="sub">هذا الموقع من عملنا، وهذه أرقامه.</p>
       <div class="stats">
-        <div class="card stat"><b class="num" data-count="915">915</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="card stat"><b class="num" data-count="941">941</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="card stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت بعد أول زيارة</span></div>
         <div class="card stat"><b class="num" data-count="0">0</b><span>برامج تتبّع وملفات من مواقع أخرى</span></div>
         <div class="card stat"><b><i>عربي</i></b><span>من أول سطر، وليس ترجمة لموقع أجنبي</span></div>

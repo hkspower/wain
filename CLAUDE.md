@@ -56,7 +56,7 @@ Locked, exactly as they are:
 | Icons | one family drawn on a 24 grid by `design/icons.py`, 1.75px at every size, round ends: edit the shapes there and re-run it, never the path data in a page. An icon takes the colour of the words beside it; in the tools it sits in a 40px disc, black with an amber mark, amber where it is pressed. No emoji anywhere |
 | Shapes | what is pressed is a **pill**; what is filled in is a **field**, 14px corners; what belongs together stands in a **card**, 24px, white or black alike, so two side by side match; a **disc** carries an icon, a letter or a number; the page's end has round shoulders, 32px («improve edges») |
 | Edges | what only holds has a **hairline**, 1px `--rule`, the one that parts its rows. What is pressed or filled in has a line **half as thick again and darker**, 1.5px. A photograph has none round it: the hairline is drawn over it (`.work`, `.pic`), or a dark cover gets a pale halo («improve borders») |
-| Layout, company | the claim and the order card · seven services as pictures, one of them big · our four businesses, wide and narrow in turn · four figures · six folded questions · one black end. Wide screens stand on **five columns** of a 1020px page, and the end on three |
+| Layout, company | the claim and the order card · seven services as pictures, one of them big · our six projects, wide and narrow in turn, and their addresses folded under them · four figures · six folded questions · one black end. Wide screens stand on **five columns** of a 1020px page, and the end on three |
 | Layout, tools | every tool opens on its one figure, large, on black, with what it is made of under it. Then what to press, then the records as cards. The tabs are pills, and on a phone a bar at its foot with the plus in the middle |
 | Products | **النوخذة only.** The in-browser code editor was retired at the owner's request — do not reintroduce it |
 | Contact | واتساب `+965 6589 4110` · انستغرام `@almuhallab.code` · `hello@almuhallab-code.com` |
@@ -202,8 +202,12 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - **Seven drawings, one idiom and one size**: each fills the box `0 0 160 112`, in a black line
   that is as thick at every size (`non-scaling-stroke`), with what moves in amber. Only the open
   one moves. No Apple or Android logo is drawn: the platform names are set as text.
-- **«أعمالنا» is the owner's own four businesses** («add our busniss»): سبورتا · وين ·
-  متسابقو الليل · Q Arena, each under its own cover and saying what its own site says. A scene
+- **«أعمالنا» is the owner's own six projects** («add our busniss»): سبورتا · وين ·
+  متسابقو الليل · Q Arena, each under its own cover and saying what its own site says, then
+  Saud the Fighter and Saud Anime, which he added on the live site (2026-12-26). Those two are
+  not open yet: no link and no address, and the card says where the work stands (`.state`) in
+  the place of one. When one opens, it becomes a link like the rest. Each project's mail is
+  folded under them (`#mails`), as he published it. A scene
   takes a wide place and a logo on a plain ground a narrow one, cut to them by
   `design/work_covers.py` from the pictures in `design/work/` («improve images layout»). Never
   a mawsoool cover: its page carries placeholder phone numbers. The section holds the `#work`
@@ -260,6 +264,14 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   look to forget. Re-run it after changing the company page's CSS — the suite
   fails if they have drifted. Read in English, a page also writes its WhatsApp message in
   English. Each shows what can be seen for oneself: our own projects, or البحار to talk to.
+- **`/en/` is the company page in English, and it is generated** (`design/en_page.py`): the
+  same markup, look and script as `index.html`, with the words of `design/en_page.json` in place
+  of the Arabic. An Arabic word with no English there stops the script, so a page half in each
+  language is never written. Re-run it after **any** change to `index.html`, its own checks
+  count included; what is written for the right-hand side is turned in `TURNED`. The language
+  button stands in the bar beside the logo; on a phone it gives its place to the order button
+  once the page has moved. What the visitor chose is kept in `alm-lang`, which the service pages
+  read. The tools stay Arabic.
 - **The eleven small pages are generated too** (`design/small_pages.py`): four old
   addresses, six clean ones and `404.html`. The palette, emoji and font checks read **whatever
   `.html` is there**. Their words wait half a second, so a visitor who is moved on at once sees
@@ -382,7 +394,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   because otherwise it is the next thing to go quietly blind.
 - Verify in a real browser (Playwright, with `design/_browser.py` to find the preinstalled
   Chromium: its build number changes with the container).
-- `python3 design/test_suite.py` is the full system test — 915 checks (the last one fails if the page's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 941 checks (the last one fails if the page's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it
@@ -410,16 +422,16 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
 - `design/voice-agent/` is the Arabic ElevenLabs voice agent + n8n lead
   webhook: an importable n8n workflow (webhook → validate → `voice_leads`
   data table → Arabic JSON reply the agent speaks), and the full agent
-  config whose prompt is locked to the company's real facts (real channels, the four
-  businesses, the durations on the page, النوخذة free, no invented prices/clients). The suite
+  config whose prompt is locked to the company's real facts (real channels, the six
+  projects, the durations on the page, النوخذة free, no invented prices/clients). The suite
   compares it with the page. **The live agent is another copy** and is changed only on the
   owner's word: asked on 2026-12-23 it knew none of the page's new facts, and it promised callers
   a call back from numbers nothing keeps (the README has what to put there). Do not embed
   the ElevenLabs widget in the site — the CSP stays `default-src 'none'`.
 - **A brochure site nobody can find is not finished.** The site carries
-  `robots.txt`, a `sitemap.xml` of the three indexable pages plus the four
+  `robots.txt`, a `sitemap.xml` of the company page in both languages, النوخذة's two and the four
   Arabic service pages (they link to `/#work`, `/#services`, `/#process` and
-  `/#contact`, so those ids must stay), canonical URLs on all seven, Open Graph + Twitter cards, and JSON-LD
+  `/#contact`, so those ids must stay), canonical URLs on all eight, `hreflang` between the two languages, Open Graph + Twitter cards, and JSON-LD
   (Organization and WebSite on the company page, SoftwareApplication on the portal: a page declares
   what it shows). The share card `og.png` is **drawn from the
   owner's logo** by `design/og_image.py`, so it cannot drift from the mark

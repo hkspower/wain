@@ -32,7 +32,7 @@ header .btn.primary:hover, .term .btn.primary:hover, footer .btn.primary:hover {
 .btn.ink { --fill: var(--text); color: var(--on-black); }
 .asks .btn { flex: 1 1 auto; padding-inline: 12px; white-space: nowrap; }
 .asks .btn { flex: none; padding-inline: 16px; }
-.bar-actions .btn { padding-inline: 16px; }
+.bar-actions .btn:not(.lang) { padding-inline: 16px; }
 header, .term, footer, .btn, .steps > li::before { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .btn.danger { color: var(--danger); }
 .on-bar .btn.outline { --fill: transparent; --edge: #fff; color: #fff; }</style>
