@@ -209,7 +209,7 @@
     }
     a { color: var(--text); text-decoration: none; }
     header { position: fixed; top: 0; left: 0; right: 0; z-index: 50; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; column-gap: 24px; padding: calc(12px + var(--top)) max(var(--side), calc((100% - 1020px) / 2)) 12px; background: var(--black); transition: padding var(--fast) var(--ease); }
-    .brand { justify-self: start; color: var(--on-black); }
+    .brand { justify-self: start; display: flex; align-items: center; min-height: 44px; color: var(--on-black); }
     .brand .logo { display: block; width: 256px; height: auto; transition: width var(--fast) var(--ease); }
     html.scrolled header { padding-top: calc(8px + var(--top)); padding-bottom: 8px; box-shadow: 0 1px var(--ord-4); }
     html.scrolled .brand .logo { width: 192px; }

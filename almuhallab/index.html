@@ -332,7 +332,7 @@
     /* The logo is 36 scan lines tall and three times and a bit as wide. At 128, 192 and 256px a
        line is a whole number of a sharp screen's pixels, and at 256 of any screen's, so the
        lines come out even: at the widths between, some letters are striped and some are not */
-    .brand { justify-self: start; color: var(--on-black); }     /* the colour is for its words, where the picture does not load */
+    .brand { justify-self: start; display: flex; align-items: center; min-height: 44px; color: var(--on-black); }     /* the colour is for its words, where the picture does not load; a finger's height once the logo is small */
     .brand .logo { display: block; width: 256px; height: auto; transition: width var(--fast) var(--ease); }
     /* and a line under it: the order card is as black as the bar, and passing beneath it
        the two ran together */
