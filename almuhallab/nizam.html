@@ -347,6 +347,8 @@
     .ico .ic { --s: 22; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
     .row .note { margin: 0; }
+    .find { max-width: 480px; flex-wrap: nowrap; }
+    .find input { flex: 1; min-width: 0; }
     /* no tab is open until the script has drawn it: marked open in the markup, the
        first one showed for half a second on a slow phone before the tab asked for,
        and then jumped as its figures arrived. The footer waits with it. */
@@ -778,7 +780,7 @@
       <form class="entry" id="safi-form" autocomplete="off">
         <label>رمز السهم <input name="ticker" required maxlength="12" placeholder="ZAIN"
           autocapitalize="characters" /></label>
-        <label class="long">اسم الشركة <input name="name" required maxlength="80" placeholder="زين" /></label>
+        <label class="long">اسم الشركة <input name="name" maxlength="80" placeholder="اختياري" /></label>
         <label>الكمية <input name="qty" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required placeholder="1000" /></label>
         <label>التكلفة (فلس) <input name="cost" type="number" min="0" max="10000000" step="0.001" inputmode="decimal" required placeholder="850" /></label>
         <label>السعر (فلس) <input name="price" type="number" min="0" max="10000000" step="0.001" inputmode="decimal" required placeholder="900" /></label>
@@ -967,6 +969,7 @@
       </details>
 
       <h2 id="del-log">سجل الطلبات</h2>
+      <div class="row find" id="del-find" hidden><input id="del-q" aria-label="بحث في الطلبات" placeholder="ابحث باسم أو هاتف أو رقم" maxlength="60" autocomplete="off" enterkeyhint="search" /><button class="btn sm" type="button" id="del-q-clear" hidden>مسح</button></div>
       <div class="row" id="del-filters"></div>
       <div class="orders" id="del-orders"></div>
       <div class="row" id="del-more" hidden><button class="btn" type="button" id="del-older"></button></div>
@@ -1177,6 +1180,19 @@
     f.addEventListener("change", function (e) { if (/phone$/.test(e.target.name)) e.target.value = e.target.value.replace(/[^0-9+]/g, ""); });
   });
 
+  /* Enter in one of the filing's figures sent the whole filing, and the screen jumped to its first
+     mistake. It goes to the next line, opening the part that line is in, and from the last to the check */
+  (function () {
+    var f = el("xbrl-form"), lines = function () { return [].filter.call(f.elements, function (i) { return i.name && !i.readOnly && !i.disabled && i.type !== "hidden"; }); };
+    lines().forEach(function (i) { if (i.tagName === "INPUT") i.enterKeyHint = "next"; });
+    f.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" || e.isComposing || e.target.tagName !== "INPUT") return;
+      e.preventDefault();
+      var l = lines(), next = l[l.indexOf(e.target) + 1] || el("xbrl-validate");
+      unfold(next); next.focus();
+    });
+  })();
+
   /* a wheel turned over the figure just typed moves the page. The browser took each notch for
      a step, 5000 became 4999.996, and a sheet that balanced no longer did */
   document.addEventListener("wheel", function (e) { if (e.target.type === "number" && e.target === document.activeElement) e.target.blur(); }, { passive: true });
@@ -1325,7 +1341,7 @@
       var cls = way(pl);
       return '<tr id="share-' + esc(x.ticker) + '">' +
         '<td data-label="الرمز" class="sym">' + esc(x.ticker) + "</td>" +
-        '<td data-label="الشركة">' + esc(x.name) + "</td>" +
+        '<td data-label="الشركة">' + esc(x.name || x.ticker) + "</td>" +
         '<td data-label="الكمية" data-words="' + stock(x.qty) + '"><span>' + x.qty.toLocaleString("en-US") + "</span></td>" +
         '<td data-label="التكلفة (فلس)">' + x.cost + '</td><td data-label="السعر (فلس)">' + x.price + "</td>" +
         '<td data-label="القيمة (د.ك)"' + (value >= 1e6 ? ' class="many"' : "") + ">" + kwd(value) + '</td><td data-label="الربح/الخسارة (د.ك)" class="' + cls + (Math.abs(pl) >= 1e5 ? " many" : "") + '"><bdi dir="ltr">' + signed(pl) + "</bdi></td>" +
@@ -1366,6 +1382,7 @@
     if (old && !was) {
       entry.cost = Math.round((old.qty * old.cost + entry.qty * entry.cost) / (old.qty + entry.qty) * 1000) / 1000;
       entry.qty = Math.min(old.qty + entry.qty, 1e9);
+      entry.name = entry.name || old.name;
     }
     if (old) list[i] = entry; else list.push(entry);
     if (!wr(K.safi, list)) { toast(STORAGE_FULL); return; }
@@ -1796,6 +1813,28 @@
 
   /* ════════════════════ Delivery ════════════════════ */
   var delFilter = -1, LATEST = 30, delShown = LATEST;
+  /* What is looked for and what is kept are compared as a person reads them: one alef for every
+     alef, no vowel marks, small letters, and the digits of either keyboard */
+  function plain(s) {
+    return String(s).toLowerCase().replace(/[\u064b-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+      .replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/[\u06f0-\u06f9]/g, function (d) { return d.charCodeAt(0) - 1776; });
+  }
+  function finder(q) {
+    var words = plain(q).trim().split(/\s+/).filter(Boolean), number = plain(q).replace(/[\s+()-]/g, "");
+    if (!words.length) return null;
+    return function (o) {
+      /* a number is found however it was spaced, «9988 7766» or «+965 …» */
+      if (/^\d{3,}$/.test(number) && o.phone.replace(/\D/g, "").indexOf(number.replace(/^(00)?965(?=\d{8}$)/, "")) >= 0) return true;
+      var all = plain([o.customer, o.id, o.phone, o.address, o.items, o.courier].join(" "));
+      return words.every(function (w) { return all.indexOf(w) >= 0; });
+    };
+  }
+  /* an address that came as a link opens the map: the link was four lines that could not be pressed */
+  function place(a) {
+    return String(a).split(/(https?:\/\/[^\s<>"]+)/i).map(function (s, i) {
+      return i % 2 ? '<a href="' + esc(s) + '" target="_blank" rel="noopener noreferrer">' + (/map|goo\.gl|waze/i.test(s) ? "الموقع على الخريطة" : "افتح الرابط") + "</a>" : esc(s);
+    }).join("");
+  }
   function nextId(list) {
     var max = 0;
     list.forEach(function (o) { var n = Number(String(o.id).slice(4)); if (isFinite(n) && n > max) max = n; });
@@ -1859,7 +1898,10 @@
 
     /* every order still on the road, and the latest of the finished ones. After a few weeks a card
        was drawn for every order ever taken, at every press, and the screen took seconds */
-    var old = 0, list = all.filter(function (o) { return delFilter < 0 || o.status === delFilter; }).reverse()
+    var q = el("del-q").value, found = finder(q);
+    el("del-find").hidden = all.length < 6 && !found;          // a few cards are read faster than a name is typed
+    el("del-q-clear").hidden = !q;
+    var old = 0, list = all.filter(function (o) { return (delFilter < 0 || o.status === delFilter) && (!found || found(o)); }).reverse()
       .filter(function (o) { return o.status < DELIVERED || ++old <= delShown; });
     el("del-more").hidden = old <= delShown;
     el("del-older").textContent = "اعرض الأقدم (" + (old - delShown) + ")";
@@ -1870,14 +1912,15 @@
       };
       return '<div class="order" id="order-' + esc(o.id) + '"><div class="who"><b>' + esc(o.customer) +
         ' <small>' + esc(o.id) + "</small></b>" +
-        "<span>" + fact(ic("handset"), '<a href="tel:' + esc(o.phone.replace(/[^0-9+]/g, "")) + '"><bdi dir="ltr">' + esc(o.phone) + "</bdi></a>") + fact(ic("pin"), esc(o.address)) + "</span>" +
+        "<span>" + fact(ic("handset"), '<a href="tel:' + esc(o.phone.replace(/[^0-9+]/g, "")) + '"><bdi dir="ltr">' + esc(o.phone) + "</bdi></a>") + fact(ic("pin"), place(o.address)) + "</span>" +
         "<span>" + fact(ic("bag"), esc(o.items)) + fact(ic("clock"), came(o.createdAt)) + (on ? "" : fact(ic("delivery"), esc(o.courier))) + "</span></div>" +
         '<div class="amount">' + kwd(o.amount) + "</div>" + (o.status > DELIVERED ? '<span class="status off">' + STATUSES[o.status] + "</span>" : '<div class="at">' + STATUSES[o.status] + seg(o.status) + "</div>") +
         '<div class="todo">' + (on ? act("next", STEPS[o.status], " primary") : act("reopen", "أعد فتحه")) + (o.status > DELIVERED ? "" : act("fix", "تعديل")) +
         (on ? act("cancel", "إلغاء", " danger") : act("drop", "حذف", " danger")) + assign(o, cs) + "</div></div>";
     }).join("");
     el("del-empty").style.display = list.length ? "none" : "block";
-    el("del-empty").textContent = all.length ? "لا توجد طلبات بهذه الحالة." : "لا توجد طلبات بعد.";
+    el("del-empty").textContent = !all.length ? "لا توجد طلبات بعد." : !found ? "لا توجد طلبات بهذه الحالة."
+      : "لا طلب فيه «" + q.trim() + "»" + (delFilter < 0 ? "." : " بين طلبات «" + STATUSES[delFilter] + "».");
   }
   /* the form that takes an order is the one that corrects it: an address, an amount and a
      trial order used to stay as they were typed, and an amount goes on into the filing */
@@ -1911,6 +1954,7 @@
     said.id = nextId(list); said.status = 0; said.createdAt = new Date().toISOString(); list.push(said);
     if (!wr(K.orders, list)) { toast(STORAGE_FULL); return; }
     if (delFilter > 0) delFilter = -1;          // the new order must not land behind a filter
+    el("del-q").value = "";
     f.reset(); fire("delivery"); toast("تمت إضافة الطلب", "عرض", function () { show("del-log"); });
   });
   el("del-courier-form").addEventListener("submit", function (e) {
@@ -1938,6 +1982,12 @@
     delFilter = Number(b.getAttribute("data-filter")); delShown = LATEST; renderDelivery();
   });
   el("del-older").addEventListener("click", function () { delShown += LATEST; renderDelivery(); });
+  el("del-q").addEventListener("input", function () { delShown = LATEST; renderDelivery(); });
+  el("del-q").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") this.blur();                        // the keyboard goes, and what was found is seen
+    else if (e.key === "Escape" && this.value) { this.value = ""; renderDelivery(); }
+  });
+  el("del-q-clear").addEventListener("click", function () { el("del-q").value = ""; renderDelivery(); el("del-q").focus(); });
   el("del-orders").addEventListener("click", function (e) {
     var b = e.target.closest("button"), d = b ? b.dataset : {}, id = d.next || d.fix || d.cancel || d.reopen || d.drop, list = orders();
     var at = list.findIndex(function (x) { return x.id === id; }), o = list[at]; if (!o) return;
@@ -2139,7 +2189,7 @@
     e.preventDefault();
     location.hash = a.getAttribute("href"); route();
     /* a record is led to, not its list: whatever the log was filtered by, this one is in it */
-    if (/^order-/.test(a.getAttribute("data-show")) && delFilter >= 0) { delFilter = -1; renderDelivery(); }
+    if (/^order-/.test(a.getAttribute("data-show")) && (delFilter >= 0 || el("del-q").value)) { delFilter = -1; el("del-q").value = ""; renderDelivery(); }
     box = el(a.getAttribute("data-show")); if (!box) return;
     form = box.querySelector("form");
     if (changing) el("safi-form").reset();       // what is being changed is not a new one

@@ -223,7 +223,9 @@ class SafiView extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = store.portfolio;
     return ListView(
-      padding: const EdgeInsets.all(Brand.s16),
+      // the last row scrolls clear of the button that floats over the list
+      padding: const EdgeInsets.fromLTRB(
+          Brand.s16, Brand.s16, Brand.s16, 88),
       children: [
         Panel(title: 'المحفظة', children: [
           StatRow('التكلفة (د.ك)', formatKwd(t.costFils)),
@@ -240,7 +242,10 @@ class SafiView extends StatelessWidget {
                   textDirection: TextDirection.ltr,
                   textAlign: TextAlign.right, // over the name it belongs to
                   style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text('${h.name} · ${h.quantity} سهم',
+              subtitle: Text(
+                  h.name.isEmpty
+                      ? '${h.quantity} سهم'
+                      : '${h.name} · ${h.quantity} سهم',
                   style: const TextStyle(color: Brand.muted)),
               // `removeHolding` existed in the store from the start and no
               // screen ever called it: a typo in a ticker was permanent.
@@ -421,7 +426,9 @@ class DeliveryView extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = store.delivery;
     return ListView(
-      padding: const EdgeInsets.all(Brand.s16),
+      // the last row scrolls clear of the button that floats over the list
+      padding: const EdgeInsets.fromLTRB(
+          Brand.s16, Brand.s16, Brand.s16, 88),
       children: [
         Panel(title: 'الطلبات', children: [
           StatRow('إجمالي الطلبات', '${t.total}'),
@@ -429,7 +436,8 @@ class DeliveryView extends StatelessWidget {
           StatRow('تم التسليم', '${t.delivered}'),
           StatRow('الإيراد المسلَّم (د.ك)', formatKwd(t.revenueFils), strong: true),
         ]),
-        for (final o in store.orders)
+        // the newest first, as on the site: it used to be the last thing on the screen
+        for (final o in store.orders.reversed)
           Card(
             margin: const EdgeInsets.only(bottom: Brand.s12),
             child: ListTile(

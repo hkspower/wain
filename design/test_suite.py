@@ -833,6 +833,7 @@ def browser_checks():
         record_checks(br)
         double_press_checks(br)
         use_checks(br)
+        work_checks(br)
         kept_checks(br)
         found_checks(br)
         console_checks(br)
@@ -4230,6 +4231,66 @@ def use_checks(br):
     check(S, "a new version that could not fetch the tools keeps the page the old one had",
           len(before) == 1 and before[0][1] and after == [["nokhatha-next", True]], f"{before} then {after}")
     c.close(); srv.shutdown(); srv.server_close()
+
+
+def work_checks(br):
+    """A day's work in النوخذة («make full improve ux ui», 2026-12-30): sixty orders and no way to
+    find one, a customer's map link that was only text, a share refused for want of its company's
+    name, and a filing that Enter sent off from its first figure."""
+    S = "work"
+    c = br.new_context(service_workers="block", viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW", reduced_motion="reduce")
+    p = c.new_page(); errs = []; p.on("pageerror", lambda e: errs.append(str(e))); p.set_default_timeout(8000)
+
+    def go(url):
+        p.goto("about:blank"); p.goto(f"{BASE}/{url}", wait_until="load"); p.wait_for_timeout(150)
+
+    def orders(l):
+        go("nizam.html#/delivery"); p.evaluate("l => { localStorage.clear(); localStorage.setItem('nokhatha-delivery-orders-v1', JSON.stringify(l)); }", l); go("nizam.html#/delivery")
+
+    def one(i, **k):
+        return {"id": f"ORD-{i:04d}", "customer": f"عميل {i}", "phone": f"9988{1000 + i}", "address": "حولي", "items": "طلب", "amount": 3, "status": 3, "createdAt": "2026-12-01T09:00:00Z", **k}
+
+    def find(q):
+        p.fill("#del-q", q); p.wait_for_timeout(60)
+        return p.eval_on_selector_all("#del-orders .order", "n => n.map(e => e.id.slice(6))")
+
+    orders([one(1)]); few = p.is_visible("#del-find")
+    many = [one(i) for i in range(1, 61)]
+    many[1].update(customer="أحمد الفهد", phone="+965 6600 1234", address="السالمية")
+    many[7].update(customer="مطعم المدينة", status=1)
+    orders(many)
+    got = {q: find(q) for q in ("احمد", "المدينه", "66001234", "٦٦٠٠١٢٣٤", "+965 6600 1234", "ord-0002", "الفهد السالمية", "<b>")}
+    check(S, "an order is found by its customer, its number or its phone, as a person would type them, however old it is",
+          p.locator("#del-find").is_visible() and got == {"احمد": ["ORD-0002"], "المدينه": ["ORD-0008"], "66001234": ["ORD-0002"], "٦٦٠٠١٢٣٤": ["ORD-0002"],
+                 "+965 6600 1234": ["ORD-0002"], "ord-0002": ["ORD-0002"], "الفهد السالمية": ["ORD-0002"], "<b>": []}, str(got))
+    check(S, "a search with nothing in it says so, and one press clears it",
+          "<b>" in p.inner_text("#del-empty") and (p.tap("#del-q-clear") or p.locator("#del-orders .order").count() > 20) and p.evaluate("document.activeElement.id") == "del-q", p.inner_text("#del-empty"))
+    check(S, "a log of a few orders asks for no search", not few)
+    find("احمد"); p.evaluate("document.getElementById('del-add').open = true")
+    for k, v in (("customer", "نورة"), ("phone", "99001122"), ("address", "الجابرية"), ("items", "كيك"), ("amount", "9")):
+        p.fill(f"#del-form [name={k}]", v)
+    p.tap("#del-save"); p.wait_for_timeout(150)
+    check(S, "a new order does not land behind a search", "نورة" in p.inner_text("#del-orders .order >> nth=0"), p.inner_text("#del-orders .order >> nth=0")[:60])
+
+    link = "https://maps.app.goo.gl/AbC?x=1&y=2"
+    orders([one(1, address=f"حولي ق 2 {link}"), one(2, address="javascript:alert(1)"), one(3, address='https://a.example/"onclick="x')])
+    a = p.eval_on_selector_all("#del-orders .order .fact a[target]", "n => n.map(a => [a.textContent, a.getAttribute('href'), a.rel])")
+    check(S, "a map link in an address opens the map, and nothing else in one becomes a link that acts",
+          ["الموقع على الخريطة", link, "noopener noreferrer"] in a and all(h.startswith("https://") for _, h, _ in a) and p.locator("#del-orders [onclick]").count() == 0
+          and "حولي ق 2" in p.inner_text("#order-ORD-0001"), str(a))
+
+    go("nizam.html#/safi"); p.evaluate("localStorage.clear()"); go("nizam.html#/safi")
+    for k, v in (("ticker", "NBK"), ("qty", "100"), ("cost", "900"), ("price", "950")):
+        p.fill(f"#safi-form [name={k}]", v)
+    p.tap("#safi-form button[type=submit]"); p.wait_for_timeout(200)
+    check(S, "a share is kept by its symbol alone, and shown by it", p.evaluate("Nokhatha.holdings().length") == 1 and p.inner_text("#safi-rows td[data-label='الشركة']") == "NBK", p.inner_text("#safi-rows"))
+
+    go("nizam.html#/xbrl"); p.locator("#xbrl-form [name=crn]").tap(); p.keyboard.type("12345"); p.keyboard.press("Enter"); went = [p.evaluate("document.activeElement.name")]
+    p.evaluate("(() => { const i = document.querySelector('#xbrl-form [name=periodEnd]'); i.focus(); })()"); p.keyboard.press("Enter"); went += [p.evaluate("document.activeElement.name"), p.locator("#xbrl-form [name=cash]").is_visible()]
+    p.evaluate("(() => { const l = [...document.getElementById('xbrl-form').elements].filter(i => i.name && !i.readOnly); const z = l[l.length - 1]; z.closest('details').open = true; z.focus(); })()"); p.keyboard.press("Enter"); went.append(p.evaluate("document.activeElement.id"))
+    check(S, "Enter goes to the filing's next line, opens the part it is in, and ends at the check: it sends nothing",
+          went == ["legal", "cash", True, "xbrl-validate"] and p.locator("#xbrl-form [aria-invalid=true]").count() == 0, str(went))
+    check(S, "none of this raised an error", not errs, str(errs[:2])); c.close()
 
 
 def kept_checks(br):

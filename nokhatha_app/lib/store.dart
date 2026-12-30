@@ -181,11 +181,19 @@ class Store extends ChangeNotifier {
   // ── records ──────────────────────────────────────────────────────────────
 
   Future<void> addHolding(Holding h) async {
-    // Re-adding a ticker updates it in place rather than creating a second row
-    // for the same company.
+    // Bought more of a share: the two purchases are one holding at their
+    // average cost, as on the site. The second used to take the place of the
+    // first, and the first was gone.
     final i = _holdings.indexWhere((x) => x.ticker == h.ticker);
     if (i >= 0) {
-      _holdings[i] = h;
+      final old = _holdings[i], all = old.quantity + h.quantity;
+      _holdings[i] = Holding(
+        ticker: h.ticker,
+        name: h.name.isEmpty ? old.name : h.name,
+        quantity: all,
+        avgCostFils: all == 0 ? h.avgCostFils : ((old.costFils + h.costFils) / all).round(),
+        priceFils: h.priceFils,
+      );
     } else {
       _holdings.add(h);
     }

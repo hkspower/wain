@@ -57,6 +57,9 @@ int? parseKwdToFils(String raw) {
     buf.write(ai >= 0 ? ai.toString() : ch);
   }
   s = buf.toString().replaceAll(',', '').replaceAll('٫', '.');
+  // A true minus is what formatKwd writes, so a loss put back in its own field
+  // has to be read as one.
+  s = s.replaceAll('−', '-');
   final negative = s.startsWith('-');
   if (negative) s = s.substring(1);
   if (!RegExp(r'^\d*\.?\d*$').hasMatch(s) || s == '.' || s.isEmpty) return null;

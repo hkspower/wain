@@ -22,11 +22,20 @@ class MoneyField extends StatelessWidget {
     required this.controller,
     required this.label,
     this.autofocus = false,
+    this.optional = false,
+    this.signed = false,
   });
 
   final TextEditingController controller;
   final String label;
   final bool autofocus;
+
+  /// Left empty, it is a zero. A company with no stock and no loans could not
+  /// save its filing until it had typed a zero in every one of thirteen lines.
+  final bool optional;
+
+  /// May be below zero: a loss carried forward is one.
+  final bool signed;
 
   @override
   Widget build(BuildContext context) => TextFormField(
@@ -37,18 +46,20 @@ class MoneyField extends StatelessWidget {
         inputFormatters: [
           // Arabic-Indic digits are allowed through: an Arabic keyboard emits
           // them, and parseKwdToFils understands them.
-          FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩.,٫]')),
+          FilteringTextInputFormatter.allow(
+              RegExp(signed ? r'[0-9٠-٩.,٫\-−]' : r'[0-9٠-٩.,٫]')),
           // The parser refuses anything past kMaxKwd rather than throwing, so
           // this is not what keeps the app up — it just stops a person typing
           // a number that can only ever be rejected.
           LengthLimitingTextInputFormatter(18),
         ],
         decoration: InputDecoration(
-            labelText: label),
+            labelText: label, hintText: optional ? '0' : null),
         validator: (v) {
+          if (optional && (v ?? '').trim().isEmpty) return null;
           final fils = parseKwdToFils(v ?? '');
           if (fils == null) return 'أدخل مبلغاً صحيحاً (مثال 12.500)';
-          if (fils < 0) return 'المبلغ لا يكون سالباً';
+          if (fils < 0 && !signed) return 'المبلغ لا يكون سالباً';
           return null;
         },
       );
@@ -97,7 +108,7 @@ Future<void> showAddHolding(BuildContext context, Store store) async {
             TextFormField(
               controller: name,
               decoration: const InputDecoration(
-                  labelText: 'اسم الشركة'),
+                  labelText: 'اسم الشركة (اختياري)'),
             ),
             const SizedBox(height: Brand.s12),
             TextFormField(
@@ -129,14 +140,22 @@ Future<void> showAddHolding(BuildContext context, Store store) async {
                 // Quantity is a count, so its "fils" value divided back down
                 // is the whole number the person typed.
                 final q = parseKwdToFils(qty.text)! ~/ filsPerKwd;
+                final symbol = ticker.text.trim().toUpperCase();
+                final joined = store.holdings.any((h) => h.ticker == symbol);
                 await store.addHolding(Holding(
-                  ticker: ticker.text.trim().toUpperCase(),
+                  ticker: symbol,
                   name: name.text.trim(),
                   quantity: q,
                   avgCostFils: parseKwdToFils(cost.text)!,
                   priceFils: parseKwdToFils(price.text)!,
                 ));
                 if (sheetContext.mounted) Navigator.pop(sheetContext);
+                if (joined && context.mounted) {
+                  final h = store.holdings.firstWhere((h) => h.ticker == symbol);
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text('$symbol: صار عندك ${h.quantity} سهم '
+                          'بمتوسط ${formatKwd(h.avgCostFils)} د.ك')));
+                }
               },
               child: const Text('حفظ'),
             ),
@@ -331,7 +350,11 @@ Future<void> showFilingForm(BuildContext context, Store store) async {
                 ),
                 for (final e in fields.entries) ...[
                   const SizedBox(height: Brand.s12),
-                  MoneyField(controller: e.value, label: '${e.key} (د.ك)'),
+                  MoneyField(
+                      controller: e.value,
+                      label: '${e.key} (د.ك)',
+                      optional: true,
+                      signed: e.key == 'أرباح (خسائر) مرحّلة'),
                 ],
               ]),
             ),

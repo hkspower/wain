@@ -293,6 +293,12 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   to be left out; a Latin courier name is read from the left; a console left open is put away
   after half an hour; and `sw.js` carries over from the old copy any file the new one could not
   fetch.
+- **A day's work in it** («make full improve ux ui», pinned by `work_checks`): from six orders up
+  the log can be searched, by name, phone or number, as a person types them (one alef, either
+  keyboard's digits, a phone however spaced); a map link in an address is pressed, not read; a
+  share needs its symbol and not its company's name; and Enter in the filing goes to the next
+  line, never sends it. The desktop app averages a share bought again, takes an empty line in the
+  filing as zero and a loss carried forward as one, as the site does.
 - **A long list opens short, and what leads into it lands on its own record**: the log shows the
   open orders and the latest thirty, the console fifty rows, and the rest at a press.
 - **The console says what it is about to do, and to whom**, then says it was done only after it was
@@ -376,7 +382,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   because otherwise it is the next thing to go quietly blind.
 - Verify in a real browser (Playwright, with `design/_browser.py` to find the preinstalled
   Chromium: its build number changes with the container).
-- `python3 design/test_suite.py` is the full system test — 907 checks (the last one fails if the page's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 915 checks (the last one fails if the page's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it

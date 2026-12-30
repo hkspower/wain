@@ -6,10 +6,12 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nokhatha/core/models.dart';
 import 'package:nokhatha/core/vault.dart';
 import 'package:nokhatha/main.dart';
 import 'package:nokhatha/store.dart';
 import 'package:nokhatha/ui/brand.dart';
+import 'package:nokhatha/ui/forms.dart';
 import 'package:nokhatha/ui/shell_layout.dart';
 
 /// In-memory storage. `testWidgets` runs inside a fake-async zone where a real
@@ -137,5 +139,76 @@ void main() {
 
     expect(find.textContaining('كلمة المرور غير صحيحة'), findsOneWidget);
     expect(find.textContaining('بقيت'), findsOneWidget);
+  });
+
+  // ── what kept a company from its filing, and a share from its first purchase
+
+  testWidgets('a filing is saved with the lines it has, and a loss carried forward',
+      (tester) async {
+    await signIn(tester);
+    showFilingForm(tester.element(find.byType(AdaptiveShell)), store);
+    await tester.pumpAndSettle();
+    Finder line(String label) => find.widgetWithText(TextFormField, label);
+    await tester.enterText(line('اسم الشركة كما في السجل'), 'شركة الساحل');
+    await tester.enterText(line('رقم السجل التجاري'), '123456');
+    await tester.tap(find.text('اختر'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(
+        of: find.byType(DatePickerDialog), matching: find.byType(TextButton)).last);
+    await tester.pumpAndSettle();
+    await tester.enterText(line('رأس المال المدفوع (د.ك)'), '10000');
+    await tester.enterText(line('أرباح (خسائر) مرحّلة (د.ك)'), '-7000');
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing, reason: 'the form was refused');
+    expect(store.filing.input.capitalFils, 10000000);
+    expect(store.filing.input.retainedEarningsFils, -7000000);
+    expect(store.filing.input.inventoryFils, 0);
+
+    // opened again, the loss is still one that can be saved
+    showFilingForm(tester.element(find.byType(AdaptiveShell)), store);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(store.filing.input.retainedEarningsFils, -7000000);
+  });
+
+  testWidgets('a share bought again joins the first purchase at the average cost',
+      (tester) async {
+    await signIn(tester);
+    await store.addHolding(Holding(
+        ticker: 'NBK', name: 'الوطني', quantity: 1500, avgCostFils: 912, priceFils: 968));
+    await store.addHolding(Holding(
+        ticker: 'NBK', name: '', quantity: 500, avgCostFils: 950, priceFils: 970));
+    final h = store.holdings.single;
+    expect(h.quantity, 2000);
+    expect(h.avgCostFils, 922); // (1500 × 912 + 500 × 950) / 2000 = 921.5
+    expect(h.priceFils, 970);
+    expect(h.name, 'الوطني');
+  });
+
+  testWidgets('the last row of a list scrolls clear of the floating button',
+      (tester) async {
+    tester.view.physicalSize = const Size(560, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await signIn(tester);
+    for (var i = 0; i < 8; i++) {
+      await store.addHolding(Holding(
+          ticker: 'T$i', name: 'شركة', quantity: 10, avgCostFils: 100, priceFils: 100));
+      await store.addOrder(customer: 'عميل $i', phone: '99887766', amountFils: 5000);
+    }
+    await tester.pumpAndSettle();
+    for (final unit in ['صافي', 'التوصيل']) {
+      await tester.tap(find.text(unit).last);
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView).last, const Offset(0, -6000));
+      await tester.pumpAndSettle();
+      final last = tester.getRect(find.byType(Card).last);
+      final button = tester.getRect(find.byType(FloatingActionButton));
+      expect(last.bottom <= button.top, isTrue,
+          reason: '$unit: the last card ends at ${last.bottom}, the button starts at ${button.top}');
+    }
   });
 }
