@@ -4733,6 +4733,8 @@ require_once __DIR__ . '/catalogue.php';
 // The owner's categories (names, order, shown or hidden; settings row `categories`, no migration): categories.php (CATEGORIES-1202).
 require_once __DIR__ . '/categories.php';
 require_once __DIR__ . '/loyalty.php';
+// Invoice numbers, issued when a payment is recorded (invoice-number.php): the one rule every settlement shares.
+require_once __DIR__ . '/invoice-number.php';
 
 // ------------------------------------------------- device passcode (quick unlock)
 //

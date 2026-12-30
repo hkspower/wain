@@ -2910,6 +2910,24 @@
       ]
     },
     {
+      "name": "invoice-numbers",
+      "needs": "rig",
+      "parallelSafe": false,
+      "timeoutSec": 600,
+      "minOk": 9,
+      "parse": "auto",
+      "measuredSec": 60,
+      "quick": false,
+      "note": "INVOICE NUMBERS (2026-12-30): dropin/php-store/invoice-number.php on a private MariaDB built from the install file: the sequence, one number per order, no gap after a rolled-back payment, refused outside a transaction; mutant (refusal removed) red. 9 checks, 0 FAIL.",
+      "triggers": [
+        "dropin/php-store/invoice-number.php",
+        "dropin/php-store/invoice.mysql.sql",
+        "dropin/php-knet/knet.php",
+        "dropin/php-cbk/callback.php",
+        "scripts/invoice-numbers-test.mjs"
+      ]
+    },
+    {
       "name": "knet-pay-failclosed",
       "needs": "none",
       "parallelSafe": true,

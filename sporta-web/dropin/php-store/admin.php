@@ -1556,6 +1556,8 @@ if ($r === 'cod_paid' && $method === 'POST') {
         }
         $db->prepare('update orders set payment_status = ?, paid_at = ? where id = ?')
            ->execute([$paid ? 'paid' : 'pending', $paid ? date('Y-m-d H:i:s') : null, $id]);
+        // The invoice number for a cash order collected now, in this transaction (invoice-number.php).
+        if ($paid) store_invoice_number_issue($db, $id);
         // Cash collected is a settled outcome: the warehouse follow-up fires
         // exactly as it does when the bank confirms a card — except that an
         // order already shipped or delivered gets no "ship it" (COD-04). The
@@ -1669,6 +1671,8 @@ if ($r === 'card_settled' && $method === 'POST') {
         ]);
         // Same rule as cod_paid: no "ship it" for an order already out of the
         // shop or cancelled. The bank's money is still recorded above.
+        // The invoice number, in this transaction: a bank-confirmed payment settled by hand (invoice-number.php).
+        store_invoice_number_issue($db, $id);
         store_payment_settled($db, $id, 'paid', (string)$o['fulfilment_status']);
         $db->commit();
     } catch (Throwable $e) {

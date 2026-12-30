@@ -29,9 +29,10 @@
 --   12. admin-passcode.mysql.sql the admin device passcode columns
 --   13. fabric.mysql.sql   the fabric a product is made of, with optional percentages
 --   14. loyalty.mysql.sql  loyalty points earned on paid orders (phase 1: earning only)
---   15. fit.mysql.sql      the cut a product is made in (normal, slim, loose, oversize, boxy, tank), or automatic
---   16. instagram.mysql.sql Instagram auto-post: the posts prepared in /backends and their pictures
---   17. live-drift.mysql.sql columns the live database already had but the repository did not define (nothing reads them yet)
+--   15. invoice.mysql.sql  invoice numbers: one counter row and one row per paid order (issued in the payment transaction)
+--   16. fit.mysql.sql      the cut a product is made in (normal, slim, loose, oversize, boxy, tank), or automatic
+--   17. instagram.mysql.sql Instagram auto-post: the posts prepared in /backends and their pictures
+--   18. live-drift.mysql.sql columns the live database already had but the repository did not define (nothing reads them yet)
 
 
 -- ========================================================================
@@ -1619,6 +1620,26 @@ create table if not exists loyalty_points (
   created_at          timestamp not null default current_timestamp,
   unique key uq_loyalty_order (order_id),
   key idx_loyalty_customer (customer_account_id, created_at)
+) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
+
+
+-- ========================================================================
+-- invoice.mysql.sql — invoice numbers: one counter row and one row per paid order (issued in the payment transaction)
+-- ========================================================================
+
+-- Invoice numbers (owner, 2026-12-30: "on payment, no gaps"). One counter row, and one row per paid order that
+-- holds its number. Nothing is written here by reading an invoice: a number is issued only when a payment is
+-- recorded, in that payment's own transaction (invoice-number.php). Re-running this file is safe.
+create table if not exists invoice_counter (
+  id      tinyint unsigned not null primary key,
+  last_no int unsigned not null default 0
+) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
+
+create table if not exists invoice_numbers (
+  order_id  bigint unsigned not null primary key,
+  number    int unsigned not null,
+  issued_at datetime not null,
+  unique key uq_invoice_number (number)
 ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_unicode_ci;
 
 

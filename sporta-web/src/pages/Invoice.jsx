@@ -195,6 +195,13 @@ export default function Invoice() {
               {t.invoice.number}{' '}
               <span dir="ltr" className="font-bold tabular-nums">{ltr(inv.track_id)}</span>
             </p>
+            {/* The invoice number, once the payment was recorded (invoice-number.php): no gaps, one per paid order. */}
+            {inv.invoice_no ? (
+              <p className="mt-1 text-sm text-slate-700">
+                {t.invoice.invoiceNumber}{' '}
+                <span dir="ltr" className="font-bold tabular-nums" data-invoice-no>{ltr(inv.invoice_no)}</span>
+              </p>
+            ) : null}
             {/* Kuwait's clock, and said so: the server's own figure is UTC. */}
             <p className="text-sm text-slate-600">
               {t.invoice.date} <span dir="ltr" data-invoice-date className="whitespace-nowrap tabular-nums">{ltr(kuwaitSheetTime(inv.placed_at))}</span>{' '}

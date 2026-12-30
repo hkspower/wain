@@ -52,6 +52,7 @@ const PARTS = [
   ['admin-passcode.mysql.sql', 'the admin device passcode columns'],
   ['fabric.mysql.sql', 'the fabric a product is made of, with optional percentages'],
   ['loyalty.mysql.sql', 'loyalty points earned on paid orders (phase 1: earning only)'],
+  ['invoice.mysql.sql', 'invoice numbers: one counter row and one row per paid order (issued in the payment transaction)'],
   ['fit.mysql.sql', 'the cut a product is made in (normal, slim, loose, oversize, boxy, tank), or automatic'],
   ['instagram.mysql.sql', 'Instagram auto-post: the posts prepared in /backends and their pictures'],
   ['live-drift.mysql.sql', 'columns the live database already had but the repository did not define (nothing reads them yet)'],

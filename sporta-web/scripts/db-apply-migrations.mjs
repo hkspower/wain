@@ -48,6 +48,7 @@ export const DIR = resolve(HERE, '..', 'dropin', 'php-store')
 export const SETS = {
   'customers-refunds': { files: ['customers.mysql.sql', 'refunds.mysql.sql'], backedUp: ['orders', 'customer_accounts'] },
   'loyalty-fabric': { files: ['loyalty.mysql.sql', 'fabric.mysql.sql'], backedUp: ['products'] },
+  'invoice-numbers': { files: ['invoice.mysql.sql'], backedUp: [] },
   'outbox-update': { files: ['outbox-kinds.mysql.sql'], backedUp: ['fulfilment_outbox'] },
   // 2026-12-17 (owner: "yes" to the database change): the product cut (products.fit_cut), one new nullable column; products is backed up first.
   'fit-cut': { files: ['fit.mysql.sql'], backedUp: ['products'] },

@@ -93,6 +93,11 @@ GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`instagram_posts` TO 'sporta_web'@'@@AP
 GRANT UPDATE (approved_at, approved_by, attempts, caption, checks, container_id, kind, media_id, note, permalink, post_at, posted_at, started_at, status, title, version) ON `@@DB@@`.`instagram_posts` TO 'sporta_web'@'@@APP_HOST@@';
 -- inventory_movements: written by admin#(top)
 GRANT SELECT, INSERT ON `@@DB@@`.`inventory_movements` TO 'sporta_web'@'@@APP_HOST@@';
+-- invoice_counter: written by invoice-number#store_invoice_number_issue
+GRANT SELECT, INSERT ON `@@DB@@`.`invoice_counter` TO 'sporta_web'@'@@APP_HOST@@';
+GRANT UPDATE (id, last_no) ON `@@DB@@`.`invoice_counter` TO 'sporta_web'@'@@APP_HOST@@';
+-- invoice_numbers: written by invoice-number#store_invoice_number_issue
+GRANT SELECT, INSERT ON `@@DB@@`.`invoice_numbers` TO 'sporta_web'@'@@APP_HOST@@';
 -- loyalty_points: written by loyalty#store_loyalty_earn
 GRANT SELECT, INSERT ON `@@DB@@`.`loyalty_points` TO 'sporta_web'@'@@APP_HOST@@';
 -- order_items: written by api#(top)
@@ -165,6 +170,7 @@ GRANT UPDATE (used_count) ON `@@DB@@`.`discounts` TO 'sporta_shop'@'@@APP_HOST@@
 GRANT INSERT ON `@@DB@@`.`fulfilment_outbox` TO 'sporta_shop'@'@@APP_HOST@@';
 GRANT SELECT ON `@@DB@@`.`hero_slides` TO 'sporta_shop'@'@@APP_HOST@@';
 GRANT SELECT ON `@@DB@@`.`instagram_images` TO 'sporta_shop'@'@@APP_HOST@@';
+GRANT SELECT ON `@@DB@@`.`invoice_numbers` TO 'sporta_shop'@'@@APP_HOST@@';
 GRANT SELECT ON `@@DB@@`.`loyalty_points` TO 'sporta_shop'@'@@APP_HOST@@';
 -- order_items: written by api#(top)
 GRANT SELECT, INSERT ON `@@DB@@`.`order_items` TO 'sporta_shop'@'@@APP_HOST@@';
@@ -245,6 +251,11 @@ GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`instagram_posts` TO 'sporta_admin'@'@@
 GRANT UPDATE (approved_at, approved_by, attempts, caption, checks, container_id, kind, note, post_at, status, title, version) ON `@@DB@@`.`instagram_posts` TO 'sporta_admin'@'@@APP_HOST@@';
 -- inventory_movements: written by admin#(top)
 GRANT SELECT, INSERT ON `@@DB@@`.`inventory_movements` TO 'sporta_admin'@'@@APP_HOST@@';
+-- invoice_counter: written by invoice-number#store_invoice_number_issue
+GRANT SELECT, INSERT ON `@@DB@@`.`invoice_counter` TO 'sporta_admin'@'@@APP_HOST@@';
+GRANT UPDATE (id, last_no) ON `@@DB@@`.`invoice_counter` TO 'sporta_admin'@'@@APP_HOST@@';
+-- invoice_numbers: written by invoice-number#store_invoice_number_issue
+GRANT SELECT, INSERT ON `@@DB@@`.`invoice_numbers` TO 'sporta_admin'@'@@APP_HOST@@';
 -- loyalty_points: written by loyalty#store_loyalty_earn
 GRANT INSERT ON `@@DB@@`.`loyalty_points` TO 'sporta_admin'@'@@APP_HOST@@';
 GRANT SELECT ON `@@DB@@`.`order_items` TO 'sporta_admin'@'@@APP_HOST@@';
@@ -421,6 +432,8 @@ GRANT SELECT ON `@@DB@@`.`hero_slides` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`instagram_images` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`instagram_posts` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`inventory_movements` TO 'sporta_migrate'@'@@JOB_HOST@@';
+GRANT SELECT ON `@@DB@@`.`invoice_counter` TO 'sporta_migrate'@'@@JOB_HOST@@';
+GRANT SELECT ON `@@DB@@`.`invoice_numbers` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`loyalty_points` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`order_items` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`order_refunds` TO 'sporta_migrate'@'@@JOB_HOST@@';

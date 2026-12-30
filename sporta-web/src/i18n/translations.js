@@ -133,6 +133,7 @@ export const translations = {
     invoice: {
       title: 'Invoice',
       number: 'Order number',
+      invoiceNumber: 'Invoice number',
       date: 'Order date',
       paid: 'PAID',
       unpaid: 'Awaiting payment',
@@ -920,6 +921,7 @@ export const translations = {
     invoice: {
       title: 'فاتورة',
       number: 'رقم الطلب',
+      invoiceNumber: 'رقم الفاتورة',
       date: 'تاريخ الطلب',
       paid: 'مدفوعة',
       unpaid: 'بانتظار الدفع',

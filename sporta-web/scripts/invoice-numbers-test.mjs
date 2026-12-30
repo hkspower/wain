@@ -1,0 +1,107 @@
+#!/usr/bin/env node
+// INVOICE NUMBERS (2026-12-30, owner: "make invoice system", "on payment, no gaps").
+//
+// dropin/php-store/invoice-number.php is the one place an invoice number is issued. It runs INSIDE the payment's own
+// transaction (the KNET and T-Pay settlements, the admin's two paid paths). This suite drives the REAL function against
+// a private MariaDB built from the shop's own install file, and holds:
+//   THE SEQUENCE            the first paid order gets 1, the next 2; the label is INV- and six digits
+//   ONE NUMBER PER ORDER    asking again for the same order returns the number it already has, and takes no new one
+//   NO GAPS                 a payment that rolls back takes its number back with it: the next order gets the next number
+//   THE TRANSACTION RULE    a number cannot be issued outside a transaction (it could survive a rolled-back payment)
+//   THE COUNTER AGREES      the counter equals the highest number issued, and every order that holds a number holds one
+//
+// Run: npm run test:invoice-numbers        (needs MariaDB and PHP: the rig, race-rig.mjs)
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const WEB = join(here, '..')
+const { startRig } = await import('./lib/race-rig.mjs')
+const LIB = join(WEB, 'dropin', 'php-store', 'invoice-number.php')
+const MIGRATION = join(WEB, 'dropin', 'php-store', 'invoice.mysql.sql')
+
+let pass = 0, fail = 0
+const ok = (cond, label, detail = '') => {
+  if (cond) { pass++; console.log(`ok   ${label}`) }
+  else { fail++; console.log(`FAIL ${label}${detail ? `  — ${detail}` : ''}`) }
+}
+
+const rig = await startRig({ workers: 2 })
+if (rig.skip) {
+  console.log(`${rig.broken ? 'NOT RUN' : 'SKIP'} invoice-numbers: ${rig.skip}`)
+  process.exit(rig.broken ? 1 : 0)
+}
+
+// The PHP driver: it opens the rig's database as root over the socket and calls the real functions. It prints one JSON
+// object with what happened at each step, so the assertions below read plain facts.
+const driver = (lib) => `<?php
+declare(strict_types=1);
+require ${JSON.stringify(lib)};
+$db = new PDO('mysql:unix_socket=${rig.SOCK};dbname=race;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$r = [];
+$id = fn(string $t) => (int) $db->query("select id from orders where track_id = '" . $t . "'")->fetchColumn();
+$A = $id('INVA0001'); $B = $id('INVB0001'); $C = $id('INVC0001'); $D = $id('INVD0001');
+
+$db->beginTransaction();
+$r['A_first'] = store_invoice_number_issue($db, $A);
+$r['A_label'] = store_invoice_label($r['A_first']);
+$r['A_again'] = store_invoice_number_issue($db, $A);
+$db->commit();
+
+$db->beginTransaction();
+$r['B_rolled'] = store_invoice_number_issue($db, $B);
+$db->rollBack();
+
+$db->beginTransaction();
+$r['C_next'] = store_invoice_number_issue($db, $C);
+$db->commit();
+
+try { store_invoice_number_issue($db, $D); $r['outside_tx'] = 'issued'; }
+catch (RuntimeException $e) { $r['outside_tx'] = 'refused'; }
+
+$r['counter'] = (int) $db->query('select last_no from invoice_counter where id = 1')->fetchColumn();
+$r['max_issued'] = (int) $db->query('select max(number) from invoice_numbers')->fetchColumn();
+$r['holders'] = (int) $db->query('select count(*) from invoice_numbers')->fetchColumn();
+$r['B_holds'] = store_invoice_number_for($db, $B);
+echo json_encode($r);
+`
+
+try {
+  // The shop's own migration, then three orders to number (the rig's schema is the install file's).
+  await rig.sql(readFileSync(MIGRATION, 'utf8'))
+  for (const t of ['INVA0001', 'INVB0001', 'INVC0001', 'INVD0001']) {
+    await rig.sql(`insert into orders (track_id, amount, subtotal, payment_status, payment_method, fulfilment_status, customer_name, customer_phone, customer_governorate, customer_area, created_at) values ('${t}', 1.000, 1.000, 'paid', 'knet', 'unfulfilled', 'Test', '99001122', 'capital', 'Kaifan', '2026-12-30 08:00:00')`)
+  }
+
+  const dir = mkdtempSync(join(tmpdir(), 'invoice-numbers-'))
+  const file = join(dir, 'driver.php')
+  writeFileSync(file, driver(LIB))
+  const raw = execFileSync('php', [file], { encoding: 'utf8' }).trim()
+  const r = JSON.parse(raw)
+
+  ok(r.A_first === 1 && r.C_next === 2, `the sequence: the first paid order is 1, the next 2 (got ${r.A_first} and ${r.C_next})`)
+  ok(r.A_label === 'INV-000001', `the label is INV- and six digits (got ${r.A_label})`)
+  ok(r.A_again === 1, `one number per order: asking again for the same order gives 1 back (got ${r.A_again})`)
+  ok(r.B_rolled === 2 && r.B_holds === null, `a payment that rolls back does not keep its number (B was given 2 and then rolled back; B holds ${r.B_holds})`)
+  ok(r.C_next === 2, `no gaps: after the rollback the next order gets 2, not 4 (got ${r.C_next})`)
+  ok(r.outside_tx === 'refused', `a number cannot be issued outside a transaction (got ${r.outside_tx})`)
+  ok(r.counter === 2 && r.max_issued === 2, `the counter (${r.counter}) equals the highest number issued (${r.max_issued})`)
+  ok(r.holders === 2, `two orders hold a number, and only those (got ${r.holders})`)
+
+  // A mutant: the transaction refusal removed. The same driver must then report "issued" outside a transaction.
+  const mut = readFileSync(LIB, 'utf8').replace("if (!$db->inTransaction()) {", 'if (false) {')
+  const mutFile = join(dir, 'mutant.php')
+  writeFileSync(join(dir, 'invoice-number.php'), mut)
+  writeFileSync(mutFile, driver(join(dir, 'invoice-number.php')))
+  const mr = JSON.parse(execFileSync('php', [mutFile], { encoding: 'utf8' }).trim())
+  ok(mr.outside_tx === 'issued', 'mutant (transaction refusal removed): the outside-transaction case goes red, as it should')
+  rmSync(dir, { recursive: true, force: true })
+} finally {
+  rig.stop()
+}
+
+console.log(`\n${pass} ok, ${fail} FAIL`)
+process.exit(fail ? 1 : 0)
