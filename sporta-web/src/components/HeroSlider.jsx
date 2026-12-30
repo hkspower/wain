@@ -418,7 +418,7 @@ function Slide({ item, copy, size, active, first, label }) {
               {copy.kicker}
             </span>
           </span>
-          <Title className="mt-5 text-5xl font-black uppercase leading-[0.9] tracking-tight drop-shadow-lg md:text-7xl lg:text-8xl">
+          <Title className="mt-5 text-[1.875rem] font-extrabold uppercase leading-[1] tracking-tight drop-shadow-lg md:text-5xl lg:text-5xl">
             {copy.title}
           </Title>
           <p className="mt-4 max-w-md text-lg font-semibold text-white/90 md:text-xl">{copy.sub}</p>
@@ -719,7 +719,7 @@ function PhotoSlide({ slide, size, active, first, label, lang, t }) {
       <div className={`relative mx-auto flex ${size} max-w-page items-center px-4 py-16 md:px-20`}>
         <div className="max-w-xl text-start">
           {title && (
-            <Title className="text-5xl font-black uppercase leading-[0.9] tracking-tight text-white drop-shadow-lg md:text-7xl lg:text-8xl">
+            <Title className="text-[1.875rem] font-extrabold uppercase leading-[1] tracking-tight text-white drop-shadow-lg md:text-5xl lg:text-5xl">
               {title}
             </Title>
           )}
