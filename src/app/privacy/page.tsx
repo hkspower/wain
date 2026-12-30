@@ -69,7 +69,7 @@ export default function PrivacyPage() {
             <a href="#wain-ai" className="font-semibold text-ink-900 underline underline-offset-2">
               مكالمات شوق ومحادثات سالم
             </a>{" "}
-            ما تنحفظ عندنا ولا عند أحد ثاني.
+            ما تنحفظ بأي مكان.
           </>
         )}
       </p>
@@ -181,14 +181,6 @@ export default function PrivacyPage() {
             {WAIN_AI_COPY.name} ما تشتغل إلا إذا اتصلت فيها أنت — بالضغط على زر
             «وين AI»، وتقدر تنهي المكالمة في أي وقت. قبل جذي ما يتحمّل شي منها
             ولا يصير أي اتصال خارجي، والمايك ما يشتغل إلا بعد ما تعطي الإذن.
-          </p>
-          {/* The recent calls on her call centre (lib/call-log.ts), in every
-              build: they are the device's, whoever answered the call. */}
-          <p>
-            وآخر خمس مكالمات لك — كلّمت منو، ومتى، وشنو سألت — تنحفظ في{" "}
-            <strong className="text-ink-900">متصفحك أنت بس</strong> (Local
-            Storage) عشان تعيدها بضغطة من صفحة مركز الاتصال، وتمسحها من نفس
-            المكان، وما ينرسل منها شي لأحد.
           </p>
 {WAIN_AI_ANY_AGENT_ENABLED ? (
             <>

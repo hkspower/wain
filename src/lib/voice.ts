@@ -165,9 +165,6 @@ type VoiceState = {
   enabled: boolean;
   persona: PersonaId;
   speaking: boolean;
-  /** `enabled` for one answer only, by a key and not by the switch: see
-   *  sayNextAnswer. */
-  once: boolean;
 };
 
 const PREF_ENABLED = "wain-voice-enabled";
@@ -194,16 +191,13 @@ function writePref(key: string, value: string) {
   }
 }
 
-const SERVER_SNAPSHOT: VoiceState = { enabled: false, persona: "shouq", speaking: false, once: false };
+const SERVER_SNAPSHOT: VoiceState = { enabled: false, persona: "shouq", speaking: false };
 
 let snapshot: VoiceState = { ...SERVER_SNAPSHOT, ...readPrefs() };
 const listeners = new Set<() => void>();
 
 function update(patch: Partial<VoiceState>) {
-  // She has said the one answer a key asked for (sayNextAnswer): the switch goes
-  // back to off, where the visitor left it.
-  const saidOnce = snapshot.once && snapshot.speaking && patch.speaking === false;
-  snapshot = { ...snapshot, ...patch, ...(saidOnce ? { enabled: false, once: false } : {}) };
+  snapshot = { ...snapshot, ...patch };
   listeners.forEach((l) => l());
 }
 
@@ -809,9 +803,7 @@ async function speakLive(parts: SpeechPart[], mine: number): Promise<boolean> {
  * preference.
  */
 let speakingAs: PersonaId | null = null;
-/** The one answer a key asked for is شوق's: it is her pad that was pressed,
- *  whoever the visitor has read their searches (sayNextAnswer). */
-const voiceOf = (): PersonaId => speakingAs ?? (snapshot.once ? "shouq" : snapshot.persona);
+const voiceOf = (): PersonaId => speakingAs ?? snapshot.persona;
 
 export function speak(parts: SpeechPart[], opts?: { persona?: PersonaId }) {
   if (typeof window === "undefined" || parts.length === 0) return;
@@ -904,8 +896,7 @@ if (APPLE) {
 
 export function setEnabled(enabled: boolean, opts?: { greet?: boolean }) {
   writePref(PREF_ENABLED, enabled ? "1" : "0");
-  // A choice, so it outlives the one answer a key may have asked for.
-  update({ enabled, once: false });
+  update({ enabled });
   if (enabled) {
     // The greeting doubles as the audio unlock (we're inside a click) and as
     // a preview of the chosen voice. وين AI passes greet:false — it is about
@@ -922,28 +913,4 @@ export function setPersona(persona: PersonaId) {
   writePref(PREF_PERSONA, persona);
   update({ persona });
   if (snapshot.enabled) speak(helloParts(persona));
-}
-
-/** How long an answer asked for by a key may take to start. */
-const ONCE_MS = 20_000;
-let onceTimer: ReturnType<typeof setTimeout> | undefined;
-
-/**
- * Read the next answer aloud, and leave the switch where it was.
- *
- * A key of her call centre's pad (CallKeys) asks without talking and is answered
- * the way a call is, out loud. A call switches «اقرا لي الجواب» on for good:
- * setEnabled writes it down. Someone who pressed «١» asked to hear one answer,
- * not every search they ever make after it. So the switch goes on in memory
- * alone, and off again once she has said it (`update`), or after ONCE_MS when
- * nothing was said: the page never came, or was left first. It is her answer
- * in her voice, even for a visitor who has سالم read their searches (voiceOf).
- */
-export function sayNextAnswer(): void {
-  if (typeof window === "undefined" || (snapshot.enabled && !snapshot.once)) return;
-  clearTimeout(onceTimer);
-  onceTimer = setTimeout(() => {
-    if (snapshot.once && !snapshot.speaking) update({ enabled: false, once: false });
-  }, ONCE_MS);
-  update({ enabled: true, once: true });
 }

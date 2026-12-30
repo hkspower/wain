@@ -17,15 +17,14 @@ import {
 import type { Phase } from "@/components/WainAiCall";
 
 /**
- * The call button: hers on her call centre (ShouqCenter, at /callcenter and
- * /find), and his on his card there and in his chat's header.
+ * The call button: on /find's phone (hers), and in سالم's header (his).
  *
  * She used to be a coral button floating over the corner of every page, then
  * over the corner of /search, then inside the search box beside its own
  * dictation mic — two microphone-ish icons offering what a visitor reads as
- * the same thing. Since 1 October there is one way to call her, on request, and
- * every other «كلّم شوق» is a link to it. His call is placed with the same
- * component (7 October), so the two taps cannot drift apart.
+ * the same thing. Since 1 October there is one way to call her, on /find, on
+ * request; since 7 October سالم's header places his call with the same
+ * component, so the two taps cannot drift apart.
  *
  * What it is NOT is the call itself. That stays mounted in the root layout, or
  * `open_place` would kill it while navigating; this only asks. See
@@ -39,25 +38,24 @@ export default function ShouqCallButton({
 }: {
   className?: string;
   /**
-   * "call" is her call centre's: a big green round button with a handset, the
-   * one thing to press on her card. Her photo is on that card, so the button can
-   * be what every phone's call button is. It lies on the sea, so it has the
-   * white ring the red one has there, on the call sheet. "sm" is the inline
-   * size-8 launcher, kept as the default so nothing that still renders it has to
-   * change.
+   * "call" is /find's since 2 October: a big green round button with a handset,
+   * the one thing to press on the phone drawn around it (FindChoice) — her
+   * photo is on that phone's screen, so the button can be what every phone's
+   * call button is. "sm" is the inline size-8 launcher, kept as the default so
+   * nothing that still renders it has to change.
    *
-   * "pill" is his: a green pill with a handset and «كلّم سالم» beside it from
-   * 400px. At 320 his header also holds the back button, his face, his name and
-   * the read-aloud toggle, and his card on her call centre his face, his name
-   * and «اكتب له», so the words go before anything else does. It was coral until
-   * 7 October, and a red handset reads as «hang up» on a phone; green is what
-   * every phone's call button is.
+   * "pill" is سالم's header: his call, a green pill with a handset and «كلّم سالم»
+   * beside it from 400px (at 320 the header also holds the back button, his
+   * face, his name and the read-aloud toggle, so the words go before anything
+   * else does). It was coral until 7 October, and a red handset reads as «hang
+   * up» on a phone; green is what /find's call button and every phone's call
+   * button are.
    */
   size?: "sm" | "call" | "pill";
   /**
    * Run synchronously right after the call is requested — for a surface that
-   * has to move on. /find pushes /search here, where every call's answers
-   * land. Not an `onClick` on a wrapper, because the tap has to reach
+   * has to move on. /find's phone pushes /search here, where every call's
+   * answers land. Not an `onClick` on a wrapper, because the tap has to reach
    * `primeAudio` and the recogniser first, and a bubbling handler that
    * navigates could unmount this button mid-gesture.
    */
@@ -194,11 +192,9 @@ export default function ShouqCallButton({
       // only then. Naming it while idle pointed a screen reader at an element
       // that did not exist.
       aria-controls={open && phase !== "answered" ? "wain-ai-panel" : undefined}
-      // Whose button it is. The sheet gives the focus back by it: her call
-      // centre has both, and his call used to end on hers (WainAiCall). The
-      // tests find a launcher by it too, not by aria-controls, which comes and
-      // goes with the panel.
-      data-shouq-launcher={persona}
+      // The tests find the launcher by this, not by aria-controls, which now
+      // comes and goes with the panel. Nothing in the page reads it.
+      data-shouq-launcher=""
       // size-8, not the size-6 floor: this holds an actual icon and an
       // animated ring, not a text glyph, so it needs padding the floor's bare
       // 24px does not leave — at size-6 the size-5 icon would touch the
@@ -214,7 +210,7 @@ export default function ShouqCallButton({
         size === "pill"
           ? `bg-palm-600 text-white hover:bg-palm-700 active:scale-95 ${open ? "ring-4 ring-palm-500" : ""}`
           : size === "call"
-            ? `bg-palm-600 text-white shadow-md ring-4 hover:bg-palm-700 active:scale-95 ${open ? "ring-palm-500" : "ring-white"}`
+            ? `bg-palm-600 text-white shadow-lg shadow-palm-700/30 hover:bg-palm-700 active:scale-95 ${open ? "ring-4 ring-palm-500" : ""}`
             : open
               ? "bg-palm-600 text-white shadow-md"
               : "text-palm-700 hover:bg-palm-500/10"
@@ -223,9 +219,7 @@ export default function ShouqCallButton({
       {size === "call" ? (
         <IconPhone className="size-11" />
       ) : (
-        // Alone in the pill's circle it is the whole label, and 16px of it in 44
-        // read as a speck; beside its words it is a letter's height.
-        <IconCall className={`${size === "pill" ? "size-5 min-[400px]:size-4" : "size-4"} ${phase === "ringing" || talking ? "call--live" : ""}`} />
+        <IconCall className={`size-4 ${phase === "ringing" || talking ? "call--live" : ""}`} />
       )}
       {size === "pill" && (
         <span aria-hidden="true" className="sr-only min-[400px]:not-sr-only">

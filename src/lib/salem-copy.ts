@@ -37,8 +37,7 @@ export const WAIN_AI_CHAT_COPY = {
   // bare input box under an empty transcript reads as a page that did not load.
   starterLabel: "جرّب تسأل:",
   // The starters themselves are drawn by lib/salem-suggest-ui.tsx for the
-  // hour (startersFor); the fixed four left this object so /callcenter, at its
-  // 178K budget, does not carry a list it no longer draws (9 December).
+  // hour (startersFor), so no list of them is here.
   // The typing dots vanished after 45s with no word; this is the word. It
   // said «منها» — her reply, on سالم's page — and the app always said «وصلنا».
   noReply: "ما وصلنا رد — جرّب مرة ثانية.",
@@ -145,12 +144,23 @@ export const WAIN_AI_CHAT_COPY = {
   elsewhere: (area: string) => `ما عندي أماكن ب${area} للحين — جرّب «قهوة» أو «بحر» وأوريك اللي عندي.`,
   // An area named after an answer, with none of that answer's places in it.
   areaNone: (area: string) => `ما عندي منها شي ب${area} — هذي اللي عندي قبل.`,
-  directions: "الطريق",
-  openPlace: "صفحته",
+  // Under an answer: the map strip's one button, then the two beside each
+  // other, or for one place the way there and its page (23 December).
+  bigMap: "كبّر الخريطة",
+  mapTitle: "خريطة الأماكن",
+  share: "رسّلها للربع",
+  seeAll: "شوف الكل",
+  directions: "الاتجاهات",
+  openPlace: "افتح الصفحة",
+  // While the share panel's own code is on its way, and when it never came.
+  loading: "لحظة…",
+  shareFailed: "ما قدرنا نفتحها — جرّب مرة ثانية.",
+  // The follow-up chips, to a screen reader: «تبي» was drawn before them.
   followLabel: "تبي",
-  // The other ways in, from inside the chat: the same answer as a full page,
-  // and his call. The header's call button is his own: its label is callShouq
-  // in SALEM_CALL_COPY (wain-ai.ts), «كلّم سالم».
+  // What is left of the notice under the box once a message has gone.
+  privacy: "الخصوصية",
+  // The header's call button is his own: its label is callShouq in
+  // SALEM_CALL_COPY (wain-ai.ts), «كلّم سالم».
   // The line over a question handed to him from شوق, so the chat says where it
   // picked up rather than looking like the visitor typed it.
   fromCall: "من مكالمتك مع شوق",
@@ -160,6 +170,5 @@ export const WAIN_AI_CHAT_COPY = {
   // After the question, the place picked with the agent before — it travels
   // with the job (lib/agent-job.ts).
   fromPicked: (name: string) => ` — واخترت «${name}»`,
-  seeAll: "شوف الكل بالبحث",
   readAloud: "اقرا لي الردود",
 } as const;

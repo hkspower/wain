@@ -64,8 +64,7 @@ console.log('\n── on a phone, the transitions a button has are its own ─�
   ok('the context is a touch device', await p.evaluate(() => matchMedia('(pointer: coarse)').matches));
   const call = await p.locator('section[aria-label="اتصال"] button').first().evaluate(TRANSITIONS);
   ok('the call button keeps its colour and shadow transitions on touch', call.includes('background-color') && call.includes('box-shadow'), call.join(' '));
-  // His card's own link: the page's top bar has one to /salem too, hidden on a phone.
-  const link = await p.locator('section[aria-label="اكتب"] a[href="/salem/"]').evaluate(TRANSITIONS);
+  const link = await p.locator('a[href="/salem/"]').first().evaluate(TRANSITIONS);
   ok('the typing link keeps its colour and shadow transitions on touch', link.includes('background-color') && link.includes('box-shadow'), link.join(' '));
   await ctx.close();
 }
@@ -74,11 +73,8 @@ console.log('\n── a finger presses each control to its own depth ──');
 {
   const callHeld = await heldScale('/find/', 'section[aria-label="اتصال"] button');
   ok('the call button is pressed by the utility alone (0.95), not squeezed twice', callHeld.active && Math.abs(callHeld.scale - 0.95) < 0.005, JSON.stringify(callHeld));
-  // «اكتب له» is a plain black button since 23 December, with no press of its
-  // own (it had one while it was a pill on a photograph), so it takes the
-  // default every such button takes.
-  const linkHeld = await heldScale('/find/', 'section[aria-label="اكتب"] a[href="/salem/"]');
-  ok('the typing link gets the default press, 0.975', linkHeld.active && Math.abs(linkHeld.scale - 0.975) < 0.005, JSON.stringify(linkHeld));
+  const linkHeld = await heldScale('/find/', 'a[href="/salem/"]');
+  ok('the typing link is pressed to 0.95', linkHeld.active && Math.abs(linkHeld.scale - 0.95) < 0.005, JSON.stringify(linkHeld));
   const plainHeld = await heldScale('/find/', '#press-probe', { inject: true });
   ok('a control with no press utility still gets the default 0.975', plainHeld.active && Math.abs(plainHeld.scale - 0.975) < 0.005, JSON.stringify(plainHeld));
   // A pin's hover:scale-110 sticks after a tap, and it used to beat the base

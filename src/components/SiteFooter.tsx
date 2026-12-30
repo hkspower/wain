@@ -6,8 +6,9 @@ import WainLogo from "@/components/WainLogo";
  * It was missing since the top bar went (see the note in layout.tsx), so About,
  * Privacy and «سجّل مكانك» could be reached only from inside other pages.
  *
- * A server component on purpose — it adds no JavaScript to any route. globals.css
- * hides it on the page that is a full screen of its own (/salem's chat).
+ * A server component on purpose — it adds no JavaScript to any route, and
+ * /callcenter sits 37 bytes under its budget. globals.css hides it on the two
+ * pages that are a full screen of their own (/find's dark end, /salem's chat).
  */
 const LINKS = [
   { href: "/about/", label: "عن وين" },

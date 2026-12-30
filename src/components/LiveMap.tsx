@@ -55,8 +55,17 @@ import { ATTRIBUTION_AR, MAX_ZOOM, MIN_ZOOM, TILE_URL } from "@/lib/map-tiles";
 /** What a caller can do with the view, and where it stands. */
 export interface LiveView {
   /** Bring these places into view — what a bubble of several does when pressed. */
-  fitTo: (points: { lat: number; lng: number }[]) => void;
+  fitTo: (points: { lat: number; lng: number }[], closest?: number) => void;
+  /** Slide the map to this place, at the zoom it is on, if it is out of sight
+   *  or under what `cover` says is covered. */
+  show: (point: { lat: number; lng: number }) => void;
   zoom: number | null;
+}
+
+/** Pixels of the map that something of the caller's stands on. */
+export interface Cover {
+  bottom?: number;
+  right?: number;
 }
 
 /** Positions depend on the coordinates and nothing else, so they are the key. */
@@ -68,12 +77,36 @@ export default function LiveMap({
   frame,
   points,
   ariaLabel,
+  whole = false,
+  cover,
+  onTap,
+  onHover,
+  focus,
+  tools,
   children,
 }: {
   frame: MapFrame;
   /** In the caller's own order; `children` is handed positions in that order. */
   points: { lat: number; lng: number }[];
   ariaLabel: string;
+  /** The map is the whole screen («الخريطة»): there is no page behind it for a
+   *  finger to scroll, so it moves the map from the start, and a wheel zooms. */
+  whole?: boolean;
+  /** Places are fitted into what is left of the map, and the controls stand
+   *  clear of it. */
+  cover?: Cover;
+  /** A tap, or a click, that was not a drag, in the pixels the pins are placed
+   *  in. With it the pins need no hands of their own, so a drag may start on
+   *  one: a link under the finger swallowed it, and with 52 places on a phone
+   *  that was most of the map. */
+  onTap?: (x: number, y: number, view: LiveView) => void;
+  /** Where the mouse is, or null when it has left. True asks for the hand. */
+  onHover?: (at: { x: number; y: number } | null) => boolean;
+  /** The place being pointed at. The zoom buttons close in on it while it is in
+   *  view: about the middle of the map, one press pushed it off the edge. */
+  focus?: { lat: number; lng: number };
+  /** The caller's own buttons, above the zoom. */
+  tools?: React.ReactNode;
   /**
    * The pins. Positions are container pixels, and `null` until Leaflet has
    * measured itself — drawing at 0,0 for one frame stacks every pin in the
@@ -138,8 +171,14 @@ export default function LiveMap({
   /** Fit a new set's frame and project it. Owned by the effect below too. */
   const refitRef = useRef<() => void>(() => {});
   const fitToRef = useRef<LiveView["fitTo"]>(() => {});
+  const showRef = useRef<LiveView["show"]>(() => {});
+  const show = useCallback<LiveView["show"]>((p) => showRef.current(p), []);
   // Stable, so a caller can hand it to every bubble without re-rendering them.
-  const fitTo = useCallback<LiveView["fitTo"]>((pts) => fitToRef.current(pts), []);
+  const fitTo = useCallback<LiveView["fitTo"]>((pts, closest) => fitToRef.current(pts, closest), []);
+  const callsRef = useRef({ onTap, onHover, cover });
+  callsRef.current = { onTap, onHover, cover };
+  /** No street picture has arrived: no network, or the tile server is down. */
+  const [bare, setBare] = useState(false);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -160,8 +199,8 @@ export default function LiveMap({
       // The pins are links and the callouts are ours; a scroll that zooms
       // the map instead of scrolling the page is the single most complained
       // about behaviour an embedded map has. Pinch and the buttons zoom.
-      scrollWheelZoom: false,
-      dragging: !coarse,
+      scrollWheelZoom: whole,
+      dragging: whole || !coarse,
       inertia: !reduced,
       zoomAnimation: !reduced,
       fadeAnimation: !reduced,
@@ -170,7 +209,24 @@ export default function LiveMap({
       maxZoom: MAX_ZOOM,
     });
 
-    L.tileLayer(TILE_URL, { maxZoom: MAX_ZOOM, minZoom: MIN_ZOOM }).addTo(map);
+    const streets = L.tileLayer(TILE_URL, { maxZoom: MAX_ZOOM, minZoom: MIN_ZOOM }).addTo(map);
+    let missed = 0;
+    streets.on("tileload", () => {
+      missed = 0;
+      setBare(false);
+    });
+    // Two, not one: a single tile goes missing on a good line too.
+    streets.on("tileerror", () => {
+      if (++missed === 2) setBare(true);
+    });
+    /** The room the caller leaves, as Leaflet's fit reads it. A map in a page is
+     *  handed a frame with the pins' own room already in it; on the whole
+     *  screen it is only the places, and the northernmost pin stood with its
+     *  head against the bar. */
+    const covered = (edge = whole ? 28 : 0) => ({
+      paddingTopLeft: [edge, whole ? edge + 36 : edge] as [number, number],
+      paddingBottomRight: [edge + (callsRef.current.cover?.right ?? 0), edge + (callsRef.current.cover?.bottom ?? 0)] as [number, number],
+    });
 
     // The view the visitor was already looking at. `fitBounds` rather than a
     // centre and a zoom: the static frame's bbox was grown to the frame's
@@ -181,7 +237,7 @@ export default function LiveMap({
         [south, west],
         [north, east],
       ],
-      { animate: false }
+      { animate: false, ...covered() }
     );
 
     // Typed optional because `getPane` also takes a name that may not exist.
@@ -290,23 +346,51 @@ export default function LiveMap({
           [s, w],
           [n, e],
         ],
-        { animate: false }
+        { animate: false, ...covered() }
       );
       project();
     };
 
-    fitToRef.current = (pts) => {
+    fitToRef.current = (pts, closest = 17) => {
       if (!pts.length) return;
       map.fitBounds(
         L.latLngBounds(pts.map((p) => [p.lat, p.lng] as [number, number])),
         // Not all the way down: a bubble of two places at one address would
         // otherwise zoom to the tiles' limit and still be two pins on a dot.
-        { padding: [48, 48], maxZoom: 17, animate: !reduced }
+        { ...covered(48), maxZoom: closest, animate: !reduced }
       );
     };
 
+    showRef.current = (p) => {
+      const at = map.latLngToContainerPoint([p.lat, p.lng]);
+      const box = map.getSize();
+      const { bottom = 0, right = 0 } = callsRef.current.cover ?? {};
+      // Room for a grown pin above the point, and for its name under it.
+      const room = { left: 48, right: box.x - right - 48, top: 76, bottom: box.y - bottom - 28 };
+      if (at.x >= room.left && at.x <= room.right && at.y >= room.top && at.y <= room.bottom) return;
+      map.panBy([at.x - (room.left + room.right) / 2, at.y - (room.top + room.bottom) / 2], { animate: !reduced });
+    };
+
+    /** Where that was among the pins, which stand where the view last settled:
+     *  a map still gliding has carried them on by a transform since. */
+    const among = (e: L.LeafletMouseEvent) =>
+      e.containerPoint.subtract(L.DomUtil.getPosition(pane).subtract(base));
+    map.on("click", (e) => {
+      const at = among(e);
+      callsRef.current.onTap?.(at.x, at.y, { fitTo, show, zoom: map.getZoom() });
+    });
+    if (window.matchMedia("(hover: hover)").matches) {
+      map.on("mousemove", (e) => {
+        host.style.cursor = callsRef.current.onHover?.(among(e)) ? "pointer" : "";
+      });
+      map.on("mouseout", () => {
+        host.style.cursor = "";
+        callsRef.current.onHover?.(null);
+      });
+    }
+
     mapRef.current = map;
-    if (coarse) setTouchLocked(true);
+    if (coarse && !whole) setTouchLocked(true);
     project();
 
     return () => {
@@ -315,6 +399,7 @@ export default function LiveMap({
       paintRef.current = () => {};
       refitRef.current = () => {};
       fitToRef.current = () => {};
+      showRef.current = () => {};
     };
     // The frame is the starting view only; see `refitRef` for a new set.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -343,12 +428,17 @@ export default function LiveMap({
   const nudge = (by: number) => {
     const m = mapRef.current;
     if (!m) return;
-    m.setZoom(m.getZoom() + by);
+    const on = focus && m.getBounds().contains([focus.lat, focus.lng]);
+    if (on) m.setZoomAround([focus.lat, focus.lng], m.getZoom() + by);
+    else m.setZoom(m.getZoom() + by);
   };
+
+  const zoomButton = `grid place-items-center font-semibold text-ink-900 transition hover:bg-sand-100 disabled:opacity-40 ${whole ? "size-11 text-xl" : "size-8 text-lg"}`;
+  const off = { bottom: (cover?.bottom ?? 0) + (whole ? 8 : 12) };
 
   return (
     <>
-      <div ref={hostRef} className="absolute inset-0 z-0 h-full w-full" aria-label={ariaLabel} role="application" />
+      <div ref={hostRef} className="map-tone absolute inset-0 z-0 h-full w-full" aria-label={ariaLabel} role="application" />
 
       {/* The pins, over Leaflet's own panes. `pointer-events-none` on the
           layer and not on the pins: the layer must not swallow the drag that
@@ -359,36 +449,40 @@ export default function LiveMap({
           render. `will-change` so the browser keeps it on its own layer for
           the length of the drag rather than promoting it afresh each time. */}
       <div ref={pinsRef} style={{ willChange: "transform" }} className="pointer-events-none absolute inset-0 z-20">
-        {children(pos, size, { fitTo, zoom })}
+        {children(pos, size, { fitTo, show, zoom })}
       </div>
 
-      {/* Zoom, in the site's own shapes rather than Leaflet's. Physical
-          right/bottom: the page is RTL, geography is not, and a logical inset
-          would put these over the map's east edge on one page and its west on
-          another. 32px, not the 40px tap floor: they sit ON the map, where 40px
-          buttons covered a pin near the corner and made it untappable
+      {/* Zoom, in the site's own shapes rather than Leaflet's. Physical sides:
+          the page is RTL, geography is not, and a logical inset would put these
+          over the map's east edge on one page and its west on another. 32px in
+          a map inside a page, not the 40px tap floor: they sit ON the map, where
+          40px buttons covered a pin near the corner and made it untappable
           (search-plan caught it, 3 October) — and a finger zooms by pinching
-          anyway. Exempt the way the pins are ([data-map-frame]). */}
-      <div className="absolute bottom-3 right-3 z-30 flex flex-col overflow-hidden rounded-xl border border-line bg-white/95 shadow-sm">
-        <button
-          type="button"
-          onClick={() => nudge(1)}
-          disabled={zoom !== null && zoom >= MAX_ZOOM}
-          aria-label="تكبير الخريطة"
-          className="grid size-8 place-items-center text-lg font-semibold text-ink-700 transition hover:bg-sand-100 disabled:opacity-40"
-        >
-          +
-        </button>
-        <span aria-hidden="true" className="h-px bg-line" />
-        <button
-          type="button"
-          onClick={() => nudge(-1)}
-          disabled={zoom !== null && zoom <= MIN_ZOOM}
-          aria-label="تصغير الخريطة"
-          className="grid size-8 place-items-center text-lg font-semibold text-ink-700 transition hover:bg-sand-100 disabled:opacity-40"
-        >
-          −
-        </button>
+          anyway. Exempt the way the pins are ([data-map-frame]). A map that is
+          the whole screen has the room, and a thumb to reach them with. */}
+      <div className={`absolute z-30 flex flex-col gap-2 ${cover?.right ? "left-3" : "right-3"}`} style={off}>
+        {tools}
+        <div className="flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+          <button
+            type="button"
+            onClick={() => nudge(1)}
+            disabled={zoom !== null && zoom >= MAX_ZOOM}
+            aria-label="تكبير الخريطة"
+            className={zoomButton}
+          >
+            +
+          </button>
+          <span aria-hidden="true" className="h-px bg-line" />
+          <button
+            type="button"
+            onClick={() => nudge(-1)}
+            disabled={zoom !== null && zoom <= MIN_ZOOM}
+            aria-label="تصغير الخريطة"
+            className={zoomButton}
+          >
+            −
+          </button>
+        </div>
       </div>
 
       {/* Only on a touch screen. Off, one finger scrolls the page past the map;
@@ -407,9 +501,30 @@ export default function LiveMap({
       {/* Required, and so rendered by the map rather than by whoever remembers
           to. See map-tiles.ts: using the tiles directly is what makes this an
           obligation, where the iframe embed carried its own. */}
-      <p className="absolute bottom-2 left-2 z-30 rounded-full bg-white/90 px-2 py-0.5 text-2xs leading-tight text-ink-600">
-        {ATTRIBUTION_AR}
+      <p
+        className={`absolute z-30 rounded-full bg-white/90 px-2 py-0.5 text-2xs leading-tight text-ink-600 ${cover?.right ? "left-16" : "left-2"}`}
+        style={{ bottom: (cover?.bottom ?? 0) + 8 }}
+      >
+        {whole ? (
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" dir="ltr">
+            © OpenStreetMap
+          </a>
+        ) : (
+          ATTRIBUTION_AR
+        )}
       </p>
+
+      {bare && (
+        // At the foot, over the credit for a picture that is not there: at the
+        // top it covered «رجّع التمرير للصفحة», the way out of a map in a page.
+        <p
+          role="status"
+          className="pointer-events-none absolute left-2 z-30 max-w-[70%] rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-sm"
+          style={{ bottom: (cover?.bottom ?? 0) + 8 }}
+        >
+          ما وصلت صورة الشوارع، بس الأماكن بأماكنها
+        </p>
+      )}
     </>
   );
 }

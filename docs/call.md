@@ -6,14 +6,11 @@ Tap the وين AI button and the call starts. That is the whole interaction.
 
 They are not the same place, and the difference is load-bearing.
 
-**Her button is on her call centre, and everything else links to it.**
-/callcenter and /find are one screen (`ShouqCenter.tsx`, 23 December;
-/callcenter is the address it gives as its own). `ShouqCallButton` is on her
-card there, and on سالم's card under it for his own call, which his chat's
-header on /salem has as well. On /search, before anyone has typed, a line under
-the chips asks «تبي تحكي بدال ما تكتب؟» and links «كلّمي شوق» to /find. It is a
-link, not a second button (`SearchClient.tsx`, the empty-state branch that
-starts at `!q.trim()`).
+**The button is on /find, and the empty search page only links to it.**
+`ShouqCallButton` is the one call button on the site, on /find's phone. On
+/search, before anyone has typed, a line under the chips asks «تبي تحكي بدال ما
+تكتب؟» and links «كلّمي شوق» to /find. It is a link, not a second button
+(`SearchClient.tsx`, the empty-state branch that starts at `!q.trim()`).
 
 It went through several homes to get there. It was a coral
 launcher floating over the corner of every page, which was wrong because
@@ -25,13 +22,8 @@ privacy policy. Then it floated over the corner of /search alone, which was
 still one voice control too many — the box already had a microphone that
 dictated into the field, so two microphone-ish buttons sat side by side
 offering what a visitor reads as the same thing. The button then took the
-microphone's place in the box, and on 1 October it left the box altogether,
-for a page of its own.
-
-The one difference between the two addresses is what a call rings over. A tap
-on /find pushes /search at once, where the answer lands. A tap on /callcenter
-leaves the page alone until there is an answer, so whoever hangs up is back
-where they called from.
+microphone's place in the box, and on 1 October it left the box altogether:
+the box's line is a link to /find now, and /find holds the one call button.
 
 The dictation the microphone did is not lost on a browser without the agent:
 local mode ends where the microphone ended, with the sentence in the field and
@@ -53,31 +45,8 @@ and a chunk-fetch later, by which time the activation is gone.
 
 `tests/shouq-search.test.mjs` asserts the box carries no call button, that the
 «كلّمي شوق» link to /find is there, and that no second voice button took the
-microphone's place; `tests/shouq-flow.test.mjs` asserts her button is on both
-addresses and on none of the other seven routes, /search included, and
-`tests/find.test.mjs` counts hers and his route by route.
-
-## Without talking: six numbers
-
-«ما تبي تتكلم؟ اختار رقم» is on her call centre, under the two cards, and on the
-call sheet's error screen when the phone cannot listen (no recogniser, speech
-switched off, no microphone), so a call that cannot hear still ends with an
-answer. A key asks its question the way the free call does: the `wain:asked`
-hand-over, the results on /search, her card, her recorded voice
-(`lib/call-keys.ts`, `CallKeys.tsx`).
-
-The difference from a call is the read-aloud switch. A call turns «اقرا لي
-الجواب» on for good. A key turns it on for that one answer, in her voice
-whoever the visitor has read their searches, and leaves both settings as they
-were (`sayNextAnswer` in `lib/voice.ts`).
-
-## «مكالماتك الأخيرة»
-
-The last five calls: whose, when, and what was asked. `WainAiCall` writes one as
-the line goes down; her call centre lists them, asks one again on a press, and
-clears them with «امسحها». They are in this browser's `localStorage`
-(`wain:calls:v1`, `lib/call-log.ts`) and are sent nowhere, which is what
-/privacy says. A call that failed with nothing asked on it is not kept.
+microphone's place; `tests/shouq-flow.test.mjs` asserts the button is on /find
+and on none of the other seven routes, /search included.
 
 ## What she answers from
 
@@ -130,9 +99,8 @@ tap, through a sequence nobody has to be taught.
 | `ringing` | dialling: waiting on the microphone, or on the widget | connects, hung up, or fails |
 | `live` | connected — she is listening, timer running | she answers, or hung up |
 | `answering` | local mode: she has the question and is replying | 450ms; the results are being fetched behind it |
-| `answered` | local mode: a bar at the foot of the results, waiting for the next question | «اسأل مرة ثانية», ×, or leaving the page |
 | `ended` | hung up, showing the duration | «اتصل مرة ثانية» or × |
-| `error` | the call could not be placed, or could not hear | «اتصل مرة ثانية», one of the six numbers when the phone cannot listen, or × |
+| `error` | the call could not be placed | «اتصل مرة ثانية» or × |
 
 **× and Escape both hang up *and* close**, in one press. The red button hangs
 up and stays, showing how long the call ran — that summary is the point of
@@ -149,12 +117,11 @@ Unchanged by any of this, and picked by configuration (`src/lib/wain-ai.ts`):
   client tools.
 - **Local mode** — the browser's speech recognition takes the question, وين's
   search answers it, and صوت وين reads the answer aloud on the results page.
-  Each question is a tap of its own, on the bar the call shrinks to, because
-  WebKit starts listening only inside one. `onstart` — which only fires after
-  the microphone is granted — is what connects the call.
+  One question per call. `onstart` — which only fires after the microphone is
+  granted — is what connects the call.
 
-The sheet steps aside when she answers. She keeps talking on the results page;
-the sheet going is not her stopping.
+Local mode's call ends when she answers, because she has. She keeps talking on
+the results page; the call ending is not her stopping.
 
 ## Getting the widget there before the tap does
 

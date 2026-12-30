@@ -139,7 +139,18 @@ input[type="search"]::-webkit-search-decoration {
     --tabbar: 0px;
   }
   html:has(:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="button"], [type="submit"]), textarea):focus) nav.app-chrome {
-    display: none;
+    visibility: hidden;
+    translate: 0 100%;
+    transition: none;
+  }
+  /* And it comes back a beat late. The tap that leaves the box is the tap on
+     whatever the visitor saw, and a bar that was there at once stood between
+     the finger going down and coming up: a result in the last 68px of the
+     screen did nothing the first time (23 December). */
+  nav.app-chrome {
+    transition:
+      translate 0.18s ease-out 0.15s,
+      visibility 0s 0.15s;
   }
 }
 /* `nav`, because the back button is `.app-chrome` too and it stays. Its own
@@ -147,6 +158,13 @@ input[type="search"]::-webkit-search-decoration {
    showed between a chat and the bar on every visit (15 October). */
 nav.app-chrome {
   min-height: var(--tabbar);
+}
+
+/* The app's own top bar (WainApp): the box, and the row of categories under it.
+   3.5rem and 3rem, and the line under them. The full map starts where it ends
+   and the sticky map beside a list stands under it. */
+:root {
+  --app-top: calc(6.5rem + 1px + env(safe-area-inset-top));
 }
 
 /* Room under the last line of a page: the bar's, or the hardware's. */
@@ -169,10 +187,64 @@ body {
    of `6rem`, so the sheet cleared the tab bar specifically — is gone for
    the same reason: `inset-0` already covers the tab bar, in every mode. */
 
-/* The footer is for pages that scroll through to an end. /salem is a fixed
-   full-screen chat, and a light strip would sit behind it. */
-body:has([data-salem-frame]) .site-footer {
+/* /find ends on سالم's dark half, and an iPhone drew white under it: the
+   body's own bottom padding (the home-indicator inset, ~34px once Safari's
+   toolbar has slid away) and the rubber band past the page are both painted
+   in the body's colour, which is white (8 October). So the body is dark on a
+   page that ends dark, and the root does not bounce there — a bounce at the
+   top would otherwise show that dark above the page's light first half. */
+body:has([data-dark-end]) {
+  background-color: var(--color-ink-900);
+}
+html:has([data-dark-end]) {
+  overscroll-behavior-y: none;
+}
+
+/* The footer is for pages that scroll through to an end. /find ends on a dark
+   half, and سالم's chat and the full map are fixed screens, so a light strip
+   would sit under one and behind the others. */
+body:has([data-dark-end], [data-salem-frame], [data-map-view]) .site-footer {
   display: none;
+}
+
+/* A shared search («/search/?q=…») is the same HTML as the list, and the words
+   are read once the script has arrived: 52 places flashed in front of the four
+   asked for. layout.tsx marks the page before it paints and WainApp takes the
+   mark off. If the script never comes, the list is what there is to show. */
+@keyframes show-late {
+  to {
+    visibility: visible;
+  }
+}
+html[data-asking] [data-browse] {
+  visibility: hidden;
+  animation: show-late 0s 5s forwards;
+}
+
+/* A place, slid up over the app (components/app/PlaceSheet). What is inside is
+   the place's own page, and its way back and its logo are for a page: the
+   sheet's bar is the way out here. */
+[data-place-sheet] :is([data-back-spacer], [data-back-button]) {
+  display: none;
+}
+html:has([data-place-sheet]) {
+  overflow: hidden;
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+.animate-sheet-in {
+  animation: sheet-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes dim-in {
+  from {
+    opacity: 0;
+  }
+}
+.animate-dim-in {
+  animation: dim-in 0.2s ease-out;
 }
 
 /* The live map's tiles, smooth in Safari as they are everywhere else. Leaflet
@@ -184,6 +256,41 @@ body:has([data-salem-frame]) .site-footer {
    because its stylesheet arrives with the map and lands after this one. */
 .leaflet-container.leaflet-safari .leaflet-tile {
   image-rendering: auto;
+}
+
+/* The street picture, a step quieter than OpenStreetMap draws it. Its motorways
+   are pink and red, and so are our pins: at full strength a pin on the Fifth
+   Ring was one more piece of road. On the whole map and not on each tile, so a
+   pan costs one pass; the pins are drawn over this, not in it. The ground is
+   the land's own colour while the picture is on its way: Leaflet's is grey. */
+.map-tone {
+  filter: saturate(0.55) contrast(0.94) brightness(1.05);
+}
+.leaflet-container.map-tone {
+  background: var(--color-sand-100);
+}
+
+/* A place's name over that picture: a halo rather than a box, so the street
+   under it still reads. The place being pointed at gets the box. */
+.map-name {
+  text-shadow:
+    0 0 2px var(--color-white),
+    0 0 2px var(--color-white),
+    1px 1px 1px var(--color-white),
+    -1px -1px 1px var(--color-white),
+    1px -1px 1px var(--color-white),
+    -1px 1px 1px var(--color-white);
+}
+.map-name-on {
+  text-shadow: none;
+}
+.map-name-on::before {
+  content: "";
+  position: absolute;
+  inset: -3px -7px;
+  z-index: -1;
+  border-radius: 7px;
+  background: var(--color-ink-900);
 }
 
 /* While a call is on screen the page behind it does not scroll. WainAiCall
@@ -226,6 +333,9 @@ html[data-call-bar] [data-salem-frame] {
 html {
   scroll-padding-top: calc(3.75rem + env(safe-area-inset-top));
   scroll-padding-bottom: calc(var(--tabbar) + var(--foot));
+}
+html:has([data-app]:not([hidden])) {
+  scroll-padding-top: calc(var(--app-top) + 0.75rem);
 }
 html[data-call-bar] {
   scroll-padding-bottom: calc(4.0625rem + var(--tabbar) + var(--foot));
@@ -355,7 +465,7 @@ main[tabindex="-1"]:focus {
 
    A picture with its sun as the button. The box is a size container so that
    what lies on the picture can be sized in `cqw` — a share of the PICTURE,
-   which is the whole screen's width at every size. A type-scale step would
+   whatever the band it shows through measures. A type-scale step would
    put the label on the disc at one size and the disc at another; these grow
    with the drawing they are written on, and stop at the scale's floor (11px
    for «ابدأ») rather than going under it on a narrow phone.
@@ -451,6 +561,25 @@ h1, h2, h3 {
   text-wrap: balance;
 }
 
+/* Reveal-on-mount for /find's شوق/اكتب split. `both` holds the end state, so
+   a paint that lands after the animation has finished (or under the
+   reduced-motion reset above, which zeroes the duration) still shows the
+   settled position rather than the pre-animation opacity:0. */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-reveal-up {
+  animation: reveal-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 /* /salem's «يكتب…» dots: a wave that rises through the three, the way a
    phone's chat says someone is typing. It used to be Tailwind's stock
    `animate-pulse` — one 2s fade at half opacity with a 150ms stagger, which
@@ -475,11 +604,9 @@ h1, h2, h3 {
 }
 
 /* A chat line arriving — her reply where the dots were, or the visitor's own.
-   Short, so a quick exchange never queues behind its own animation; `both`, so
-   a paint that lands after it has finished (or under the reduced-motion reset,
-   which zeroes the duration) shows the line where it settled and not the
-   opacity:0 it started from. Keys are positions in the transcript, so only a
-   line that is new mounts and plays it. */
+   Short, so a quick exchange never queues behind its own animation; `both`
+   for the reason reveal-up gives. Keys are positions in the transcript, so
+   only a line that is new mounts and plays it. */
 @keyframes bubble-in {
   from {
     opacity: 0;
@@ -495,7 +622,10 @@ h1, h2, h3 {
   animation: bubble-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* Slow Ken Burns pan/zoom: the landmarks slideshow drifts on these (below). */
+/* Slow Ken Burns pan/zoom. /find's typed half drifts on `kb-b`; its call half
+   lost its photo to the phone in 512c1f1b, and `.animate-kb-a` went with it.
+   The `kb-a` keyframes stay because the landmarks slideshow drifts on them
+   (below). */
 @keyframes kb-a {
   from {
     transform: scale(1) translate(0, 0);
@@ -512,6 +642,9 @@ h1, h2, h3 {
     transform: scale(1) translate(0, 0);
   }
 }
+.animate-kb-b {
+  animation: kb-b 21s cubic-bezier(0.35, 0, 0.65, 0.95) infinite alternate;
+}
 
 /* «معالم الكويت» under the home hero (LandmarksShow.tsx), direction A «القصة»
    from the 3 October canvas.
@@ -525,7 +658,7 @@ h1, h2, h3 {
    `.is-held` (paused, a mouse resting on it, a tab in the background) pauses
    that one animation and the drift with it, and the bar shows what is left.
 
-   The drift is `kb-a`/`kb-b`, once, on the slide on screen only. */
+   The drift is /find's `kb-a`/`kb-b`, once, on the slide on screen only. */
 @keyframes landmark-fill {
   from {
     transform: scaleX(0);
@@ -586,6 +719,50 @@ h1, h2, h3 {
     transition: none !important;
   }
 }
+}
+
+/* Text laid straight on /find's photographs. The scrims under it were
+   lightened on request, so the letters carry their own separation: a tight
+   dark edge for the outline and a wide soft one for the busy parts of the
+   picture. A shadow on the glyphs, not a layer over the photo. The ink is
+   ink-900, the site's own darkest, not a cool near-black of its own. */
+.text-on-photo {
+  text-shadow:
+    0 1px 2px color-mix(in srgb, var(--color-ink-900) 55%, transparent),
+    0 0 14px color-mix(in srgb, var(--color-ink-900) 35%, transparent);
+}
+
+/* The seam pill between the two halves: pops in once reveal-up's stagger
+   reaches it, then floats gently forever after — the one element on the
+   page that keeps moving once everything has landed, since it is the thing
+   naming what both halves are answering. */
+@keyframes badge-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes badge-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+/* Delays are baked into the rule rather than set as a utility on the
+   element: two animations share one `animation-delay` list, so a single
+   external delay would apply to both and overwrite the gap this needs
+   between the pop finishing (~980ms) and the float starting after it. */
+.animate-badge-pop {
+  animation:
+    badge-pop 0.5s cubic-bezier(0.2, 0.9, 0.2, 1.2) 480ms both,
+    badge-float 4.5s ease-in-out 1s infinite;
 }
 
 @keyframes pulse-ring {
@@ -792,12 +969,5 @@ h1, h2, h3 {
 .wain-ai-slot {
   transform: translateZ(0);
   overflow: hidden;
-}
-
-/* Its cards stand 32px in from every edge, which suits a page. On a 320 phone
-   this box is 288px wide: the 264px card ran past its edge, and the consent
-   card lost its top. A rule out here wins over the widget's own `:host`. */
-.wain-ai-slot elevenlabs-convai {
-  --el-overlay-padding: 1rem;
 }
 }
