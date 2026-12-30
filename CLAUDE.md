@@ -2447,3 +2447,11 @@ Read-only, 06:22 UTC: every live file fingerprinted and matched against every co
 - Independent review: SHIP, no blocker. Suites on the release code: admin-ux-1223 140/0, shop-front-1223 455/0, product-page-1224 77/0, brand-plate-1220 154/0, assistant-reply 590/0 (run on the rig), profiles-split 174/1 (the old service-worker mutant, failing since 18 December).
 - Rendered live check afterwards (Playwright on the VPS, read-only, `ops/live-release-check-1223.mjs` at `c750034`): 449 checks, 0 failures.
 - Not deployed: add to cart, order pages and picture text (`release-b`, merged, not tested or reviewed); SEO head work beyond the release; `sporta-brand-logo-20261226.css` stays a server-only file.
+
+## Session record (2026-12-30: storefront with the order pages, track page and hero) — DEPLOYED 2026-12-30 08:15 UTC
+
+- **DEPLOYED (owner: "2", the whole branch): `deploy-20261230T081555Z-20f8916`, DEPLOY_OK** (undo `compose --rollback deploy-20261230T081555Z-20f8916`; `--only index.html,assets,sw.js`; plan `PLAN_OK` first; 46 added, 2 replaced; health identical before and after, products 32). Source commit `20f8916e4d9c22e8a2bef8b21885c3b5a35fc563`. Live entry `assets/index-fORsWA2l.js`.
+- Contents: the order pages (confirmation with cash card, tracking, invoice, with "Try again" no longer offered for a card order still pending at the bank), the track page (order links open at once, delivery steps, recent orders on this device), the invoice placeholder that keeps its shape, the cart's size fix, and the hero headline at 30 px on a phone and 48 px on a desktop, weight 800.
+- Not reviewed as a whole: the independent review of the final version had not run before this deploy. The order-page suite was at 2064/1 (the one failure: a mutation check of the invoice placeholder, not the page).
+- Rendered live check afterwards (Playwright on the VPS, read-only, `ops/live-release-check-1223.mjs`): 449 checks, 0 failures.
+- Hero commit `20f8916e4` is on the working branch; the earlier commit `950284de0` is included.
