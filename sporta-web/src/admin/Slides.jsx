@@ -23,11 +23,24 @@ import { useLang } from '../i18n/LanguageContext'
 // and nothing on the server needs write access to anything.
 //
 // The downscale is not a nicety either. A photo off a phone is 4–12 MB; at
-// 1600px and WebP it is around 200 kB, and the server caps what it will store
+// 1600px and WebP it is around 200 kB, and the server caps what it will store (see SLIDE_STEPS)
 // anyway. This is what stops the admin hitting that cap on every save.
 
-const MAX_EDGE = 1600
-const QUALITY = 0.82
+// The sharpest a slide photograph is kept. A full-width desktop hero is ~1280-1536 CSS px wide and a
+// 2x screen draws it at 2560-3072 device px, so 1600 px upscaled into that box looked soft (owner,
+// 2026-12-30: "fix heros images quality"). 2400 px at high quality fits the server's ~900 kB photo cap
+// for most photographs; a photograph that does not fit steps down through SLIDE_STEPS below.
+const MAX_EDGE = 2400
+const QUALITY = 0.9
+// The server refuses anything over STORE_HERO_MAX (1,200,000 characters of base64, ~900 kB of image).
+// Stay well under it so the JSON that wraps the row can never tip a save over the cap.
+const SLIDE_MAX_CHARS = 1150000
+const SLIDE_STEPS = [
+  { maxEdge: 2400, quality: 0.9 },
+  { maxEdge: 2000, quality: 0.87 },
+  { maxEdge: 1600, quality: 0.84 },
+  { maxEdge: 1280, quality: 0.82 },
+]
 
 const BLANK = {
   id: 0, title_en: '', title_ar: '', subtitle_en: '', subtitle_ar: '',
@@ -334,7 +347,7 @@ function SlideEditor({ slide, onClose, onSaved }) {
   const titleId = useId()
   const panelRef = useRef(null)
   // Anything typed, or a photograph chosen, that is not saved yet. Escape and Cancel used to throw all of it away
-  // without a word (BACKENDS-SCAN-2026-12-16, forms-2): a slide's headline and a 1600px photo the owner had just
+  // without a word (BACKENDS-SCAN-2026-12-16, forms-2): a slide's headline and a photo the owner had just
   // picked went with one key. Focus, the Tab trap, Escape and the question come from the shared hook.
   const dirty = JSON.stringify(form) !== JSON.stringify({ ...BLANK, ...slide }) || picked !== null
   const { requestClose } = useDialog(panelRef, { onClose, confirmClose: () => confirmDiscard(dirty) })
@@ -346,9 +359,14 @@ function SlideEditor({ slide, onClose, onSaved }) {
     if (!file) return
     setError('')
     try {
-      const { url, width, height } = await downscaleImage(file, {
-        maxEdge: MAX_EDGE, quality: QUALITY, kind: 'photo',
-      })
+      // The sharpest step that fits the server's cap. The last step is kept even if it does not fit, so the
+      // server (not this screen) then refuses it with its own sentence, as before.
+      let result = null
+      for (const step of SLIDE_STEPS) {
+        result = await downscaleImage(file, { maxEdge: step.maxEdge, quality: step.quality, kind: 'photo' })
+        if (result.url.length <= SLIDE_MAX_CHARS) break
+      }
+      const { url, width, height } = result
       setPicked(url)
       setPreview(url)
       setForm((f) => ({ ...f, width, height }))
