@@ -70,30 +70,23 @@ class _ExploreScreenState extends State<ExploreScreen> {
         SliverToBoxAdapter(
           child: PageColumn(
             maxWidth: 1152,
-            // Tight under the logo's row: the first place stands within the
-            // top third of a phone, which is what the owner asked for on
-            // 22 December.
-            padding: pageGutter(context).copyWith(top: 0, bottom: 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'استكشف الكويت',
-                    style: wainText(
-                      WainText.s3xl,
-                      weight: FontWeight.w700,
-                      color: WainColors.ink900,
-                    ),
+                Text(
+                  'استكشف الكويت',
+                  style: wainText(
+                    WainText.s4xl,
+                    weight: FontWeight.w700,
+                    color: WainColors.ink900,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   '${countAr(kPlaces.length, kPlacesCount)}، وما عاد فيه «ما أدري، اختر أنت».',
                   style: wainText(WainText.xs, color: WainColors.ink500),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 TextField(
                   onTapOutside: (_) =>
                       FocusManager.instance.primaryFocus?.unfocus(),
@@ -123,17 +116,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         color: WainColors.lineControl,
                       ),
                     ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(WainRadius.s2xl),
-                      borderSide: const BorderSide(
-                        color: WainColors.ink900,
-                        width: 2,
-                      ),
-                    ),
                   ),
                 ),
-                // A chip is 32 in a finger's 48, so there is room round it.
-                const SizedBox(height: 4),
+                const SizedBox(height: 10),
                 ChipRail(
                   show: _category == null
                       ? 0
@@ -151,7 +136,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                   ],
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 12),
                 if (filtered.isNotEmpty)
                   Text(
                     countAr(filtered.length, kResultsCount),
@@ -169,11 +154,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
           SliverPadding(
             padding: EdgeInsets.symmetric(
               horizontal: width >= 640 ? 16 : 10,
-              vertical: 4,
+              vertical: 6,
             ),
             sliver: SliverGrid.builder(
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: cardsAbreast(context, columns),
+                crossAxisCount: columns,
                 mainAxisSpacing: 8,
                 crossAxisSpacing: 8,
                 mainAxisExtent: placeCardExtent(context),
@@ -194,7 +179,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     _controller.clear();
                     _category = null;
                   }),
-                  style: primaryButton(),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: WainColors.ink900,
+                  ),
                   child: const Text('امسح الفلاتر'),
                 ),
               ),

@@ -66,10 +66,11 @@ export const HUB_ACTIONS: HubAction[] = [
     hintAr: WAIN_AI_COPY.callHint,
     en: "Call Shouq, the guide, and ask out loud",
     kind: "call",
-    // /find, the one page with a call button. There used to be three — the
-    // /search box and this hub too — and the owner asked for one, 1 October:
-    // a call offered in three places is one offer drawn three times. The
-    // hub's own row is now a link to that button rather than a second one.
+    // Her call centre, the one page with her call button (it has two addresses,
+    // ShouqCenter). There used to be three — the /search box and this hub too —
+    // and the owner asked for one, 1 October: a call offered in three places is
+    // one offer drawn three times. The hub's own row is now a link to that
+    // button rather than a second one.
     href: "/find/",
     icon: "shouq",
   },

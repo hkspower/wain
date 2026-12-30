@@ -87,11 +87,9 @@ Widget _host({String? q, String? from, AnswerClock clock = _january8pm}) {
   // a tap places it with no consent sheet in between.
   final call = _call = testController(sessions: []);
   final router = GoRouter(
-    initialLocation: '/salem',
     routes: [
-      GoRoute(path: '/', builder: (_, _) => const Text('the first tab')),
       GoRoute(
-        path: '/salem',
+        path: '/',
         builder: (_, _) => SalemScreen(
           salemAgentId: '',
           initialQuery: q,
@@ -196,13 +194,28 @@ List<String> _railSlugs(WidgetTester t, Finder block) {
     reason:
         'the panel offers the first ${slugs.length > kChoiceMax ? kChoiceMax : slugs.length}',
   );
-  expect(
-    [for (final p in MapSeen(t, within: block).marks.places) p.slug],
-    slugs,
-    reason: 'the map carries the same places, and draws every one',
-  );
+  final pins = {
+    for (final m in t.widgetList<MapPin>(
+      find.descendant(of: block, matching: find.byType(MapPin)),
+    ))
+      m.place.slug,
+  };
+  expect(pins, slugs.toSet(), reason: 'the map carries the same places');
   return slugs;
 }
+
+/// A pin's own tap, as a finger on its dot gives it — pins of the old town
+/// overlap at this zoom, so a tap by position can land on a neighbour.
+void _tapPin(WidgetTester t, Finder block, String slug) => t
+    .widget<MapPin>(
+      find.descendant(
+        of: block,
+        matching: find.byWidgetPredicate(
+          (w) => w is MapPin && w.place.slug == slug,
+        ),
+      ),
+    )
+    .onTap();
 
 bool _selected(WidgetTester t, Finder f) =>
     t.getSemantics(f).flagsCollection.isSelected == Tristate.isTrue;
@@ -605,12 +618,10 @@ void main() {
     await _ask(t, 'مطعم');
     final ranked = chatRanked('مطعم', searchIndex, kPlaces, _january8pm);
     final block = _newest('chat-places');
-    // A pin that is not the first place's, which the panel already points at.
-    final drawn = MapSeen(t, within: block).pins;
-    final third = getPlace(
-      ranked.skip(1).firstWhere((slug) => drawn.contains(slug)),
-    )!;
-    await tapPlace(t, third.slug, within: block);
+    final third = getPlace(ranked[2])!;
+    // A pin.
+    _tapPin(t, block, third.slug);
+    await t.pump();
     expect(
       _selected(
         t,
@@ -623,9 +634,7 @@ void main() {
       reason: 'the share panel follows the pin',
     );
     // The panel, back to the map.
-    final fourth = getPlace(
-      ranked.take(kChoiceMax).lastWhere((slug) => slug != third.slug),
-    )!;
+    final fourth = getPlace(ranked[3])!;
     await t.tap(
       find.descendant(
         of: block,
@@ -634,14 +643,18 @@ void main() {
     );
     await t.pump();
     expect(
-      MapSeen(t, within: block).chosen,
-      fourth.slug,
-      reason: 'the map follows the panel',
-    );
-    expect(
-      MapSeen(t, within: block).pins,
-      contains(fourth.slug),
-      reason: 'the chosen place is a pin whoever stands beside it',
+      t
+          .widget<MapPin>(
+            find.descendant(
+              of: block,
+              matching: find.byWidgetPredicate(
+                (w) => w is MapPin && w.place.slug == fourth.slug,
+              ),
+            ),
+          )
+          .selected,
+      isTrue,
+      reason: 'the pin follows the panel',
     );
     await _ask(t, 'وين بالضبط؟');
     expect(find.text('${whereLine(fourth)} ${ChatCopy.where}'), findsOneWidget);
@@ -727,7 +740,9 @@ void main() {
   });
 
   testWidgets('«كلّم سالم» places his call from his header, with no detour '
-      'to /find; «شوف الكل» opens the same question as a search', (t) async {
+      'to /find; «شوف الكل بالبحث» opens the same question as a search', (
+    t,
+  ) async {
     await _pump(t);
     expect(_call.active, isFalse);
     // Green, as /find's call button is: a red handset reads as «hang up».
@@ -747,21 +762,15 @@ void main() {
       reason: 'his header places his call, never hers',
     );
     expect(find.text('the find screen'), findsNothing);
-    // While his call is up the button says so: a ring round it, and «expanded»
-    // for a screen reader — it stayed as it was, and silent, until 14 October.
-    // Not red, as it was from then until 23 December: red is what hangs up.
+    // While his call is up the button says so: coral, and «expanded» for a
+    // screen reader — it stayed green and silent until 14 October.
     final live = t.widget<FilledButton>(
       find.byKey(const ValueKey('chat-call-salem')),
     );
     expect(
       live.style?.backgroundColor?.resolve(<WidgetState>{}),
-      WainColors.palm600,
-      reason: 'green: the hang-up is the red one',
-    );
-    expect(
-      live.style?.side?.resolve(<WidgetState>{})?.color,
-      WainColors.palm500,
-      reason: 'ringed while his call is up',
+      WainColors.coral600,
+      reason: 'coral while his call is up',
     );
     expect(
       t
@@ -776,10 +785,10 @@ void main() {
       t
           .widget<FilledButton>(find.byKey(const ValueKey('chat-call-salem')))
           .style
-          ?.side
+          ?.backgroundColor
           ?.resolve(<WidgetState>{}),
-      isNull,
-      reason: 'no ring once the call is over',
+      WainColors.palm600,
+      reason: 'green again once the call is over',
     );
     await t.pumpWidget(const SizedBox());
     await _pump(t);
@@ -916,8 +925,7 @@ void main() {
 
   // 14 November review (test-strength): the properties in the test below pass
   // whatever «رجوع»'s closure does, so a no-op onTap was green. This one performs
-  // the semantic tap and checks where it went: with nothing under the chat, the
-  // first tab.
+  // the semantic tap and checks where it went: on this host the fallback is /find.
   testWidgets('a screen reader\'s double tap on «رجوع» goes back', (t) async {
     final handle = t.ensureSemantics();
     await _pump(t);
@@ -926,9 +934,9 @@ void main() {
     await t.pump(const Duration(milliseconds: 500));
     await t.pump(const Duration(milliseconds: 500));
     expect(
-      find.text('the first tab'),
+      find.text('the find screen'),
       findsOneWidget,
-      reason: 'the double tap goes back',
+      reason: 'the double tap goes back, to the fallback',
     );
     handle.dispose();
   });
@@ -1136,7 +1144,15 @@ Future<void> _pick(WidgetTester t, String slug) async {
 /// share panel is for it.
 void _expectPicked(WidgetTester t, String slug) {
   final block = _newest('chat-places');
-  expect(MapSeen(t, within: block).chosen, slug, reason: 'the pin is selected');
+  final pin = t.widget<MapPin>(
+    find.descendant(
+      of: block,
+      matching: find.byWidgetPredicate(
+        (w) => w is MapPin && w.place.slug == slug,
+      ),
+    ),
+  );
+  expect(pin.selected, isTrue, reason: 'the pin is selected');
   final share = t.widget<ShareHangout>(
     find.descendant(of: block, matching: find.byType(ShareHangout)),
   );

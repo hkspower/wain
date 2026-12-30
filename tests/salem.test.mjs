@@ -795,10 +795,11 @@ await section('/privacy says the same thing', async () => {
   await ctx.close();
 });
 
-await section('/find\'s typing half is سالم\'s', async () => {
+await section('the card to write from, on her call centre, is سالم\'s', async () => {
   const { ctx, p } = await fresh('/find/');
-  ok('the CTA leads to /salem', await p.getByRole('link', { name: /ابدأ الكتابة/ }).isVisible());
-  ok('the section names سالم', await p.locator('section[aria-label="اكتب"]', { hasText: 'سالم' }).isVisible());
+  const card = p.locator('section[aria-label="اكتب"]');
+  ok('its button leads to /salem', (await card.getByRole('link', { name: 'اكتب له' }).getAttribute('href', { timeout: 3000 }).catch(() => null)) === '/salem/');
+  ok('and it names سالم', await card.filter({ hasText: 'سالم' }).isVisible());
   await ctx.close();
 });
 

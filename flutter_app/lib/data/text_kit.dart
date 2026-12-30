@@ -147,6 +147,16 @@ double distanceKm(({double lat, double lng}) a, ({double lat, double lng}) b) {
   return 2 * r * math.asin(math.sqrt(h));
 }
 
+/// Stable 0–3 derived from the slug (`placeVariant`): places in one category
+/// share a scene, and this mirrors or shifts it so each card is its own.
+int placeVariant(String slug) {
+  var h = 0;
+  for (final c in slug.codeUnits) {
+    h = (h * 38 + c) % 65521;
+  }
+  return h % 4;
+}
+
 /// A menu alone is not consent to take orders.
 bool acceptsOrders(Place p) => p.acceptsOrdersFlag && p.menuAr.isNotEmpty;
 

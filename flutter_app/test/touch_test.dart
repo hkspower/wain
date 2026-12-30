@@ -104,7 +104,7 @@ void main() {
       final android = directionsLinks(rough, TargetPlatform.android);
       expect(android.first.toString(), contains(Uri.encodeComponent(where)));
     });
-    testWidgets('the place page offers «الاتجاهات»', (t) async {
+    testWidgets('the place page offers «الطريق»', (t) async {
       await at(t, '/places/kuwait-towers');
       final button = find.byKey(const ValueKey('directions'));
       expect(button, findsOneWidget);

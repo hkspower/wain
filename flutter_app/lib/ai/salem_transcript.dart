@@ -1,13 +1,13 @@
 /// سالم's conversation, kept while the app is running.
 ///
-/// «شوف الكل» takes the visitor off the chat, and coming back used to land on
-/// «هلا! أنا سالم» and nothing else: the answer they had followed was gone. The
-/// web keeps it in sessionStorage (`SalemChat.tsx`, `KEPT`): this tab, this
-/// visit. The app's equivalent of «this visit» is the running process, so the
-/// transcript lives here, in memory, and nowhere else — nothing is written to
-/// the disk and nothing leaves the phone, which is what the notice under the
-/// chat says. (His page has been a tab, which stays built, since 23 December;
-/// this is what brings the conversation back when it is built again.)
+/// A card in the chat opens a place, and «شوف الكل بالبحث» switches to the
+/// search tab — both take the visitor off the chat, and coming back used to
+/// land on «هلا! أنا سالم» and nothing else: the answer they had followed was
+/// gone. The web keeps it in sessionStorage (`SalemChat.tsx`, `KEPT`): this
+/// tab, this visit. The app's equivalent of «this visit» is the running
+/// process, so the transcript lives here, in memory, and nowhere else —
+/// nothing is written to the disk and nothing leaves the phone, which is what
+/// the notice under the chat says.
 ///
 /// The free chat only, as on the web: an agent conversation lives on its
 /// socket, and a transcript restored without the session behind it would be a

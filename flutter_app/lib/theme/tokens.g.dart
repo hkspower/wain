@@ -5,13 +5,13 @@ library;
 import 'package:flutter/painting.dart';
 
 abstract final class WainColors {
-  static const sand50 = Color(0xFFFFFCF5);
-  static const sand100 = Color(0xFFFDF6E6);
-  static const sand200 = Color(0xFFF4E8CD);
-  static const sand300 = Color(0xFFE2D3B3);
-  static const line = Color(0xFFEBDFC5);
-  static const lineStrong = Color(0xFFD9C8A5);
-  static const lineControl = Color(0xFF8D8068);
+  static const sand50 = Color(0xFFFFFFFF);
+  static const sand100 = Color(0xFFF6F5F3);
+  static const sand200 = Color(0xFFE6E4E0);
+  static const sand300 = Color(0xFFD4D1CB);
+  static const line = Color(0xFFDBD8D2);
+  static const lineStrong = Color(0xFFCDC9C2);
+  static const lineControl = Color(0xFF928D84);
   static const sand400 = Color(0xFFDCC287);
   static const sand500 = Color(0xFFC9A55F);
   static const sand600 = Color(0xFFAD8544);
@@ -22,8 +22,8 @@ abstract final class WainColors {
   static const sea100 = Color(0xFFDAEEFA);
   static const sea200 = Color(0xFFBCE0F5);
   static const sea300 = Color(0xFF8DCCEE);
-  static const sea400 = Color(0xFF2BA9E7);
-  static const sea500 = Color(0xFF1291CF);
+  static const sea400 = Color(0xFF57B0E3);
+  static const sea500 = Color(0xFF3194D1);
   static const sea600 = Color(0xFF2277B4);
   static const sea700 = Color(0xFF1E6092);
   static const sea800 = Color(0xFF1D5179);
@@ -32,23 +32,23 @@ abstract final class WainColors {
   static const sun50 = Color(0xFFFFFAEB);
   static const sun100 = Color(0xFFFEF0C7);
   static const sun200 = Color(0xFFFDE08A);
-  static const sun300 = Color(0xFFFFC93C);
+  static const sun300 = Color(0xFFFCCB4D);
   static const sun400 = Color(0xFFFBB724);
   static const sun500 = Color(0xFFF5960B);
   static const sun600 = Color(0xFFD97006);
   static const sun700 = Color(0xFFB44E09);
   static const sun800 = Color(0xFF923C0E);
   static const sun900 = Color(0xFF78320F);
-  static const coral50 = Color(0xFFFDF0F0);
-  static const coral100 = Color(0xFFFCDFDF);
-  static const coral200 = Color(0xFFFCC4C3);
-  static const coral300 = Color(0xFFF89C9B);
-  static const coral400 = Color(0xFFED6464);
-  static const coral500 = Color(0xFFE8192F);
-  static const coral600 = Color(0xFFD01227);
-  static const coral700 = Color(0xFFA70B1D);
-  static const coral800 = Color(0xFF7F0A15);
-  static const coral900 = Color(0xFF5F0C10);
+  static const coral50 = Color(0xFFFEF3F2);
+  static const coral100 = Color(0xFFFEE4E2);
+  static const coral200 = Color(0xFFFECDCA);
+  static const coral300 = Color(0xFFFDAAA4);
+  static const coral400 = Color(0xFFF97970);
+  static const coral500 = Color(0xFFEF4D43);
+  static const coral600 = Color(0xFFDC2F25);
+  static const coral700 = Color(0xFFB9241B);
+  static const coral800 = Color(0xFF99221B);
+  static const coral900 = Color(0xFF7F231D);
   static const palm400 = Color(0xFF4BA368);
   static const palm500 = Color(0xFF2F8A4E);
   static const palm600 = Color(0xFF1F6F3D);
@@ -60,6 +60,9 @@ abstract final class WainColors {
   static const ink700 = Color(0xFF35302A);
   static const ink800 = Color(0xFF221F1B);
   static const ink900 = Color(0xFF14120F);
+  static const hero1 = Color(0xFF023550);
+  static const hero2 = Color(0xFF002238);
+  static const hero3 = Color(0xFF001425);
 }
 
 abstract final class WainRadius {

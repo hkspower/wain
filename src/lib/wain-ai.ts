@@ -123,13 +123,10 @@ export function agentSay(persona: CallPersona): (fem: string, masc: string) => s
 export const SALEM_NAME = "سالم";
 export const SALEM_ROLE = "دليلك في الكويت";
 /**
- * /find's invitation line for his half — not a transcript claim, so it does
- * not carry the same risk `SalemChat.tsx`'s own greeting choice does. /find
- * is the choice screen; nobody reading this card is mid-conversation with
- * the agent yet, so a self-introduction here is marketing copy about what
- * the tap leads to, the same way the call half's `WAIN_AI_COPY.greeting`
- * already is. Same sentence as hers, one word changed — same character,
- * same offer, only the name at the front.
+ * What his call sheet says while it rings (callCopy below), as
+ * `WAIN_AI_COPY.greeting` is hers. Not a transcript claim: nobody is on the line
+ * yet, so it is an offer and not something he is quoted as saying. Same sentence
+ * as hers with the name changed.
  */
 export const SALEM_GREETING = "هلا! أنا سالم. قول لي وش تبي — قهوة، بحر، طلعة عيال — وأدلّك.";
 
@@ -208,14 +205,6 @@ export const WAIN_AI_COPY = {
    * taught it, and nothing is seized before they can stop it.
    */
   callHint: "اضغط عشان تكلّم شوق",
-  // Under her name on /find's phone (2 October): what she is for, in the
-  // place a phone shows who you are calling.
-  phoneLine: "تدوّر لك وين تطلع",
-  // The written half's own hint, same register as callHint above — /find's
-  // اكتب half had no line under its button while اتصال's always did, which
-  // read as the two halves carrying different amounts of care. «وياه» not
-  // «وياها»: the half names سالم now, not شوق — see SALEM_NAME above.
-  typeHint: "اكتب عشان تدردش وياه",
   // «قول» not «قل»: the imperative of قال is قول in Kuwaiti and قل in MSA, and
   // شوق is «صوت كويتي شبابي». The two spellings were mixed — «قول وش تبي» two
   // lines down against «قل لي» here — which is the kind of slip that is
@@ -249,7 +238,7 @@ export const WAIN_AI_COPY = {
   askAgain: "اسأل مرة ثانية",
   // The bar's one line while the results are on screen behind it.
   answered: "جوابها على الشاشة",
-  // His call ends on a page that is not his chat (his tools drive /search and
+  // His call from his chat can end on another page (his tools drive /search and
   // the place pages), so the last screen offers the way back.
   backToSalem: "رجوع لسالم",
   /**

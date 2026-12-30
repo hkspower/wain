@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:wain/ai/config.dart' show ChatCopy;
 import 'package:wain/ai/salem_transcript.dart';
 import 'package:wain/app/deep_link.dart';
 import 'package:wain/data/catalogue.dart';
@@ -23,7 +22,6 @@ import 'package:wain/data/voice_lines.dart' show placeTryLine;
 
 import 'app_smoke_test.dart' show pumpAt;
 import 'hangout_panel_test.dart' show FakeShare;
-import 'support.dart' show MapSeen, tapPlace;
 
 final _towers = getPlace('kuwait-towers')!;
 final _souq = getPlace('souq-al-mubarakiya')!;
@@ -85,14 +83,6 @@ Future<void> _centre(WidgetTester t, Finder f) async {
   await t.pumpAndSettle();
 }
 
-/// What the visitor has asked him, in these words.
-Iterable<ChatText> _said(String words) => SalemTranscript.instance.lines
-    .whereType<ChatText>()
-    .where((l) => l.role == 'user' && l.text == words);
-
-String _address(WidgetTester t) =>
-    '${GoRouter.of(t.element(find.byType(SalemScreen))).state.uri}';
-
 void main() {
   // The chips are behind «غيّر» since 7 October; this file drives them.
   setUp(() => debugHangoutStartOpen = true);
@@ -131,9 +121,16 @@ void main() {
           findsOneWidget,
         );
       }
-      expect(MapSeen(t, within: find.byKey(const ValueKey('pick-map'))).pins, {
-        for (final p in three) p.slug,
-      });
+      final pins = {
+        for (final m in t.widgetList<MapPin>(
+          find.descendant(
+            of: find.byKey(const ValueKey('pick-map')),
+            matching: find.byType(MapPin),
+          ),
+        ))
+          m.place.slug,
+      };
+      expect(pins, {for (final p in three) p.slug});
       await t.tap(find.byKey(ValueKey('pick-vote-${_souq.slug}')));
       await t.pump();
       await t.pump();
@@ -180,7 +177,14 @@ void main() {
 
     testWidgets('a pin points at its place on the list', (t) async {
       await _pick(t, link);
-      await tapPlace(t, _park.slug);
+      t
+          .widget<MapPin>(
+            find.byWidgetPredicate(
+              (w) => w is MapPin && w.place.slug == _park.slug,
+            ),
+          )
+          .onTap();
+      await t.pump();
       final box = t.widget<AnimatedContainer>(
         find
             .descendant(
@@ -288,10 +292,16 @@ void main() {
     testWidgets('/salem?q= in the app asks the question as his own', (t) async {
       await pumpAt(t, '/salem?q=${Uri.encodeQueryComponent('بحر')}');
       await t.pump(const Duration(milliseconds: 400));
-      expect(_said('بحر'), hasLength(1));
-      // His page is a tab now and stays open: a question left in its address
-      // was asked again by the next one handed over (23 December).
-      expect(_address(t), '/salem');
+      expect(
+        t.widget<SalemScreen>(find.byType(SalemScreen)).initialQuery,
+        'بحر',
+      );
+      expect(
+        SalemTranscript.instance.lines.whereType<ChatText>().where(
+          (l) => l.role == 'user' && l.text == 'بحر',
+        ),
+        hasLength(1),
+      );
     });
   });
 
@@ -335,15 +345,9 @@ void main() {
       await pumpAt(t, '/search?q=${Uri.encodeQueryComponent('قهوة')}');
       await t.tap(find.byKey(const ValueKey('answer-salem')));
       await t.pumpAndSettle(const Duration(milliseconds: 100));
-      expect(_said('قهوة'), hasLength(1));
-      expect(
-        [
-          for (final l in SalemTranscript.instance.lines.whereType<ChatText>())
-            if (l.role == 'system') l.text,
-        ],
-        ['${ChatCopy.fromShouq}: «قهوة»'],
-        reason: 'her answer, not a call',
-      );
+      final salem = t.widget<SalemScreen>(find.byType(SalemScreen));
+      expect(salem.initialQuery, 'قهوة');
+      expect(salem.handoffFrom, 'shouq', reason: 'her answer, not a call');
       expect(find.byKey(const ValueKey('chat-places')), findsOneWidget);
     });
 
@@ -383,8 +387,10 @@ void main() {
       await t.pumpAndSettle(const Duration(milliseconds: 100));
       final asked = '${getCategory(_souq.category)!.ar} ${_souq.areaAr}';
       expect(inviteSalemQuestion(_souq), asked);
-      expect(_said(asked), hasLength(1));
-      expect(_address(t), '/salem');
+      expect(
+        t.widget<SalemScreen>(find.byType(SalemScreen)).initialQuery,
+        asked,
+      );
     });
 
     for (final size in const [

@@ -79,7 +79,7 @@ class PrivacyScreen extends StatelessWidget {
     (
       'موقعك',
       [
-        'التطبيق ما يطلب موقعك ولا يقراه — أبداً. زر «إلى وين؟» يفتح صفحة شوق بس، وما يدوّر حسب مكانك. '
+        'التطبيق ما يطلب موقعك ولا يقراه — أبداً. زر «إلى وين؟» يفتح صفحة الاختيار بس، وما يدوّر حسب مكانك. '
             'وعشان جذي ما فيه إذن موقع في التطبيق أصلاً.',
       ],
     ),
@@ -248,7 +248,8 @@ class PrivacyScreen extends StatelessWidget {
               Center(
                 child: FilledButton(
                   onPressed: () => context.go('/explore'),
-                  style: primaryButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: WainColors.ink900,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 24,
                       vertical: 12,

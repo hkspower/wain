@@ -28,7 +28,6 @@ import 'package:wain/ai/keep_alive.dart';
 import 'package:wain/app/app_state.dart';
 import 'package:wain/data/places.g.dart';
 import 'package:wain/main.dart';
-import 'package:wain/map/pins.dart';
 import 'package:wain/widgets/place_card.dart';
 
 // Assigned as main()'s FIRST statement, not as a top-level initialiser: Dart
@@ -76,44 +75,29 @@ Future<void> shot(String name) async {
 
 /// A fresh app on the REAL stored state: preferences cleared through the
 /// plugin, then loaded the way `main()` loads them.
-Future<void> launch(WidgetTester t, [String? where]) async {
+Future<void> launch(WidgetTester t) async {
   final prefs = await SharedPreferences.getInstance();
   await prefs.clear();
   final state = await AppState.load();
-  await t.pumpWidget(
-    where == null
-        ? WainApp(state: state)
-        : WainApp(state: state, initialLocation: where),
-  );
+  await t.pumpWidget(WainApp(state: state));
   await settle(t, 800);
-}
-
-/// One of the four tabs (its word is on the pages too).
-Finder tab(String label) => find.byKey(ValueKey('tab-sun-$label'));
-
-/// Home, then the box over its picture: the search has no tab of its own since
-/// 23 December.
-Future<void> openSearch(WidgetTester t) async {
-  await launch(t);
-  await t.tap(find.byKey(const ValueKey('home-search')));
-  await waitFor(t, find.byKey(const ValueKey('search-input')));
 }
 
 void main() {
   binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('home: the sun, the search box and the four tabs', (t) async {
+  testWidgets('home: the dial, and the tab bar to the three main screens', (
+    t,
+  ) async {
     await launch(t);
     expect(find.text('إلى وين؟'), findsOneWidget);
     expect(find.text('ابدأ'), findsOneWidget);
-    expect(find.byKey(const ValueKey('home-search')), findsOneWidget);
-    for (final label in ['الأماكن', 'الخريطة', 'شوق', 'سالم']) {
-      expect(tab(label), findsOneWidget);
-    }
+    expect(find.text('استكشف'), findsWidgets);
+    expect(find.text('بحث'), findsWidgets);
     await shot('01-home');
   });
 
-  testWidgets('the sun opens شوق\'s tab: her phone, one big call', (t) async {
+  testWidgets('the dial opens /find: شوق on a phone, one big call', (t) async {
     await launch(t);
     await t.tap(find.text('ابدأ'));
     await waitFor(t, find.byKey(const ValueKey('find-call')));
@@ -163,7 +147,9 @@ void main() {
 
   testWidgets('search: typing ranks results onto a real map, a result opens '
       'its place, and the iOS back swipe returns', (t) async {
-    await openSearch(t);
+    await launch(t);
+    await t.tap(find.text('بحث').last);
+    await waitFor(t, find.byKey(const ValueKey('search-input')));
     await t.enterText(find.byKey(const ValueKey('search-input')), 'قهوة');
     // The map is a bar under the count until it is opened.
     await waitFor(t, find.byKey(const ValueKey('search-map-bar')));
@@ -227,39 +213,17 @@ void main() {
     expect(find.text(first.descriptionAr), findsNothing);
   });
 
-  testWidgets('the map tab: every place on real tiles, a category of them, and '
-      'the row of cards moves the picked pin', (t) async {
-    await launch(t);
-    await t.tap(tab('الخريطة'));
-    await waitFor(t, find.byKey(const ValueKey('map-cards')));
-    MapMarks marks() => t.widget<MapMarks>(find.byType(MapMarks));
-    expect(marks().places, hasLength(kPlaces.length));
-    await settle(t, 4000);
-    await shot('09-map');
-
-    await t.tap(find.byKey(const ValueKey('map-category-coffee')));
-    await settle(t, 2500);
-    expect(marks().places.length, inExclusiveRange(1, kPlaces.length));
-    expect(marks().active, 0, reason: 'one is always picked');
-    // Right to left: the next card comes in from the left.
-    await t.drag(
-      find.byKey(const ValueKey('map-cards')),
-      Offset(t.view.physicalSize.width / t.view.devicePixelRatio * 0.6, 0),
-    );
-    await settle(t, 1500);
-    expect(marks().active, 1);
-    await shot('10-map-coffee');
-  });
-
-  testWidgets('a tab keeps its state: a search survives a trip to the map', (
+  testWidgets('a tab keeps its state: a search survives a trip to Explore', (
     t,
   ) async {
-    await openSearch(t);
+    await launch(t);
+    await t.tap(find.text('بحث').last);
+    await waitFor(t, find.byKey(const ValueKey('search-input')));
     await t.enterText(find.byKey(const ValueKey('search-input')), 'قهوة');
     await settle(t, 600);
-    await t.tap(tab('الخريطة'));
-    await waitFor(t, find.byKey(const ValueKey('map-cards')));
-    await t.tap(tab('الأماكن'));
+    await t.tap(find.text('استكشف').last);
+    await waitFor(t, find.textContaining('٥٢ نتيجة'));
+    await t.tap(find.text('بحث').last);
     await settle(t, 600);
     final field = t.widget<TextField>(
       find.byKey(const ValueKey('search-input')),
@@ -268,8 +232,11 @@ void main() {
     await shot('08-tab-kept');
   });
 
-  testWidgets('explore: all 52, and a category filters them', (t) async {
-    await launch(t, '/explore');
+  testWidgets('explore: all 52, a category filters, clearing restores', (
+    t,
+  ) async {
+    await launch(t);
+    await t.tap(find.text('استكشف').last);
     await waitFor(t, find.textContaining('٥٢ نتيجة'));
     await settle(t);
     await shot('07-explore');
@@ -290,17 +257,7 @@ void main() {
       'device: ${view.physicalSize} @${view.devicePixelRatio}x, '
       'padding ${view.padding}',
     );
-    for (final where in [
-      '/',
-      '/explore',
-      '/search',
-      '/map',
-      '/callcenter',
-      '/salem',
-      '/orders',
-      '/about',
-      '/privacy',
-    ]) {
+    for (final where in ['/', '/explore', '/search', '/about', '/privacy']) {
       await t.pumpWidget(const SizedBox());
       final state = await AppState.load();
       await t.pumpWidget(WainApp(state: state, initialLocation: where));

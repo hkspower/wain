@@ -395,11 +395,8 @@ abstract final class ChatCopy {
   /// An area named after an answer, with none of that answer's places in it.
   static String areaNone(String area) =>
       'ما عندي منها شي ب$area — هذي اللي عندي قبل.';
-
-  /// Under a place he was asked about: the way there, in the word the place's
-  /// own page uses for it, and that page.
-  static const directions = 'الاتجاهات';
-  static const openPlace = 'افتح الصفحة';
+  static const directions = 'الطريق';
+  static const openPlace = 'صفحته';
   static const followLabel = 'تبي';
   static const noResults = 'ما لقينا شي لـ';
 
@@ -418,7 +415,7 @@ abstract final class ChatCopy {
   /// After it, the place picked with the agent before, when the job it came
   /// with has one (agent_job.dart): «— واخترت «X»».
   static String fromPicked(String name) => ' — واخترت «$name»';
-  static const seeAll = 'شوف الكل';
+  static const seeAll = 'شوف الكل بالبحث';
   static const readAloud = 'اقرا لي الردود';
 }
 

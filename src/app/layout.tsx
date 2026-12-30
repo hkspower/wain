@@ -157,9 +157,9 @@ export default function RootLayout({
             Left as it was, so the next reader does not re-fix it. */}
         <a
           href="#main-content"
-          // Its own surface: the body is dark under /find's end (globals.css,
-          // data-dark-end), and a clipped link inheriting ink over sea-950
-          // read 1.10:1 to audit:color. Focused, it is ink-900 on white as before.
+          // Its own surface, so what it reads against is never the page's
+          // business: over a page that ended dark the clipped link measured
+          // 1.10:1 to audit:color. Focused, it is white on ink-900.
           className="sr-only bg-white text-ink-900 focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-ink-900 focus:px-4 focus:py-2 focus:font-semibold focus:text-white focus:shadow-lg"
         >
           تخطَّ إلى المحتوى
@@ -180,8 +180,8 @@ export default function RootLayout({
             today's ticket, which is why it is not the top bar coming back —
             see LiveTray. */}
         <LiveTray />
-        {/* Above the router, offered on /find (hers) and in سالم's header
-            (his). It has to outlive a route change because `open_place` is a
+        {/* Above the router, offered on her call centre and in سالم's header.
+            It has to outlive a route change because `open_place` is a
             route change: a call mounted by the page that offered it would be
             killed by its own tool. See WainAi. */}
         <WainAi />

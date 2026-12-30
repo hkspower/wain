@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Records the web's own answers for the helpers the Flutter app re-implements
- * by hand — count agreement, distances, speech preparation, what a map draws
- * for each place, and the whole hangout planner — so the Dart ports are checked
- * against the originals instead of against the porter's reading of them.
+ * by hand — count agreement, distances, place variants, speech preparation,
+ * and the whole hangout planner — so the Dart ports are checked against the
+ * originals instead of against the porter's reading of them.
  *   npm run flutter:fixtures     (add --check to diff without writing)
  *
  * Search has its own oracle (gen-flutter-search.mjs). This one covers the rest
@@ -33,8 +33,6 @@ writeFileSync(
     `export * from ${JSON.stringify(join(ROOT, "src/lib/find-moment.ts"))};`,
     `export { formatKwd, parseKwd, timeAr, pickupSlots, orderReference, normalisePhone, validateOrder, buildOrderMessage, whatsappOrderUrl, cancelOrderMessage, MAX_NOTE_CHARS } from ${JSON.stringify(join(ROOT, "src/lib/order-kit.ts"))};`,
     `export { places } from ${JSON.stringify(join(ROOT, "src/lib/places.ts"))};`,
-    `export { fitFrame, project } from ${JSON.stringify(join(ROOT, "src/lib/map-frame.ts"))};`,
-    `export * as marks from ${JSON.stringify(join(ROOT, "src/lib/map-marks.ts"))};`,
   ].join("\n")
 );
 const bundle = join(tmp, "entry.mjs");
@@ -70,6 +68,7 @@ F.distanceKm = ps.slice(0, 10).map((a, i) => {
   const b = ps[(i * 7 + 3) % ps.length];
   return { a: [a.lat, a.lng], b: [b.lat, b.lng], km: K.distanceKm(a, b) };
 });
+F.placeVariant = Object.fromEntries(ps.map((p) => [p.slug, K.placeVariant(p.slug)]));
 // Counts, not a zero: the catalogue decides, and the Dart port has to agree
 // with it whichever way it reads (3 October — menus are on their way).
 F.orders = {
@@ -234,63 +233,6 @@ for (let month = 0; month < 12; month++)
     const m = K.findMoment(hour, month);
     F.findMoment.push({ hour, month, part: m.part, shouq: K.findGreeting("شوق", m), salem: K.findGreeting("سالم", m) });
   }
-
-// The map (map-marks.ts, lib/map/map_marks.dart): what every place is drawn as
-// on a phone, on the same map brought closer and on a computer, with nobody, the
-// first and one of the crowd being pointed at; and what a finger means at every
-// 24px round that crowd. One line to a place and one to a row of fingers, so a
-// change here reads as the places it moved.
-{
-  const M = K.marks;
-  const r3 = (n) => Math.round(n * 1000) / 1000;
-  const crowded = ps.findIndex((p) => p.slug === "souq-al-safafeer");
-  const views = [[370, 1], [370, 4], [1000, 2]].map(([w, step]) => {
-    const f = K.fitFrame(ps, { maxAspect: 1.2, frameW: w });
-    const size = { w: w * step, h: r3((w * step) / f.aspect) };
-    const spots = ps.map((p) => {
-      const q = K.project(f, p);
-      // A name's room is measured in the page's type, which is not here: about
-      // six pixels a letter, two lines at the most.
-      const name = { w: Math.min(104, p.nameAr.length * 6), h: p.nameAr.length > 17 ? 26 : 13 };
-      return { x: r3(q.x * size.w), y: r3(q.y * size.h), approx: !!p.coordsUnverified, name };
-    });
-    const from = { x: Math.max(12, r3(spots[crowded].x - 168)), y: Math.max(12, r3(spots[crowded].y - 120)) };
-    // A still map's edge, drawn through the places so that it costs some a name.
-    const frame = { w: r3(size.w * 0.53), h: r3(size.h * 0.55) };
-    const cases = [
-      { active: -1, grown: 1 },
-      { active: -1, grown: 1, frame },
-      { active: 0, grown: M.PIN_GROWN },
-      { active: crowded, grown: M.PIN_GROWN },
-      { active: crowded, grown: 1, unnamed: true, frame },
-    ].map(({ active, grown, unnamed = false, frame }) => {
-      // The place a callout names is not named a second time under its pin.
-      const at = spots.map((s, i) => (unnamed && i === active ? { ...s, name: undefined } : s));
-      const marks = M.layMarks(at, active, grown, frame);
-      const fingers = [];
-      for (let j = 0; j < 11; j++) {
-        const row = [];
-        for (let i = 0; i < 15; i++) {
-          const hit = M.markAt(at, marks, from.x + i * 24, from.y + j * 24, active, grown);
-          row.push(hit === null ? "-" : hit.crowd.length ? `${hit.i}/${hit.crowd.join("+")}` : `${hit.i}`);
-        }
-        fingers.push(row.join(" "));
-      }
-      return {
-        active, grown, unnamed, frame: frame ? [frame.w, frame.h] : null,
-        // n: a pin and its name, p: a pin, d: a dot; a letter to a place.
-        marks: marks.map((m) => (m.pin ? (m.name ? "n" : "p") : "d")).join(""),
-        fingers,
-      };
-    });
-    return { w: size.w, h: size.h, from, spots: spots.map((s) => [s.x, s.y, s.approx ? 1 : 0, s.name.w, s.name.h].join(" ")), cases };
-  });
-  F.mapMarks = {
-    pinPx: M.PIN_PX, pinGrown: M.PIN_GROWN, dotPx: M.DOT_PX, pinEdgePx: M.PIN_EDGE_PX, namePad: M.NAME_PAD,
-    pins: [24, 32, 44].map((size) => ({ size, tip: M.pinTip(size), headroom: M.pinHeadroom(size), side: M.pinSide(size) })),
-    views,
-  };
-}
 
 // The order kit: money, slots, the reference, the phone shape, validation and
 // the WhatsApp message — `lib/orders/order_kit.dart` replays every answer.

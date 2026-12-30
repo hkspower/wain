@@ -64,8 +64,8 @@ export default function SearchHub({
         <span className="h-px flex-1 bg-line-strong" />
       </div>
 
-      {/* A link to /find, not a call button. The call has one button on the
-          site — /find's — and this row is the way to it. It used to be a
+      {/* A link to her call centre, not a call button. Her call has one button
+          on the site, there, and this row is the way to it. It used to be a
           second ShouqCallButton, and before that the /search box held a third;
           one offer drawn three times, until the owner asked for one. */}
       <div className="mt-4 flex justify-center">

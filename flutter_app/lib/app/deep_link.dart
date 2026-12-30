@@ -23,8 +23,6 @@ String? locationFromLink(Uri link) {
         '/',
         '/explore',
         '/search',
-        '/map',
-        '/callcenter',
         '/find',
         // A shortlist («خلّهم يختارون») and a question handed to سالم: both
         // carry their meaning in the query, which is passed on whole.
@@ -38,19 +36,11 @@ String? locationFromLink(Uri link) {
   return link.hasQuery ? '$path?${link.query}' : path;
 }
 
-/// What the tabs show; everything else a link can name opens over them.
-const Set<String> _inTabs = {
-  '/',
-  '/explore',
-  '/search',
-  '/map',
-  '/callcenter',
-  '/find',
-  '/salem',
-};
+/// The three tab roots; everything else a link can name opens over them.
+const Set<String> _tabRoots = {'/', '/explore', '/search'};
 
 /// Opens a link inside the app. A tab is switched to; anything else (a place,
-/// a shortlist, the static pages) is PUSHED over the tab that is showing, so back —
+/// /find, the static pages) is PUSHED over the tab that is showing, so back —
 /// Android's button or the iOS edge swipe — lands in the app. It used to be
 /// `go`, which replaced the whole stack: a place opened from WhatsApp had
 /// nothing behind it, and back closed the app.
@@ -58,7 +48,7 @@ void openLink(GoRouter router, Uri link) {
   final where = locationFromLink(link);
   if (where == null) return;
   final path = Uri.parse(where).path;
-  if (_inTabs.contains(path)) {
+  if (_tabRoots.contains(path)) {
     router.go(where);
   } else {
     router.push(where);

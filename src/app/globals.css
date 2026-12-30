@@ -169,23 +169,9 @@ body {
    of `6rem`, so the sheet cleared the tab bar specifically — is gone for
    the same reason: `inset-0` already covers the tab bar, in every mode. */
 
-/* /find ends on سالم's dark half, and an iPhone drew white under it: the
-   body's own bottom padding (the home-indicator inset, ~34px once Safari's
-   toolbar has slid away) and the rubber band past the page are both painted
-   in the body's colour, which is white (8 October). So the body is dark on a
-   page that ends dark, and the root does not bounce there — a bounce at the
-   top would otherwise show that dark above the page's light first half. */
-body:has([data-dark-end]) {
-  background-color: var(--color-ink-900);
-}
-html:has([data-dark-end]) {
-  overscroll-behavior-y: none;
-}
-
-/* The footer is for pages that scroll through to an end. /find ends on a dark
-   half and /salem is a fixed full-screen chat, so a light strip would sit under
-   one and behind the other. */
-body:has([data-dark-end], [data-salem-frame]) .site-footer {
+/* The footer is for pages that scroll through to an end. /salem is a fixed
+   full-screen chat, and a light strip would sit behind it. */
+body:has([data-salem-frame]) .site-footer {
   display: none;
 }
 
@@ -465,25 +451,6 @@ h1, h2, h3 {
   text-wrap: balance;
 }
 
-/* Reveal-on-mount for /find's شوق/اكتب split. `both` holds the end state, so
-   a paint that lands after the animation has finished (or under the
-   reduced-motion reset above, which zeroes the duration) still shows the
-   settled position rather than the pre-animation opacity:0. */
-@keyframes reveal-up {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-reveal-up {
-  animation: reveal-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
 /* /salem's «يكتب…» dots: a wave that rises through the three, the way a
    phone's chat says someone is typing. It used to be Tailwind's stock
    `animate-pulse` — one 2s fade at half opacity with a 150ms stagger, which
@@ -508,9 +475,11 @@ h1, h2, h3 {
 }
 
 /* A chat line arriving — her reply where the dots were, or the visitor's own.
-   Short, so a quick exchange never queues behind its own animation; `both`
-   for the reason reveal-up gives. Keys are positions in the transcript, so
-   only a line that is new mounts and plays it. */
+   Short, so a quick exchange never queues behind its own animation; `both`, so
+   a paint that lands after it has finished (or under the reduced-motion reset,
+   which zeroes the duration) shows the line where it settled and not the
+   opacity:0 it started from. Keys are positions in the transcript, so only a
+   line that is new mounts and plays it. */
 @keyframes bubble-in {
   from {
     opacity: 0;
@@ -526,10 +495,7 @@ h1, h2, h3 {
   animation: bubble-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* Slow Ken Burns pan/zoom. /find's typed half drifts on `kb-b`; its call half
-   lost its photo to the phone in 512c1f1b, and `.animate-kb-a` went with it.
-   The `kb-a` keyframes stay because the landmarks slideshow drifts on them
-   (below). */
+/* Slow Ken Burns pan/zoom: the landmarks slideshow drifts on these (below). */
 @keyframes kb-a {
   from {
     transform: scale(1) translate(0, 0);
@@ -546,9 +512,6 @@ h1, h2, h3 {
     transform: scale(1) translate(0, 0);
   }
 }
-.animate-kb-b {
-  animation: kb-b 21s cubic-bezier(0.35, 0, 0.65, 0.95) infinite alternate;
-}
 
 /* «معالم الكويت» under the home hero (LandmarksShow.tsx), direction A «القصة»
    from the 3 October canvas.
@@ -562,7 +525,7 @@ h1, h2, h3 {
    `.is-held` (paused, a mouse resting on it, a tab in the background) pauses
    that one animation and the drift with it, and the bar shows what is left.
 
-   The drift is /find's `kb-a`/`kb-b`, once, on the slide on screen only. */
+   The drift is `kb-a`/`kb-b`, once, on the slide on screen only. */
 @keyframes landmark-fill {
   from {
     transform: scaleX(0);
@@ -623,50 +586,6 @@ h1, h2, h3 {
     transition: none !important;
   }
 }
-}
-
-/* Text laid straight on /find's photographs. The scrims under it were
-   lightened on request, so the letters carry their own separation: a tight
-   dark edge for the outline and a wide soft one for the busy parts of the
-   picture. A shadow on the glyphs, not a layer over the photo. The ink is
-   ink-900, the site's own darkest, not a cool near-black of its own. */
-.text-on-photo {
-  text-shadow:
-    0 1px 2px color-mix(in srgb, var(--color-ink-900) 55%, transparent),
-    0 0 14px color-mix(in srgb, var(--color-ink-900) 35%, transparent);
-}
-
-/* The seam pill between the two halves: pops in once reveal-up's stagger
-   reaches it, then floats gently forever after — the one element on the
-   page that keeps moving once everything has landed, since it is the thing
-   naming what both halves are answering. */
-@keyframes badge-pop {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-@keyframes badge-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
-}
-/* Delays are baked into the rule rather than set as a utility on the
-   element: two animations share one `animation-delay` list, so a single
-   external delay would apply to both and overwrite the gap this needs
-   between the pop finishing (~980ms) and the float starting after it. */
-.animate-badge-pop {
-  animation:
-    badge-pop 0.5s cubic-bezier(0.2, 0.9, 0.2, 1.2) 480ms both,
-    badge-float 4.5s ease-in-out 1s infinite;
 }
 
 @keyframes pulse-ring {
@@ -873,5 +792,12 @@ h1, h2, h3 {
 .wain-ai-slot {
   transform: translateZ(0);
   overflow: hidden;
+}
+
+/* Its cards stand 32px in from every edge, which suits a page. On a 320 phone
+   this box is 288px wide: the 264px card ran past its edge, and the consent
+   card lost its top. A rule out here wins over the widget's own `:host`. */
+.wain-ai-slot elevenlabs-convai {
+  --el-overlay-padding: 1rem;
 }
 }

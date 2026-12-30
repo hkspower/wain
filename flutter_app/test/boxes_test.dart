@@ -57,11 +57,7 @@ void main() {
         isNotNull,
         reason: 'the fixture needs a rated place',
       );
-      // As the home's list draws it: as tall as what it says.
-      await _pump(
-        t,
-        SizedBox(width: 200, child: PlaceCard(place: place, fill: false)),
-      );
+      await _pump(t, SizedBox(width: 200, child: PlaceCard(place: place)));
       final card = _deco(
         t,
         find
@@ -100,10 +96,8 @@ void main() {
   // The owner's second box pass (7 October, «improve all boxes size and
   // colors»), read off the source the way the site's audit:theme reads class
   // strings: one padding (16 — the app is a phone), one solid sand, one tint
-  // per colour, and the xs shadow. Pictures keep their frame's shadow and pins
-  // theirs; neither is a box. The tints follow the colours' jobs since
-  // 23 December, as on the site: the sun's ground is sun100 (it was sun50), done
-  // is palm at 8%.
+  // per colour (sun50, palm at 8%), and the xs shadow. Pictures keep their
+  // frame's shadow and pins theirs; neither is a box.
   test('boxes: one padding, one fill, one tint per colour, the xs shadow', () {
     final problems = <String>[];
     const pictures = {'art.dart', 'landmark_picture.dart', 'wain_map.dart'};
@@ -134,8 +128,8 @@ void main() {
             RegExp(r'boxShadow: WainShadows\.(sm|md|lg|xl)').hasMatch(deco)) {
           problems.add('${at(m.start)} shadow past xs');
         }
-        if (RegExp(r'color:[^,]*sun(50|200)\b').hasMatch(deco)) {
-          problems.add('${at(m.start)} off the one sun tint (sun100)');
+        if (RegExp(r'color:[^,]*sun100').hasMatch(deco)) {
+          problems.add('${at(m.start)} sun100 box (sun50)');
         }
         for (final t in RegExp(
           r'(?<!border: Border\.all\(\s*)color:[^,]*palm(500|600)\.withValues\(alpha: ([\d.]+)\)',

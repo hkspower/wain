@@ -271,9 +271,14 @@ for (const [width, height] of [[390, 844], [393, 740], [1280, 800]]) {
   await p.waitForTimeout(1500);
   const m = await p.evaluate(() => {
     const b = (e) => e && Math.round(e.getBoundingClientRect().bottom);
-    return { call: b(document.querySelector('[data-shouq-launcher]')), type: b(document.querySelector('a[href="/salem/"]')), end: document.documentElement.scrollHeight };
+    const bar = document.querySelector('nav.app-chrome');
+    const floor = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().top : innerHeight;
+    // On his card: the page's top bar links to /salem too, hidden on a phone.
+    return { call: b(document.querySelector('[data-shouq-launcher="shouq"]')), type: b(document.querySelector('section[aria-label="اكتب"] a[href="/salem/"]')), floor: Math.round(floor) };
   });
-  ok(`${width}×${height}: both ways are on the first screen`, m.call < height && m.type && m.type < height - 24, JSON.stringify(m));
+  // Above the tab bar, not above the screen's edge: the bar lies over the foot
+  // of this page on a phone, and 24px of clearance was still under it.
+  ok(`${width}×${height}: both ways are on the first screen`, m.call < m.floor && m.type && m.type < m.floor, JSON.stringify(m));
   await ctx.close();
 }
 {

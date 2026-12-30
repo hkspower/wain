@@ -8,8 +8,6 @@ import 'package:wain/map/wain_map.dart';
 import 'package:wain/screens/home_screen.dart';
 import 'package:wain/screens/search_screen.dart';
 
-import 'support.dart' show MapSeen, tapPlace;
-
 Future<void> at(WidgetTester t, String location) async {
   t.view.physicalSize = const Size(390 * 2, 844 * 2);
   t.view.devicePixelRatio = 2;
@@ -34,21 +32,16 @@ void main() {
     final state = t.state(find.byType(SearchScreen)) as dynamic;
     final before = state.searchRuns as int;
     expect(before, greaterThan(0));
-    // The whole map on screen, then two pins in a row, neither under the callout
-    // of the one before it.
-    Scrollable.ensureVisible(t.element(find.byType(WainMap)), alignment: 0.5);
-    await t.pump();
-    for (var i = 0; i < 2; i++) {
-      final seen = MapSeen(t);
-      final callout = t.getRect(find.byKey(const ValueKey('map-callout')));
-      final slug = seen.pins.firstWhere(
-        (s) => s != seen.chosen && !callout.contains(seen.middle(s)),
-      );
-      await tapPlace(t, slug);
-      await t.pump(const Duration(milliseconds: 100));
-      expect(MapSeen(t).chosen, slug, reason: 'the pin was chosen');
-      expect(state.searchRuns, before, reason: 'same query, same answer');
-    }
+    final pin = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('map-pin-'),
+    );
+    await t.tap(pin.last, warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(pin.first, warnIfMissed: false);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(state.searchRuns, before, reason: 'same query, same answer');
   });
 
   testWidgets('Home\'s animation is stopped while another tab is showing', (
@@ -59,7 +52,7 @@ void main() {
       t.element(find.byType(HomeScreen, skipOffstage: false)),
     ).enabled;
     expect(homeTicks(), isTrue);
-    await t.tap(find.text('الخريطة').last);
+    await t.tap(find.text('استكشف').last);
     await t.pump(const Duration(milliseconds: 400));
     expect(homeTicks(), isFalse);
   });

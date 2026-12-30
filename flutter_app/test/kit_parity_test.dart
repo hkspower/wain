@@ -67,6 +67,12 @@ void main() {
       }
     });
 
+    test('placeVariant for every slug', () {
+      final want = (f['placeVariant'] as Map).cast<String, int>();
+      expect(want.length, kPlaces.length);
+      want.forEach((slug, v) => expect(placeVariant(slug), v, reason: slug));
+    });
+
     test('the gates agree with the web on how many places take orders or a queue', () {
       // A count against the web's own reading, not a zero: the catalogue
       // decides (docs/content.md says how many today), and a menu landing in

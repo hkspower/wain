@@ -129,15 +129,13 @@ console.log('\n── the box says the conversation is kept, before anything is 
   await priv.ctx.close();
 }
 
-console.log('\n── /find\'s typing half is سالم\'s again ──');
+console.log('\n── the card to write from, on her call centre, is سالم\'s ──');
 {
   const { ctx, p } = await fresh('/find/');
-  const link = p.getByRole('link', { name: /ابدأ الكتابة/ });
-  ok('the CTA leads to /salem', await link.isVisible());
-  // His name is in the heading («اكتب لسالم», 7 October) and in the greeting
-  // under it; checking the section as a whole is what proves a reader can
-  // call this half his.
-  ok('the section names سالم — the heading and the greeting', await p.locator('section[aria-label="اكتب"]', { hasText: 'سالم' }).isVisible());
+  const card = p.locator('section[aria-label="اكتب"]');
+  ok('its button leads to /salem', (await card.getByRole('link', { name: 'اكتب له' }).getAttribute('href', { timeout: 3000 }).catch(() => null)) === '/salem/');
+  // The section as a whole is what proves a reader can call this card his.
+  ok('and it names سالم', await card.filter({ hasText: 'سالم' }).isVisible());
   await ctx.close();
 }
 

@@ -14,12 +14,11 @@ import '../widgets/landmarks_show.dart';
 import '../widgets/layout.dart';
 import '../widgets/place_card.dart';
 import '../widgets/svg.dart';
-import 'search_screen.dart' show kFocusSearch;
 
-/// The first tab, «الأماكن»: the search box on top, then the picture with its
-/// sun as the «إلى وين؟» button, «معالم الكويت» one landmark at a time
-/// (LandmarksShow), the featured places, how it works, and the way to every
-/// place. The sun is one navigation, to شوق's tab, where you call or type.
+/// Home: the picture hero with its sun as the «إلى وين؟» button, «معالم
+/// الكويت» one landmark at a time (LandmarksShow), the featured
+/// places, how it works, and the call to explore. The sun is one navigation,
+/// to /find, which asks how you want to search before showing anything.
 /// The slideshow waits for its real pictures, as on the web (app/page.tsx):
 /// drawn stand-ins are not shipped as the «realistic» pictures the owner
 /// asked for. All or nothing — half real and half drawn would be worse than
@@ -28,103 +27,63 @@ import 'search_screen.dart' show kFocusSearch;
 /// is read when the home is built rather than once at start-up.
 bool get kShowLandmarks => kLandmarks.every(shownPicture);
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  /// The picture starts at the very top of the screen, its sky behind the
+  /// clock and battery (22 December, on request: they sat on a white strip).
+  /// Once the page moves, what passes under them is a dark sea and then text,
+  /// so they get a ground of their own.
+  bool _scrolled = false;
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.metrics.axis == Axis.vertical && n.depth == 0) {
+      final now = n.metrics.pixels > 24;
+      if (now != _scrolled) setState(() => _scrolled = now);
+    }
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Column(
+    final top = MediaQuery.paddingOf(context).top;
+    return Stack(
       children: [
-        // The box stays while the page scrolls: search was a tab of its own
-        // until 23 December and is in this one now. It covers nothing of the
-        // picture, which keeps its own wordmark right under it, so there is no
-        // logo beside the box.
-        const _SearchBar(),
-        Expanded(
+        NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
           child: ListView(
             padding: EdgeInsets.zero,
             children: [
               const _Hero(),
               if (kShowLandmarks) const LandmarksShow(),
-              const Stops(child: _Featured()),
-              const Stops(child: _HowItWorks()),
-              const Stops(child: _Cta()),
+              const _Featured(),
+              const _HowItWorks(),
+              const _Cta(),
             ],
           ),
         ),
-      ],
-    );
-  }
-}
-
-/// The search box as a way to /search, which opens with its own box ready to
-/// type in. Not a second live box: what is typed is answered on that page.
-class _SearchBar extends StatelessWidget {
-  const _SearchBar();
-
-  static const hint = 'دوّر على مكان أو جو…';
-
-  @override
-  Widget build(BuildContext context) {
-    void open() {
-      HapticFeedback.selectionClick();
-      context.go('/search', extra: kFocusSearch);
-    }
-
-    return Padding(
-      padding: pageGutter(context).copyWith(top: 6, bottom: 8),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Semantics(
-            key: const ValueKey('home-search'),
-            button: true,
-            label: 'ابحث في كل محتوى وين',
-            excludeSemantics: true,
-            onTap: open,
-            child: Material(
-              color: Colors.white,
-              shape: const StadiumBorder(
-                side: BorderSide(color: WainColors.lineControl),
-              ),
-              child: InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: open,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    child: Row(
-                      children: [
-                        WainSvg.icon(
-                          'search',
-                          size: 20,
-                          color: WainColors.ink500,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            hint,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: wainText(
-                              WainText.base,
-                              color: WainColors.ink500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: top,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              key: const ValueKey('home-status-ground'),
+              opacity: _scrolled ? 1 : 0,
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 150),
+              child: const ColoredBox(color: WainColors.sand50),
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -161,11 +120,14 @@ class _Hero extends StatelessWidget {
         children: [
           // The picture says both; these say them to a screen reader.
           Semantics(
-            container: true,
             header: true,
             label: 'وين — وين الطلعة اليوم؟',
             child: picture,
           ),
+          // No «دوّر باسم المكان» on the sea here: the app's tab bar has a
+          // search tab, so it would be the same offer twice. The website
+          // keeps it — in a browser it is the page's one way to /search —
+          // and hides it in its installed mode too.
           _Sun(pw: pw, ph: ph),
         ],
       ),
@@ -237,7 +199,6 @@ class _SunState extends State<_Sun> with SingleTickerProviderStateMixin {
       height: d,
       child: Semantics(
         key: const ValueKey('home-sun'),
-        container: true,
         button: true,
         label: 'إلى وين؟ — اكتب أو كلّم شوق',
         child: GestureDetector(
@@ -245,7 +206,7 @@ class _SunState extends State<_Sun> with SingleTickerProviderStateMixin {
           onTapDown: (_) => _down(),
           onTapUp: (_) => _up(),
           onTapCancel: _up,
-          onTap: () => context.go('/callcenter'),
+          onTap: () => context.push('/find'),
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -275,11 +236,8 @@ class _SunState extends State<_Sun> with SingleTickerProviderStateMixin {
                     },
                   ),
                 ),
-              // The face: a light rim at rest; pressed, a shade from the top and
-              // the rim dimmed — the disc sinking. It had a shadow under it at
-              // rest, as the web's has, and a box with nothing in it lets its
-              // shadow through (the web's does not): the sun was a dull orange,
-              // and the towers in front of it grey, from 3 October.
+              // The face: a light rim and a lift at rest; pressed, a shade from
+              // the top and the rim dimmed — the disc sinking.
               Positioned.fill(
                 child: AnimatedContainer(
                   key: const ValueKey('home-sun-face'),
@@ -303,6 +261,15 @@ class _SunState extends State<_Sun> with SingleTickerProviderStateMixin {
                         ),
                       ],
                     ),
+                    boxShadow: [
+                      if (!_pressed)
+                        BoxShadow(
+                          color: WainColors.sun700.withValues(alpha: 0.35),
+                          offset: Offset(0, 0.012 * pw),
+                          blurRadius: 0.03 * pw,
+                          spreadRadius: -0.006 * pw,
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -316,43 +283,38 @@ class _SunState extends State<_Sun> with SingleTickerProviderStateMixin {
                         : 1,
                     duration: Duration(milliseconds: _pressed ? 60 : 220),
                     curve: _pressed ? Curves.easeOut : Curves.easeOutBack,
-                    // As large as the phone's text asks for, up to the part of
-                    // the disc that nothing in the picture stands in front of.
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'إلى وين؟',
-                            maxLines: 1,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'إلى وين؟',
+                          maxLines: 1,
+                          style: wainText(
+                            math.max(20.0, 0.062 * pw),
+                            weight: FontWeight.w700,
+                            color: WainColors.ink900,
+                          ),
+                        ),
+                        SizedBox(height: 0.02 * pw),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 0.048 * pw,
+                            vertical: 0.012 * pw,
+                          ),
+                          decoration: BoxDecoration(
+                            color: WainColors.ink900,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            'ابدأ',
                             style: wainText(
-                              math.max(20.0, 0.062 * pw),
-                              weight: FontWeight.w700,
-                              color: WainColors.ink900,
+                              math.max(11.0, 0.034 * pw),
+                              weight: FontWeight.w600,
+                              color: WainColors.sun100,
                             ),
                           ),
-                          SizedBox(height: 0.02 * pw),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 0.048 * pw,
-                              vertical: 0.012 * pw,
-                            ),
-                            decoration: BoxDecoration(
-                              color: WainColors.ink900,
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Text(
-                              'ابدأ',
-                              style: wainText(
-                                math.max(11.0, 0.034 * pw),
-                                weight: FontWeight.w600,
-                                color: WainColors.sun100,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -386,15 +348,12 @@ class _Featured extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    'أماكن ما تنقال عنها لا',
-                    style: wainText(
-                      WainText.xl,
-                      weight: FontWeight.w700,
-                      color: WainColors.ink900,
-                    ),
+                child: Text(
+                  'أماكن ما تنقال عنها لا',
+                  style: wainText(
+                    WainText.xl,
+                    weight: FontWeight.w700,
+                    color: WainColors.ink900,
                   ),
                 ),
               ),
@@ -408,11 +367,11 @@ class _Featured extends StatelessWidget {
                       style: wainText(
                         WainText.sm,
                         weight: FontWeight.w600,
-                        color: WainColors.ink900,
+                        color: WainColors.sea700,
                       ),
                     ),
                     const SizedBox(width: 6),
-                    WainSvg.icon('go', size: 16, color: WainColors.ink900),
+                    WainSvg.icon('go', size: 16, color: WainColors.sea700),
                   ],
                 ),
               ),
@@ -423,7 +382,7 @@ class _Featured extends StatelessWidget {
           // whole, so no inner scroll view is needed here.
           for (final place in featured) ...[
             const SizedBox(height: 12),
-            PlaceCard(place: place, shareable: true, fill: false),
+            PlaceCard(place: place, shareable: true),
           ],
         ],
       ),
@@ -462,15 +421,12 @@ class _HowItWorks extends StatelessWidget {
       padding: pageGutter(context),
       child: Column(
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              'كيف يشتغل وين؟',
-              style: wainText(
-                WainText.s2xl,
-                weight: FontWeight.w700,
-                color: WainColors.ink900,
-              ),
+          Text(
+            'كيف يشتغل وين؟',
+            style: wainText(
+              WainText.s2xl,
+              weight: FontWeight.w700,
+              color: WainColors.ink900,
             ),
           ),
           const SizedBox(height: 14),
@@ -485,7 +441,29 @@ class _HowItWorks extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        IconTile(_steps[i].$2, iconSize: 24),
+                        Container(
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(
+                              WainRadius.s2xl,
+                            ),
+                            gradient: const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                WainColors.coral500,
+                                WainColors.coral700,
+                              ],
+                            ),
+                          ),
+                          child: WainSvg.icon(
+                            _steps[i].$2,
+                            size: 24,
+                            color: Colors.white,
+                          ),
+                        ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -547,10 +525,14 @@ class _Cta extends StatelessWidget {
       padding: pageGutter(context).copyWith(bottom: 16),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-        // The sea is the one big box on a page, and what is on it is black.
         decoration: BoxDecoration(
-          color: WainColors.sea400,
           borderRadius: BorderRadius.circular(WainRadius.s3xl),
+          gradient: const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: [WainColors.sea800, WainColors.sea600],
+          ),
+          boxShadow: WainShadows.xs,
         ),
         child: Column(
           children: [
@@ -560,18 +542,18 @@ class _Cta extends StatelessWidget {
               style: wainText(
                 WainText.s3xl,
                 weight: FontWeight.w700,
-                color: WainColors.ink900,
+                color: Colors.white,
               ),
             ),
             const SizedBox(height: 12),
             Text(
               'خلّ الجروب يرتاح — لقِ طلعة الليلة في أقل من دقيقة.',
               textAlign: TextAlign.center,
-              style: wainText(WainText.base, color: WainColors.ink900),
+              style: wainText(WainText.base, color: Colors.white),
             ),
             const SizedBox(height: 24),
             Material(
-              color: WainColors.ink900,
+              color: WainColors.sun300,
               borderRadius: BorderRadius.circular(WainRadius.s2xl),
               child: InkWell(
                 borderRadius: BorderRadius.circular(WainRadius.s2xl),
@@ -584,19 +566,16 @@ class _Cta extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Flexible(
-                        child: Text(
-                          'استكشف الأماكن',
-                          textAlign: TextAlign.center,
-                          style: wainText(
-                            WainText.lg,
-                            weight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
+                      Text(
+                        'استكشف الأماكن',
+                        style: wainText(
+                          WainText.lg,
+                          weight: FontWeight.w600,
+                          color: WainColors.ink900,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      WainSvg.icon('go', size: 20, color: Colors.white),
+                      WainSvg.icon('go', size: 20, color: WainColors.ink900),
                     ],
                   ),
                 ),

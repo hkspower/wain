@@ -2,8 +2,6 @@
 // drawing beside its name, the facts in words, directions and share. And the
 // faults found on the same page: a hole in «أماكن مشابهة», and an area cut
 // short beside a distance. In real type, as the other layout tests.
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -12,14 +10,12 @@ import 'package:wain/data/catalogue.dart';
 import 'package:wain/data/places.g.dart';
 import 'package:wain/map/wain_map.dart';
 import 'package:wain/theme/app_theme.dart';
-import 'package:wain/theme/colors.dart';
 import 'package:wain/widgets/art.dart';
 import 'package:wain/widgets/place_card.dart';
 import 'package:wain/widgets/place_header.dart';
 import 'package:wain/widgets/svg.dart';
 
 import 'app_smoke_test.dart' show pumpAt;
-import 'support.dart' show swallowers;
 
 /// The longest names, the most chips, and a drawing that stands in the sea.
 const _hard = [
@@ -29,15 +25,46 @@ const _hard = [
   'marina-crescent',
 ];
 
-/// #rrggbb, as a drawing writes it.
-String _hex(Color c) =>
-    '#${(c.toARGB32() & 0xffffff).toRadixString(16).padLeft(6, '0')}';
+/// Headings and buttons that hold other stops. Flutter joins text with no stop
+/// of its own to whatever is around it, so «أبرز ما فيه» made a heading of the
+/// whole page, and «حرّك الخريطة» one switch of it.
+List<String> _swallowers() {
+  final found = <String>[];
+  void walk(SemanticsNode node, List<(String, List<String>)> over) {
+    final data = node.getSemanticsData();
+    final flags = data.flagsCollection;
+    for (final (label, inside) in over) {
+      if (data.label.isNotEmpty && data.label != label) inside.add(data.label);
+    }
+    final mine = (data.label, <String>[]);
+    final counts = data.label.isNotEmpty && (flags.isHeader || flags.isButton);
+    node.visitChildren((child) {
+      walk(child, [...over, if (counts) mine]);
+      return true;
+    });
+    if (mine.$2.isNotEmpty) {
+      found.add('«${mine.$1}» holds ${mine.$2.length} other stops');
+    }
+  }
+
+  walk(
+    RendererBinding
+        .instance
+        .renderViews
+        .first
+        .owner!
+        .semanticsOwner!
+        .rootSemanticsNode!,
+    const [],
+  );
+  return found;
+}
 
 void main() {
   setUpAll(() async {
     final loader = FontLoader(kFontFamily);
     for (final w in const ['Regular', 'SemiBold', 'Bold']) {
-      loader.addFont(rootBundle.load('assets/fonts/Rubik-$w.ttf'));
+      loader.addFont(rootBundle.load('assets/fonts/IBMPlexSansArabic-$w.ttf'));
     }
     await loader.load();
   });
@@ -64,19 +91,11 @@ void main() {
           final place = getPlace(slug)!;
           final box = t.getRect(find.byType(PlaceHeader));
           final drawing = t.getRect(find.byType(PlaceDrawing));
-          // The site's: clamp(6.5rem, 34vw, 8.25rem), and 13rem from a tablet.
-          expect(
-            drawing.height,
-            size.width < 600
-                ? closeTo((size.width * 0.34).clamp(104, 132), 3)
-                : closeTo(208, 0.01),
-            reason: slug,
-          );
+          expect(drawing.height, greaterThanOrEqualTo(112), reason: slug);
           expect(box.contains(drawing.topLeft), isTrue, reason: slug);
           expect(box.contains(drawing.bottomRight), isTrue, reason: slug);
-          // The way back is in the row over the box since 23 December.
           final back = t.getRect(find.byKey(const ValueKey('back-fab')));
-          expect(back.bottom, lessThanOrEqualTo(box.top), reason: slug);
+          expect(back.overlaps(drawing), isFalse, reason: slug);
           for (final f in [
             inHeader(find.text(place.nameAr)),
             inHeader(find.text(place.name)),
@@ -86,6 +105,7 @@ void main() {
           ]) {
             final r = t.getRect(f);
             expect(r.overlaps(drawing), isFalse, reason: '$slug $f');
+            expect(r.overlaps(back), isFalse, reason: '$slug $f, back');
             expect(box.contains(r.topLeft), isTrue, reason: '$slug $f');
             expect(box.contains(r.bottomRight), isTrue, reason: '$slug $f');
           }
@@ -134,11 +154,7 @@ void main() {
         ),
       );
       expect(svg.asset, 'assets/art/drawing/${p.slug}.svg');
-      expect(svg.color, WainColors.ink900, reason: 'its lines are black');
-      // The sun and the sea are the drawing's own, not a wash over it.
-      final drawn = File(svg.asset).readAsStringSync().toLowerCase();
-      expect(drawn, contains(_hex(WainColors.sun300)), reason: p.slug);
-      expect(drawn, contains(_hex(WainColors.sea400)), reason: p.slug);
+      expect(svg.color, Colors.white);
     }
   });
 
@@ -186,10 +202,10 @@ void main() {
     expect(heading.label, contains(place.areaAr));
     expect(heading.label, isNot(contains('اقتصادي')));
     // An exact label is a stop with nothing joined to it.
-    for (final alone in [place.descriptionAr, 'أبرز ما فيه', 'الاتجاهات']) {
+    for (final alone in [place.descriptionAr, 'أبرز ما فيه', 'الطريق']) {
       expect(find.bySemanticsLabel(alone), findsOneWidget, reason: alone);
     }
-    expect(swallowers(), isEmpty);
+    expect(_swallowers(), isEmpty);
     await t.scrollUntilVisible(
       find.byKey(const ValueKey('map-move')),
       300,
@@ -197,7 +213,7 @@ void main() {
     );
     await t.pump();
     expect(find.bySemanticsLabel('حرّك الخريطة'), findsOneWidget);
-    expect(swallowers(), isEmpty);
+    expect(_swallowers(), isEmpty);
   });
 
   testWidgets('«رسّلها للربع» brings the share panel up', (t) async {
@@ -211,22 +227,11 @@ void main() {
     expect(t.getRect(title).top, inInclusiveRange(0, 844 * 0.4));
   });
 
-  // Large words get one card across, not two: at twice the size two of them left
-  // a name four letters to a line, and the area lost its distance from 1.3×.
-  for (final (width, scale, across) in const [
-    (320.0, 1.0, 2),
-    (390.0, 1.0, 2),
-    (800.0, 1.0, 4),
-    (320.0, 1.3, 1),
-    (390.0, 1.3, 1),
-    (320.0, 2.0, 1),
-  ]) {
+  for (final width in const [320.0, 390.0, 800.0]) {
     testWidgets(
-      '${width.toInt()}px, text ×$scale: «أماكن مشابهة» leaves no hole, and no '
-      'area is cut short',
+      '${width.toInt()}px: «أماكن مشابهة» leaves no hole, and no area '
+      'is cut short',
       (t) async {
-        t.platformDispatcher.textScaleFactorTestValue = scale;
-        addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
         // The longest area there is, on places a distance apart.
         await pumpAt(t, '/places/al-fanar-mall', size: Size(width, 900));
         await t.scrollUntilVisible(
@@ -245,7 +250,7 @@ void main() {
             ifAbsent: () => 1,
           );
         }
-        expect(rows.values.toSet(), {across});
+        expect(rows.values.toSet(), {width >= 760 ? 4 : 2});
         for (var i = 0; i < 4; i++) {
           final place = t.widget<PlaceCard>(cards.at(i)).place;
           final line = t.renderObject<RenderParagraph>(

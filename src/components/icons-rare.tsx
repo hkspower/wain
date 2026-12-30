@@ -99,16 +99,6 @@ export function IconLocate(props: IconProps) {
   );
 }
 
-/** Directions to a place: the road sign every map app uses for it. */
-export function IconRoute(props: IconProps) {
-  return (
-    <svg {...base(props)}>
-      <path d="M13.4 4.1l6.5 6.5a2 2 0 0 1 0 2.8l-6.5 6.5a2 2 0 0 1-2.8 0l-6.5-6.5a2 2 0 0 1 0-2.8l6.5-6.5a2 2 0 0 1 2.8 0Z" />
-      <path d="M9 14.8v-2.3a1.6 1.6 0 0 1 1.6-1.6h4.6M13.2 8.6l2.3 2.3-2.3 2.3" />
-    </svg>
-  );
-}
-
 export function IconCoins(props: IconProps) {
   return (
     <svg {...base(props)}>
