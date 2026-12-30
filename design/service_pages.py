@@ -227,7 +227,8 @@ def body(p):
     </div>
   </header>
   <div class="mast-space" aria-hidden="true"></div>
-  <section class="hero" id="main" aria-labelledby="claim">
+  <main id="main">
+  <section class="hero" aria-labelledby="claim">
     <div class="inner duo">
       <div>
         <ol class="crumbs">
@@ -243,7 +244,6 @@ def body(p):
 {shown}
     </div>
   </section>
-  <main>
 {section(p["what"], f'      <ul class="card cells">{chr(10)}{feats}{chr(10)}      </ul>')}
 {proof(p)}
 {section(p["how"], f'      <ol class="card steps">{chr(10)}{steps}{chr(10)}      </ol>', "how")}

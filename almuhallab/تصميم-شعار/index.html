@@ -229,7 +229,7 @@
     .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
     .btn.primary { position: relative; overflow: hidden; }
     main { max-width: calc(1020px + 2 * var(--side)); margin: 0 auto; padding: 0 var(--side) 80px; }
-    .hero { padding: 56px var(--side) 0; }
+    .hero { padding-top: 56px; }
     .hero .inner { max-width: 1020px; margin: 0 auto; }
     .hero h1 { margin: 0; }
     .hero .lead { margin: 16px 0 0; max-width: 60ch; font-size: clamp(18px, 1.6vw, 20px); line-height: var(--lh-text); }
@@ -496,7 +496,8 @@
     </div>
   </header>
   <div class="mast-space" aria-hidden="true"></div>
-  <section class="hero" id="main" aria-labelledby="claim">
+  <main id="main">
+  <section class="hero" aria-labelledby="claim">
     <div class="inner duo">
       <div>
         <ol class="crumbs">
@@ -517,7 +518,6 @@
           </svg></div>
     </div>
   </section>
-  <main>
     <section class="block">
       <h2 class="section"><span class="ar-only">ملفات جاهزة لكل استخدام، بدون ما ترجع لنا كل مرة</span><span class="en-only" lang="en">Files ready for every use, so you never have to come back for a re-export</span></h2>
       <ul class="card cells">

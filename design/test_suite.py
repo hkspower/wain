@@ -1002,10 +1002,9 @@ def home_checks(pg):
           and "لا مجرّد" in pg.inner_text(".hero h1")
           and "شركة برمجة" in pg.inner_text(".hero .lead"))
     hero = pg.evaluate("""() => {
-      const h = document.querySelector('.hero'), r = h.getBoundingClientRect(), t = getComputedStyle(h.querySelector('h1'));
-      return { bg: getComputedStyle(h).backgroundColor, ink: t.color, size: parseFloat(t.fontSize),
-        full: Math.round(r.left) === 0 && Math.round(r.width) === document.documentElement.clientWidth }; }""")
-    check(S, "the claim is black on the white page", hero["bg"] == "rgba(0, 0, 0, 0)" and hero["full"]
+      const h = document.querySelector('.hero'), t = getComputedStyle(h.querySelector('h1'));
+      return { bg: getComputedStyle(h).backgroundColor, ink: t.color, size: parseFloat(t.fontSize) }; }""")
+    check(S, "the claim is black on the white page", hero["bg"] == "rgba(0, 0, 0, 0)"
           and hero["ink"] == "rgb(17, 19, 23)", str(hero))
     # reduced by about a fifth (owner, 2026-12-30, «reduce large text and icons»): still the largest words on the page
     check(S, "and it is set large", hero["size"] >= 44, f'{hero["size"]}px')
@@ -1327,7 +1326,7 @@ def home_checks(pg):
         pg.goto(f"{BASE}/{url}", wait_until="networkidle")
         ends[unquote(url)] = pg.evaluate("""() => { const f = document.querySelector('footer'), at = [...f.children].map(e => e.id || e.className);
           return [[...f.querySelectorAll('.channels .v')].map(e => e.textContent).join(), at.join(' '), (document.body.innerText.match(/hello@almuhallab-code/g) || []).length,
-                  getComputedStyle(f).backgroundColor, document.querySelectorAll('main .term, main .channel').length]; }""")
+                  getComputedStyle(f).backgroundColor, document.querySelectorAll('main .block .term, main .channel').length]; }""")
     check(S, "every page ends on one black surface: the question, the three channels written out once, and the map",
           all(v == ["+965 6589 4110,@almuhallab.code,hello@almuhallab-code.com", "contact channels fcols base", 1, "rgb(0, 0, 0)", 0] for v in ends.values()), str(ends)[:300])
     pg.goto(f"{BASE}/index.html", wait_until="networkidle"); pg.wait_for_timeout(300)
