@@ -68,6 +68,7 @@ F.distanceKm = ps.slice(0, 10).map((a, i) => {
   const b = ps[(i * 7 + 3) % ps.length];
   return { a: [a.lat, a.lng], b: [b.lat, b.lng], km: K.distanceKm(a, b) };
 });
+F.placeVariant = Object.fromEntries(ps.map((p) => [p.slug, K.placeVariant(p.slug)]));
 // Counts, not a zero: the catalogue decides, and the Dart port has to agree
 // with it whichever way it reads (3 October — menus are on their way).
 F.orders = {

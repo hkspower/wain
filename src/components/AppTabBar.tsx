@@ -2,50 +2,44 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconBag, IconCall, IconChat, IconClock, IconHome, IconMap } from "@/components/icons";
+import { IconBag, IconClock, IconCompass, IconHome, IconSearch } from "@/components/icons";
 import { useOrderCount, useTicketCount } from "@/components/OrdersLink";
 import { haptic } from "@/lib/haptics";
 
-/**
- * The app's four ways in, and which addresses each one is.
- *
- * «الأماكن» is the list and everything the list does — the home page, a
- * category, a search, a place opened from it. They were three tabs (home,
- * explore, search) over three pages that listed the same places; they are one
- * screen since 23 December.
- */
 const TABS = [
-  { href: "/", label: "الأماكن", icon: IconHome, on: /^\/(explore|search|places)?(\/|$)/ },
-  { href: "/map/", label: "الخريطة", icon: IconMap, on: /^\/map(\/|$)/ },
-  { href: "/callcenter/", label: "شوق", icon: IconCall, on: /^\/(callcenter|find)(\/|$)/ },
-  { href: "/salem/", label: "سالم", icon: IconChat, on: /^\/salem(\/|$)/ },
+  { href: "/", label: "الرئيسية", icon: IconHome, exact: true },
+  { href: "/explore", label: "استكشف", icon: IconCompass, exact: false },
+  { href: "/search", label: "بحث", icon: IconSearch, exact: false },
 ];
 
-const ORDERS_TAB = { href: "/orders/", label: "طلباتي", icon: IconBag, on: /^\/orders(\/|$)/ };
-const QUEUE_TAB = { href: "/queue/", label: "دوري", icon: IconClock, on: /^\/queue(\/|$)/ };
+const ORDERS_TAB = { href: "/orders", label: "طلباتي", icon: IconBag, exact: false };
+const QUEUE_TAB = { href: "/queue", label: "دوري", icon: IconClock, exact: false };
 
 // Written out rather than interpolated: Tailwind reads these class names out of
 // the source at build time, so `grid-cols-${n}` would produce no CSS at all.
 const COLUMNS: Record<number, string> = {
+  3: "grid-cols-3",
   4: "grid-cols-4",
   5: "grid-cols-5",
-  6: "grid-cols-6",
 };
 
 /**
- * The app's bottom navigation, on every page below `lg`.
+ * The app version's bottom navigation.
  *
- * In a browser and installed alike: it was the installed app's alone until
- * 25 November, then a phone's, and it is every small screen's now. From `lg`
- * the app's top bar carries the same ways (components/app/TopBar.tsx).
+ * The same build serves two experiences: in a normal browser this bar does
+ * not exist, while installed to the home screen (display-mode: standalone —
+ * the PWA defined by manifest.ts) it becomes the primary navigation, native
+ * style: fixed to the bottom edge, safe-area aware. The separation is pure
+ * CSS, so both versions ship in one static export.
  *
- * Its height is `--tabbar` in globals.css, which everything that leaves room
- * for it reads; that file also takes it away while a phone's keyboard is up.
+ * Its height, and its stepping aside while سالم's box has focus, are in
+ * globals.css (`nav.app-chrome`): rules of the page around it, and not bytes
+ * of script on every route.
  */
 export default function AppTabBar() {
   const pathname = usePathname();
   // These two exist only while this device has something live to look at, so
-  // the bar is four tabs for most people and grows for someone mid-errand.
+  // the bar is three tabs for most people and grows for someone mid-errand.
   const orderCount = useOrderCount();
   const ticketCount = useTicketCount();
   const tabs = [
@@ -54,29 +48,42 @@ export default function AppTabBar() {
     ...(ticketCount > 0 ? [QUEUE_TAB] : []),
   ];
 
+  // The chat page is full screen: its own frame covers the whole viewport, so
+  // the bar is not drawn there (installed, it would sit over the input).
+  if (pathname.startsWith("/salem")) return null;
+
   return (
     <nav
       aria-label="تنقّل التطبيق"
-      className="app-chrome fixed inset-x-0 bottom-0 z-50 border-t border-line bg-sand-50 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:hidden"
+      className="app-chrome fixed inset-x-0 bottom-0 z-50 hidden max-sm:block border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur standalone:block"
     >
-      <div className={`mx-auto grid max-w-md ${COLUMNS[tabs.length]}`}>
-        {tabs.map(({ href, label, icon: Icon, on }) => {
-          const active = on.test(pathname);
+      <div className={`mx-auto grid max-w-md ${COLUMNS[tabs.length] ?? "grid-cols-3"}`}>
+        {tabs.map(({ href, label, icon: Icon, exact }) => {
+          const active = exact ? pathname === href : pathname.startsWith(href);
           return (
             <Link
               onClick={() => haptic("tap")}
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center gap-0.5 pb-2 pt-1.5 text-2xs font-semibold transition ${
-                active ? "text-ink-900" : "text-ink-500 hover:text-ink-700"
+              className={`flex flex-col items-center gap-1 py-2.5 text-2xs font-semibold transition ${
+                active ? "text-sea-700" : "text-ink-500 hover:text-ink-700"
               }`}
             >
-              {/* The sun behind the tab you are on: the same «this one» the
-                  chips, the pins and the picked place use. Decorative — the
-                  state a screen reader needs is on aria-current above. */}
-              <span className={`grid h-8 w-14 place-items-center rounded-full transition duration-200 ease-out ${active ? "bg-sun-300" : ""}`}>
-                <Icon className="icon-pop size-6" />
+              {/* A short bar over the icon marks the active tab (style
+                  direction A, 16 December). It grows out on selection and
+                  shrinks away again, so moving between tabs is a thing that
+                  travels rather than two colours swapping. Purely
+                  decorative — the state a screen reader needs is on
+                  aria-current above. */}
+              <span className="relative flex items-center justify-center">
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-x-0 -top-2.5 mx-auto h-0.5 w-6 rounded-full bg-sea-600 transition duration-200 ease-out ${
+                    active ? "scale-x-100 opacity-100" : "scale-x-50 opacity-0"
+                  }`}
+                />
+                <Icon className="icon-pop relative size-6" />
               </span>
               {label}
             </Link>

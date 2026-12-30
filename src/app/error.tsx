@@ -38,7 +38,7 @@ export default function RouteError({ reset }: { reset: () => void }) {
         </button>
         <Link
           href="/explore"
-          className="inline-flex min-h-tap items-center gap-2 rounded-2xl border border-line-control bg-white px-6 py-3 font-display text-lg font-semibold text-ink-800 transition hover:border-ink-900"
+          className="inline-flex min-h-tap items-center gap-2 rounded-2xl border border-line-control bg-white px-6 py-3 font-display text-lg font-semibold text-ink-800 transition hover:border-sea-300"
         >
           دوّر على مكان
           <IconGo className="size-5" />

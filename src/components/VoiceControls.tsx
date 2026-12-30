@@ -31,8 +31,8 @@ export default function VoiceControls() {
         aria-pressed={enabled}
         className={`flex min-h-tap items-center gap-2 rounded-full px-4 text-sm font-semibold transition ${
           enabled
-            ? "bg-ink-900 text-white shadow-sm hover:bg-ink-700"
-            : "border border-line-control bg-white text-ink-600 hover:border-ink-900 hover:text-ink-900"
+            ? "bg-sea-600 text-white shadow-sm hover:bg-sea-700"
+            : "border border-line-control bg-white text-ink-600 hover:border-sea-300 hover:text-sea-700"
         }`}
       >
         {enabled ? <IconSpeaker className="icon-pop size-4" /> : <IconSpeakerOff className="icon-pop size-4" />}
@@ -51,7 +51,7 @@ export default function VoiceControls() {
               className={`min-h-9 rounded-full px-4 text-sm font-semibold transition ${
                 persona === id
                   ? "bg-ink-900 text-white"
-                  : "text-ink-600 hover:text-ink-900"
+                  : "text-ink-600 hover:text-sea-700"
               }`}
             >
               {PERSONAS[id].nameAr}
@@ -98,9 +98,9 @@ export function SpeakButton({
         compact ? "min-w-tap justify-center border px-2 sm:px-3" : "px-4 py-2.5"
       } ${
         speaking
-          ? `bg-ink-900 text-white hover:bg-ink-700 ${compact ? "border-ink-900" : ""}`
+          ? `bg-sea-600 text-white hover:bg-sea-700 ${compact ? "border-sea-600" : ""}`
           : compact
-            ? "border-line-control bg-white text-ink-900 hover:border-ink-900"
+            ? "border-coral-200 bg-white text-coral-800 hover:border-coral-300"
             : "bg-ink-900 text-white hover:bg-ink-800"
       }`}
     >

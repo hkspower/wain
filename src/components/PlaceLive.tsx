@@ -27,6 +27,7 @@ import type { Place } from "@/lib/places";
 export default function PlaceLive({
   slug,
   initial,
+  heroClass,
   heroKind,
   art,
   credit,
@@ -35,6 +36,7 @@ export default function PlaceLive({
 }: {
   slug: string;
   initial: Place;
+  heroClass: string;
   heroKind: "picture" | "drawing";
   art: ReactNode;
   credit: ReactNode;
@@ -51,6 +53,7 @@ export default function PlaceLive({
   return (
     <PlaceView
       place={place}
+      heroClass={heroClass}
       heroKind={heroKind}
       art={art}
       credit={credit}

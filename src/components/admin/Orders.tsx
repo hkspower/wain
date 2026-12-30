@@ -43,7 +43,7 @@ const STATUS_LABEL = {
 
 const STATUS_TONE = {
   placed: "bg-sun-100 text-sun-900",
-  ready: "bg-sun-50 text-ink-900",
+  ready: "bg-sea-50 text-sea-700",
   collected: "bg-palm-500/12 text-palm-700",
   cancelled: "bg-sand-200 text-ink-600",
 } as const;
@@ -176,7 +176,7 @@ export default function Orders({ onCountChange }: { onCountChange?: (n: number) 
               // the browser make a sound at all.
               if (next) chime();
             }}
-            className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
+            className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
           >
             {sound ? <IconSpeaker className="size-4 text-palm-600" /> : <IconSpeakerOff className="size-4 text-ink-400" />}
             {sound ? "الصوت شغّال" : "الصوت مقفل"}
@@ -184,7 +184,7 @@ export default function Orders({ onCountChange }: { onCountChange?: (n: number) 
           <button
             type="button"
             onClick={() => setShowAll((v) => !v)}
-            className="min-h-tap rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
+            className="min-h-tap rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
           >
             {showAll ? "المفتوحة بس" : "كل الطلبات"}
           </button>
@@ -208,7 +208,7 @@ export default function Orders({ onCountChange }: { onCountChange?: (n: number) 
               <li
                 key={row.id}
                 className={`rounded-3xl border bg-white p-4 sm:p-5 shadow-xs ${
-                  isFresh ? "border-ink-900 ring-2 ring-sun-200" : "border-line"
+                  isFresh ? "border-sea-400 ring-2 ring-sea-200" : "border-line"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -223,7 +223,7 @@ export default function Orders({ onCountChange }: { onCountChange?: (n: number) 
                       {isFresh && (
                         <span
                           role="status"
-                          className="rounded-full bg-ink-900 px-2.5 py-1 text-xs font-semibold text-white"
+                          className="rounded-full bg-sea-600 px-2.5 py-1 text-xs font-semibold text-white"
                         >
                           وصل الحين
                         </span>
@@ -232,7 +232,7 @@ export default function Orders({ onCountChange }: { onCountChange?: (n: number) 
                     <p className="mt-1 text-sm font-semibold text-ink-700">{row.place_name_ar}</p>
                   </div>
                   <span className="flex items-center gap-1.5 rounded-full bg-sand-100 px-3 py-1.5 text-sm font-semibold text-ink-700">
-                    <IconClock className="size-4 text-ink-900" />
+                    <IconClock className="size-4 text-sea-600" />
                     {timeAr(row.pickup_at)}
                   </span>
                 </div>
@@ -266,7 +266,7 @@ export default function Orders({ onCountChange }: { onCountChange?: (n: number) 
                   <span className="text-sm text-ink-600">{row.customer_name}</span>
                   <a
                     href={`tel:+965${row.customer_phone}`}
-                    className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
+                    className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
                   >
                     <IconPhone className="size-4 text-palm-600" />
                     <span dir="ltr">{row.customer_phone}</span>
@@ -275,7 +275,7 @@ export default function Orders({ onCountChange }: { onCountChange?: (n: number) 
                   <span className="ms-auto flex flex-wrap gap-2">
                     {row.status === "placed" && (
                       <button type="button" onClick={() => setStatus(row, "ready")}
-                        className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700">
+                        className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-sea-600 px-4 text-sm font-semibold text-white transition hover:bg-sea-700">
                         <IconCheck className="size-4" />
                         جاهز
                       </button>
@@ -288,7 +288,7 @@ export default function Orders({ onCountChange }: { onCountChange?: (n: number) 
                         </button>
                         <button type="button" onClick={() => setStatus(row, "cancelled")}
                           aria-label={`ألغِ الطلب ${orderReference(row.id)}`}
-                          className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-ink-900">
+                          className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-sea-700">
                           <IconClose className="size-4" />
                           إلغاء
                         </button>

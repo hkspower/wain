@@ -661,7 +661,15 @@ class _SalemScreenState extends State<SalemScreen> {
   void _beatThenAnswer(String text, [ChatContext? asked]) {
     final ctx = asked ?? _ctx;
     final line = sug.workingLine(
-      readFollowUp(text, ctx, _active, _areas, screenOf(ctx, getPlace)),
+      readFollowUp(
+        text,
+        ctx,
+        _active,
+        _areas,
+        ctx == null
+            ? null
+            : onScreenIndex([for (final s in ctx.shown) ?getPlace(s)]),
+      ),
     );
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (line.isEmpty || still) {
@@ -721,9 +729,10 @@ class _SalemScreenState extends State<SalemScreen> {
   void _answerLocally(String q, [ChatContext? asked]) {
     final clock = (widget.clock ?? kuwaitClock)();
     final ctx = asked ?? _ctx;
-    // The places on screen by name, for «شرق» under souqs and «قريب منه», and
-    // what the guide says of all it found, for «عندهم برجر؟».
-    final screen = screenOf(ctx, getPlace);
+    // The places on screen by name, for «شرق» under souqs and «قريب منه».
+    final screen = ctx == null
+        ? null
+        : onScreenIndex([for (final s in ctx.shown) ?getPlace(s)]);
     final intent = readFollowUp(q, ctx, _active, _areas, screen);
     final lines = <ChatLine>[];
     var parts = <SpeechPart>[];
@@ -887,8 +896,6 @@ class _SalemScreenState extends State<SalemScreen> {
                   ),
                 ),
               ]
-            : intent.asked != null
-            ? [SpeechPart(text: ChatCopy.factNote(place.nameAr, intent.asked))]
             : intent.facts
             ? [SpeechPart(text: ChatCopy.factNote(place.nameAr))]
             : placeParts(place);
@@ -1378,7 +1385,6 @@ String _socialLine(SocialAct act, SocialAct? opener, bool remembers) {
     SocialAct.help => '$open${ChatCopy.socialHelp}',
     SocialAct.bye => '$open${ChatCopy.socialBye}',
     SocialAct.no => '$open${ChatCopy.socialNo}',
-    SocialAct.care => ChatCopy.socialCare,
   };
 }
 

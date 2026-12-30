@@ -33,7 +33,7 @@ export default function PlaceMap({
     // An anchor: an invitation's «شوفه على الخريطة» lands here.
     <section id="map" className="mt-5 scroll-mt-4">
       <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-bold text-ink-900">
-        <IconMap className="size-5 text-ink-900" />
+        <IconMap className="size-5 text-sea-600" />
         وينه بالضبط؟
       </h2>
       <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-xs">
@@ -43,7 +43,7 @@ export default function PlaceMap({
             href={gmapsPoi}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-tap items-center gap-2 rounded-xl bg-ink-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-700"
+            className="inline-flex min-h-tap items-center gap-2 rounded-xl bg-sea-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sea-700"
           >
             <IconMap className="size-4" />
             افتح في خرائط جوجل
@@ -52,7 +52,7 @@ export default function PlaceMap({
             href={directionsLink(place)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-tap items-center gap-2 rounded-xl border border-line-control bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
+            className="inline-flex min-h-tap items-center gap-2 rounded-xl border border-line-control bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
           >
             <IconOpen className="size-4" />
             الاتجاهات

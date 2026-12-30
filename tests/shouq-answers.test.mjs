@@ -132,12 +132,9 @@ console.log("\n── the picks a review measured as wrong ──");
      «سائح» found a cultural centre on «بالكويت»; «اسهر» fuzzed onto «اسهل»;
      «مطعن» found the towers' restaurant in prose. */
   const top = (q, clock = JAN) => ask(q, clock).hitPlaces[0]?.slug;
-  // Rides, wherever the guide has them: the two parks were gone by 23 December
-  // (`closed` in places.ts), and others say «ألعاب» of themselves.
-  const rides = places.filter((p) => !p.closed && /ألعاب|زحاليق/.test([p.descriptionAr, ...p.highlightsAr, ...p.tagsAr].join(" "))).map((p) => p.slug);
   const cases = [
-    ["ملاهي", rides],
-    ["ملاهي للعيال", rides],
+    ["ملاهي", ["entertainment-city", "aqua-park"]],
+    ["ملاهي للعيال", ["entertainment-city", "aqua-park"]],
     ["بر", ["wafra-farms", "sabah-al-ahmad-sea-city"]],
     ["مطعم رخيص", ["tunis-street"]],
     ["سائح أول مرة بالكويت", ["kuwait-towers"]],
@@ -176,8 +173,7 @@ console.log("\n── Kuwait summer: one piece of advice, never two ──");
   const out = GENERIC_LINES["summer-outdoor"];
   const mixedWarn = GENERIC_LINES["summer-mixed"];
   const early = GENERIC_LINES["summer-early"];
-  // A place that has closed is told as closed, and no hour of it is.
-  const hot = places.filter((p) => !p.closed && p.setting !== "indoor" && !p.summerOk);
+  const hot = places.filter((p) => p.setting !== "indoor" && !p.summerOk);
   const outdoor = hot.filter((p) => p.setting === "outdoor" && !isMorningPlace(p));
   const mixed = hot.filter((p) => p.setting === "mixed" && !isMorningPlace(p));
   const morning = hot.filter(isMorningPlace);
@@ -278,10 +274,8 @@ console.log("\n── the recorded clips and the spoken fallback agree ──");
   ok("both personas record the same set of keys",
     JSON.stringify(Object.keys(buildClipLines("shouq", places)).sort()) ===
     JSON.stringify(Object.keys(buildClipLines("salem", places)).sort()));
-  // «جرّب» is never said of a place that has closed, so nothing is recorded for it.
-  const going = places.filter((p) => !p.closed);
-  ok(`clip library covers all ${going.length} places there is something to go to`,
-    going.length > 40 && going.every((p) => `try-${p.slug}` in clips && `best-${p.slug}` in clips));
+  ok(`clip library covers all ${places.length} places`,
+    places.every((p) => `try-${p.slug}` in clips && `best-${p.slug}` in clips));
   ok("and records nothing the answer no longer says",
     !Object.keys(clips).some((k) => /^(place|name)-|^(suggest|related)-intro$/.test(k)));
 }
@@ -694,12 +688,8 @@ console.log("\n── when is not what ──");
   ok("«مكان بعيد» is still «far», not «at Eid»", readWords("مكان بعيد", index).join() === "بعيد", readWords("مكان بعيد", index).join());
   ok("«طلعة يوم كامل» still leads with the «يوم كامل» places",
     ask("طلعة يوم كامل").hitPlaces.slice(0, 3).every((p) => p.tagsAr.includes("يوم كامل")), firstNames("طلعة يوم كامل"));
-  // «الأحد» is «احد» to the tokeniser, and behind «و» that is «واحد»: a draft
-  // read the whole question as Sunday. Since 23 December «واحد» is a count,
-  // like «لعشرة» — said around the question — so what is left to hold is that
-  // «أفخم واحد» still asks for the smart ones.
-  ok("«أفخم واحد» asks for «أفخم», and is not Sunday", readWords("أفخم واحد", index).join() === "افخم" && top("أفخم واحد")?.priceLevel === 3,
-    `${readWords("أفخم واحد", index).join()} → ${top("أفخم واحد")?.slug}`);
+  // «الأحد» is «احد» to the tokeniser, and behind «و» that is «واحد».
+  ok("«أفخم واحد» keeps its «واحد»", readWords("أفخم واحد", index).includes("واحد"), readWords("أفخم واحد", index).join());
   ok("«برج الساعة» is still the clock tower's palace", top("برج الساعة")?.slug === "seif-palace", firstNames("برج الساعة"));
 }
 
@@ -831,7 +821,7 @@ console.log("\n── the small words around a question (2 December) ──");
   ok("«بس قهوة» is «قهوة»", top("بس قهوة")?.slug === top("قهوة")?.slug && !ask("بس قهوة").missed, JSON.stringify(ask("بس قهوة").missed));
   ok("«قهوة ولا شاي» owns up to nothing", !ask("قهوة ولا شاي").missed, JSON.stringify(ask("قهوة ولا شاي").missed));
   // U13: a negator with «و» glued on is still one.
-  ok("«قهوة هادية ومو غالية» does not lack «غالية»", !!top("قهوة هادية ومو غالية") && !ask("قهوة هادية ومو غالية").missed?.some((w) => /غالي/.test(w)), JSON.stringify(ask("قهوة هادية ومو غالية").missed));
+  ok("«قهوة هادية ومو غالية» owns up to nothing", !ask("قهوة هادية ومو غالية").missed, JSON.stringify(ask("قهوة هادية ومو غالية").missed));
   ok("«قهوة ما فيها شيشة» does not lead with shisha", top("قهوة ما فيها شيشة") && !top("قهوة ما فيها شيشة").shisha, firstNames("قهوة ما فيها شيشة"));
   // U10: «after that» is a when, and a wish to go out.
   for (const q of ["وين نروح بعدها", "عقبها وين نروح"]) {
@@ -848,17 +838,10 @@ console.log("\n── a guess at another word is not claimed ──");
 {
   ok("«أبي أروح البلاج» leads with a beach", top("أبي أروح البلاج")?.category === "outdoors", firstNames("أبي أروح البلاج"));
   ok("«شاهي» leads with tea", top("شاهي")?.category === "coffee", firstNames("شاهي"));
-  // It owned up to «كبار» until 23 December. The elderly are who is coming,
-  // as «جدتي» is, so the question is a wish to go out and nothing is lacked.
-  ok("«مكان حق كبار السن» is a wish to go out, and lacks nothing", ask("مكان حق كبار السن").fallback === true && !ask("مكان حق كبار السن").missed,
+  ok("«مكان حق كبار السن» owns up to «كبار», as typed", ask("مكان حق كبار السن").missed?.includes("كبار") ?? false,
     JSON.stringify(ask("مكان حق كبار السن").missed));
-  ok("…and is never kebab, which nobody typed", top("مكان حق كبار السن")?.slug !== "mais-alghanim", firstNames("مكان حق كبار السن"));
-  // «نادي» was one letter from «هادي», and led with a quiet place it did not
-  // claim. The guide has one — «ونادي رياضي», glued, in ٣٦٠'s own text — and
-  // since 23 December a word is looked for behind the «و» it is written with.
-  ok("«نادي» is the mall with a gym in it, not a quiet place", top("نادي")?.slug === "mall-360" && !ask("نادي").missed, firstNames("نادي"));
-  // «حذاء» is two letters from half the index: named, or nothing at all.
-  ok("«حذاء» finds nothing rather than a guess", !top("حذاء") || (ask("حذاء").missed ?? []).includes("حذاء"), firstNames("حذاء"));
+  ok("…and never to «كباب», which nobody typed", !(ask("مكان حق كبار السن").missed ?? []).includes("كباب"));
+  ok("«نادي» owns up to «نادي»", ask("نادي").missed?.includes("نادي") ?? false, JSON.stringify(ask("نادي").missed));
   // Controls: a typo and an inflection are read and claimed.
   ok("«مطعن» is still a restaurant", top("مطعن")?.category === "restaurants");
   ok("«قهوة رخيصة» owns up to nothing", !ask("قهوة رخيصة").missed, JSON.stringify(ask("قهوة رخيصة").missed));

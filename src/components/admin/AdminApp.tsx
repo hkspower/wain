@@ -323,7 +323,7 @@ export default function AdminApp() {
         <div className="flex items-center gap-2">
           <Link
             href="/"
-            className="rounded-xl border border-line-control bg-white px-4 py-2 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
+            className="rounded-xl border border-line-control bg-white px-4 py-2 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
           >
             الموقع
           </Link>
@@ -352,7 +352,7 @@ export default function AdminApp() {
               className={`flex min-h-tap items-center gap-2 rounded-full px-4 text-sm font-semibold transition ${
                 tab === id
                   ? "bg-ink-900 text-white"
-                  : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
+                  : "border border-line-control bg-white text-ink-600 hover:border-sea-300"
               }`}
             >
               {text}
@@ -387,7 +387,7 @@ export default function AdminApp() {
           <button
             type="button"
             onClick={() => { setApproving(null); setView({ mode: "list" }); }}
-            className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-ink-600 transition hover:text-ink-900"
+            className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-ink-600 transition hover:text-sea-700"
           >
             <IconBack className="size-4" />
             رجوع للقائمة
@@ -450,13 +450,13 @@ export default function AdminApp() {
                 onChange={(e) => setQ(e.target.value)}
                 aria-label="ابحث في الأماكن"
                 placeholder="ابحث…"
-                className="w-full rounded-xl border border-line-control bg-white py-2.5 pe-3 ps-10 text-sm outline-none pointer-coarse:text-base focus:border-ink-900"
+                className="w-full rounded-xl border border-line-control bg-white py-2.5 pe-3 ps-10 text-sm outline-none pointer-coarse:text-base focus:border-sea-400"
               />
             </div>
             <button
               type="button"
               onClick={() => setView({ mode: "edit" })}
-              className="rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-700"
+              className="rounded-xl bg-sea-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sea-700"
             >
               + مكان جديد
             </button>
@@ -506,7 +506,7 @@ export default function AdminApp() {
                 <button
                   type="button"
                   onClick={() => setView({ mode: "edit", place: p })}
-                  className="rounded-lg border border-line-control px-3 py-1.5 text-xs font-semibold text-ink-700 transition hover:border-ink-900"
+                  className="rounded-lg border border-line-control px-3 py-1.5 text-xs font-semibold text-ink-700 transition hover:border-sea-300"
                 >
                   تعديل
                 </button>
@@ -676,7 +676,7 @@ function SignIn({ error, onSubmit }: { error: string; onSubmit: (secret: string)
             autoComplete="current-password"
             value={secret}
             onChange={(e) => setSecret(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-line-control px-3 py-2 text-sm pointer-coarse:text-base outline-none focus:border-ink-900"
+            className="mt-1.5 w-full rounded-xl border border-line-control px-3 py-2 text-sm pointer-coarse:text-base outline-none focus:border-sea-400"
           />
           <p className="mt-1.5 text-xs text-ink-500">
             هي نفس اللي في <code dir="ltr">storage/admin.secret</code> على السيرفر. تنحفظ في هذا التاب بس.

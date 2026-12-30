@@ -120,13 +120,13 @@ export default function PickClient() {
         <div className="mt-5 flex flex-wrap gap-2">
           <Link
             href="/search/"
-            className="inline-flex min-h-tap items-center rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
+            className="inline-flex min-h-tap items-center rounded-xl bg-sea-600 px-4 text-sm font-semibold text-white transition hover:bg-sea-700"
           >
             دوّر
           </Link>
           <Link
             href="/salem/"
-            className="inline-flex min-h-tap items-center rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
+            className="inline-flex min-h-tap items-center rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
           >
             اسأل سالم
           </Link>
@@ -168,7 +168,7 @@ export default function PickClient() {
               // SalemChat's rail, 8 October).
               onPointerEnter={(e) => e.pointerType === "mouse" && setActive(place.slug)}
               className={`flex items-stretch gap-3 rounded-3xl border bg-white p-2 shadow-xs transition ${
-                active === place.slug ? "border-ink-900" : "border-line"
+                active === place.slug ? "border-sea-300" : "border-line"
               }`}
             >
               <span
@@ -188,7 +188,7 @@ export default function PickClient() {
                   aria-label={`أنا مع ${["١", "٢", "٣"][i]}: ${place.nameAr}`}
                   aria-pressed={poll ? chosen : undefined}
                   className={`inline-flex min-h-tap items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition disabled:opacity-50 ${
-                    replied || chosen ? "bg-palm-700 text-white" : "bg-ink-900 text-white hover:bg-ink-700"
+                    replied || chosen ? "bg-palm-700 text-white" : "bg-sea-700 text-white hover:bg-sea-800"
                   }`}
                 >
                   {replied || chosen ? <IconCheck className="size-4" /> : <IconSend className="size-4" />}
@@ -246,7 +246,7 @@ export default function PickClient() {
         ولا واحد عاجبك؟
         <Link
           href={`/salem/?q=${encodeURIComponent(ask)}`}
-          className="inline-flex min-h-tap items-center rounded-full border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
+          className="inline-flex min-h-tap items-center rounded-full border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
         >
           اسأل سالم عن غيرها
         </Link>

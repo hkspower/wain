@@ -89,7 +89,7 @@ function TicketCard({ ticket, onForget }: { ticket: HeldTicket; onForget: () => 
         <div className="min-w-0">
           <Link
             href={`/places/${ticket.placeSlug}/`}
-            className="text-sm font-semibold text-ink-700 transition hover:text-ink-900"
+            className="text-sm font-semibold text-ink-700 transition hover:text-sea-700"
           >
             {ticket.placeNameAr}
           </Link>
@@ -125,7 +125,7 @@ function TicketCard({ ticket, onForget }: { ticket: HeldTicket; onForget: () => 
         </p>
       ) : status === "waiting" ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-sand-100 p-3">
-          <IconClock className="size-4 shrink-0 text-ink-900" />
+          <IconClock className="size-4 shrink-0 text-sea-600" />
           <span className="text-sm font-semibold text-ink-800">
             {state ? aheadAr(state.ahead) : "نشوف وين وصل الطابور…"}
           </span>
@@ -157,7 +157,7 @@ function TicketCard({ ticket, onForget }: { ticket: HeldTicket; onForget: () => 
               type="button"
               onClick={leave}
               disabled={leaving}
-              className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-ink-900 disabled:opacity-50"
+              className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-sea-700 disabled:opacity-50"
             >
               <IconClose className="size-4" />
               {leaving ? "نلغي…" : "ألغِ دوري"}
@@ -166,7 +166,7 @@ function TicketCard({ ticket, onForget }: { ticket: HeldTicket; onForget: () => 
           <button
             type="button"
             onClick={() => { forgetTicket(ticket.id); onForget(); }}
-            className="inline-flex min-h-tap items-center rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-ink-900"
+            className="inline-flex min-h-tap items-center rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-sea-700"
           >
             احذفه من القائمة
           </button>

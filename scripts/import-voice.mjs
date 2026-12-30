@@ -28,7 +28,7 @@
  */
 import { execFile, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -142,17 +142,11 @@ try {
   } else {
     mkdirSync(path.join(VOICE_DIR, persona), { recursive: true });
     let n = 0;
-    // One file per sentence. Seven places share three best times, and each had
-    // its own copy of the same recording.
-    const fileOf = {};
     for (const [key, text] of Object.entries(lines)) {
       if (!done[text]) continue;
-      if (!fileOf[text]) {
-        fileOf[text] = `/voice/${persona}/${key}.mp3`;
-        writeFileSync(path.join(VOICE_DIR, persona, `${key}.mp3`), readFileSync(done[text].mp3));
-      }
+      writeFileSync(path.join(VOICE_DIR, persona, `${key}.mp3`), readFileSync(done[text].mp3));
       const id = `${persona}/${key}`;
-      manifest.clips[id] = fileOf[text];
+      manifest.clips[id] = `/voice/${persona}/${key}.mp3`;
       manifest.texts[id] = text;
       manifest.hashes[id] = createHash("sha256")
         .update(JSON.stringify({ text, voiceId, model, format: FORMAT, settings: null }), "utf8")
@@ -164,10 +158,6 @@ try {
     // can only turn clips down, to the quietest of them, by a cruder measure.
     delete manifest.gains;
     writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
-    const used = new Set(Object.values(manifest.clips).map((url) => path.basename(url)));
-    for (const f of readdirSync(path.join(VOICE_DIR, persona))) {
-      if (!used.has(f)) rmSync(path.join(VOICE_DIR, persona, f));
-    }
     const missing = Object.keys(lines).filter((k) => !manifest.clips[`${persona}/${k}`]);
     const secs = texts.reduce((s, t) => s + done[t].seconds, 0);
     console.log(

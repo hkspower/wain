@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import ClusterPin from "@/components/ClusterPin";
-import MapPin, { pinHeadroom, pinSide, pinTip, PIN_EDGE_PX } from "@/components/MapPin";
+import MapPin, { pinHeadroom, PIN_EDGE_PX } from "@/components/MapPin";
 import { IconMap, IconPinSolid } from "@/components/icons";
 import { RESULTS_COUNT, countAr, toArabicDigits } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
@@ -52,14 +52,13 @@ const PIN_PX = 32;
 const PHONE_FRAME_PX = 520;
 
 /**
- * How far a surveyed pin's head stands above its tip and to the right of it
- * (MapPin). An approximate place is a round head centred on its point, so it
- * has none. `clusterPoints` merges groups whose heads would cover each other
- * as well as groups whose points are close.
+ * How far a surveyed pin's head stands above its tip: half the head, and the
+ * nose's diagonal under it (MapPin). An approximate place is a round head
+ * centred on its point, so it has none. `clusterPoints` merges groups whose
+ * heads would cover each other as well as groups whose points are close.
  */
-const LIFT = { x: PIN_PX / 2 - pinTip(PIN_PX).x, y: pinTip(PIN_PX).y - PIN_PX / 2 };
-const NONE = { x: 0, y: 0 };
-const headLift = (p: Place) => (p.coordsUnverified ? NONE : LIFT);
+const HEAD_LIFT = PIN_PX / 2 + Math.round(PIN_PX * 0.34) * Math.SQRT1_2;
+const headLift = (p: Place) => (p.coordsUnverified ? 0 : HEAD_LIFT);
 
 /**
  * What a tall frame shares the screen with before anything scrolls: the page's
@@ -178,7 +177,7 @@ export default function SearchMap({
           fitFrame(framed, {
             minAspect, maxAspect: maxAspectFit, headroom: pinHeadroom(PIN_PX), frameW,
             // Room at the sides and under the lowest tip too, in pixels.
-            side: pinSide(PIN_PX) + PIN_EDGE_PX,
+            side: PIN_PX / 2 + PIN_EDGE_PX,
             // An approximate place is a round head CENTRED on its point, so
             // half of it hangs below the coordinate; the foot covers that too.
             foot: PIN_PX / 2 + PIN_EDGE_PX,
@@ -240,7 +239,7 @@ export default function SearchMap({
           id={headingId}
           className="flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-semibold text-ink-700"
         >
-          <IconMap className="size-4 text-ink-900" />
+          <IconMap className="size-4 text-sea-600" />
           {toArabicDigits(places.length)} على الخريطة
         </h2>
         <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
@@ -252,7 +251,7 @@ export default function SearchMap({
             <button
               type="button"
               onClick={onCollapse}
-              className="flex min-h-tap items-center rounded-full border border-line-control bg-white px-3 py-1 text-xs font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
+              className="flex min-h-tap items-center rounded-full border border-line-control bg-white px-3 py-1 text-xs font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
             >
               إخفاء
             </button>
@@ -261,7 +260,7 @@ export default function SearchMap({
             <button
               type="button"
               onClick={() => setFocus(null)}
-              className="flex min-h-tap items-center rounded-full border border-line-control bg-white px-3 py-1 text-xs font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
+              className="flex min-h-tap items-center rounded-full border border-line-control bg-white px-3 py-1 text-xs font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
             >
               كل النتائج
             </button>
@@ -280,7 +279,7 @@ export default function SearchMap({
               onTouchStart={live.warm}
               onPointerDown={live.warm}
               disabled={live.loading}
-              className="flex min-h-tap items-center gap-1.5 rounded-full border border-line-control bg-white px-3 py-1 text-xs font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900 disabled:opacity-60"
+              className="flex min-h-tap items-center gap-1.5 rounded-full border border-line-control bg-white px-3 py-1 text-xs font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700 disabled:opacity-60"
             >
               <IconMap className="size-3.5" />
               {live.loading ? "لحظة…" : "حرّك الخريطة"}
@@ -291,7 +290,7 @@ export default function SearchMap({
               href={osmLink(f.centre, 12)}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex min-h-tap items-center text-xs font-semibold link"
+              className="flex min-h-tap items-center text-xs font-semibold text-sea-700 underline-offset-2 hover:underline"
             >
               افتح الخريطة الكبيرة
             </a>

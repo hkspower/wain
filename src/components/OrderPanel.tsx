@@ -237,7 +237,7 @@ export default function OrderPanel({ place }: { place: Place }) {
               <button
                 type="button"
                 onClick={() => copyText(wa.text)}
-                className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
+                className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
               >
                 {copied ? <IconCheck className="size-4" /> : <IconCopy className="size-4" />}
                 {copied ? "انتسخ" : "انسخ"}
@@ -321,7 +321,7 @@ export default function OrderPanel({ place }: { place: Place }) {
                     onClick={() => bump(item.id, -1)}
                     disabled={n === 0}
                     aria-label={`أنقص ${item.nameAr}`}
-                    className="grid size-6 place-items-center rounded-xl border border-line-control bg-white text-lg font-bold text-ink-700 transition hover:border-ink-900 disabled:opacity-35"
+                    className="grid size-6 place-items-center rounded-xl border border-line-control bg-white text-lg font-bold text-ink-700 transition hover:border-sea-300 disabled:opacity-35"
                   >
                     −
                   </button>
@@ -337,7 +337,7 @@ export default function OrderPanel({ place }: { place: Place }) {
                     onClick={() => bump(item.id, 1)}
                     disabled={n >= MAX_QTY_PER_ITEM}
                     aria-label={`زد ${item.nameAr}`}
-                    className="grid size-6 place-items-center rounded-xl border border-line-control bg-white text-lg font-bold text-ink-700 transition hover:border-ink-900 disabled:opacity-35"
+                    className="grid size-6 place-items-center rounded-xl border border-line-control bg-white text-lg font-bold text-ink-700 transition hover:border-sea-300 disabled:opacity-35"
                   >
                     +
                   </button>
@@ -365,7 +365,7 @@ export default function OrderPanel({ place }: { place: Place }) {
         <div>
           <label htmlFor="o-time" className={labelClass}>
             <span className="inline-flex items-center gap-1.5">
-              <IconClock className="size-4 text-ink-900" />
+              <IconClock className="size-4 text-sea-600" />
               وقت الاستلام
             </span>
           </label>

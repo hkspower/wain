@@ -98,7 +98,7 @@ export default function ShouqAnswer({
   return (
     <section
       aria-label={`${WAIN_AI_COPY.name} — ${WAIN_AI_COPY.role}`}
-      className="mb-4 rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs"
+      className="mb-4 rounded-3xl border border-coral-200 bg-white p-4 sm:p-5 shadow-xs"
     >
       <div
         /**
@@ -127,11 +127,11 @@ export default function ShouqAnswer({
         aria-atomic="true"
       >
         <div className="flex items-start gap-2.5">
-          <span aria-hidden="true" className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-sun-300 text-ink-900">
+          <span aria-hidden="true" className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-coral-600 text-white">
             <IconShouq className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="text-xs font-semibold text-ink-500">{WAIN_AI_COPY.name}</h2>
+            <h2 className="text-xs font-semibold text-coral-800">{WAIN_AI_COPY.name}</h2>
             {before.map((part, i) => (
               <Part key={`b${i}`} part={part} />
             ))}
@@ -162,7 +162,7 @@ export default function ShouqAnswer({
           <button
             type="button"
             onClick={() => onShare(recommended)}
-            className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-ink-900 px-2.5 text-sm font-semibold text-white transition hover:bg-ink-700 sm:px-3"
+            className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-coral-700 px-2.5 text-sm font-semibold text-white transition hover:bg-coral-800 sm:px-3"
           >
             <IconSend className="size-4" aria-hidden="true" />
             رسّلها للربع
@@ -172,7 +172,7 @@ export default function ShouqAnswer({
           <Link
             href={salemHandoff(query, fromCall ? "call" : "shouq")}
             onClick={onToSalem}
-            className="inline-flex min-h-tap items-center rounded-xl border border-line-control bg-white px-2.5 text-sm font-semibold text-ink-900 transition hover:border-ink-900 sm:px-3"
+            className="inline-flex min-h-tap items-center rounded-xl border border-coral-200 bg-white px-2.5 text-sm font-semibold text-coral-800 transition hover:border-coral-300 sm:px-3"
           >
             {WAIN_AI_COPY.toSalem}
           </Link>
@@ -181,7 +181,7 @@ export default function ShouqAnswer({
         <SpeakButton parts={parts} label="اسمعها" compact />
         {rest.length > 0 && (
           <details className="group/more min-w-0 open:basis-full">
-            <summary className="inline-flex min-h-tap cursor-pointer list-none items-center gap-1 px-0.5 text-xs font-semibold text-ink-700 underline-offset-2 hover:underline [&::-webkit-details-marker]:hidden">
+            <summary className="inline-flex min-h-tap cursor-pointer list-none items-center gap-1 px-0.5 text-xs font-semibold text-coral-700 underline-offset-2 hover:underline [&::-webkit-details-marker]:hidden">
               <span aria-hidden="true" className="transition group-open/more:rotate-90">‹</span>
               جوابها كامل
             </summary>
@@ -206,9 +206,9 @@ function Part({ part, lead = false }: { part: SpeechPart; lead?: boolean }) {
     return (
       <Link
         href={`/places/${slug}/`}
-        className="group mt-0.5 -mx-1 flex items-start gap-2 rounded-xl px-1 py-0.5 transition hover:bg-sun-100/70"
+        className="group mt-0.5 -mx-1 flex items-start gap-2 rounded-xl px-1 py-0.5 transition hover:bg-coral-100/60"
       >
-        <span className="text-sm font-semibold leading-relaxed text-ink-900">
+        <span className="text-sm font-semibold leading-relaxed text-ink-900 group-hover:text-coral-800">
           {part.text}
         </span>
       </Link>
@@ -230,7 +230,7 @@ function Part({ part, lead = false }: { part: SpeechPart; lead?: boolean }) {
       // it is the thing that reads first.
       className={
         part.optional
-          ? "px-2 text-xs text-ink-500"
+          ? "px-2 text-xs text-coral-700/80"
           : lead
             ? "mt-0.5 text-sm font-semibold leading-relaxed text-ink-900"
             : part.note

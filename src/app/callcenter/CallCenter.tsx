@@ -13,7 +13,7 @@ import Link from "next/link";
  */
 type Tab = "shouq" | "salem";
 
-const LINK = "inline-flex min-h-tap items-center px-4 text-sm font-semibold text-ink-900 underline";
+const LINK = "inline-flex min-h-tap items-center px-4 text-sm font-semibold text-sea-700 underline";
 const TABS: readonly { id: Tab; label: string }[] = [
   { id: "shouq", label: "شوق" },
   { id: "salem", label: "سالم" },

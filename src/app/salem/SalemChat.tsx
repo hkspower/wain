@@ -1385,7 +1385,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
           aria-label={WAIN_AI_CHAT_COPY.readAloud}
           title={WAIN_AI_CHAT_COPY.readAloud}
           className={`grid size-11 shrink-0 place-items-center rounded-full transition ${
-            readAloud ? "bg-ink-900 text-white hover:bg-ink-700" : "bg-white/10 text-white hover:bg-white/20"
+            readAloud ? "bg-sea-600 text-white hover:bg-sea-700" : "bg-white/10 text-white hover:bg-white/20"
           }`}
         >
           {readAloud ? <IconSpeaker className="size-5" /> : <IconSpeakerOff className="size-5" />}
@@ -1523,7 +1523,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
               <p
                 dir={textDir(m.text)}
                 className={`animate-bubble-in max-w-[80%] whitespace-pre-line wrap-anywhere rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                  m.role === "user" ? "rounded-ee-md bg-ink-900 text-white" : "rounded-es-md bg-white text-ink-900"
+                  m.role === "user" ? "rounded-ee-md bg-sea-600 text-white" : "rounded-es-md bg-white text-ink-900"
                 }`}
               >
                 {m.text}
@@ -1662,7 +1662,7 @@ export default function SalemChat({ inline = false, active = true }: { inline?: 
           onMouseDown={(e) => e.preventDefault()}
           disabled={!ready || status !== "connected" || pending || awaitingGreeting || draft.trim() === ""}
           aria-label={WAIN_AI_CHAT_COPY.send}
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-ink-900 text-white transition hover:bg-ink-700 disabled:opacity-40"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-sea-600 text-white transition hover:bg-sea-700 disabled:opacity-40"
         >
           <IconSend className="size-5" />
         </button>
@@ -1805,7 +1805,7 @@ function SalemPlacesResult({
         <SearchMap places={places} active={shown} onActive={fromMap} compact maxHeight={sidewaysRoom} />
         <Link
           href={`/search/?q=${encodeURIComponent(query)}`}
-          className="mt-2 inline-flex min-h-tap items-center gap-1.5 text-xs font-semibold link"
+          className="mt-2 inline-flex min-h-tap items-center gap-1.5 text-xs font-semibold text-sea-700 underline-offset-2 hover:underline"
         >
           <IconMap className="size-3.5" aria-hidden="true" />
           {WAIN_AI_CHAT_COPY.seeAll}
@@ -1844,14 +1844,14 @@ function SalemWhere({ place }: { place: Place }) {
           href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
+          className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-sea-600 px-4 text-sm font-semibold text-white transition hover:bg-sea-700"
         >
           {WAIN_AI_CHAT_COPY.directions}
           <IconOpen className="size-4" aria-hidden="true" />
         </a>
         <Link
           href={`/places/${place.slug}/`}
-          className="inline-flex min-h-tap items-center rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
+          className="inline-flex min-h-tap items-center rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
         >
           {WAIN_AI_CHAT_COPY.openPlace}
         </Link>

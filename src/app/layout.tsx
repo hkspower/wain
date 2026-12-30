@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Rubik } from "next/font/google";
+import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import AppShell from "@/components/AppShell";
 import SiteFooter from "@/components/SiteFooter";
 import AppTabBar from "@/components/AppTabBar";
@@ -42,14 +42,13 @@ const STANDALONE_BEFORE_PAINT =
   'document.documentElement.setAttribute("data-standalone",a?"true":"false")}catch(e){}';
 
 /**
- * One family for the whole site: Rubik (23 December, «use new font»).
+ * One family for the whole site: IBM Plex Sans Arabic.
  *
- * Its letters are thick and rounded the way the logo's «وين» is, so a heading
- * and the logo look like one hand. It was picked over Readex Pro and
- * Alexandria on the real pages at 390px: both are wider, and pushed her
- * answer's buttons onto a second line where Rubik kept every line that IBM
- * Plex Sans Arabic, the family before it, had. Three weights in two subsets are
- * 110KB against Plex's 146KB. Hierarchy still comes from weight alone.
+ * Purpose-built for interfaces (Bold Monday for IBM's design system), so its
+ * Arabic stays legible at 12px in a chip and authoritative at 40px in a
+ * headline. Hierarchy comes from weight, not from a second face clashing with
+ * the first — which is what reads "official" rather than decorative. Shipping
+ * one family instead of two also cuts a whole font download on mobile.
  *
  * Keep "latin" in the subsets even though no Latin *word* is ever set here.
  * The Latin subset's unicode-range covers U+0000–00FF, which includes the
@@ -57,7 +56,7 @@ const STANDALONE_BEFORE_PAINT =
  * does not stop the download — it only stops the preload, so the same bytes
  * arrive later and block render for longer. Measured both ways.
  */
-const rubik = Rubik({
+const plex = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
   // 500 was requested for two labels and cost two preloaded font files;
   // those now use 600, which the site loads anyway.
@@ -110,7 +109,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fffcf5",
+  themeColor: "#ffffff",
   colorScheme: "light",
   // The app draws its own background behind the status bar area; without this
   // iOS reserves an opaque bar and the launch reads as a web view.
@@ -139,7 +138,7 @@ export default function RootLayout({
     <html
       lang="ar"
       dir="rtl"
-      className={rubik.variable}
+      className={plex.variable}
       suppressHydrationWarning
       {...(PREVIEW ? { "data-preview": PREVIEW } : {})}
     >

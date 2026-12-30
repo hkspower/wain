@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import MapPin, { PinShape, pinHeadroom, pinSide, pinTip, PIN_EDGE_PX } from "@/components/MapPin";
+import MapPin, { pinHeadroom, PIN_EDGE_PX } from "@/components/MapPin";
+import PlaceIcon from "@/components/PlaceIcon";
 import { IconPinSolid } from "@/components/icons";
 import type { Place } from "@/lib/places";
 import { calloutSide, embedUrl, pinShiftCap, project, spreadPins } from "@/lib/map-frame";
@@ -92,7 +93,7 @@ export default function PlaceMapFrame({
             // the top edge that lose their heads without this.
             headroom: pinHeadroom(NEAR_PIN_PX),
             // And room at the sides and the foot, in pixels: see PIN_EDGE_PX.
-            side: pinSide(NEAR_PIN_PX) + PIN_EDGE_PX,
+            side: NEAR_PIN_PX / 2 + PIN_EDGE_PX,
             // An approximate place is a round head CENTRED on its point, so
             // half of it hangs below the coordinate; the foot covers that too.
             foot: NEAR_PIN_PX / 2 + PIN_EDGE_PX,
@@ -133,28 +134,18 @@ export default function PlaceMapFrame({
     // page asks, so it is the largest thing on the frame and the only one
     // that is always haloed.
     if (i === 0) {
-      const approx = !!p.coordsUnverified;
-      const tip = approx ? { x: PIN_PX / 2, y: PIN_PX / 2 } : pinTip(PIN_PX);
       return (
-        <span
-          key={p.slug}
-          style={{ ...style, translate: `${-tip.x}px ${-tip.y}px` }}
-          className="absolute z-30"
-          data-subject=""
-          data-approx={approx ? "" : undefined}
-        >
+        <span key={p.slug} style={style} className="absolute z-30 -translate-x-1/2 -translate-y-1/2">
           <span
             aria-hidden="true"
-            style={{ left: tip.x, top: tip.y }}
-            className="pointer-events-none absolute size-[4.5rem] -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full bg-coral-600/25 motion-reduce:animate-none"
+            className="pointer-events-none absolute left-1/2 top-1/2 size-[4.5rem] -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full bg-coral-600/25 motion-reduce:animate-none"
           />
           <span
             aria-hidden="true"
-            style={{ left: tip.x, top: tip.y }}
-            className="pointer-events-none absolute size-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-coral-600/15"
+            className="pointer-events-none absolute left-1/2 top-1/2 size-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-coral-600/15"
           />
-          <span className="relative grid place-items-center text-white drop-shadow-md" style={{ width: PIN_PX, height: PIN_PX }}>
-            <PinShape slug={p.slug} size={PIN_PX} approx={approx} />
+          <span className="relative grid size-10 place-items-center rounded-full border-2 border-white bg-coral-700 text-white shadow-xl ring-1 ring-ink-900/10">
+            <PlaceIcon slug={p.slug} className="size-5" />
           </span>
           <span className="sr-only">{p.nameAr} — هنا</span>
         </span>
@@ -268,7 +259,7 @@ export default function PlaceMapFrame({
               onTouchStart={live.warm}
               onPointerDown={live.warm}
               disabled={live.loading}
-              className="absolute bottom-3 right-3 z-30 flex min-h-tap items-center gap-1.5 rounded-full border border-line-control bg-white/95 px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-sm transition hover:text-ink-900 disabled:opacity-60"
+              className="absolute bottom-3 right-3 z-30 flex min-h-tap items-center gap-1.5 rounded-full border border-line-control bg-white/95 px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-sm transition hover:text-sea-700 disabled:opacity-60"
             >
               <IconMap className="size-3.5" />
               {live.loading ? "لحظة…" : "حرّك الخريطة"}

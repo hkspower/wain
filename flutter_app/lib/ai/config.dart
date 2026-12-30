@@ -346,11 +346,9 @@ abstract final class ChatCopy {
       : 'ما عجبتك؟ قول لي وش تبي بدالها وأدوّر لك.';
 
   /// A fact the guide does not hold — its hours, a booking, its number (the
-  /// web's `FACT_NOTE`, the owner's line of 2 December). [asked] is a thing
-  /// nothing here says of it, «فيه شيشة»: then that is the answer (`UNSAID`).
-  static String factNote(String name, [String? asked]) => asked == null
-      ? '$name: ما عندي ساعات دوامه ولا رقمه — عندي وصفه وأحسن وقت له، ومكانه على الخريطة تحت.'
-      : '$name: ما أدري${asked.isEmpty ? '' : ' إذا $asked'} — اللي عندي عنه بصفحته.';
+  /// web's `FACT_NOTE`, the owner's line of 2 December).
+  static String factNote(String name) =>
+      '$name: ما عندي ساعات دوامه ولا رقمه — عندي وصفه وأحسن وقت له، ومكانه على الخريطة تحت.';
 
   static String priceNote(String name, String band) => band.isNotEmpty
       ? '$name: ما عندي أسعاره بالضبط، بس مستواه «$band».'
@@ -381,11 +379,6 @@ abstract final class ChatCopy {
       'تمام! إذا تبي غيرها قول «غيره»، أو اسألني عن شي ثاني.';
   static const socialOkFresh = 'تمام! قول لي وش تبي وأدوّر لك.';
   static const socialNo = 'أوكي! إذا احتجت شي قول لي.';
-
-  /// Somebody in distress (`wholeAct`, social_reader.dart). The same words as
-  /// شوق's line for it, and no places under them.
-  static const socialCare =
-      'سلامتك أهم من كل شي. كلّم أحد تثق فيه الحين، وإذا الوضع خطر اتصل على ١١٢.';
 
   /// A follow-up with nothing to follow («غيره» as the first thing said), and
   /// «قريب مني» on a screen that never asks where you are.

@@ -1,16 +1,14 @@
 /**
  * Wain icon system.
  *
- * Every icon is drawn on a 24px grid with 2px rounded strokes and no fill, so
- * the whole set reads as one family and stays crisp at any rendering scale. It
- * was 1.5 until 23 December: beside the new logo's heavy letters the set looked
- * like somebody else's.
+ * Every icon is drawn on a 24px grid with 1.5px rounded strokes and no fill,
+ * so the whole set reads as one family and stays crisp at any rendering scale.
  *
  * ## Outline only, since 2 October
  *
  * The set used to carry a duotone wash — a second fill at 15% under each
- * outline. It went on request («use updated icons»): a clean outline, the
- * weight of the stroke and nothing under it. Two exceptions stay solid on
+ * outline. It went on request («use updated icons»): a clean outline at 1.5,
+ * the weight of the stroke and nothing under it. Two exceptions stay solid on
  * purpose, IconStar and IconPinSolid, because a rating and a selected pin are
  * read by their fill; and a few accents (the compass needle, the target's
  * centre) are solid because they are a point, not a shape.
@@ -59,16 +57,6 @@ export function IconCall(props: IconProps) {
   );
 }
 
-/** A typed chat — سالم's tab, and every way to write instead of call. */
-export function IconChat(props: IconProps) {
-  return (
-    <svg {...base(props)}>
-      <path d="M6 4.2h12a2.5 2.5 0 0 1 2.5 2.5v6.9a2.5 2.5 0 0 1-2.5 2.5h-5.6l-4.6 3.8v-3.8H6a2.5 2.5 0 0 1-2.5-2.5V6.7A2.5 2.5 0 0 1 6 4.2Z" />
-      <path d={`${dot(8.4, 10.1)}${dot(12, 10.1)}${dot(15.6, 10.1)}`} />
-    </svg>
-  );
-}
-
 export function IconPinSolid(props: IconProps) {
   const { className = "size-5", ...rest } = props;
   return (
@@ -95,15 +83,17 @@ export function IconTower(props: IconProps) {
   return (
     <svg {...base(props)}>
       {/* Kuwait Towers as they stand: single spires, and the tall one carries
-          TWO spheres, a small one over the large one. The small one is solid:
-          at this weight a ring that size closes up on its own. The spire
-          breaks where it meets a sphere rather than running through it, which
-          at 16px read as «Φ». */}
-      <path d="M8.8 2.4v1M8.8 15.4V21" />
-      <circle cx="8.8" cy="5.2" r="1.7" fill="currentColor" stroke="none" />
-      <circle cx="8.8" cy="11.1" r="3.3" />
-      <path d="M16.9 7.6v1.6M16.9 16.4V21" />
-      <circle cx="16.9" cy="12.9" r="2.6" />
+          TWO spheres — a small one near the top over the large one. This drew
+          each tower on a pair of splayed legs with one sphere, and at 16px the
+          two legs of each merged into a solid wedge: two bowling pins, and
+          nothing about it said which towers. The spire breaks where it meets
+          a sphere rather than running through it, which at this size read as
+          «Φ». */}
+      <path d="M9 2.2v1.9M9 6.7v.6M9 13.1V21" />
+      <circle cx="9" cy="5.4" r="1.3" />
+      <circle cx="9" cy="10.2" r="2.9" />
+      <path d="M16 7v3.1M16 14.5V21" />
+      <circle cx="16" cy="12.3" r="2.2" />
       <path d="M4.5 21h15" />
     </svg>
   );
@@ -255,7 +245,7 @@ export function IconClock(props: IconProps) {
 
 export function IconCheck(props: IconProps) {
   return (
-    <svg {...base(props)}>
+    <svg {...base(props)} strokeWidth={2}>
       <path d="m5 13 4 4L19 7" />
     </svg>
   );
@@ -352,7 +342,7 @@ export function IconCar(props: IconProps) {
 
 export function IconClose(props: IconProps) {
   return (
-    <svg {...base(props)}>
+    <svg {...base(props)} strokeWidth={1.8}>
       <path d="m6.5 6.5 11 11M17.5 6.5l-11 11" />
     </svg>
   );
@@ -393,7 +383,7 @@ export function IconSpeakerOff(props: IconProps) {
 
 /** The landmarks slideshow's stop button (LandmarksShow): two bars, drawn to
  *  the set's 17 units so it sits level with the heading beside it. They are
- *  outlined bars, not two lines: two single strokes put 56% less on the page
+ *  outlined bars, not two lines: two 1.5 strokes put 56% less on the page
  *  than the set and read as a hairline beside «Play». */
 export function IconPause(props: IconProps) {
   return (

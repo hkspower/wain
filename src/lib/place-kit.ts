@@ -334,17 +334,44 @@ export function takesQueue(place: Place): boolean {
 }
 
 /* ── Moved out of places.ts ──────────────────────────────────────────────
-   Helpers that never touch a place record: a tile's colour and great-circle
-   distance. They sat beside the catalogue, so a client component wanting a
-   tile colour imported the module holding all 52 records and shipped them. That is the
+   Helpers that never touch a place record: the hero gradient, the slug hash
+   behind it, the tile colours and great-circle distance. They sat beside the
+   catalogue, so a client component wanting a tile colour
+   imported the module holding all 52 records and shipped them. That is the
    same edge this file was split out to close, one layer further in.
    ──────────────────────────────────────────────────────────────────────── */
-/** The ground a place's drawing stands on, on its card and in a result row:
- *  the light sky of the home picture, the same for every place. The drawing
- *  brings its own colours (PlaceIcon's `colour`) and is what tells places
- *  apart. It was a colour per category until 22 December, and the owner asked
- *  for no rainbow. */
-export const PLACE_TINT = "bg-sun-100 text-ink-900";
+/**
+ * Stable 0-3 derived from the slug: which way the navy behind a place's
+ * drawing runs (placeGradient). It also mirrored the category scenes places
+ * used to share, until each page drew its own place on 22 December.
+ *
+ * The constants (×38 mod 65521) were chosen so that no two places in the
+ * same category land on the same variant with the current dataset — verify
+ * again if that ever seems off after adding places.
+ */
+export function placeVariant(slug: string): 0 | 1 | 2 | 3 {
+  let h = 0;
+  for (let i = 0; i < slug.length; i++) h = (h * 38 + slug.charCodeAt(i)) % 65521;
+  return (h % 4) as 0 | 1 | 2 | 3;
+}
+
+const GRADIENT_DIRECTION = [
+  "bg-gradient-to-br",
+  "bg-gradient-to-tr",
+  "bg-gradient-to-b",
+  "bg-gradient-to-bl",
+] as const;
+
+/** The place hero: one navy for every place (--color-hero-* in theme.css), its
+ *  direction the only thing that differs. */
+export function placeGradient(place: Pick<Place, "slug">): string {
+  return `${GRADIENT_DIRECTION[placeVariant(place.slug)]} from-hero-1 via-hero-2 to-hero-3`;
+}
+
+/** Tile and mark colour of a place's icon: one blue for every place. It was a
+ *  colour per category until 22 December, when the owner asked for no rainbow;
+ *  the drawing on the tile is what tells them apart. */
+export const PLACE_TINT = "bg-sea-100 text-sea-700";
 
 /** Great-circle distance in kilometres. */
 export function distanceKm(

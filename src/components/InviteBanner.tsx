@@ -87,7 +87,7 @@ export default function InviteBanner({ place }: { place: Place }) {
       // appears after hydration rather than in the markup they first saw.
       aria-label="دعوة"
       className={`mt-6 rounded-3xl border p-4 sm:p-5 shadow-xs ${
-        passed ? "border-line bg-sand-100" : "border-sun-300 bg-sun-50"
+        passed ? "border-line bg-sand-100" : "border-coral-200 bg-coral-50"
       }`}
     >
       <p className="font-display text-lg font-semibold text-ink-900">
@@ -114,7 +114,7 @@ export default function InviteBanner({ place }: { place: Place }) {
           <button
             type="button"
             onClick={propose}
-            className="mt-3 inline-flex min-h-tap items-center gap-2 rounded-2xl bg-ink-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-ink-700"
+            className="mt-3 inline-flex min-h-tap items-center gap-2 rounded-2xl bg-sea-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-sea-800"
           >
             <IconSend className="size-4" />
             اقترح وقت ثاني
@@ -126,7 +126,7 @@ export default function InviteBanner({ place }: { place: Place }) {
             type="button"
             onClick={accept}
             disabled={busy}
-            className="inline-flex min-h-tap items-center gap-2 rounded-2xl bg-ink-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-ink-700 disabled:opacity-60"
+            className="inline-flex min-h-tap items-center gap-2 rounded-2xl bg-sea-700 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-sea-800 disabled:opacity-60"
           >
             {outcome ? <IconCheck className="size-4" /> : <IconSend className="size-4" />}
             {outcome ? "رديت عليهم" : "تمام، أنا معكم"}
@@ -135,7 +135,7 @@ export default function InviteBanner({ place }: { place: Place }) {
             href={mapsUrl(place)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-tap items-center gap-1.5 rounded-2xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
+            className="inline-flex min-h-tap items-center gap-1.5 rounded-2xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
           >
             الطريق
             <IconOpen className="size-4" />
@@ -155,7 +155,7 @@ export default function InviteBanner({ place }: { place: Place }) {
           place instead of a complaint — سالم, asked about the same kind of
           place in the same area (3 October, on request). */}
       <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-600">
-        <a href="#map" className="inline-flex min-h-tap items-center font-semibold link">
+        <a href="#map" className="inline-flex min-h-tap items-center font-semibold text-sea-700 underline-offset-2 hover:underline">
           شوفه على الخريطة
         </a>
         <span aria-hidden="true">·</span>
@@ -164,7 +164,7 @@ export default function InviteBanner({ place }: { place: Place }) {
           href={`/salem/?q=${encodeURIComponent(
             [getCategory(place.category)?.ar, place.areaAr].filter(Boolean).join(" ")
           )}`}
-          className="inline-flex min-h-tap items-center font-semibold link"
+          className="inline-flex min-h-tap items-center font-semibold text-sea-700 underline-offset-2 hover:underline"
         >
           اسأل سالم
         </Link>

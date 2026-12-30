@@ -175,7 +175,7 @@ export default function FindChoice() {
               26px pill that read as a label (7 October). */}
           <Link
             href="/salem"
-            className="animate-reveal-up mt-1 inline-flex min-h-12 items-center gap-2 rounded-full bg-ink-900 px-8 font-display text-lg font-semibold text-white shadow-md transition hover:bg-ink-700 active:scale-95 [animation-delay:880ms]"
+            className="animate-reveal-up mt-1 inline-flex min-h-12 items-center gap-2 rounded-full bg-sea-600 px-8 font-display text-lg font-semibold text-white shadow-md transition hover:bg-sea-700 active:scale-95 [animation-delay:880ms]"
           >
             <IconSend className="size-5" aria-hidden="true" />
             ابدأ الكتابة

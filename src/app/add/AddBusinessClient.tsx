@@ -214,7 +214,7 @@ export default function AddBusinessClient() {
               setUploading("");
               setDone(false);
             }}
-            className="inline-flex min-h-tap items-center rounded-xl border border-line-control bg-white px-5 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
+            className="inline-flex min-h-tap items-center rounded-xl border border-line-control bg-white px-5 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
           >
             سجّل مكان ثاني
           </button>
@@ -281,7 +281,7 @@ export default function AddBusinessClient() {
                 className={`flex min-h-tap items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${
                   v.category === c.id
                     ? "bg-ink-900 text-white"
-                    : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
+                    : "border border-line-control bg-white text-ink-600 hover:border-sea-300"
                 }`}
               >
                 <CategoryIcon name={c.icon} className="icon-pop size-4" />
@@ -318,7 +318,7 @@ export default function AddBusinessClient() {
                   className={`flex min-h-tap flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition ${
                     v.priceLevel === n
                       ? "bg-ink-900 text-white"
-                      : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
+                      : "border border-line-control bg-white text-ink-600 hover:border-sea-300"
                   }`}
                 >
                   {/* Filled dots, the same reading the place cards use.
@@ -442,7 +442,7 @@ export default function AddBusinessClient() {
             type="button"
             onClick={useMyLocation}
             disabled={locating}
-            className="inline-flex min-h-tap items-center justify-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 disabled:opacity-60"
+            className="inline-flex min-h-tap items-center justify-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300 disabled:opacity-60"
           >
             <IconLocate className="size-4" />
             {locating ? "نحدّد موقعك…" : "خذها من موقعي"}

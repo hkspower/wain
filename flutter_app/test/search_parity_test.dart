@@ -23,23 +23,6 @@ Object? wireSpecial(Special? s) => switch (s) {
   ElsewhereSpecial(:final name) => {'kind': 'elsewhere', 'name': name},
 };
 
-/// …and of `Wants`: what is asked beyond a place.
-Object? wireWants(Wants? w) => switch (w) {
-  null => null,
-  FactWanted(:final what, :final slug) => {
-    'kind': 'fact',
-    'what': what,
-    'slug': ?slug,
-  },
-  CafesWanted(:final tags, :final area, :final slug) => {
-    'kind': 'cafes',
-    'tags': tags,
-    'area': ?area,
-    'slug': ?slug,
-  },
-  TrendsWanted(:final about) => {'kind': 'trends', 'about': ?about},
-};
-
 void main() {
   final fixture = jsonDecode(
     File('test/fixtures/search_parity.json').readAsStringSync(),
@@ -135,7 +118,6 @@ void main() {
         reason: 'opener',
       );
       expect(ordered.missed, a['missed'], reason: 'the words not answered');
-      expect(wireWants(ordered.wants), a['wants'], reason: 'asked beyond it');
       expect(
         found.map((p) => p.slug).toList(),
         (a['slugs'] as List).cast<String>(),

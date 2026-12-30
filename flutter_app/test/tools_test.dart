@@ -48,29 +48,22 @@ void main() {
     expect(r.spoken, endsWith('لا تسكتين.'));
   });
 
-  test(
-    'the count agrees with its noun, in Arabic digits, for either agent',
-    () {
-      var matched = 0;
-      for (final q in ['بحر', 'قهوة', 'مطعم', 'عشا', 'طلعة']) {
-        for (final salem in [false, true]) {
-          final r = showPlacesForCall(q, index, kPlaces, salem: salem);
-          if (r.total <= 0) continue;
-          matched++;
-          expect(
-            r.spoken,
-            startsWith(countAr(r.total, kMatchingPlacesCount)),
-            reason: '«$q» with ${salem ? 'سالم' : 'شوق'}: ${r.spoken}',
-          );
-        }
+  test('the count agrees with its noun, in Arabic digits, for either agent', () {
+    var matched = 0;
+    for (final q in ['بحر', 'قهوة', 'مطعم', 'عشا', 'طلعة']) {
+      for (final salem in [false, true]) {
+        final r = showPlacesForCall(q, index, kPlaces, salem: salem);
+        if (r.total <= 0) continue;
+        matched++;
+        expect(
+          r.spoken,
+          startsWith(countAr(r.total, kMatchingPlacesCount)),
+          reason: '«$q» with ${salem ? 'سالم' : 'شوق'}: ${r.spoken}',
+        );
       }
-      expect(
-        matched,
-        greaterThan(0),
-        reason: 'no query matched, so nothing was checked',
-      );
-    },
-  );
+    }
+    expect(matched, greaterThan(0), reason: 'no query matched, so nothing was checked');
+  });
 
   test('the count forms: one, two, a few, many — as the web says them', () {
     expect(countAr(1, kMatchingPlacesCount), 'مكان واحد مطابق');
@@ -121,12 +114,12 @@ void main() {
   // The web's call and chat search EVERY kind (limit 40, so a category or an
   // area takes a slot), order the hits with answerOrder and keep the places.
   // The app searched places alone, which is the same answer until more than
-  // forty documents match: «مكيف وبحر» matches 48, and the app said forty
+  // forty documents match: «بحر الكويت» matches 46, and the app said forty
   // places where the site says fewer — and handed the next agent a job
   // holding places the web's job does not (agent_job.dart).
   test('show_places counts, shows and hands on the web\'s answer: every '
       'kind, then the places', () {
-    const q = 'مكيف وبحر';
+    const q = 'بحر الكويت';
     expect(search(q, index, limit: 200).length, greaterThan(40));
     final web = [
       for (final h in answerOrder(

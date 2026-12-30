@@ -36,7 +36,7 @@ export function IconSun(props: IconProps) {
  * شوق» — so the mark should be someone to talk to.
  *
  * Living here rather than in WainAi means audit:icons measures her like every
- * other glyph: same 24-unit grid, same stroke, same optical size. As a
+ * other glyph: same 24-unit grid, same 1.8 stroke, same optical size. As a
  * local component she was the one mark on the site nothing checked.
  *
  * The parts are separately addressable — `data-part` on the eyes and the mouth
@@ -70,7 +70,7 @@ export function IconInstagram(props: IconProps) {
       <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" />
       <circle cx="12" cy="12" r="3.6" />
       {/* Drawn as a capped dot like every other dot in the set. As a stroked
-          r=0.4 circle it inherited the set's stroke and rendered three times the
+          r=0.4 circle it inherited the 1.8 stroke and rendered three times the
           size it claimed. */}
       <path d={dot(16.8, 7.2)} />
     </svg>

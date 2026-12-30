@@ -2060,7 +2060,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
         <Link
           href={`/places/${lastSlug}/#share`}
           onClick={closeSheet}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-coral-700 px-5 text-sm font-semibold text-white transition hover:bg-coral-800"
         >
           <IconSend className="size-4" aria-hidden="true" />
           رسّلها للربع
@@ -2070,7 +2070,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
         <Link
           href={salemHandoff(lastQuery, "call")}
           onClick={closeSheet}
-          className="inline-flex min-h-11 items-center rounded-xl border border-line-control bg-white px-5 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+          className="inline-flex min-h-11 items-center rounded-xl bg-sea-600 px-5 text-sm font-semibold text-white transition hover:bg-sea-700"
         >
           {copy.toSalem}
         </Link>
@@ -2079,7 +2079,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
         <Link
           href="/salem"
           onClick={closeSheet}
-          className="inline-flex min-h-11 items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+          className="inline-flex min-h-11 items-center rounded-xl bg-sea-600 px-5 text-sm font-semibold text-white transition hover:bg-sea-700"
         >
           {WAIN_AI_COPY.backToSalem}
         </Link>
@@ -2092,7 +2092,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
     <button
       type="button"
       onClick={closeSheet}
-      className="inline-flex min-h-11 items-center rounded-xl border border-line-control bg-white px-5 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
+      className="inline-flex min-h-11 items-center rounded-xl border border-line-control bg-white px-5 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
     >
       {WAIN_AI_COPY.back}
     </button>
@@ -2184,7 +2184,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
         id="wain-ai-bar"
         role="region"
         aria-label={`${WAIN_AI_COPY.centre} — ${copy.name}`}
-        className="fixed inset-x-0 bottom-(--tabbar) z-[60] border-t border-line bg-white px-3 pb-[calc(0.5rem+var(--foot))] pt-2 shadow-md"
+        className="fixed inset-x-0 bottom-0 z-[60] border-t border-line bg-white px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 shadow-md max-sm:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] max-sm:pb-2 standalone:bottom-[calc(4.25rem+env(safe-area-inset-bottom))] standalone:pb-2"
       >
         <div className="mx-auto flex max-w-2xl items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
@@ -2252,14 +2252,13 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
           // page underneath is fully covered either way, which is what
           // `tests/shouq-agent.test.mjs`'s "mostly behind it" note above
           // this component now reads as "entirely behind it".
-          className="wain-ai-panel fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain bg-sand-50"
+          className="wain-ai-panel fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain bg-white"
         >
-          {/* The place pages' picture (23 December): a cream sky, whoever is on
-              the line in front of the sun, and the buttons on the sea. It was
-              a red bar over white, and red is the logo's, the pins' and what
-              went wrong. pt- carries the safe-area inset itself: full screen
-              means this header IS the top edge. */}
-          <header className="flex shrink-0 items-center gap-3 p-4 pt-[calc(1rem+env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] text-ink-900">
+          {/* Same reason as the launcher: the coral-500 end of this gradient
+              cannot carry white body text at AA. pt- carries the safe-area
+              inset itself now — full screen means this header IS the top
+              edge, where the floating card used to sit clear of it. */}
+          <header className="flex shrink-0 items-center gap-3 bg-gradient-to-l from-coral-800 to-coral-600 p-4 pt-[calc(1rem+env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] text-white">
             <span className="min-w-0 flex-1">
               {/* Her call is the centre's call, not hers by name: a call can
                   be handed to سالم mid-line, and a header that still said شوق
@@ -2277,7 +2276,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                   is not news to the person who just said them. */}
               {/* No icon before the status: it was a map pin, which said
                   «location» on a line that reports a call. */}
-              <span className="flex items-center gap-1 text-xs text-ink-600">
+              <span className="flex items-center gap-1 text-xs text-coral-50">
                 {/* On the error screen the line falls back to her role, which
                     is not news, and it changed at the instant the alert below
                     announced the failure: a screen reader was given two
@@ -2313,7 +2312,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
               type="button"
               onClick={closeSheet}
               aria-label={WAIN_AI_COPY.close}
-              className="grid size-11 shrink-0 place-items-center rounded-full bg-white shadow-md ring-1 ring-ink-900/10 transition hover:bg-sand-100"
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-white/15 transition hover:bg-white/25"
             >
               <IconClose className="size-5" />
             </button>
@@ -2364,12 +2363,10 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                     The halo breathes in place (`animate-pulse`) instead of
                     `animate-ping`, which scaled it to 2× and laid it over
                     the headline under the face. */}
-                <span className="relative mx-auto mt-6 grid size-24 shrink-0 place-items-center sm:size-28">
+                <span className="relative mx-auto mt-4 grid size-24 shrink-0 place-items-center sm:size-28">
                   {phase !== "answering" && (
-                    <span className="absolute -inset-8 animate-pulse rounded-full bg-sun-100 motion-reduce:animate-none" />
+                    <span className="absolute -inset-2 animate-pulse rounded-full bg-coral-100 motion-reduce:animate-none" />
                   )}
-                  {/* The sun she stands in front of, as every place does. */}
-                  <span className="absolute -inset-5 rounded-full bg-sun-300" />
                   {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
                   <img
                     src={persona === "salem" ? "/find/salem-face.jpg" : "/find/shouq-face.jpg"}
@@ -2383,7 +2380,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                   {/* Her drawn face is hers: his badge is a handset, sounding
                       while he answers. The glyph was drawn on his photo too
                       until 14 October. */}
-                  <span className="absolute -bottom-1 -end-1 grid size-9 place-items-center rounded-full bg-ink-900 text-white ring-2 ring-white">
+                  <span className="absolute -bottom-1 -end-1 grid size-9 place-items-center rounded-full bg-coral-600 text-white ring-2 ring-white">
                     {persona === "salem" ? (
                       <IconCall className={`size-5 ${talking ? "call--live" : ""}`} />
                     ) : (
@@ -2401,7 +2398,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                     it came up at Start, before the line had opened (lineOpen).
                     Each of those says what the header says, in words the sheet
                     already has. */}
-                <p className="mt-9 text-balance font-display text-xl font-semibold leading-snug text-ink-900">
+                <p className="mt-4 text-balance font-display text-xl font-semibold leading-snug text-ink-900">
                   {phase === "ringing"
                     ? copy.connectingLine
                     : phase === "answering"
@@ -2420,7 +2417,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                               (agentMode ? copy.onTheLine : WAIN_AI_COPY.listening)}
                 </p>
                 {startHint && (
-                  <p className="mt-2 text-sm font-semibold text-ink-900">
+                  <p className="mt-2 text-sm font-semibold text-coral-800">
                     {view === "consent" ? ACCEPT_NUDGE : WAIN_AI_COPY.startNudge}
                   </p>
                 )}
@@ -2440,7 +2437,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                 {/* Once she is on the line the slot takes the spare height
                     (`flex-1`) for the conversation. Before that it holds one
                     button, so it is centred in the free space (`my-auto`) and
-                    carries a ring: «بدء مكالمة» is inside it and is the
+                    carries a coral ring: «بدء مكالمة» is inside it and is the
                     one thing to press, so the box is what gets pointed at
                     rather than the page around it. Not while the widget has
                     drawn nothing: the ring pointed at an empty box (2 December's scan, C4).
@@ -2456,7 +2453,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                       phase === "live" && !started && !reached
                         ? view === "none"
                           ? "my-auto h-44"
-                          : "my-auto h-44 ring-2 ring-sun-400"
+                          : "my-auto h-44 ring-2 ring-coral-400"
                         : "mt-4 min-h-[19rem] flex-1"
                     }`}
                   >
@@ -2489,7 +2486,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                 {agentMode ? (
                   <div aria-live="polite" data-last-action="">
                     {lastAction && (
-                      <p className="mt-3 rounded-xl bg-sun-50 px-3 py-2 text-xs font-semibold leading-relaxed text-ink-900">
+                      <p className="mt-3 rounded-xl bg-sea-50 px-3 py-2 text-xs font-semibold leading-relaxed text-sea-800">
                         {lastAction}
                       </p>
                     )}
@@ -2498,7 +2495,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                   lastAction && (
                     <p
                       aria-live="polite"
-                      className="mt-3 rounded-xl bg-sun-50 px-3 py-2 text-xs font-semibold leading-relaxed text-ink-900"
+                      className="mt-3 rounded-xl bg-sea-50 px-3 py-2 text-xs font-semibold leading-relaxed text-sea-800"
                     >
                       {lastAction}
                     </p>
@@ -2523,7 +2520,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                 {/* What she last DID to the page behind this sheet — the one
                     thing a caller who hangs up wants to find again (lastDone). */}
                 {lastDone && (
-                  <p className="mx-auto mt-3 max-w-xs rounded-xl bg-sun-50 px-3 py-2 text-xs font-semibold leading-relaxed text-ink-900">
+                  <p className="mx-auto mt-3 max-w-xs rounded-xl bg-sea-50 px-3 py-2 text-xs font-semibold leading-relaxed text-sea-800">
                     {lastDone}
                   </p>
                 )}
@@ -2551,7 +2548,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                   <Link
                     href="/salem"
                     onClick={closeSheet}
-                    className="mb-2 inline-flex min-h-11 items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+                    className="mb-2 inline-flex min-h-11 items-center rounded-xl bg-sea-600 px-5 text-sm font-semibold text-white transition hover:bg-sea-700"
                   >
                     {WAIN_AI_COPY.typeToSalem}
                   </Link>
@@ -2574,7 +2571,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
               phone turned sideways, the widget's slot pushed them below the
               fold — 16px of the red button peeking over the edge, the link
               out of sight (2 December's call-centre scan, C31). */}
-          <div className="shrink-0 border-t-[3px] border-ink-900 bg-sea-400 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <div className="shrink-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <div className="mx-auto w-full max-w-xl">
               {(phase === "ringing" || phase === "live" || phase === "answering") && (
                 /* The buttons, full width, one column: two 44px targets with a
@@ -2600,9 +2597,9 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                     <button
                       type="button"
                       onClick={endCall}
-                      className="group mx-auto inline-flex flex-col items-center gap-1.5 rounded-2xl px-3 py-1 text-sm font-semibold text-ink-900"
+                      className="group mx-auto inline-flex flex-col items-center gap-1.5 rounded-2xl px-3 py-1 text-sm font-semibold text-coral-800"
                     >
-                      <span className="grid size-16 place-items-center rounded-full bg-coral-600 text-white shadow-md ring-4 ring-white transition group-hover:bg-coral-700 group-active:scale-95">
+                      <span className="grid size-16 place-items-center rounded-full bg-coral-700 text-white shadow-md transition group-hover:bg-coral-800 group-active:scale-95">
                         <IconEndCall className="size-8" />
                       </span>
                       {WAIN_AI_COPY.hangUp}
@@ -2611,7 +2608,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                 </div>
               )}
 
-              <p className="mt-3 text-center text-2xs leading-relaxed text-ink-900">
+              <p className="mt-3 text-center text-2xs leading-relaxed text-ink-500">
                 {copy.micNote}{" "}
                 {/* It navigated under the sheet, so the tap looked like nothing
                     (UX survey M10, 26 November). On a call it opens beside the
@@ -2628,7 +2625,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                 <Link
                   href="/privacy"
                   data-no-view-transition=""
-                  className="underline"
+                  className="underline hover:text-coral-700"
                   onClick={(e) => {
                     if (inCall(phaseRef.current)) {
                       e.preventDefault();

@@ -140,9 +140,6 @@ export const GENERIC_LINES = {
   "social-bye": "مع السلامة! تلاقيني هني إذا احتجت شي.",
   "social-ok": "تمام!",
   "social-no": "ماشي! إذا غيّرت رايك، قول لي.",
-  // Said to somebody who says they want to die (social.ts, wholeAct): no
-  // place, and no «قول لي وش تبي» after it. ١١٢ is Kuwait's emergency number.
-  "social-care": "سلامتك أهم من كل شي. كلّم أحد تثق فيه الحين، وإذا الوضع خطر اتصل على ١١٢.",
   "ask-what": "قول لي وش تبي — قهوة، بحر، مطعم، ولا طلعة عيال.",
   "ask-area": "ما أدري وين أنت بالضبط. قول لي المنطقة — السالمية، حولي، مدينة الكويت — وأدوّر لك.",
 } as const;
@@ -173,7 +170,6 @@ const SOCIAL_KEY: Record<SocialAct, keyof typeof GENERIC_LINES | "social-who" | 
   bye: "social-bye",
   ok: "social-ok",
   no: "social-no",
-  care: "social-care",
 };
 
 function keyed(key: string, persona: PersonaId, note?: boolean): SpeechPart {

@@ -73,7 +73,7 @@ export function BusinessContact({ place }: { place: Place }) {
 
   const item =
     "flex min-h-tap items-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm " +
-    "font-semibold text-ink-700 shadow-sm transition hover:border-ink-900 hover:text-ink-900";
+    "font-semibold text-ink-700 shadow-sm transition hover:border-sea-300 hover:text-sea-700";
 
   return (
     <section className="mt-5" aria-label="تواصل مع المكان">
@@ -95,7 +95,7 @@ export function BusinessContact({ place }: { place: Place }) {
               rel="noopener noreferrer"
               className={item}
             >
-              <IconInstagram className="size-4 text-ink-900" />
+              <IconInstagram className="size-4 text-coral-600" />
               <span dir="ltr">@{instagram}</span>
             </a>
           </li>
@@ -103,7 +103,7 @@ export function BusinessContact({ place }: { place: Place }) {
         {websiteOk && (
           <li>
             <a href={website} target="_blank" rel="noopener noreferrer" className={item}>
-              <IconGlobe className="size-4 text-ink-900" />
+              <IconGlobe className="size-4 text-sea-600" />
               الموقع الإلكتروني
             </a>
           </li>

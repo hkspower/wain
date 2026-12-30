@@ -137,7 +137,7 @@ export default function Submissions({
             className={`min-h-tap rounded-full px-4 text-sm font-semibold transition ${
               filter === f
                 ? "bg-ink-900 text-white"
-                : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
+                : "border border-line-control bg-white text-ink-600 hover:border-sea-300"
             }`}
           >
             {f === "pending" ? "بانتظار المراجعة" : "كل الطلبات"}
@@ -146,7 +146,7 @@ export default function Submissions({
         <button
           type="button"
           onClick={() => void load()}
-          className="min-h-tap rounded-full border border-line-control bg-white px-4 text-sm font-semibold text-ink-600 transition hover:border-ink-900"
+          className="min-h-tap rounded-full border border-line-control bg-white px-4 text-sm font-semibold text-ink-600 transition hover:border-sea-300"
         >
           تحديث
         </button>
@@ -178,7 +178,7 @@ export default function Submissions({
                         {STATUS_LABEL[s.status]}
                       </span>
                       {cat && (
-                        <span className="rounded-full bg-sun-50 px-2 py-0.5 text-xs font-semibold text-ink-900">
+                        <span className="rounded-full bg-sea-50 px-2 py-0.5 text-xs font-semibold text-sea-700">
                           {cat.ar}
                         </span>
                       )}
@@ -199,7 +199,7 @@ export default function Submissions({
                     <button
                       type="button"
                       onClick={() => setOpen(isOpen ? null : s.id)}
-                      className="min-h-tap rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
+                      className="min-h-tap rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
                     >
                       {isOpen ? "إخفاء" : "التفاصيل"}
                     </button>

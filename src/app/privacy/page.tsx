@@ -4,7 +4,7 @@ import { IconCheck, IconGo } from "@/components/icons";
 import { IconLocate } from "@/components/icons-rare";
 import { WAIN_AI_ANY_AGENT_ENABLED, WAIN_AI_COPY } from "@/lib/wain-ai";
 import { TTS_BRIDGE_ON } from "@/lib/tts-bridge";
-import PageTop from "@/components/PageTop";
+import BackButton from "@/components/BackButton";
 
 export const metadata: Metadata = {
   title: "الخصوصية والكوكيز",
@@ -26,7 +26,7 @@ const noCookies = [
 export default function PrivacyPage() {
   return (
     <div className="measure mx-auto max-w-3xl gutter py-2 sm:py-3">
-      <PageTop />
+      <BackButton />
       <h1 className="font-display text-3xl font-bold text-ink-900 sm:text-4xl">
         الخصوصية والكوكيز
       </h1>
@@ -96,7 +96,7 @@ export default function PrivacyPage() {
       {/* Location */}
       <section className="mt-6 rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">
         <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-ink-900">
-          <IconLocate className="size-5 text-ink-900" />
+          <IconLocate className="size-5 text-sea-600" />
           موقعك
         </h2>
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-ink-600">

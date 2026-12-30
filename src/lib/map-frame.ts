@@ -408,8 +408,8 @@ export interface Clustered<T> {
  * the result the search ranked first — so the thing being looked at is never
  * swallowed by a number. Deterministic: same points in, same groups out.
  *
- * `lift` is how far a point's drawn head stands above it and to its right
- * (SearchMap: a surveyed pin's head, not an approximate one's). Two groups also merge when
+ * `lift` is how far a point's drawn head stands above it (SearchMap: a
+ * surveyed pin's head, not an approximate one's). Two groups also merge when
  * their HEADS are nearer than `CLUSTER_MERGE`, because the head is what covers
  * a neighbour: a surveyed pin and an approximate one 36.9px apart at the point
  * were 23.8px apart at the head, and at 320 the Gulf Road cafés covered half
@@ -421,7 +421,7 @@ export interface Clustered<T> {
 export function clusterPoints<T>(
   points: { x: number; y: number; item: T }[],
   apart: (item: T) => boolean = () => false,
-  lift: (item: T) => { x: number; y: number } = () => ({ x: 0, y: 0 })
+  lift: (item: T) => number = () => 0
 ): Clustered<T>[] {
   // Every group carries the input position of its first member, and the
   // answer comes back in that order. It used to be «groups, then the ones kept
@@ -429,7 +429,7 @@ export function clusterPoints<T>(
   // the overlay, React moved its node, and a pin that moves under the pointer
   // between mousedown and mouseup never receives the click: on a desktop the
   // first click on a pin stopped opening its place.
-  type Acc = { sx: number; sy: number; hx: number; hy: number; first: number; members: T[] };
+  type Acc = { sx: number; sy: number; sl: number; first: number; members: T[] };
   const alone: (Clustered<T> & { first: number })[] = [];
   const cells = new Map<string, Acc>();
   points.forEach((p, i) => {
@@ -439,20 +439,17 @@ export function clusterPoints<T>(
     }
     const key = `${Math.floor(p.x / CLUSTER_CELL)},${Math.floor(p.y / CLUSTER_CELL)}`;
     let cell = cells.get(key);
-    if (!cell) cells.set(key, (cell = { sx: 0, sy: 0, hx: 0, hy: 0, first: i, members: [] }));
+    if (!cell) cells.set(key, (cell = { sx: 0, sy: 0, sl: 0, first: i, members: [] }));
     cell.sx += p.x;
     cell.sy += p.y;
-    const l = lift(p.item);
-    cell.hx += p.x + l.x;
-    cell.hy += p.y - l.y;
+    cell.sl += lift(p.item);
     cell.members.push(p.item);
   });
-  // (hx, hy): where the members' heads are, on average.
+  // `l`: the members' mean lift, so `y − l` is where their heads are.
   const groups = [...cells.values()].map((c) => ({
     x: c.sx / c.members.length,
     y: c.sy / c.members.length,
-    hx: c.hx / c.members.length,
-    hy: c.hy / c.members.length,
+    l: c.sl / c.members.length,
     first: c.first,
     members: c.members,
   }));
@@ -464,15 +461,14 @@ export function clusterPoints<T>(
         const b = groups[j];
         if (
           Math.hypot(a.x - b.x, a.y - b.y) >= CLUSTER_MERGE &&
-          Math.hypot(a.hx - b.hx, a.hy - b.hy) >= CLUSTER_MERGE
+          Math.hypot(a.x - b.x, a.y - a.l - (b.y - b.l)) >= CLUSTER_MERGE
         )
           continue;
         const n = a.members.length + b.members.length;
         groups[i] = {
           x: (a.x * a.members.length + b.x * b.members.length) / n,
           y: (a.y * a.members.length + b.y * b.members.length) / n,
-          hx: (a.hx * a.members.length + b.hx * b.members.length) / n,
-          hy: (a.hy * a.members.length + b.hy * b.members.length) / n,
+          l: (a.l * a.members.length + b.l * b.members.length) / n,
           first: Math.min(a.first, b.first),
           members: [...a.members, ...b.members],
         };
@@ -489,8 +485,8 @@ export function clusterPoints<T>(
 
 /** How far a callout reaches from its pin: about half its widest. */
 const CALLOUT_HALF_W = 120;
-/** The pin and a three-line callout, stacked above the coordinate. */
-const CALLOUT_ABOVE = 132;
+/** Head, nose and a three-line callout, stacked above the coordinate. */
+const CALLOUT_ABOVE = 124;
 
 /**
  * Which way a pin's callout opens, from where the pin stands in PIXELS.

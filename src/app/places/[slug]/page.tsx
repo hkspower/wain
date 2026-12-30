@@ -9,6 +9,7 @@ import PlaceLive from "@/components/PlaceLive";
 import {
   distanceKm,
   getPlace,
+  placeGradient,
   places,
 } from "@/lib/places";
 import { getCategory } from "@/lib/place-kit";
@@ -16,7 +17,7 @@ import { photoOf } from "@/lib/photos";
 import { LANDMARKS, PLACE_SLOTS } from "@/lib/landmarks.g";
 import { shown } from "@/lib/landmark-gate";
 import { OG_BASE } from "@/lib/site-meta";
-import PageTop from "@/components/PageTop";
+import BackButton from "@/components/BackButton";
 
 export function generateStaticParams() {
   return places.map((place) => ({ slug: place.slug }));
@@ -142,10 +143,11 @@ export default async function PlacePage({
 
   return (
     <>
-      <PageTop />
+      <BackButton fallback="/explore" />
       <PlaceLive
         slug={slug}
         initial={place}
+        heroClass={placeGradient(place)}
         heroKind={heroKind}
         art={art}
         /* Renders nothing unless the photograph's licence needs it named. */

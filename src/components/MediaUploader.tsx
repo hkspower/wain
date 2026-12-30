@@ -116,7 +116,7 @@ export default function MediaUploader({
             )}
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex min-h-tap cursor-pointer items-center rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900">
+            <label className="inline-flex min-h-tap cursor-pointer items-center rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300">
               {logo ? "بدّل الشعار" : "اختر شعار"}
               <input
                 type="file" accept={ACCEPT_ATTR} className="sr-only" disabled={disabled}
@@ -127,7 +127,7 @@ export default function MediaUploader({
               <button
                 type="button"
                 onClick={() => { urls.drop(logo.preview); onLogo(null); }}
-                className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-ink-900"
+                className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-sea-700"
               >
                 <IconClose className="size-4" />
                 احذف
@@ -158,7 +158,7 @@ export default function MediaUploader({
             acceptPhotos(e.dataTransfer.files);
           }}
           className={`flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed px-4 py-5 text-center transition ${
-            dragging ? "border-ink-900 bg-sun-50" : "border-line-strong bg-sand-100 hover:border-ink-900"
+            dragging ? "border-sea-400 bg-sea-50" : "border-line-strong bg-sand-100 hover:border-sea-300"
           }`}
         >
           <span className="text-sm font-semibold text-ink-700">

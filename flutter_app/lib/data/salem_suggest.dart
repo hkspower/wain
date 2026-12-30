@@ -21,14 +21,7 @@ import 'find_moment.dart' show DayPart, dayPart;
 import 'models.dart';
 import 'salem_followup.dart';
 import 'search.dart'
-    show
-        SearchHit,
-        SearchIndex,
-        declitic,
-        isTopicless,
-        normalise,
-        search,
-        tokenize;
+    show SearchHit, SearchIndex, declitic, isTopicless, normalise, search, tokenize;
 import 'search_data.g.dart' show kFiller, kSynonyms;
 import 'voice_lines.dart' show isKuwaitNight, isSummerMonth;
 
@@ -127,7 +120,9 @@ List<String> finds(String text, ChatContext? ctx, Guide g, AnswerClock clock) =>
     _read(text, ctx, g, clock).shown;
 
 _Read _read(String text, ChatContext? ctx, Guide g, AnswerClock clock) {
-  final screen = screenOf(ctx, (s) => g.bySlug[s]);
+  final screen = ctx == null
+      ? null
+      : onScreenIndex([for (final s in ctx.shown) ?g.bySlug[s]]);
   final intent = readFollowUp(text, ctx, null, g.areas, screen);
   var shown = <String>[];
   var found = 0;

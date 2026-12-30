@@ -26,8 +26,8 @@ export default function manifest(): MetadataRoute.Manifest {
         icons: [{ src: "/brand/app-icon-192.png", sizes: "192x192", type: "image/png" }],
       },
     ],
-    background_color: "#fffcf5",
-    theme_color: "#fffcf5",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     lang: "ar",
     dir: "rtl",
     icons: [

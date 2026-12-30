@@ -1,6 +1,6 @@
 /// What is said to a person and not to a search box (`SocialAct` and
 /// `Opener` in `src/lib/social.ts`). Its own file so the answer's sentences
-/// (voice_lines.dart) and the reader of a message (social_reader.dart) can both
+/// (voice_lines.dart) and the chat's reader (salem_followup.dart) can both
 /// name it without importing each other.
 library;
 
@@ -18,9 +18,6 @@ enum SocialAct {
   bye,
   ok,
   no,
-
-  /// Somebody in distress: one line, and no places.
-  care,
 }
 
 /// The four acts that can open a question: «هلا، أبي قهوة».
@@ -46,7 +43,6 @@ String socialKey(SocialAct act) => switch (act) {
   SocialAct.bye => 'social-bye',
   SocialAct.ok => 'social-ok',
   SocialAct.no => 'social-no',
-  SocialAct.care => 'social-care',
 };
 
 /// The act's name on the wire — the web's `SocialAct` string, which the

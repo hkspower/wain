@@ -55,7 +55,7 @@ const STEPS: { id: OrderStatus; labelAr: string }[] = [
 
 const TONE: Record<OrderStatus, string> = {
   placed: "bg-sun-100 text-sun-900",
-  ready: "bg-sun-50 text-ink-900",
+  ready: "bg-sea-50 text-sea-700",
   collected: "bg-palm-500/12 text-palm-700",
   cancelled: "bg-sand-200 text-ink-600",
 };
@@ -87,7 +87,7 @@ function agoAr(iso: string | null | undefined): string {
 const POLL_MS = 45_000;
 
 const ACTION =
-  "inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-ink-900 disabled:opacity-50";
+  "inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-sea-700 disabled:opacity-50";
 
 function CardHead({ order, chip }: { order: TrackedOrder; chip: React.ReactNode }) {
   return (
@@ -101,14 +101,14 @@ function CardHead({ order, chip }: { order: TrackedOrder; chip: React.ReactNode 
         </div>
         <Link
           href={`/places/${order.placeSlug}/`}
-          className="group mt-1 inline-flex items-center gap-1 text-sm font-semibold text-ink-700 transition hover:text-ink-900"
+          className="group mt-1 inline-flex items-center gap-1 text-sm font-semibold text-ink-700 transition hover:text-sea-700"
         >
           {order.placeNameAr}
           <IconGo className="size-3.5 transition group-hover:-translate-x-0.5" />
         </Link>
       </div>
       <span className="flex items-center gap-1.5 rounded-full bg-sand-100 px-3 py-1.5 text-sm font-semibold text-ink-700">
-        <IconClock className="size-4 text-ink-900" />
+        <IconClock className="size-4 text-sea-600" />
         {timeAr(order.pickupAt)}
       </span>
     </div>
@@ -308,7 +308,7 @@ function DbCard({ order, onForget }: { order: TrackedOrder; onForget: () => void
       )}
 
       {status === "ready" && (
-        <p className="mt-4 rounded-2xl bg-sun-50 p-3 text-sm font-semibold text-ink-900" role="status">
+        <p className="mt-4 rounded-2xl bg-sea-50 p-3 text-sm font-semibold text-sea-800" role="status">
           طلبك جاهز — قول رقم <span dir="ltr">{order.reference}</span> عند الاستلام، والدفع عندهم.
         </p>
       )}

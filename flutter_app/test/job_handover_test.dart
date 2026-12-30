@@ -78,7 +78,7 @@ class _NoPlayer implements ClipPlayer {
   @override
   Future<bool> playBytes(Uint8List mp3) async => true;
   @override
-  Future<int> playClips(List<Clip> clips) async => clips.length;
+  Future<bool> playClips(List<Clip> clips) async => true;
   @override
   Future<void> stop() async {}
 }

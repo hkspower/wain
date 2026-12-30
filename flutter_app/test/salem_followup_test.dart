@@ -9,7 +9,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wain/ai/config.dart' show ChatCopy;
 import 'package:wain/ai/tools.dart';
 import 'package:wain/data/catalogue.dart';
 import 'package:wain/data/places.g.dart';
@@ -25,8 +24,6 @@ Map<String, Object?> _wire(FollowUp f) => {
   if (f.slug != null) 'slug': f.slug,
   if (f.price) 'price': true,
   if (f.facts) 'about': 'facts',
-  if (f.fact != null) 'what': f.fact,
-  if (f.asked != null) 'asked': f.asked,
   if (f.all) 'all': true,
   if (f.at != null) 'at': f.at,
   if (f.act != null) 'act': f.act!.name,
@@ -54,17 +51,6 @@ void main() {
       }
     },
   );
-
-  test('what nothing here says of a place is answered in the same words', () {
-    final lines = (follow['factLines'] as List).cast<Map>();
-    expect(lines.length, 3);
-    for (final l in lines) {
-      expect(
-        ChatCopy.factNote(kPlaces.first.nameAr, l['asked'] as String?),
-        l['line'],
-      );
-    }
-  });
 
   test('a part of Kuwait with nothing in it is named back as it was typed', () {
     final cases = (fixture['elsewhere'] as List).cast<Map>();
@@ -152,7 +138,7 @@ void main() {
           shown: shown,
         );
         final shownPlaces = [for (final s in shown) getPlace(s)!];
-        final screen = screenOf(ctx, getPlace);
+        final screen = onScreenIndex(shownPlaces);
         expect(
           followUpChips(ctx, shownPlaces, month: clock.month, hour: clock.hour),
           c['chips'],

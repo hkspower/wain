@@ -16,13 +16,20 @@ const KIND_LABEL: Record<DocKind, string> = {
   page: "صفحة",
 };
 
+const KIND_TONE: Record<DocKind, string> = {
+  place: "bg-coral-50 text-coral-700",
+  category: "bg-sea-50 text-sea-700",
+  area: "bg-palm-500/12 text-palm-700",
+  page: "bg-sand-200 text-ink-600",
+};
+
 /** Wrap matched words so it is obvious why a result came back. */
 function Marked({ text, matched, highlight }: { text: string; matched: string[]; highlight: typeof Highlight }) {
   return (
     <>
       {highlight(text, matched).map((part, i) =>
         part.hit ? (
-          <mark key={i} className="rounded bg-sun-200 px-0.5 text-ink-900">
+          <mark key={i} className="rounded bg-sun-200/70 px-0.5 text-ink-900">
             {part.text}
           </mark>
         ) : (
@@ -42,26 +49,26 @@ function Thumb({ hit }: { hit: SearchHit }) {
         aria-hidden="true"
         className={`grid size-11 shrink-0 place-items-center rounded-xl ${PLACE_TINT}`}
       >
-        <PlaceIcon slug={slug} colour className="size-8" />
+        <PlaceIcon slug={slug} className="size-7" />
       </span>
     );
   }
   if (doc.kind === "category" && doc.category) {
     return (
-      <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${PLACE_TINT}`}>
+      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-sea-50 text-sea-700">
         <CategoryIcon name={getCategory(doc.category)?.icon ?? "all"} className="size-6" />
       </span>
     );
   }
   if (doc.kind === "area") {
     return (
-      <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${PLACE_TINT}`}>
+      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-palm-500/12 text-palm-700">
         <IconPinSolid className="size-5" />
       </span>
     );
   }
   return (
-    <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${PLACE_TINT}`}>
+    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-sand-100 text-ink-500">
       <IconCompass className="size-5" />
     </span>
   );
@@ -186,9 +193,9 @@ export default function SearchResults({
             onBlur={() => slug && onActiveSlug?.(null)}
             className={`group flex items-center gap-2 rounded-xl border p-2 transition ${
               i === activeIndex
-                ? "border-ink-900 bg-sun-50/60 ring-2 ring-sun-200"
+                ? "border-sea-300 bg-sea-50/60 ring-2 ring-sea-100"
                 : linked
-                  ? "border-ink-900 bg-sun-50/40"
+                  ? "border-sea-300 bg-sea-50/40"
                   : "border-line bg-white hover:border-line-strong hover:bg-sand-100"
             }`}
           >
@@ -198,7 +205,7 @@ export default function SearchResults({
                 <span className="truncate font-semibold text-ink-900">
                   <Marked text={hit.doc.title} matched={hit.matched} highlight={highlight} />
                 </span>
-                <span className="rounded-full bg-sand-100 px-2 py-0.5 text-xs font-semibold text-ink-600">
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${KIND_TONE[hit.doc.kind]}`}>
                   {KIND_LABEL[hit.doc.kind]}
                 </span>
               </span>
@@ -207,7 +214,7 @@ export default function SearchResults({
               </span>
             </span>
             {hit.doc.kind === "place" && <PlaceMeta id={hit.doc.id} />}
-            <IconGo className="size-4 shrink-0 text-ink-400 transition group-hover:-translate-x-1 group-hover:text-ink-900" />
+            <IconGo className="size-4 shrink-0 text-sand-400 transition group-hover:-translate-x-1 group-hover:text-sea-600" />
           </Link>
         </li>
         );

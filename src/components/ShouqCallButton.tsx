@@ -212,8 +212,8 @@ export default function ShouqCallButton({
           : size === "call"
             ? `bg-palm-600 text-white shadow-lg shadow-palm-700/30 hover:bg-palm-700 active:scale-95 ${open ? "ring-4 ring-palm-500" : ""}`
             : open
-              ? "bg-palm-600 text-white shadow-md"
-              : "text-palm-700 hover:bg-palm-500/10"
+              ? "bg-coral-600 text-white shadow-md"
+              : "text-coral-700 hover:bg-coral-50"
       } ${className}`}
     >
       {size === "call" ? (
@@ -229,7 +229,9 @@ export default function ShouqCallButton({
       {phase === "ringing" && (
         <span
           aria-hidden="true"
-          className="absolute inset-0 animate-ping rounded-full bg-palm-500/40 motion-reduce:animate-none"
+          className={`absolute inset-0 animate-ping rounded-full motion-reduce:animate-none ${
+            size === "call" || size === "pill" ? "bg-palm-500/40" : "bg-coral-500/40"
+          }`}
         />
       )}
     </button>

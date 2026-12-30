@@ -121,11 +121,11 @@
     "shouq/try-souq-al-watiya": "/voice/shouq/try-souq-al-watiya.mp3",
     "shouq/best-souq-al-watiya": "/voice/shouq/best-souq-al-watiya.mp3",
     "shouq/try-salhia-complex": "/voice/shouq/try-salhia-complex.mp3",
-    "shouq/best-salhia-complex": "/voice/shouq/best-mall-360.mp3",
+    "shouq/best-salhia-complex": "/voice/shouq/best-salhia-complex.mp3",
     "shouq/try-dickson-house": "/voice/shouq/try-dickson-house.mp3",
-    "shouq/best-dickson-house": "/voice/shouq/best-sadu-house.mp3",
+    "shouq/best-dickson-house": "/voice/shouq/best-dickson-house.mp3",
     "shouq/try-al-shaab-beach": "/voice/shouq/try-al-shaab-beach.mp3",
-    "shouq/best-al-shaab-beach": "/voice/shouq/best-messilah-beach.mp3",
+    "shouq/best-al-shaab-beach": "/voice/shouq/best-al-shaab-beach.mp3",
     "shouq/try-kuwait-fairground": "/voice/shouq/try-kuwait-fairground.mp3",
     "shouq/best-kuwait-fairground": "/voice/shouq/best-kuwait-fairground.mp3",
     "shouq/try-souq-al-safafeer": "/voice/shouq/try-souq-al-safafeer.mp3",
@@ -135,7 +135,7 @@
     "shouq/try-al-fanar-mall": "/voice/shouq/try-al-fanar-mall.mp3",
     "shouq/best-al-fanar-mall": "/voice/shouq/best-al-fanar-mall.mp3",
     "shouq/try-modern-art-museum": "/voice/shouq/try-modern-art-museum.mp3",
-    "shouq/best-modern-art-museum": "/voice/shouq/best-sadu-house.mp3"
+    "shouq/best-modern-art-museum": "/voice/shouq/best-modern-art-museum.mp3"
   },
   "hashes": {
     "shouq/hello": "59d5ff53676ba192",

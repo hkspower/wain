@@ -528,7 +528,7 @@ export default function SearchClient() {
             aria-activedescendant={hits.length ? optionId(LISTBOX_ID, active) : undefined}
             aria-label="ابحث في كل محتوى وين"
             placeholder="اكتب اسم مكان، منطقة، أو جو…"
-            className="w-full rounded-2xl border border-line-control bg-white py-4 pe-12 ps-12 text-lg text-ink-800 shadow-sm outline-none transition placeholder:text-ink-500/60 focus:border-ink-900"
+            className="w-full rounded-2xl border border-line-control bg-white py-4 pe-12 ps-12 text-lg text-ink-800 shadow-sm outline-none transition placeholder:text-ink-500/60 focus:border-sea-400"
           />
           {q && (
             <button
@@ -565,8 +565,8 @@ export default function SearchClient() {
                   aria-pressed={kind === f.id}
                   className={`min-h-tap rounded-full px-4 text-sm font-semibold transition ${
                     kind === f.id
-                      ? "border border-ink-900 bg-ink-900 text-white"
-                      : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
+                      ? "border border-sea-200 bg-sea-100 text-sea-700"
+                      : "border border-line-control bg-white text-ink-600 hover:border-sea-300"
                   }`}
                 >
                   {/* opacity-70 put the count at 3.97:1 on white — it reads as a
@@ -638,7 +638,7 @@ export default function SearchClient() {
                         // job as typing does (review of 14 November, search 511).
                         noteTypedQuestion(s);
                       }}
-                      className="flex min-h-tap items-center rounded-full border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
+                      className="flex min-h-tap items-center rounded-full border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
                     >
                       {s}
                     </button>
@@ -654,7 +654,7 @@ export default function SearchClient() {
                 تبي تحكي بدال ما تكتب؟
                 <Link
                   href="/find/"
-                  className="inline-flex min-h-tap items-center gap-2 rounded-full bg-ink-900 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-ink-700"
+                  className="inline-flex min-h-tap items-center gap-2 rounded-full bg-sea-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-sea-700"
                 >
                   <IconCall className="size-4" aria-hidden="true" />
                   كلّمي شوق
@@ -672,7 +672,7 @@ export default function SearchClient() {
                   <li key={cat.id}>
                     <Link
                       href={`/explore/?category=${cat.id}`}
-                      className="flex min-h-tap items-center gap-2 rounded-full border border-line-control bg-white px-3.5 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
+                      className="flex min-h-tap items-center gap-2 rounded-full border border-line-control bg-white px-3.5 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
                     >
                       <CategoryIcon name={cat.icon} className="size-4 text-ink-500" />
                       {cat.ar}
@@ -843,13 +843,13 @@ function PhoneMap({
       type="button"
       onClick={() => onOpen(true)}
       aria-expanded="false"
-      className="flex min-h-tap w-full items-center justify-between gap-3 rounded-2xl border border-line-control bg-white px-4 py-2.5 text-sm font-semibold text-ink-800 shadow-sm transition hover:border-ink-900"
+      className="flex min-h-tap w-full items-center justify-between gap-3 rounded-2xl border border-line-control bg-white px-4 py-2.5 text-sm font-semibold text-ink-800 shadow-sm transition hover:border-sea-300"
     >
       <span className="flex items-center gap-2">
-        <IconMap className="size-4 text-ink-900" />
+        <IconMap className="size-4 text-sea-600" />
         {toArabicDigits(places.length)} على الخريطة
       </span>
-      <span className="text-xs text-ink-900">اعرض الخريطة</span>
+      <span className="text-xs text-sea-700">اعرض الخريطة</span>
     </button>
   );
 }

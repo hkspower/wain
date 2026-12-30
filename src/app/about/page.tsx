@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { IconGo, IconPinSolid, IconSend, IconSparkle } from "@/components/icons";
 import { countAr, places, PLACES_COUNT } from "@/lib/places";
-import PageTop from "@/components/PageTop";
+import BackButton from "@/components/BackButton";
 
 export const metadata: Metadata = {
   title: "عن وين",
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <div className="measure mx-auto max-w-3xl gutter py-2 sm:py-3">
-      <PageTop />
+      <BackButton />
       <h1 className="font-display text-3xl font-bold text-ink-900 sm:text-4xl">
         وين؟ شنو هذا
       </h1>
@@ -23,7 +23,7 @@ export default function AboutPage() {
         <p>
           <strong className="text-ink-900">وين</strong> كلمة نقولها كل يوم — في جروب
           العايلة، في جروب الربع، كل خميس من زمان:{" "}
-          <strong className="text-ink-900">وين الطلعة اليوم؟</strong>
+          <strong className="text-coral-700">وين الطلعة اليوم؟</strong>
         </p>
         <p>
           وين يجاوب على هذا السؤال. دليل مختار لأحلى ما في الكويت — المعالم، الأسواق
@@ -55,7 +55,7 @@ export default function AboutPage() {
           },
         ].map((item) => (
           <div key={item.title} className="rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">
-            <span className="grid size-10 place-items-center rounded-2xl bg-sun-100 text-ink-900" aria-hidden="true">
+            <span className="grid size-10 place-items-center rounded-2xl bg-sea-100 text-sea-700" aria-hidden="true">
               {item.icon}
             </span>
             <h2 className="mt-2 font-display text-lg font-semibold text-ink-900">{item.title}</h2>
@@ -64,11 +64,11 @@ export default function AboutPage() {
         ))}
       </div>
 
-      <div className="mt-10 rounded-3xl bg-sea-400 p-4 sm:p-5 text-center text-ink-900 shadow-xs">
+      <div className="mt-10 rounded-3xl bg-sea-700 p-4 sm:p-5 text-center text-white shadow-xs">
         <p className="font-display text-2xl font-bold">
           {countAr(places.length, PLACES_COUNT)} جاهز لك
         </p>
-        <p className="mt-1 text-sm">من أبراج الكويت لين مقاهي المباركية.</p>
+        <p className="mt-1 text-sm text-sea-100">من أبراج الكويت لين مقاهي المباركية.</p>
       </div>
 
       <div className="mt-10 text-center">
@@ -94,7 +94,7 @@ export default function AboutPage() {
       <div className="mt-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-line pt-6 text-sm">
         <Link
           href="/add"
-          className="flex min-h-tap items-center gap-1.5 font-semibold text-ink-700 transition hover:text-ink-900"
+          className="flex min-h-tap items-center gap-1.5 font-semibold text-ink-700 transition hover:text-sea-700"
         >
           سجّل مكانك
           <span className="rounded-full bg-palm-500/12 px-1.5 py-0.5 text-xs font-semibold text-palm-700">
@@ -103,7 +103,7 @@ export default function AboutPage() {
         </Link>
         <Link
           href="/privacy"
-          className="flex min-h-tap items-center text-ink-500 transition hover:text-ink-900"
+          className="flex min-h-tap items-center text-ink-500 transition hover:text-sea-700"
         >
           الخصوصية والكوكيز
         </Link>

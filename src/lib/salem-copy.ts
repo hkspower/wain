@@ -135,9 +135,6 @@ export const WAIN_AI_CHAT_COPY = {
     ok: "تمام! إذا تبي غيرها قول «غيره»، أو اسألني عن شي ثاني.",
     okFresh: "تمام! قول لي وش تبي وأدوّر لك.",
     no: "أوكي! إذا احتجت شي قول لي.",
-    // Somebody in distress (lib/social.ts, wholeAct). The same words as شوق's
-    // line for it, and no places under them.
-    care: "سلامتك أهم من كل شي. كلّم أحد تثق فيه الحين، وإذا الوضع خطر اتصل على ١١٢.",
   },
   // A follow-up with nothing to follow («غيره» as the first thing said), and
   // «قريب مني» on a page that never asks where you are.

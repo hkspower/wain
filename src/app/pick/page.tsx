@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import PageTop from "@/components/PageTop";
+import BackButton from "@/components/BackButton";
 import PickClient from "./PickClient";
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export default function PickPage() {
   return (
     <>
       <link rel="preconnect" href="https://www.openstreetmap.org" />
-      <PageTop />
+      <BackButton />
       <Suspense>
         <PickClient />
       </Suspense>

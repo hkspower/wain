@@ -241,7 +241,7 @@ export default function ShareHangout({
   return (
     <section id={id} className="mt-5 scroll-mt-4 rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">
       <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink-900">
-        <IconSend className="size-5 text-ink-900" />
+        <IconSend className="size-5 text-sea-700" />
         رسّلها للربع
       </h2>
       {/* The plan, ready: what and when, in one line, with «غيّر» for the
@@ -262,7 +262,7 @@ export default function ShareHangout({
           onClick={() => { haptic("select"); setOpen((o) => !o); }}
           aria-expanded={open}
           aria-controls={id ? `${id}-choices` : undefined}
-          className="inline-flex min-h-tap shrink-0 items-center gap-1 rounded-full px-3 text-sm font-semibold text-ink-900 transition hover:bg-sun-50"
+          className="inline-flex min-h-tap shrink-0 items-center gap-1 rounded-full px-3 text-sm font-semibold text-sea-700 transition hover:bg-sea-50"
         >
           {open ? "تمام" : "غيّر"}
           <span aria-hidden="true" className={`transition ${open ? "-rotate-90" : ""}`}>‹</span>
@@ -321,7 +321,7 @@ export default function ShareHangout({
                   className={`min-h-tap max-w-full truncate rounded-full px-4 text-sm font-semibold transition disabled:opacity-40 ${
                     active
                       ? "bg-ink-900 text-white"
-                      : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
+                      : "border border-line-control bg-white text-ink-600 hover:border-sea-300"
                   }`}
                 >
                   {c.nameAr}
@@ -345,7 +345,7 @@ export default function ShareHangout({
                 aria-pressed={active}
                 className={`min-h-tap rounded-full px-4 text-sm font-semibold transition ${
                   active
-                    ? "bg-ink-900 text-white shadow-sm"
+                    ? "bg-sea-700 text-white shadow-sm"
                     : "border border-line-control bg-sand-100 text-ink-700 hover:bg-sand-200"
                 }`}
               >
@@ -368,7 +368,7 @@ export default function ShareHangout({
           disabled={!ready || busy || (listMode && listed.length < 2)}
           // py-2: `tap` is 24px under a mouse, which is this line of type and no
           // more, so on a computer the panel's one button was a flat sliver.
-          className="inline-flex min-h-tap items-center gap-2 rounded-xl bg-ink-900 px-6 py-2 text-base font-semibold text-white shadow-sm transition hover:bg-ink-700 disabled:opacity-60"
+          className="inline-flex min-h-tap items-center gap-2 rounded-xl bg-sea-700 px-6 py-2 text-base font-semibold text-white shadow-sm transition hover:bg-sea-800 disabled:opacity-60"
         >
           <IconSend className="size-4" />
           {busy ? "لحظة…" : listMode ? "رسّل القائمة" : "رسّلها"}
@@ -426,7 +426,7 @@ export default function ShareHangout({
                 /* the text is already on screen, selectable */
               }
             }}
-            className="mt-2 inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
+            className="mt-2 inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
           >
             <IconCopy className="size-4" />
             انسخ

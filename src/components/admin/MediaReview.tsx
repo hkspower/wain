@@ -81,7 +81,7 @@ export default function MediaReview({
               className={`inline-flex min-h-tap items-center gap-1.5 rounded-xl px-4 text-sm font-semibold transition ${
                 logoApproved
                   ? "bg-palm-600 text-white"
-                  : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
+                  : "border border-line-control bg-white text-ink-600 hover:border-sea-300"
               }`}
             >
               {logoApproved ? <IconCheck className="size-4" /> : <IconClose className="size-4" />}
@@ -101,7 +101,7 @@ export default function MediaReview({
               <button
                 type="button"
                 onClick={() => onSelected(imagePaths)}
-                className="min-h-tap rounded-xl px-3 text-xs font-semibold text-ink-900 transition hover:underline"
+                className="min-h-tap rounded-xl px-3 text-xs font-semibold text-sea-700 transition hover:underline"
               >
                 اعتمد الكل
               </button>

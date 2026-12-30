@@ -27,8 +27,8 @@ import type { Place } from "@/lib/places";
 import { PRICE_LABEL, SETTING_LABEL } from "@/lib/place-words";
 import { directionsLink } from "@/lib/directions";
 
-/** A chip on the header's sea: the facts that decide an outing, in words. */
-const CHIP = "flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-ink-900";
+/** A chip on the dark header: the facts that decide an outing, in words. */
+const CHIP = "flex items-center gap-1 rounded-full bg-white/12 px-2.5 py-1 text-xs font-semibold text-white";
 
 /** One line of «when to go»: what it is at the start, the answer at the end. */
 function Fact({ icon, name, children }: { icon: ReactNode; name: string; children: ReactNode }) {
@@ -62,6 +62,7 @@ function Fact({ icon, name, children }: { icon: ReactNode; name: string; childre
  */
 export default function PlaceView({
   place,
+  heroClass,
   heroKind,
   art,
   credit,
@@ -69,6 +70,9 @@ export default function PlaceView({
   relatedPlaces,
 }: {
   place: Place;
+  /** The header's navy, computed on the server by `placeGradient`: its
+   *  direction is keyed to the slug. */
+  heroClass: string;
   /**
    * What the header holds, which decides its shape: the place's drawing stands
    * beside its name, and a picture — a photograph, or a landmark's generated
@@ -99,13 +103,13 @@ export default function PlaceView({
       >
         {place.nameAr}
       </h1>
-      <p className="mt-0.5 text-sm text-ink-600 sm:text-base">
+      <p className="mt-0.5 text-sm text-sea-200 sm:text-base">
         <span lang="en" dir="ltr">
           {place.name}
         </span>
       </p>
-      <p className="mt-2 flex items-center gap-1.5 text-sm text-ink-700">
-        <IconPinSolid className="size-4 shrink-0 text-coral-600" />
+      <p className="mt-2 flex items-center gap-1.5 text-sm text-sea-100">
+        <IconPinSolid className="size-4 shrink-0 text-sea-300" />
         {place.areaAr}
       </p>
     </>
@@ -120,7 +124,7 @@ export default function PlaceView({
         {place.rating !== undefined && (
           <li className={CHIP}>
             <span role="img" aria-label={`التقييم ${toArabicNumber(place.rating)} من ٥`} className="flex items-center gap-1">
-              <IconStar className="size-3.5 text-sun-500" />
+              <IconStar className="size-3.5 text-sun-400" />
               {toArabicNumber(place.rating)}
             </span>
           </li>
@@ -142,7 +146,7 @@ export default function PlaceView({
           target="_blank"
           rel="noopener noreferrer"
           data-top-directions=""
-          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-ink-900 px-3 text-sm font-semibold text-white transition hover:bg-ink-700 sm:flex-none sm:px-6"
+          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-semibold text-sea-800 transition hover:bg-sea-50 sm:flex-none sm:px-6"
         >
           <IconOpen className="size-4" aria-hidden="true" />
           الاتجاهات
@@ -150,7 +154,7 @@ export default function PlaceView({
         <a
           href="#share"
           data-top-share=""
-          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-semibold text-ink-900 transition hover:bg-sand-100 sm:flex-none sm:px-6"
+          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-white/40 bg-white/10 px-3 text-sm font-semibold text-white transition hover:bg-white/20 sm:flex-none sm:px-6"
         >
           <IconSend className="size-4" aria-hidden="true" />
           رسّلها للربع
@@ -174,14 +178,10 @@ export default function PlaceView({
 
           --d is the drawing's size. Its ground is at 40 of its 48 units, so
           the box is pulled down by the last sixth: the ground is then the line
-          between the two halves, the sky with the name over it and the sea
-          with the facts under it. The sea is the drawing's own (PlaceDrawing),
-          so its edge is the drawing's ground, or its wave. */}
+          between the two halves, and a sea below it has room. */}
       <header
         data-place-header=""
-        className={`relative overflow-hidden rounded-3xl text-ink-900 [--d:clamp(6.5rem,34vw,8.25rem)] sm:[--d:13rem] ${
-          heroKind === "picture" ? "bg-sea-400" : "bg-sun-100"
-        }`}
+        className={`relative overflow-hidden rounded-3xl text-white [--d:clamp(6.5rem,34vw,8.25rem)] sm:[--d:13rem] ${heroClass}`}
       >
         {heroKind === "picture" ? (
           // A picture is not cut and not written on: whole at 3:2, over the
@@ -235,18 +235,18 @@ export default function PlaceView({
           outing. Price, setting and shisha are chips in the header now. */}
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
         <dl className="divide-y divide-line rounded-2xl border border-line bg-white px-3 py-0.5 shadow-xs sm:grid">
-          <Fact icon={<IconClock className="size-5 text-ink-900" />} name="أحسن وقت">
+          <Fact icon={<IconClock className="size-5 text-sea-600" />} name="أحسن وقت">
             {place.bestTimeAr}
           </Fact>
           {/* Kuwait's weather decides most outings for a third of the year, so
               it belongs on the page and not only in the search index. */}
-          <Fact icon={<IconSun className="size-5 text-ink-900" />} name="الموسم">
+          <Fact icon={<IconSun className="size-5 text-sea-600" />} name="الموسم">
             {place.seasonAr}
           </Fact>
         </dl>
         <div className="rounded-2xl border border-line bg-white p-3 shadow-xs">
           <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink-900">
-            <IconSparkle className="size-5 text-ink-900" />
+            <IconSparkle className="size-5 text-sea-600" />
             أبرز ما فيه
           </h2>
           <ul role="list" className="mt-2 space-y-1.5">
@@ -275,7 +275,7 @@ export default function PlaceView({
       <div className="mt-6 text-center">
         <Link
           href="/explore"
-          className="inline-flex items-center gap-2 rounded-xl border border-line-control bg-white px-6 py-3 font-semibold text-ink-700 shadow-sm transition hover:border-ink-900 hover:text-ink-900"
+          className="inline-flex items-center gap-2 rounded-xl border border-line-control bg-white px-6 py-3 font-semibold text-ink-700 shadow-sm transition hover:border-sea-300 hover:text-sea-700"
         >
           <IconBack className="size-4" />
           رجوع للاستكشاف

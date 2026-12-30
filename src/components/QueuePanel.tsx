@@ -126,7 +126,7 @@ export default function QueuePanel({ place }: { place: Place }) {
 
       {/* How busy it is, before the button and not after it. */}
       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-sand-100 p-4">
-        <IconClock className="size-5 shrink-0 text-ink-900" />
+        <IconClock className="size-5 shrink-0 text-sea-600" />
         {size ? (
           <span className="text-sm text-ink-700">
             <strong className="font-display text-base text-ink-900">

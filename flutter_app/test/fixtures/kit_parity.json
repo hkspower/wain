@@ -969,6 +969,60 @@
    "km": 1.715534294200869
   }
  ],
+ "placeVariant": {
+  "kuwait-towers": 3,
+  "souq-al-mubarakiya": 2,
+  "al-shaheed-park": 1,
+  "mais-alghanim": 0,
+  "freej-swaileh": 1,
+  "mubarakiya-tea-houses": 2,
+  "salem-al-mubarak-street": 3,
+  "the-avenues": 3,
+  "souq-sharq": 1,
+  "grand-mosque": 2,
+  "marina-beach": 3,
+  "jacc": 3,
+  "failaka-island": 0,
+  "mirror-house": 0,
+  "aqua-park": 0,
+  "tareq-rajab-museum": 1,
+  "green-island": 3,
+  "liberation-tower": 2,
+  "seif-palace": 3,
+  "al-hamra-tower": 1,
+  "kuwait-national-museum": 1,
+  "sadu-house": 1,
+  "abdullah-al-salem-cultural-centre": 1,
+  "bait-al-othman": 3,
+  "marina-mall": 1,
+  "mall-360": 2,
+  "friday-market": 0,
+  "entertainment-city": 0,
+  "kuwait-zoo": 0,
+  "messilah-beach": 0,
+  "khiran": 0,
+  "gulf-road-cafes": 0,
+  "marina-crescent": 1,
+  "fish-market": 2,
+  "hamad-al-mubarak-street": 2,
+  "tunis-street": 2,
+  "kuwait-science-centre": 0,
+  "al-kout-mall": 1,
+  "al-salam-palace": 2,
+  "amricani-cultural-centre": 1,
+  "sabah-al-ahmad-sea-city": 3,
+  "wafra-farms": 1,
+  "bait-lothan": 0,
+  "souq-al-watiya": 3,
+  "salhia-complex": 2,
+  "dickson-house": 1,
+  "al-shaab-beach": 1,
+  "kuwait-fairground": 0,
+  "souq-al-safafeer": 1,
+  "sheikh-jaber-causeway": 0,
+  "al-fanar-mall": 1,
+  "modern-art-museum": 2
+ },
  "orders": {
   "orders": 0,
   "queue": 0,
@@ -992,14 +1046,10 @@
    "social-bye": "مع السلامة! تلاقيني هني إذا احتجت شي.",
    "social-ok": "تمام!",
    "social-no": "ماشي! إذا غيّرت رايك، قول لي.",
-   "social-care": "سلامتك أهم من كل شي. كلّم أحد تثق فيه الحين، وإذا الوضع خطر اتصل على ١١٢.",
    "ask-what": "قول لي وش تبي — قهوة، بحر، مطعم، ولا طلعة عيال.",
    "ask-area": "ما أدري وين أنت بالضبط. قول لي المنطقة — السالمية، حولي، مدينة الكويت — وأدوّر لك.",
    "social-who": "أنا شوق من وين، أدوّر لك وين تطلع بالكويت.",
    "social-not-shouq": "إيه، أنا شوق!",
-   "any-missed": "ما عندي اللي طلبته بالضبط، بس هذا أقرب شي.",
-   "any-elsewhere": "ما عندي أماكن بهالمنطقة الحين. قول لي منطقة ثانية، أو وش تبي وأدوّر لك.",
-   "any-closest": "هذا أقرب شي لطلبك.",
    "try-kuwait-towers": "جرّب أبراج الكويت بمدينة الكويت.",
    "best-kuwait-towers": "روح وقت الغروب، لمّا تضوّي الأبراج.",
    "try-souq-al-mubarakiya": "جرّب سوق المباركية بمدينة الكويت.",
@@ -1122,14 +1172,10 @@
    "social-bye": "مع السلامة! تلاقيني هني إذا احتجت شي.",
    "social-ok": "تمام!",
    "social-no": "ماشي! إذا غيّرت رايك، قول لي.",
-   "social-care": "سلامتك أهم من كل شي. كلّم أحد تثق فيه الحين، وإذا الوضع خطر اتصل على ١١٢.",
    "ask-what": "قول لي وش تبي — قهوة، بحر، مطعم، ولا طلعة عيال.",
    "ask-area": "ما أدري وين أنت بالضبط. قول لي المنطقة — السالمية، حولي، مدينة الكويت — وأدوّر لك.",
    "social-who": "أنا سالم من وين، أدوّر لك وين تطلع بالكويت.",
    "social-not-shouq": "لا، أنا سالم!",
-   "any-missed": "ما عندي اللي طلبته بالضبط، بس هذا أقرب شي.",
-   "any-elsewhere": "ما عندي أماكن بهالمنطقة الحين. قول لي منطقة ثانية، أو وش تبي وأدوّر لك.",
-   "any-closest": "هذا أقرب شي لطلبك.",
    "try-kuwait-towers": "جرّب أبراج الكويت بمدينة الكويت.",
    "best-kuwait-towers": "روح وقت الغروب، لمّا تضوّي الأبراج.",
    "try-souq-al-mubarakiya": "جرّب سوق المباركية بمدينة الكويت.",
@@ -1302,10 +1348,6 @@
    "out": "ماشي! إذا غيّرت رايك، قول لي."
   },
   {
-   "t": "سلامتك أهم من كل شي. كلّم أحد تثق فيه الحين، وإذا الوضع خطر اتصل على ١١٢.",
-   "out": "سلامتك أهم من كل شي. كلّم أحد تثق فيه الحين، وإذا الوضع خطر اتصل على 112."
-  },
-  {
    "t": "قول لي وش تبي — قهوة، بحر، مطعم، ولا طلعة عيال.",
    "out": "قول لي وش تبي، قهوة، بحر، مطعم، ولا طلعة عيال."
   },
@@ -1320,18 +1362,6 @@
   {
    "t": "إيه، أنا شوق!",
    "out": "إيه، أنا شوق!"
-  },
-  {
-   "t": "ما عندي اللي طلبته بالضبط، بس هذا أقرب شي.",
-   "out": "ما عندي اللي طلبته بالضبط، بس هذا أقرب شي."
-  },
-  {
-   "t": "ما عندي أماكن بهالمنطقة الحين. قول لي منطقة ثانية، أو وش تبي وأدوّر لك.",
-   "out": "ما عندي أماكن بهالمنطقة الحين. قول لي منطقة ثانية، أو وش تبي وأدوّر لك."
-  },
-  {
-   "t": "هذا أقرب شي لطلبك.",
-   "out": "هذا أقرب شي لطلبك."
   },
   {
    "t": "جرّب أبراج الكويت بمدينة الكويت.",
