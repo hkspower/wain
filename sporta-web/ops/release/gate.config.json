@@ -2999,6 +2999,24 @@
       ]
     },
     {
+      "name": "order-pages-full",
+      "needs": "rig",
+      "parallelSafe": false,
+      "timeoutSec": 1800,
+      "minOk": 1321,
+      "parse": "auto",
+      "measuredSec": 900,
+      "quick": false,
+      "note": "ORDER PAGES FULL (2026-12-30): every payment method x payment status x fulfilment status (60 orders, written straight into a private shop's database), read on the confirmation, tracker and invoice in ar 390 and en 1280; invariants only (no page error, no sideways scroll, no raw field name, the invoice's order number and total). 1321 checks, 0 FAIL, measured 2026-12-30.",
+      "triggers": [
+        "@storefront-src",
+        "@storefront-css",
+        "@storefront-js",
+        "dropin/php-store/**",
+        "scripts/order-pages-full-test.mjs"
+      ]
+    },
+    {
       "name": "order-pages-1223",
       "needs": "browser",
       "parallelSafe": false,
