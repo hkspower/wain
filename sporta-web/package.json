@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "postbuild": "node scripts/csp-hashes.mjs && node scripts/split-admin-addon.mjs && node scripts/minify-addon-css.mjs",
+    "postbuild": "node scripts/csp-hashes.mjs && node scripts/split-admin-addon.mjs && node scripts/minify-addon-css.mjs && node scripts/minify-addon-js.mjs",
     "preview": "vite preview",
     "seo": "node scripts/generate-seo.mjs",
     "bundle:php": "node scripts/bundle-php.mjs",
