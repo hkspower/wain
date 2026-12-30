@@ -18,6 +18,7 @@ import re
 import sys
 from urllib.parse import quote
 
+from csp_hashes import rewrite as _csp
 import shared_css
 from css_tools import bare, cut, rules, vocabulary
 from icons import symbol
@@ -457,7 +458,7 @@ def page(p):
 if __name__ == "__main__":
     stale = []
     for p in WORDS:
-        f, want = SITE / p["slug"] / "index.html", page(p)
+        f, want = SITE / p["slug"] / "index.html", _csp(page(p))[0]
         if not f.is_file() or f.read_text(encoding="utf-8") != want:
             stale.append(p["slug"])
             if "--check" not in sys.argv:

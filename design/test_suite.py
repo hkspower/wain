@@ -3246,7 +3246,8 @@ def old_style_checks():
     for script, says in (("shared_css.py", "the parts every page shares are written once, and the same on each"),
                          ("service_pages.py", "the service pages wear the company page's own rules"),
                          ("en_page.py", "the English company page is the Arabic one, with every word in English"),
-                         ("small_pages.py", "the small pages wear the same colours and type as the rest")):
+                         ("small_pages.py", "the small pages wear the same colours and type as the rest"),
+                         ("csp_hashes.py", "every page allows only its own scripts, by their hash")):
         r = subprocess.run([sys.executable, str(ROOT.parent / "design" / script), "--check"], capture_output=True, text=True)
         check(S, says, r.returncode == 0, r.stdout.strip())
     # «update all css»: the redirects and the not-found page went on wearing brown links and an

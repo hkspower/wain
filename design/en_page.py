@@ -10,6 +10,7 @@ same script, with the words of `design/en_page.json` in place of the Arabic ones
 to the first page is a change to both, and a new Arabic word with no English for it stops
 the script: a page half in each language is never written.
 """
+from csp_hashes import rewrite as _csp
 import html
 import json
 import pathlib
@@ -122,7 +123,7 @@ def page():
 ASK = "Hello%2C%20I%27d%20like%20to%20talk%20to%20you%20about%20a%20project."
 
 if __name__ == "__main__":
-    made = page()
+    made = _csp(page())[0]
     if "--check" in sys.argv:
         if not OUT.is_file() or OUT.read_text(encoding="utf-8") != made:
             sys.exit("stale, re-run design/en_page.py")

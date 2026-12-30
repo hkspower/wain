@@ -10,6 +10,7 @@ a change of identity passed them by: brown links and an emoji on four, no style 
 on six, and those six declared a font their own policy blocked. Now the words are
 here, and the colours, the type and the fonts come out of `index.html`.
 """
+from csp_hashes import rewrite as _csp
 import html
 import pathlib
 import re
@@ -118,7 +119,7 @@ def page(path, title, to, says, link, why):
 def main():
     stale = []
     for row in PAGES:
-        f, text = SITE / row[0], page(*row)
+        f, text = SITE / row[0], _csp(page(*row))[0]
         if not f.exists() or f.read_text(encoding="utf-8") != text:
             stale.append(row[0])
             if "--check" not in sys.argv:
