@@ -19,6 +19,11 @@ import type { TyreSticker, WheelFinish, Livery, FaceSpec } from "./cars";
 import type { Bulb } from "./bulbs";
 import type { TintFilm } from "./tint";
 import { writeJSON } from "./storage";
+// mod shop >>>
+import { shopEffects, type NosKit } from "./shopParts";
+import type { PadSpec } from "./brakePads";
+import { defaultHorn, type HornId } from "./horns";
+// <<< mod shop
 import {
   PAINTS, PAINT_HEX, GLOW_HEX, COVER_HEX, CARBON_KG, NOMINAL_CAR_KG, RETIRED_PAINTS,
   swatch, type PaintFamily, type CarbonLevel,
@@ -42,8 +47,10 @@ export type ExclusiveCat =
   | "bulbs"
   | "film"
   | "diff"
-  | "carbon";
-export type Category = ExclusiveCat | "internals" | "chassis" | "extras";
+  | "carbon"
+  | "pads" | "cooler" | "cams" | "bottle" | "rims" | "horn"; // mod shop
+export type Category = ExclusiveCat | "internals" | "chassis" | "extras"
+  | "brakekit" | "aero" | "lightness"; // mod shop
 
 /** Slots where equipping one part unequips the previous one. */
 export const EXCLUSIVE_CATS: ReadonlySet<string> = new Set([
@@ -81,6 +88,9 @@ export const EXCLUSIVE_CATS: ReadonlySet<string> = new Set([
   // alternative and no downside.
   "diff",
   "carbon",
+  // mod shop: each a choice between answers. None comes with the car, so taking
+  // one off leaves the slot empty and the car as it was.
+  "pads", "cooler", "cams", "bottle", "rims", "horn",
 ]);
 
 export interface Part {
@@ -339,6 +349,96 @@ export const PARTS: Part[] = [
   { id: "carbon-none", cat: "carbon", name: "Steel Panels", ar: "حديد", price: 0, desc: "Factory steel panels. No weight saved. Free." },
   { id: "carbon-panels", cat: "carbon", name: "Carbon Package", ar: "باكيج كاربون", price: 700, desc: "Carbon bonnet, boot and mirror caps: 22 kg off, about +1.6% power, braking and grip. Weave on show." },
   { id: "carbon-full", cat: "carbon", name: "Full Dry Carbon", ar: "كاربون كامل", price: 1300, desc: "The package plus roof and aero panels: 38 kg off, about +2.7% power, braking and grip." },
+  // mod shop >>> what the bigger shop sells. What each part is worth is in shopParts.ts.
+  // Pads, exclusive, and separate from the brake kits: a kit is how much the brakes can do, a pad is how they behave (brakePads.ts). The figures are the game's own stops; tests/brakepads.mjs reads them back. The free one is what every car has already.
+  { id: "pads-street", cat: "pads", name: "Street Organic Pads", ar: "فحمات شارع", price: 0, desc: "Quiet, with its full bite stone cold. First to fade: about 5% longer after five hard stops from 200. Every car has these." },
+  { id: "pads-ceramic", cat: "pads", name: "Ceramic Pads", ar: "فحمات سيراميك", price: 260, desc: "+5% bite, the same cold or hot, and clean. Barely fades: about 1% longer after five hard stops from 200." },
+  { id: "pads-sport", cat: "pads", name: "Semi-Metal Pads", ar: "فحمات رياضية", price: 480, desc: "+13% bite once warm, −7% on the very first touch. The all-rounder for a car that is driven hard." },
+  { id: "pads-drift", cat: "pads", name: "Drift Rear Pads", ar: "فحمات تفحيط", price: 540, desc: "The back lets go first: 70% more turn on the brakes, for about 4% more stopping distance. For the tail, not the lap." },
+  { id: "pads-track", cat: "pads", name: "Track Pads", ar: "فحمات حلبة", price: 880, desc: "+26% bite hot, but −19% stone cold: the first stop from 100 is the longer one, and every stop after it the shortest." },
+  { id: "pads-endurance", cat: "pads", name: "Endurance Pads", ar: "فحمات تحمّل", price: 1250, desc: "+16% bite warm, −10% cold, and next to no fade: after five hard stops from 200 it stops shorter, not longer." },
+  // Brake extras: owned, they work with any pads and any kit.
+  { id: "brake-lines", cat: "brakekit", name: "Steel Brake Lines", ar: "ليات بريك ستيل", price: 120, desc: "+0.5 braking. The pedal stops swelling and starts working. Works with any brakes, always on." },
+  { id: "brake-ducts", cat: "brakekit", name: "Brake Cooling Ducts", ar: "تبريد البريكات", price: 380, desc: "The brakes take 35% more heat before they fade. For long nights, not for one stop. Always on." },
+  { id: "brake-discs", cat: "brakekit", name: "Bigger Discs", ar: "هوبات كبيرة", price: 420, desc: "+1 braking and 10% more heat before fade. Works with any pads and any kit, always on." },
+  // Two more brake kits.
+  { id: "brakes-street", cat: "brakes", name: "Street Pads", ar: "قماشات شارع", price: 220, desc: "+3 braking on top of your car's own, fade ×1.2, ABS kept. The cheap first step." },
+  { id: "brakes-track", cat: "brakes", name: "Track Kit with ABS", ar: "بريكات حلبة", price: 1500, desc: "+11 braking on top of your car's own, fade ×2.3, and the ABS stays: a point less bite than racing brakes, no locked wheels." },
+  // Four more tyres.
+  { id: "tires-touring", cat: "tires", name: "Touring Tyres", ar: "تواير طرق", price: 180, desc: "+0.7 grip and 6% less slide, and rain takes a third less grip from them. The cheap first step." },
+  { id: "tires-rain", cat: "tires", name: "Rain Tyres", ar: "تواير مطر", price: 650, desc: "+0.4 grip in the dry, but rain takes only a quarter of the grip it takes from the others." },
+  { id: "tires-wide", cat: "tires", name: "Wide Sport Tyres", ar: "تواير عريضة", price: 650, desc: "+2.2 grip and 20% less slide, for 3 km/h off the governor: more rubber, more drag." },
+  { id: "tires-semi", cat: "tires", name: "Semi-Slicks", ar: "نص سليك", price: 1250, desc: "+3.8 grip and 34% less slide on a dry road. In the rain they lose a third more grip than the others." },
+  // The core that cools what a turbo makes, and honest about the cars it does nothing for.
+  { id: "cooler-side", cat: "cooler", name: "Side-Mount Intercooler", ar: "إنتركولر جانبي", price: 180, desc: "Cooler air for a turbo: it builds boost 12% faster. Does nothing on a car without a turbo." },
+  { id: "cooler-front", cat: "cooler", name: "Front-Mount Intercooler", ar: "إنتركولر أمامي", price: 260, desc: "2% more boost, but the long pipes make the turbo spool 10% slower. Turbo cars only." },
+  { id: "cooler-water", cat: "cooler", name: "Water-Cooled Intercooler", ar: "إنتركولر ماي", price: 520, desc: "2% more boost and no added lag, for twice the money of the front mount. Turbo cars only." },
+  // Inside the engine: owned, always on.
+  { id: "fuel-pump", cat: "internals", name: "High-Flow Fuel Pump", ar: "طرمبة بانزين", price: 90, desc: "+2% power on an engine with no turbo or supercharger; behind one, nothing. The cheapest gain under the bonnet." },
+  { id: "flywheel", cat: "internals", name: "Light Flywheel", ar: "فلايويل خفيف", price: 120, desc: "+2% power on an engine with no turbo or supercharger; behind one, nothing. Less metal to spin up." },
+  { id: "headers", cat: "internals", name: "Race Headers", ar: "هدرز", price: 260, desc: "+4% power on an engine with no turbo or supercharger; behind one, nothing. It breathes out sooner." },
+  { id: "injectors", cat: "internals", name: "Big Injectors", ar: "بخاخات كبيرة", price: 180, desc: "+3% power on an engine with no turbo or supercharger; behind one, nothing. More fuel up top." },
+  { id: "turbo-bearing", cat: "internals", name: "Ball-Bearing Turbo Kit", ar: "بلي للتيربو", price: 900, desc: "The turbo builds boost 35% faster. The answer to a lazy big single; nothing without a turbo." },
+  { id: "head-port", cat: "internals", name: "Ported Head", ar: "راس مفتوح", price: 420, desc: "+5% power on an engine with no turbo or supercharger; behind one, nothing. Opened up by hand." },
+  { id: "pistons", cat: "internals", name: "Forged Pistons", ar: "بساتم سباق", price: 520, desc: "+6% power on an engine with no turbo or supercharger; behind one, nothing. Higher compression." },
+  // Cams, exclusive: one profile at a time.
+  { id: "cam-street", cat: "cams", name: "Street Cams", ar: "كامات شارع", price: 230, desc: "+4% power on an engine with no turbo or supercharger, nothing behind one, and +2 km/h on the governor for all. Easy to live with." },
+  { id: "cam-race", cat: "cams", name: "Race Cams", ar: "كامات سباق", price: 620, desc: "+9% power on an engine with no turbo or supercharger, nothing behind one, and +4 km/h on the governor for all. The lumpy one." },
+  // Two more exhausts; their voices are in EXHAUSTS below.
+  { id: "exhaust-oval", cat: "exhaust", name: "Big Oval Cat-Back", ar: "دبة بيضاوية", price: 620, desc: "+9% power. The deepest voice in the shop: all boom, little rasp, ×1.45 louder." },
+  { id: "exhaust-screamer", cat: "exhaust", name: "Screamer Pipe", ar: "دبة صراخ", price: 1450, desc: "+13% power, one point under titanium. High and hard, ×1.9 louder, with the biggest pops of all (×2.6)." },
+  // Three more boxes.
+  { id: "gearbox-long", cat: "gearbox", name: "Highway Final Drive", ar: "قير خط", price: 450, desc: "−6% acceleration for +8 km/h on the governor. Half the tall drive, for half the money." },
+  { id: "gearbox-street", cat: "gearbox", name: "Short-Shift Box", ar: "قير شارع", price: 1200, desc: "×1.08 acceleration at every speed, for 6 km/h off the governor. The mild one." },
+  { id: "gearbox-seq", cat: "gearbox", name: "Sequential Race Box", ar: "قير سباق متتابع", price: 3900, desc: "×1.2 acceleration like the close box, but only 10 km/h off the governor instead of 16." },
+  // One between the plain limited-slip and the clutch pack.
+  { id: "diff-helical", cat: "diff", name: "Helical LSD", ar: "دفرنس تروس", price: 1800, desc: "+22% traction and 10% less understeer, between the plain limited-slip and the clutch pack. Pays once power beats grip." },
+  // The parts that argue with the body and the wheel.
+  { id: "strut-brace", cat: "chassis", name: "Strut Brace", ar: "بار شاصي", price: 160, desc: "One bar across the front towers: steering answers 6% faster. Stacks with the rack." },
+  { id: "bushes", cat: "chassis", name: "Solid Bushes", ar: "جلب قوية", price: 150, desc: "5% less understeer: the wheels stay where you point them. Always on." },
+  { id: "wheel-small", cat: "chassis", name: "Small Steering Wheel", ar: "سكان صغير", price: 290, desc: "Less to turn: steering answers 10% faster. Stacks with the quick rack." },
+  { id: "arb-front", cat: "chassis", name: "Front Anti-Roll Bar", ar: "بار توازن أمامي", price: 340, desc: "12% less body roll, but 8% more understeer. For a car whose tail is too lively." },
+  { id: "arb-rear", cat: "chassis", name: "Rear Anti-Roll Bar", ar: "بار توازن خلفي", price: 340, desc: "12% less body roll and 10% less understeer, for 4% more slide. The nose comes round." },
+  { id: "springs", cat: "chassis", name: "Stiff Springs", ar: "سبرنقات قوية", price: 380, desc: "+0.15 grip and 15% less body roll. Coilovers replace them: no extra once those are on." },
+  // Aero that sits low on the car: it shows in the numbers and barely on the body.
+  { id: "aero-canards", cat: "aero", name: "Canards", ar: "زعانف أمامية", price: 180, desc: "+0.15 m/s² downforce at 250 km/h, for 1 km/h off the governor. Small, cheap, always on." },
+  { id: "aero-skirts", cat: "aero", name: "Side Skirts", ar: "سكيرتات", price: 240, desc: "+0.15 m/s² downforce at 250 km/h and 4% less slide. Always on." },
+  { id: "aero-splitter", cat: "aero", name: "Front Splitter", ar: "سبليتر أمامي", price: 360, desc: "+0.35 m/s² downforce at 250 km/h and 6% less understeer, for 2 km/h off the governor." },
+  { id: "aero-diffuser", cat: "aero", name: "Rear Diffuser", ar: "دفيوزر خلفي", price: 420, desc: "+0.3 m/s² downforce at 250 km/h, and it costs no speed at all. Always on." },
+  { id: "aero-floor", cat: "aero", name: "Flat Floor", ar: "أرضية مسطحة", price: 780, desc: "+0.25 m/s² downforce at 250 km/h, and +3 km/h on the governor from the cleaner air. Always on." },
+  // Real kilos off a 1,400 kg car, so each is worth the same share of power, braking and grip.
+  { id: "light-battery", cat: "lightness", name: "Small Battery", ar: "بطارية صغيرة", price: 80, desc: "4 kg off: about +0.3% power, braking and grip. Already out if you have Weight Reduction." },
+  { id: "light-seats", cat: "lightness", name: "Racing Seats", ar: "كراسي سباق", price: 120, desc: "6 kg off: about +0.4% power, braking and grip. Already out if you have Weight Reduction." },
+  { id: "light-glass", cat: "lightness", name: "Thin Glass", ar: "جام خفيف", price: 120, desc: "4 kg off, up high: about +0.3% power, braking and grip, 4% less body roll. Already out if you have Weight Reduction." },
+  { id: "light-strip", cat: "lightness", name: "Stripped Cabin", ar: "كبينة فاضية", price: 170, desc: "11 kg off, carpets and back seat: about +0.8% power, braking and grip. Already out if you have Weight Reduction." },
+  { id: "light-wheels", cat: "lightness", name: "Forged Wheels", ar: "رنجات فورج", price: 340, desc: "5 kg off: about +0.4% power, braking and grip, and steering answers 5% faster. Already out if you have Weight Reduction." },
+  // Nitrous, exclusive. Each is a whole kit: no need to own the first one.
+  { id: "nos-long", cat: "bottle", name: "Big Bottle", ar: "غرشة نيترو كبيرة", price: 1700, desc: "A complete kit: the same +14 m/s² shove for up to 5 s instead of 3. Takes about 22 s to refill." },
+  { id: "nos-shot", cat: "bottle", name: "Big Shot Jets", ar: "طلقة نيترو", price: 2100, desc: "A complete kit: +20 m/s² of shove, the hardest hit there is, but only 2.2 s of it. Refills in about 17 s." },
+  { id: "nos-twin", cat: "bottle", name: "Twin Bottles", ar: "غرشتين نيترو", price: 3600, desc: "A complete kit: +16 m/s² for up to 6 s, twice the first bottle. Takes about 24 s to refill." },
+  { id: "nos-heater", cat: "extras", name: "Bottle Warmer", ar: "سخان النيترو", price: 650, desc: "Any nitrous refills in 40% less time. Does nothing without a kit." },
+  // Wheels, exclusive and cosmetic: the finish goes on the car's own rim design.
+  { id: "rims-steel", cat: "rims", name: "Steel Wheels", ar: "رنجات حديد", price: 120, desc: "Plain covered steelies: look slow, be quick. Cosmetic." },
+  { id: "rims-silver", cat: "rims", name: "Silver Rims", ar: "رنجات فضية", price: 380, desc: "Bright cast alloy on every corner. Cosmetic." },
+  { id: "rims-bronze", cat: "rims", name: "Bronze Rims", ar: "رنجات برونزية", price: 450, desc: "Matte forged bronze, not jewellery gold. Cosmetic." },
+  { id: "rims-black", cat: "rims", name: "Black Rims", ar: "رنجات سوداء", price: 450, desc: "Satin black that still catches a street lamp. Cosmetic." },
+  { id: "rims-white", cat: "rims", name: "White Rims", ar: "رنجات بيضاء", price: 480, desc: "Rally white: the first thing anyone sees at night. Cosmetic." },
+  { id: "rims-red", cat: "rims", name: "Red Rims", ar: "رنجات حمراء", price: 520, desc: "Deep red under the arches. Cosmetic." },
+  // Horns, exclusive, sound only. Written out because the backend and the engine exports read this list as text; horns.ts holds the voices and tests/modshop.mjs holds the two lists together.
+  { id: "horn-stock", cat: "horn", name: "Factory Horn", ar: "هرن الوكالة", price: 0, desc: "The horn this car left the factory with. Free, and always there to go back to. Sound only." },
+  { id: "horn-single", cat: "horn", name: "Single Tone", ar: "هرن نغمة وحدة", price: 40, desc: "One note, no opinion. The horn every old saloon on the ring road still has." },
+  { id: "horn-beep", cat: "horn", name: "Little Beep", ar: "هرن صغير", price: 40, desc: "Small, high and polite. Clears a pigeon." },
+  { id: "horn-twin", cat: "horn", name: "Twin Tone", ar: "هرن نغمتين", price: 80, desc: "Two trumpets a third apart. The sound of a green light somebody has not noticed." },
+  { id: "horn-deep", cat: "horn", name: "Deep Pickup", ar: "هرن وانيت", price: 90, desc: "Low and wide, for something with a tray on the back." },
+  { id: "horn-sport", cat: "horn", name: "Sport Dual", ar: "هرن سبورت", price: 150, desc: "Sharp, bright and quick off the button. Two notes with an edge on them." },
+  { id: "horn-classic", cat: "horn", name: "Old Classic", ar: "هرن قديم", price: 180, desc: "A motor winding up against a steel plate and running down again. Older than the road." },
+  { id: "horn-gulf3", cat: "horn", name: "Gulf Three-Note", ar: "ثلاث نغمات خليجي", price: 240, desc: "Three notes in a Gulf rhythm. Hold it and it goes round." },
+  { id: "horn-trumpets", cat: "horn", name: "Trumpet Pair", ar: "بوق مزدوج", price: 280, desc: "Two long chrome trumpets, tuned. Loud the way expensive things are loud." },
+  { id: "horn-zaffa", cat: "horn", name: "Zaffa Convoy", ar: "هرن الزفّة", price: 300, desc: "The wedding convoy, on one button. Hold it and the whole street knows." },
+  { id: "horn-air", cat: "horn", name: "Truck Air Horn", ar: "هرن تريلة", price: 320, desc: "Three trumpets and a tank of air. People move first and look second." },
+  { id: "horn-airlong", cat: "horn", name: "Long Air Horn", ar: "هرن تريلة طويل", price: 380, desc: "Five trumpets that take a moment to fill and a moment to let go." },
+  { id: "horn-demon", cat: "horn", name: "Demon Growl", ar: "زمجرة الشيطان", price: 600, desc: "Two low notes that do not agree with each other, and something behind them. Comes on Demon Hunter." },
+  // <<< mod shop
 ];
 
 /**
@@ -352,7 +452,8 @@ export const PARTS: Part[] = [
  * the power and none of the voice.
  */
 export interface ExhaustSpec {
-  id: "stock" | "sport" | "race" | "titanium" | "square" | "twin";
+  id: "stock" | "sport" | "race" | "titanium" | "square" | "twin"
+    | "oval" | "screamer"; // mod shop
   /** Tips out the back, and how wide each bore is in metres. */
   tips: number;
   bore: number;
@@ -425,6 +526,13 @@ export const EXHAUSTS: Record<string, ExhaustSpec> = {
   // Four thin-wall tips. Lighter than the race system and higher-strung
   // with it — the rasp is metallic rather than deep.
   "exhaust-ti": { id: "titanium", tips: 4, perSide: 1, bore: 0.058, shape: "round", finish: "titanium", pitch: 0.86, rasp: 2.3, loud: 1.75, pop: 2.4, power: 0.14, tone: { low: 0.6, mid: 1.25, high: 2.4 } },
+  // mod shop >>>
+  // One big oval a side: a straight, wide bore with the silencer kept. The
+  // deepest of them, and the least rasp for its volume.
+  "exhaust-oval": { id: "oval", tips: 2, perSide: 1, bore: 0.086, shape: "oval", finish: "steel", pitch: 0.74, rasp: 1.15, loud: 1.45, pop: 1.6, power: 0.09, tone: { low: 2.0, mid: 1.1, high: 0.6 } },
+  // A short open pipe. Small bore, no box, and pitched above the titanium.
+  "exhaust-screamer": { id: "screamer", tips: 2, perSide: 1, bore: 0.056, shape: "round", finish: "titanium", pitch: 1.06, rasp: 2.2, loud: 1.9, pop: 2.6, power: 0.13, tone: { low: 0.5, mid: 1.7, high: 2.2 } },
+  // <<< mod shop
 };
 
 /**
@@ -917,6 +1025,8 @@ export interface CarModel {
    * that has this costs more than the two next most expensive combined.
    */
   factoryBuild?: string[];
+  // mod shop: how the car pulls, in one line, for its card in the showroom.
+  pulls?: string; pullsAr?: string;  // mod shop
 }
 
 /** The showroom, richest metal first. */
@@ -2080,6 +2190,18 @@ export interface TuneEffects {
   spoolRate: number;
   boostMult: number; // extra accel fraction at full boost
   hasNos: boolean;
+  // mod shop >>>
+  /** The nitrous in the boot. Only read while hasNos is true. */
+  nos: NosKit;
+  /** The pads in the calipers: bite, warm-up and fade. See brakePads.ts. */
+  pad: PadSpec;
+  /** How much of what rain takes from a tyre this one keeps (shopParts.ts). */
+  wetKeep: number;
+  /** Kilos taken out by the carbon and the weight parts together. */
+  kgOff: number;
+  /** What the button plays: the horn bought, or the one the car came with. */
+  horn: HornId;
+  // <<< mod shop
   spoiler: boolean;
   goldRims: boolean;
   /** Sidewall lettering, or undefined for a bare tyre. Cosmetic. */
@@ -2155,6 +2277,26 @@ export function showroomTune(carId: string): TuneEffects {
   );
 }
 
+// mod shop >>>
+/**
+ * The launch solve, remembered. It is a pure function of the car as
+ * delivered, so every part the shop previews on one car asks for the same
+ * answer, and solving it is by far the slowest line in computeEffects: a
+ * shelf of cards took a second without this. Keyed on every number that goes
+ * in; a few hundred entries is every car stripped every way.
+ */
+const launchSolved = new Map<string, number>();
+function launchThrustOnce(target: number, car: Parameters<typeof launchThrustFor>[1]): number {
+  const key = JSON.stringify([target, car]);
+  let v = launchSolved.get(key);
+  if (v === undefined) {
+    if (launchSolved.size > 400) launchSolved.clear();
+    launchSolved.set(key, (v = launchThrustFor(target, car)));
+  }
+  return v;
+}
+// <<< mod shop
+
 /** The numbers a car actually races with: its own base, plus the parts
  *  bought for IT. Pass a carId to price up a machine you are not
  *  currently sitting in. */
@@ -2179,6 +2321,7 @@ export function computeEffects(
   const has = (id: string) => build.owned.includes(id);
   const eq = build.equipped;
   const car = getCar(carId);
+  const shop = shopEffects(build.owned, eq);  // mod shop
 
   // The block itself, before anything is bolted to it. A swap replaces
   // the car's factory engine; with nothing bought, you race what it came
@@ -2204,7 +2347,8 @@ export function computeEffects(
   // see the weave.
   const carbonLevel: CarbonLevel =
     eq.carbon === "carbon-full" ? "full" : eq.carbon === "carbon-panels" ? "panels" : "none";
-  const lightness = 1 + CARBON_KG[carbonLevel] / NOMINAL_CAR_KG;
+  const kgOff = CARBON_KG[carbonLevel] + shop.kg;  // mod shop
+  const lightness = 1 + kgOff / NOMINAL_CAR_KG;
   let accelMult = car.power * engine.powerMult;
   if (has("ecu")) accelMult += 0.08;
   const exhaust = EXHAUSTS[eq.exhaust ?? ""] ?? EXHAUSTS.stock;
@@ -2212,6 +2356,7 @@ export function computeEffects(
   if (eq.intake === "intake") accelMult += 0.05;
   else if (eq.intake === "intake-basic") accelMult += 0.02;
   if (has("weight")) accelMult += 0.1;
+  if (!eq.aspiration) accelMult += shop.power;  // mod shop
 
   // Mods move the governor in km/h, so the showroom number and the
   // garage number are the same units the speedo reads.
@@ -2226,6 +2371,7 @@ export function computeEffects(
   else if (eq.aspiration === "turbo") { aspiration = "turbo"; boostMult = 0.25; topSpeedKmh += 20; }
   else if (eq.aspiration === "supercharger") { aspiration = "super"; accelMult += 0.3; topSpeedKmh += 14; }
   else if (eq.aspiration === "twin-turbo") { aspiration = "twin"; boostMult = 0.45; topSpeedKmh += 40; spoolRate = 2.6; }
+  boostMult *= shop.boost; spoolRate *= shop.spool; topSpeedKmh += shop.top;  // mod shop
 
   // Brakes buy three separate things, and the tiers spend differently on
   // each: how hard they bite, how much heat they take before they stop
@@ -2246,6 +2392,7 @@ export function computeEffects(
     brakeForce += 3;
     brakeThermalMult *= 1.15;
   }
+  brakeForce += shop.brake; brakeThermalMult *= shop.brakeHeat;  // mod shop
   brakeForce *= massTax; // the same kilos, charged again where they stop
 
   let gripAccel = car.grip;
@@ -2269,6 +2416,7 @@ export function computeEffects(
   // any speed, and that little is what is left flat.
   let downforce = 0;
   if (has("spoiler")) { gripAccel += 0.1; downforce += 0.8; slipMult *= 0.92; }
+  gripAccel += shop.grip; slipMult *= shop.slip; downforce += shop.downforce;  // mod shop
   gripAccel *= massTax;
 
   // Real downforce: the attack kit's wing and splitter plant the car
@@ -2280,6 +2428,7 @@ export function computeEffects(
   // one gives that up for a higher terminal speed.
   if (eq.gearbox === "gearbox-close") { accelMult *= 1.2; topSpeedKmh -= 16; }
   else if (eq.gearbox === "gearbox-tall") { accelMult *= 0.88; topSpeedKmh += 16; }
+  accelMult *= shop.accel;  // mod shop
 
   // Chassis
   let tractionMult = 1;
@@ -2290,7 +2439,7 @@ export function computeEffects(
   // this still said 7, so nothing in the game would have felt the change.
   let steerRate: number = HANDLING.steerSmoothRate;
   let crashResist = 0;
-  const rollDegPerG = rollGradientFor(car.style ?? "sedan", car.kit ?? "street", has("coilovers"));
+  const rollDegPerG = rollGradientFor(car.style ?? "sedan", car.kit ?? "street", has("coilovers")) * shop.roll;  // mod shop
   if (has("coilovers")) { understeerMult = 0.55; gripAccel += 0.4; }
   // The diff, read from the SLOT and applied after the coilovers, so the
   // two compose instead of overwriting each other. Coilovers assign
@@ -2312,11 +2461,13 @@ export function computeEffects(
   const diff = DIFFS[eq.diff ?? "diff-open"] ?? DIFFS["diff-open"];
   tractionMult *= diff.traction;
   understeerMult *= diff.understeer;
+  tractionMult *= shop.traction; understeerMult *= shop.understeer;  // mod shop
   if (has("cage")) { crashResist = 0.55; gripAccel += 0.3; accelMult *= 0.97; }
   // The quick rack is a MULTIPLE of the standard one, so it stays a
   // genuine upgrade whatever the base becomes. 1.4x of 13 is 18.2, which
   // is 127 ms to 90% against the standard rack's 177.
   if (has("rack")) steerRate = HANDLING.steerSmoothRate * 1.4;
+  steerRate *= shop.steer;  // mod shop
 
   // Carbon, applied last.
   //
@@ -2397,12 +2548,12 @@ export function computeEffects(
     boostMult: stockBoostMult,
     twinTurbo: stockAspiration === "twin",
   };
-  let launchThrust = stockPass ? 0 : launchThrustFor(car.zeroTo100s, launchCar);
+  let launchThrust = stockPass ? 0 : launchThrustOnce(car.zeroTo100s, launchCar);
   if (!stockPass) {
     const dragAtLimit = (0.0012 * limitMs * limitMs + 1.2) * 0.35;
     const headroom = 1 - dragAtLimit / launchThrust;
     launchCar.ceiling = Math.max(115, headroom > 0.08 ? limitMs / headroom : limitMs * 12);
-    launchThrust = launchThrustFor(car.zeroTo100s, launchCar);
+    launchThrust = launchThrustOnce(car.zeroTo100s, launchCar);
   }
 
   return {
@@ -2439,9 +2590,16 @@ export function computeEffects(
     aspiration,
     spoolRate,
     boostMult,
-    hasNos: has("nos"),
+    hasNos: has("nos") || shop.hasBottle,  // mod shop
+    // mod shop >>>
+    nos: shop.nos,
+    pad: shop.pad,
+    wetKeep: shop.wetKeep,
+    kgOff,
+    horn: eq.horn && eq.horn !== "horn-stock" ? (eq.horn.replace(/^horn-/, "") as HornId) : defaultHorn(car),
+    // <<< mod shop
     spoiler: has("spoiler"),
-    goldRims: has("gold-rims"),
+    goldRims: has("gold-rims") && !shop.rims, // mod shop: wheels bought by name go on over the gold ones
     bulb:
       eq.bulbs === "bulb-xenon" ? "xenon"
         : eq.bulbs === "bulb-led" ? "led"
@@ -2474,7 +2632,7 @@ export function computeEffects(
     // choosing to go lighter than the factory did.
     tint: FILM_OF_PART[eq.film ?? ""] ? clampTint(build.tint) : car.glass?.tint ?? 0,
     tintFilm: FILM_OF_PART[eq.film ?? ""] ?? car.glass?.film,
-    rims: car.rims,
+    rims: shop.rims ?? car.rims,  // mod shop
     rimInch: car.rimInch,
     livery: car.livery,
     trike: car.trike,

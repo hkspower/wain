@@ -17,7 +17,7 @@ ap.add_argument("--out", default="press/renders/backfire")
 ap.add_argument("--width", type=int, default=2560)
 ap.add_argument("--height", type=int, default=1440)
 ap.add_argument("--samples", type=int, default=128)
-ap.add_argument("--exposure", type=float, default=0.42)
+ap.add_argument("--exposure", type=float, default=0.25)
 ap.add_argument("--preview", action="store_true", help="960x540 at 32 samples")
 args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 if args.preview:
@@ -46,10 +46,7 @@ tips = []
 for p in pipes:
     if len(p) < 20: continue
     back = max(v.y for v in p); ring = [v for v in p if v.y > back - 0.012]
-    a, b = Vector(map(min, *ring)), Vector(map(max, *ring)); r = (b.z - a.z) / 2; z = (a.z + b.z) / 2
-    # Pipes that touch are one run across the car: as wide as two and as tall as one.
-    for x in ([a.x + r, b.x - r] if b.x - a.x > 3.0 * r else [(a.x + b.x) / 2]):
-        tips.append((Vector((x, back, z)), r))
+    a, b = Vector(map(min, *ring)), Vector(map(max, *ring)); tips.append((Vector(((a.x + b.x) / 2, back, (a.z + b.z) / 2)), (b.x - a.x) / 2))
 print("[backfire] tips", [(tuple(round(c, 3) for c in t), round(r, 3)) for t, r in tips], "car", tuple(round(c, 2) for c in lo), tuple(round(c, 2) for c in hi), flush=True)
 
 def bsdf(m): return next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if m and m.node_tree else None
@@ -65,9 +62,9 @@ for o in car:
         if b is None or m.name in seen: continue
         seen.add(m.name)
         if r == "taillamp-lens":
-            b.inputs["Emission Color"].default_value = (1.0, 0.006, 0.004, 1); b.inputs["Emission Strength"].default_value = 1.35
+            b.inputs["Emission Color"].default_value = (1.0, 0.012, 0.004, 1); b.inputs["Emission Strength"].default_value = 3.2
         elif r == "ember" or r == "mark":
-            b.inputs["Emission Strength"].default_value = min(b.inputs["Emission Strength"].default_value, 0.7)
+            b.inputs["Emission Strength"].default_value = min(b.inputs["Emission Strength"].default_value, 1.6)
         elif r == "paint":
             b.inputs["Coat Weight"].default_value = 1.0; b.inputs["Coat Roughness"].default_value = 0.03; b.inputs["Roughness"].default_value = 0.3
         elif r == "exhaust-tip-titanium":
@@ -118,17 +115,17 @@ def flame(k, at, r0, L, seed):
     heart = mt("MULTIPLY", sm(k_, 0.62, 0.05), mt("MULTIPLY", sm(t, 0.0, 0.015), sm(t, 0.42, 0.08)))     # the blue cone at the lip
     ramp = nd("ShaderNodeValToRGB", ins={0: mt("ADD", t, mt("MULTIPLY", k_, 0.16))}); e = ramp.color_ramp.elements
     e[0].position, e[0].color = 0.0, (0.22, 0.42, 1.0, 1); e[1].position, e[1].color = 1.0, (0.72, 0.055, 0.004, 1)
-    for p_, c in ((0.15, (0.42, 0.54, 1.0)), (0.28, (1.0, 0.60, 0.24)), (0.48, (1.0, 0.34, 0.055)), (0.76, (0.95, 0.15, 0.012))):
+    for p_, c in ((0.12, (0.62, 0.62, 0.95)), (0.24, (1.0, 0.62, 0.26)), (0.48, (1.0, 0.34, 0.055)), (0.76, (0.95, 0.15, 0.012))):
         x = e.new(p_); x.color = (*c, 1)
-    warm = nd("ShaderNodeEmission", ins={"Color": ramp.outputs[0], "Strength": mt("MULTIPLY", body, 25.0)})
-    cold = nd("ShaderNodeEmission", ins={"Color": (0.50, 0.70, 1.0, 1), "Strength": mt("MULTIPLY", heart, 120.0)})
+    warm = nd("ShaderNodeEmission", ins={"Color": ramp.outputs[0], "Strength": mt("MULTIPLY", body, 58.0)})
+    cold = nd("ShaderNodeEmission", ins={"Color": (0.50, 0.70, 1.0, 1), "Strength": mt("MULTIPLY", heart, 260.0)})
     both = nd("ShaderNodeAddShader"); nt.links.new(warm.outputs[0], both.inputs[0]); nt.links.new(cold.outputs[0], both.inputs[1])
     out = nd("ShaderNodeOutputMaterial"); nt.links.new(both.outputs[0], out.inputs["Volume"])
     o.data.materials.append(m)
     o.visible_diffuse = False; o.visible_shadow = False         # what it lights is lit by the lamps below: no noise
-    for d_, w, c, s in ((0.05, 1.4, (0.45, 0.62, 1.0), 0.02), (0.30 * L, 16.0 * L / 0.5, (1.0, 0.44, 0.13), 0.06), (0.62 * L, 11.0 * L / 0.5, (1.0, 0.26, 0.05), 0.08)):
+    for d_, w, c, s in ((0.05, 2.2, (0.45, 0.62, 1.0), 0.02), (0.30 * L, 15.0 * L / 0.5, (1.0, 0.44, 0.13), 0.06), (0.62 * L, 8.0 * L / 0.5, (1.0, 0.26, 0.05), 0.08)):
         l = bpy.data.lights.new(f"flame-light-{k}", "POINT"); l.energy = w; l.color = c; l.shadow_soft_size = s
-        lo_ = bpy.data.objects.new(l.name, l); sc.collection.objects.link(lo_); lo_.location = at + Vector((0, 0.03 + d_, 0.01)); lo_.visible_camera = False; lo_.visible_glossy = False; lo_.visible_transmission = False      # the haze is glass to a camera ray: without this the lamps show through it as balls
+        lo_ = bpy.data.objects.new(l.name, l); sc.collection.objects.link(lo_); lo_.location = at + Vector((0, 0.03 + d_, 0.01)); lo_.visible_camera = False; lo_.visible_glossy = False
 
 tips.sort(key=lambda t: t[0].x)
 for k, (t, r) in enumerate(tips):
@@ -141,7 +138,7 @@ for i in range(46):
     t, r = rnd.choice(tips); v = Vector((rnd.gauss(0, 0.55), rnd.uniform(2.2, 6.0), rnd.gauss(0.25, 0.7))); s = rnd.uniform(0.04, 0.27)
     p = t + v * s + Vector((0, 0, -4.9 * s * s)); q = v + Vector((0, 0, -9.8 * s))
     if p.z < ground + 0.01: p.z = ground + rnd.uniform(0.006, 0.02); q.z = abs(q.z) * 0.25
-    a = q.normalized() * q.length * rnd.uniform(0.0022, 0.0065); u = a.orthogonal().normalized() * rnd.uniform(0.0005, 0.0010); w = a.normalized().cross(u)
+    a = q.normalized() * q.length * rnd.uniform(0.004, 0.011); u = a.orthogonal().normalized() * rnd.uniform(0.0007, 0.0014); w = a.normalized().cross(u)
     n = len(bm_v); bm_v += [p - a, p + u, p + w, p - u, p - w, p + a]; bm_f += [(n, n + 1, n + 2), (n, n + 2, n + 3), (n, n + 3, n + 4), (n, n + 4, n + 1), (n + 5, n + 2, n + 1), (n + 5, n + 3, n + 2), (n + 5, n + 4, n + 3), (n + 5, n + 1, n + 4)]
 me = bpy.data.meshes.new("sparks"); me.from_pydata([tuple(v) for v in bm_v], [], bm_f); me.materials.append(spark); so = bpy.data.objects.new("sparks", me); sc.collection.objects.link(so)
 
@@ -172,9 +169,9 @@ for x in (-1.75, 1.95):
     for i in range(12):
         bpy.ops.mesh.primitive_plane_add(size=1, location=(x, 3.2 - i * 9.0, ground + 0.002)); q = bpy.context.active_object; q.scale = (0.13, 3.0, 1); q.data.materials.append(paint)
 far = [new_mat(f"far{i}", (0, 0, 0), 0, 1, c, s) for i, (c, s) in enumerate((((1.0, 0.66, 0.34), 22.0), ((0.80, 0.90, 1.0), 26.0), ((1.0, 0.10, 0.05), 14.0), ((0.35, 0.75, 1.0), 12.0)))]
-for i in range(120):
-    y = -rnd.uniform(40, 150); x = -0.62 * -y + (rnd.random() ** 1.5 * 1.17 - 0.55) * -y; z = 1.2 + abs(rnd.gauss(0, 0.055)) * -y
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rnd.uniform(0.06, 0.13) * (1 - y / 90), location=(x, y, ground + z)); bpy.context.active_object.data.materials.append(rnd.choices(far, (6, 4, 1, 1))[0])
+for i in range(34):
+    y = -rnd.uniform(34, 150); side = rnd.choice((-1, 1)); x = side * rnd.uniform(5, 9 + -y * 0.35); z = rnd.uniform(1.5, 3 + -y * 0.13)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rnd.uniform(0.07, 0.16), location=(x, y, ground + z)); bpy.context.active_object.data.materials.append(rnd.choices(far, (6, 4, 1, 1))[0])
 for i in range(7):      # the street lamps, marching away on alternate sides
     y = -14.0 - i * 21.0; x = (6.2 if i % 2 else -6.2)
     bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, ground + 11.0 - 0.0 * i)); q = bpy.context.active_object; q.scale = (0.75, 0.30, 0.05); q.data.materials.append(far[1])
@@ -183,22 +180,20 @@ def area(name, at, target, power, sx, sy, color):
     d = bpy.data.lights.new(name, "AREA"); d.shape = "RECTANGLE"; d.size, d.size_y = sx, sy; d.energy = power; d.color = color
     o = bpy.data.objects.new(name, d); sc.collection.objects.link(o); o.location = at; o.rotation_euler = (Vector(target) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); o.visible_camera = False
 tail = Vector((0, hi.y, ground + 0.55))
-area("lamp-over", (2.2, hi.y + 0.6, ground + 5.6), (0, hi.y - 0.8, ground + 0.6), 520, 2.4, 0.8, (0.82, 0.90, 1.0))
-area("back-left", (-3.8, hi.y + 2.6, ground + 1.9), tail, 120, 0.8, 2.6, (0.45, 0.62, 1.0))
-area("edge", (3.8, hi.y - 3.0, ground + 2.4), (0.4, hi.y - 0.8, ground + 0.8), 190, 0.5, 2.8, (0.86, 0.92, 1.0))
+area("lamp-over", (2.8, hi.y - 1.2, ground + 6.5), (0, hi.y - 1.0, ground), 260, 1.6, 0.6, (0.82, 0.90, 1.0))
+area("back-left", (-4.2, hi.y + 2.2, ground + 2.2), tail, 46, 0.7, 2.4, (0.45, 0.62, 1.0))
+area("edge", (3.8, hi.y - 3.4, ground + 2.6), (0.4, hi.y - 0.8, ground + 0.8), 90, 0.5, 2.8, (0.86, 0.92, 1.0))
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (0.012, 0.018, 0.038, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.55
 
-cd = bpy.data.cameras.new("Cam"); cd.lens = 55.0; cd.sensor_width = 36.0; cam = bpy.data.objects.new("Cam", cd); sc.collection.objects.link(cam); sc.camera = cam
-cam.location = (2.9, hi.y + 4.05, ground + 0.50); aim = Vector((0.12, hi.y - 0.25, ground + 0.81)); cam.rotation_euler = (aim - cam.location).to_track_quat("-Z", "Y").to_euler()
+cd = bpy.data.cameras.new("Cam"); cd.lens = 58.0; cd.sensor_width = 36.0; cam = bpy.data.objects.new("Cam", cd); sc.collection.objects.link(cam); sc.camera = cam
+cam.location = (2.05, hi.y + 3.05, ground + 0.40); aim = Vector((0.10, hi.y - 0.05, ground + 0.50)); cam.rotation_euler = (aim - cam.location).to_track_quat("-Z", "Y").to_euler()
 cd.dof.use_dof = True; cd.dof.focus_distance = (t0 + Vector((0.1, 0.1, 0)) - cam.location).length; cd.dof.aperture_fstop = 2.8
 
 post = bpy.data.node_groups.new("Lens", "CompositorNodeTree"); rl = post.nodes.new("CompositorNodeRLayers"); gl = post.nodes.new("CompositorNodeGlare"); go = post.nodes.new("NodeGroupOutput")
 gl.inputs["Type"].default_value = "Bloom"; gl.inputs["Threshold"].default_value = 1.6; gl.inputs["Strength"].default_value = 0.20; gl.inputs["Size"].default_value = 0.42
 post.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor"); post.links.new(rl.outputs["Image"], gl.inputs["Image"]); post.links.new(gl.outputs["Image"], go.inputs["Image"])
 sc.compositing_node_group = post; sc.render.use_compositing = True; sc.render.compositor_device = "CPU"
-sc.render.engine = "CYCLES"; cy = sc.cycles; cy.device = "CPU"; cy.samples = args.samples; cy.use_denoising = True; cy.max_bounces = 6; cy.volume_bounces = 0
-if hasattr(cy, "volume_biased"): cy.volume_biased = True       # ray marching: the flame only gives off light, so it needs no chance events
-cy.volume_step_rate = 1.5; cy.volume_max_steps = 256; cy.sample_clamp_indirect = 5.0; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.012
+sc.render.engine = "CYCLES"; cy = sc.cycles; cy.device = "CPU"; cy.samples = args.samples; cy.use_denoising = True; cy.max_bounces = 7; cy.sample_clamp_indirect = 5.0; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.012
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = args.width, args.height, 100
 sc.view_settings.view_transform = "ACES 1.3"; sc.view_settings.look = "None"; sc.view_settings.exposure = args.exposure
 sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_depth = "16"

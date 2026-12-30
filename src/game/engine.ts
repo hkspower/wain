@@ -6005,8 +6005,8 @@ export class GameEngine {
       (this.keys.has("n") || this.pad.nos) &&
       this.nosCharge > 0.02 &&
       this.throttle > 0;
-    if (this.nosActive) this.nosCharge = Math.max(0, this.nosCharge - dt / 3);
-    else this.nosCharge = Math.min(1, this.nosCharge + dt * 0.06);
+    if (this.nosActive) this.nosCharge = Math.max(0, this.nosCharge - dt / this.tune.nos.seconds);
+    else this.nosCharge = Math.min(1, this.nosCharge + dt * this.tune.nos.refill);
     // The kick and the release latch on the edge, exactly like the
     // turbo's blow-off valve above — a run-dry mid-boost is just
     // nosActive going false on its own, so it gets the same release
@@ -6123,7 +6123,7 @@ export class GameEngine {
     const REV_RISE = 2.2;
     const REV_FALL = 1.4;
     const freeRev = IDLE_FRAC + this.throttle * (1 - IDLE_FRAC);
-    const flyTarget = freeRev + (gearRev - freeRev) * clutch;
+    const flyTarget = freeRev + (gearRev - freeRev) * (1 - clutch);
     if (shifting) {
       this.flyRev = gearRev;
     } else {
@@ -6283,7 +6283,8 @@ export class GameEngine {
     // down whatever the road is made of. So a winged car keeps more of
     // its cornering speed in the wet than a road car, which is right and
     // falls out of the ordering rather than needing a rule.
-    const tyre = this.tune.gripAccel * this.wx.gripMult;
+    // A rain tyre keeps some of what the water takes; a semi-slick gives up more (shopParts.ts, wetKeep).
+    const tyre = this.tune.gripAccel * (1 - (1 - this.wx.gripMult) * (1 - this.tune.wetKeep));
     const grip = gripAtSpeed(tyre * HANDLING.cornerGripScale, this.tune.downforce, p.speed);
     // ...and where that grip IS. The load solver ran last frame, on last
     // frame's acceleration, which is the physically correct order: load
@@ -6314,7 +6315,7 @@ export class GameEngine {
     });
     this.wheelspin = Math.max(0, engineAccel - tractionCap) * driveGrip;
     const accel =
-      Math.min(engineAccel, tractionCap) * driveGrip + (this.nosActive ? 14 : 0);
+      Math.min(engineAccel, tractionCap) * driveGrip + (this.nosActive ? this.tune.nos.shove : 0);
 
     // Brakes are grip-limited, not pad-limited: pads can out-torque the
     // tire, but the tire cannot out-grip the road. Better pads still pay

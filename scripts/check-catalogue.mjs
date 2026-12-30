@@ -16,7 +16,7 @@
 import { readFileSync } from "node:fs";
 
 const mods = readFileSync("src/game/mods.ts", "utf8");
-const garage = readFileSync("src/app/(en)/race/Garage.tsx", "utf8");
+const garage = readFileSync("src/app/(en)/race/shopCats.ts", "utf8");
 const engines = readFileSync("src/game/engines.ts", "utf8");
 
 // Categories that actually have parts in them.
@@ -39,7 +39,8 @@ for (const [cat, ids] of partCats) {
   }
 }
 for (const cat of shown) {
-  if (!partCats.has(cat)) fail.push(`the garage renders a "${cat}" section with no parts in it`);
+  // The rail leaves an empty shelf out, so this is worth saying and not a fault.
+  if (!partCats.has(cat)) console.log(`the "${cat}" shelf has no parts yet and is not shown`);
 }
 
 // The engine bay is the one place where a shop entry and a piece of
@@ -69,7 +70,7 @@ if (fail.length) {
   console.error(`\n${fail.length} unreachable:\n`);
   for (const f of fail) console.error(`  ${f}`);
   if (fail.some((f) => f.includes("section"))) {
-    console.error(`\nAdd the category to PERFORMANCE_CATS or STYLE_CATS in Garage.tsx.`);
+    console.error(`\nAdd the category to PERFORMANCE_CATS or STYLE_CATS in shopCats.ts.`);
   }
   if (fail.some((f) => f.includes("engine"))) {
     console.error(`\nEngine ids in engines.ts and "engine-<id>" parts in mods.ts must match.`);

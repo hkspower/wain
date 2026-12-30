@@ -65,10 +65,10 @@ SAND = mat("verge", (0.16, 0.125, 0.085), 0.95)
 
 def face(name, strength):
     """A sheeted face: its own picture as colour, and as the light it sends back to the headlamps."""
-    m = mat(f"face-{name}", (1, 1, 1), 0.62); t = m.node_tree; b = t.nodes["Principled BSDF"]
+    m = mat(f"face-{name}", (1, 1, 1), 0.38); t = m.node_tree; b = t.nodes["Principled BSDF"]
     i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(os.path.abspath(os.path.join(args.faces, f"{name}.png"))); i.extension = "EXTEND"
     t.links.new(i.outputs["Color"], b.inputs["Base Color"]); t.links.new(i.outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = strength
-    b.inputs["Specular IOR Level"].default_value = 0.25      # beaded sheeting: it sends light back, it does not mirror the street
+    b.inputs["Coat Weight"].default_value = 0.35; b.inputs["Coat Roughness"].default_value = 0.12
     return m
 
 
@@ -212,14 +212,14 @@ def palm():
     o = add("palm", v, f, None); me = o.data; me.materials.append(mat("trunk", (0.13, 0.095, 0.065), 0.9)); me.materials.append(mat("frond", (0.055, 0.085, 0.035), 0.55)); me.polygons.foreach_set("material_index", idx); return o
 
 
-tree = palm(); spots = [(-12.6, 21), (-12.2, 34), (-11.6, 46), (-12, 64), (-12, 84), (-12, 108), (-12, 140), (14.5, 9), (15.5, 36), (13.4, 52), (13.4, 74), (13.4, 100), (13.4, 135)]
+tree = palm(); spots = [(-11.8, 15), (-12.2, 30), (-11.6, 46), (-12, 64), (-12, 84), (-12, 108), (-12, 140), (14.5, 9), (15.5, 36), (13.4, 52), (13.4, 74), (13.4, 100), (13.4, 135)]
 for i, (x, y) in enumerate(spots):
     o = tree if i == 0 else bpy.data.objects.new("palm", tree.data)
     if i: sc.collection.objects.link(o)
     o.location = (x, y, 0); o.rotation_euler = (0, 0, rnd.uniform(0, 6.28)); o.scale = [rnd.uniform(0.9, 1.12)] * 3
 
 # --- the city behind, and the three towers of the game on the sea side
-CITY = mat("city", (0.085, 0.082, 0.085), 0.8); t = CITY.node_tree; b = t.nodes["Principled BSDF"]
+CITY = mat("city", (0.018, 0.02, 0.028), 0.8); t = CITY.node_tree; b = t.nodes["Principled BSDF"]
 geo = t.nodes.new("ShaderNodeNewGeometry"); sep = t.nodes.new("ShaderNodeSeparateXYZ"); t.links.new(geo.outputs["Position"], sep.inputs[0])
 def m_(op, a, b_=None, c_=None):
     q = t.nodes.new("ShaderNodeMath"); q.operation = op
@@ -228,23 +228,21 @@ def m_(op, a, b_=None, c_=None):
         if isinstance(x, (int, float)): q.inputs[i].default_value = x
         else: t.links.new(x, q.inputs[i])
     return q.outputs[0]
-along = m_("ADD", sep.outputs["X"], sep.outputs["Y"]); u_, w_ = m_("DIVIDE", along, 2.9), m_("DIVIDE", sep.outputs["Z"], 3.1)
+along = m_("ADD", sep.outputs["X"], sep.outputs["Y"]); u_, w_ = m_("DIVIDE", along, 3.6), m_("DIVIDE", sep.outputs["Z"], 3.6)
 cell = t.nodes.new("ShaderNodeCombineXYZ"); t.links.new(m_("FLOOR", u_), cell.inputs[0]); t.links.new(m_("FLOOR", w_), cell.inputs[1]); wn = t.nodes.new("ShaderNodeTexWhiteNoise"); wn.noise_dimensions = "2D"; t.links.new(cell.outputs[0], wn.inputs["Vector"])
-inside = m_("MULTIPLY", m_("COMPARE", m_("FRACT", u_), 0.5, 0.24), m_("COMPARE", m_("FRACT", w_), 0.5, 0.25)); lit = m_("MULTIPLY", inside, m_("GREATER_THAN", wn.outputs["Value"], 0.74))
+inside = m_("MULTIPLY", m_("COMPARE", m_("FRACT", u_), 0.5, 0.29), m_("COMPARE", m_("FRACT", w_), 0.5, 0.26)); lit = m_("MULTIPLY", inside, m_("GREATER_THAN", wn.outputs["Value"], 0.7))
 ramp = t.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color = (1, .62, .26, 1); ramp.color_ramp.elements[1].color = (.55, .75, 1, 1); ramp.color_ramp.elements[0].position = .75; ramp.color_ramp.elements[1].position = .98
-t.links.new(wn.outputs["Color"], ramp.inputs[0]); dusk = t.nodes.new("ShaderNodeMix"); dusk.data_type = "RGBA"; dusk.inputs["A"].default_value = (.0105, .0125, .021, 1); t.links.new(lit, dusk.inputs["Factor"])      # the air between: no wall in the distance is black
-glow = t.nodes.new("ShaderNodeVectorMath"); glow.operation = "SCALE"; glow.inputs["Scale"].default_value = 0.42; t.links.new(ramp.outputs[0], glow.inputs[0]); t.links.new(glow.outputs[0], dusk.inputs["B"])
-t.links.new(dusk.outputs["Result"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.0
+t.links.new(wn.outputs["Color"], ramp.inputs[0]); t.links.new(ramp.outputs[0], b.inputs["Emission Color"]); t.links.new(m_("MULTIPLY", lit, 0.42), b.inputs["Emission Strength"])
 for i in range(34):
-    y = rnd.uniform(175, 460); x = rnd.uniform(30, 92) + (y - 175) * 0.36; h = rnd.uniform(22, 62) if y < 260 else rnd.uniform(40, 105); box("tower-block", (x, y, h / 2), (rnd.uniform(16, 28), rnd.uniform(16, 26), h), CITY)
-for i in range(12): y = rnd.uniform(430, 700); box("far-block", (rnd.uniform(55, 200), y, 30), (30, 24, rnd.uniform(50, 130)), CITY)
-PALE = mat("towers", (0.30, 0.31, 0.34), 0.6, emit=0.13, emit_color=(.75, .82, 1)); TEAL = mat("towers-sphere", (0.02, 0.16, 0.18), 0.35, emit=0.16, emit_color=(.10, .55, .60)); GOLD = mat("towers-band", (.8, .5, .15), .5, emit=0.8, emit_color=(1, .62, .22))
+    y = rnd.uniform(130, 420); x = rnd.uniform(24, 70) + (y - 130) * 0.42; h = rnd.uniform(24, 95) * (0.75 if y < 200 else 1.05); box("tower-block", (x, y, h / 2), (rnd.uniform(16, 28), rnd.uniform(16, 26), h), CITY)
+for i in range(12): y = rnd.uniform(430, 700); box("far-block", (rnd.uniform(-40, 90), y, 30), (30, 24, rnd.uniform(50, 130)), CITY)
+PALE = mat("towers", (0.30, 0.31, 0.34), 0.6, emit=0.05, emit_color=(.75, .82, 1)); TEAL = mat("towers-sphere", (0.02, 0.16, 0.18), 0.35, emit=0.16, emit_color=(.10, .55, .60)); GOLD = mat("towers-band", (.8, .5, .15), .5, emit=0.8, emit_color=(1, .62, .22))
 def sphere(c, r, m): bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=r, location=c); o = bpy.context.active_object; o.data.materials.append(m); bpy.ops.object.shade_smooth(); return o
 k = 0.62
-for (x, y, h, balls) in ((-214, 400, 187 * k, ((82 * k, 16 * k), (123 * k, 9 * k))), (-196, 414, 147 * k, ((74 * k, 14 * k),)), (-233, 426, 113 * k, ())):
+for (x, y, h, balls) in ((-118, 400, 187 * k, ((82 * k, 16 * k), (123 * k, 9 * k))), (-141, 412, 147 * k, ((74 * k, 14 * k),)), (-163, 424, 113 * k, ())):
     tube("tower", (x, y, 0), (x, y, h), 5.2 * k, PALE, 0.5 * k, n=32)
     for z, r in balls: sphere((x, y, z), r, TEAL); tube("band", (x, y, z - r * .06), (x, y, z + r * .10), r * 1.012, GOLD, n=48)
-sphere((-214, 400, 187 * k + .6), 0.55, mat("beacon", (1, .1, .05), emit=14, emit_color=(1, .08, .04)))
+sphere((-118, 400, 187 * k + .6), 0.55, mat("beacon", (1, .1, .05), emit=14, emit_color=(1, .08, .04)))
 
 
 # ------------------------------------------------------------------ light
@@ -260,12 +258,9 @@ LENS = mat("lamp-lens", (1, 1, 1), emit=26, emit_color=(.86, .92, 1)); COOL = (0
 for i, y in enumerate((-22, 21, 63, 105, 147, 189, 231, 273)):          # the game's 12 m LED columns, 42 m apart on alternating sides
     s = 1 if i % 2 else -1; x = s * 8.9; tube("column", (x, y, 0), (x, y, 11.6), 0.13, GALV, 0.07, n=20); tube("arm", (x, y, 11.6), (x - s * 3.0, y, 12.05), 0.05, GALV, n=12); base_plate(x, y, .5)
     box("lantern", (x - s * 3.25, y, 12.1), (0.9, 0.34, 0.11), GALV, 0.03); box("lens", (x - s * 3.25, y, 12.035), (0.76, 0.26, 0.02), LENS)
-    light("SPOT", "street", (x - s * 3.25, y, 11.98), (x - s * 4.45, y, 0), 26000 if y < 120 else 12000, COOL, 0.25, spot_size=2.35, spot_blend=0.75)
+    light("SPOT", "street", (x - s * 3.25, y, 11.98), (x - s * 4.45, y, 0), 5200 if y < 120 else 2600, COOL, 0.25, spot_size=2.35, spot_blend=0.75)
 for x in (1.25, 2.6):          # the car the camera is in: dipped, warm white, cut off above the bonnet line
-    light("SPOT", "dipped", (x, -17.4, 0.68), (x + .25, 14, 0.18), 7000, (1.0, .95, .86), 0.06, spot_size=0.95, spot_blend=0.9)
-# what the steel mirrors and is lit by: the city's own light, behind the camera and to the right, never in the picture
-for loc, to, en, size, col in (((-7, -20, 7.5), (-2, 0, 6.8), 900, 6.0, (.72, .82, 1.0)), ((13, -14, 6.0), (7, 2, 5.0), 520, 4.0, (1.0, .80, .55))):
-    o = light("AREA", "city-light", loc, to, en, col, size); o.visible_camera = False
+    light("SPOT", "dipped", (x, -17.4, 0.68), (x + .25, 14, 0.18), 1500, (1.0, .95, .86), 0.06, spot_size=0.95, spot_blend=0.9)
 light("SUN", "moon", (0, 0, 50), (18, 30, 0), 0.02, (.62, .72, 1.0), 0.01)
 w = bpy.data.worlds.new("Night"); sc.world = w; w.use_nodes = True; t = w.node_tree; bg = t.nodes["Background"]
 tc = t.nodes.new("ShaderNodeTexCoord"); sx = t.nodes.new("ShaderNodeSeparateXYZ"); rp = t.nodes.new("ShaderNodeValToRGB"); t.links.new(tc.outputs["Generated"], sx.inputs[0]); t.links.new(sx.outputs["Z"], rp.inputs[0])
@@ -274,14 +269,13 @@ for pos, col in ((0.045, (.050, .040, .045, 1)), (0.13, (.0165, .022, .046, 1)))
 vo = t.nodes.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value = 150; t.links.new(tc.outputs["Generated"], vo.inputs["Vector"]); st = t.nodes.new("ShaderNodeMapRange"); st.inputs["From Min"].default_value = 0.0; st.inputs["From Max"].default_value = 0.05; st.inputs["To Min"].default_value = 0.5; st.inputs["To Max"].default_value = 0.0; t.links.new(vo.outputs["Distance"], st.inputs["Value"])
 gate = t.nodes.new("ShaderNodeMath"); gate.operation = "MULTIPLY"; pick = t.nodes.new("ShaderNodeSeparateColor"); t.links.new(vo.outputs["Color"], pick.inputs[0]); th = t.nodes.new("ShaderNodeMath"); th.operation = "GREATER_THAN"; th.inputs[1].default_value = 0.8; t.links.new(pick.outputs[0], th.inputs[0]); t.links.new(st.outputs["Result"], gate.inputs[0]); t.links.new(th.outputs[0], gate.inputs[1])
 mx = t.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "ADD"; mx.inputs["Factor"].default_value = 1; t.links.new(rp.outputs[0], mx.inputs["A"]); t.links.new(gate.outputs[0], mx.inputs["B"]); t.links.new(mx.outputs["Result"], bg.inputs["Color"])
-lp = t.nodes.new("ShaderNodeLightPath"); am = t.nodes.new("ShaderNodeMapRange"); am.inputs["To Min"].default_value = 5.0; am.inputs["To Max"].default_value = 1.0; t.links.new(lp.outputs["Is Camera Ray"], am.inputs["Value"]); t.links.new(am.outputs["Result"], bg.inputs["Strength"])      # the sky lights more than it shows: a city glows
 
 # ------------------------------------------------------------------ render
 sc.render.engine = "CYCLES"; cy = sc.cycles; cy.device = "CPU"; cy.samples = args.samples; cy.use_denoising = True; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.012; cy.max_bounces = 6; cy.sample_clamp_indirect = 6.0
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = args.width, args.height, 100
 sc.view_settings.view_transform = "ACES 1.3"; sc.view_settings.look = "None"; sc.view_settings.exposure = args.exposure
 os.makedirs(args.out, exist_ok=True)
-VIEWS = {"line": ((1.9, -16.8, 1.45), (1.36, 0.0, 4.15), 31.0), "close": ((2.6, -13.0, 2.4), (0.2, 0.0, 5.55), 42.0)}
+VIEWS = {"line": ((1.9, -16.2, 1.45), (0.75, 0.0, 4.15), 31.0), "close": ((2.6, -13.0, 2.4), (0.2, 0.0, 5.55), 42.0)}
 for name in [v for v in args.views.split(",") if v]:
     pos, aim, lens = VIEWS[name]
     cd = bpy.data.cameras.new("Cam"); cd.lens = lens; cd.sensor_width = 36.0; cd.clip_end = 2000

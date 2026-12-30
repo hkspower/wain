@@ -4762,6 +4762,10 @@ const blackRimMat = new THREE.MeshStandardMaterial({ name: "rim-black",
   metalness: 0.9,
   envMapIntensity: 1.1,
 });
+/** Painted forged wheels: colour over metal, so no metalness and a coat's
+ *  roughness. White is held under paper so a street lamp still models it. */
+const whiteRimMat = new THREE.MeshStandardMaterial({ name: "rim-white", color: 0xd9dcdf, roughness: 0.34, metalness: 0.05, envMapIntensity: 0.9 });
+const redRimMat = new THREE.MeshStandardMaterial({ name: "rim-red", color: 0x8e1014, roughness: 0.3, metalness: 0.1, envMapIntensity: 1 });
 /** The metal for a finish. A hubcap is not a rim and has none — see
  *  buildWheel, which reaches for the plastic instead. */
 function rimMatFor(finish: WheelFinish): THREE.MeshStandardMaterial {
@@ -4771,7 +4775,11 @@ function rimMatFor(finish: WheelFinish): THREE.MeshStandardMaterial {
       ? bronzeRimMat
       : finish === "black"
         ? blackRimMat
-        : rimMat;
+        : finish === "white"
+          ? whiteRimMat
+          : finish === "red"
+            ? redRimMat
+            : rimMat;
 }
 /** How many quads a surfaceRibbon is cut into, unless it is told otherwise.
  *  Named because a stripe that crosses a carbon panel has to know where the
@@ -6793,7 +6801,7 @@ function plateMat(colors: CarColors, front: boolean): THREE.MeshStandardMaterial
  * or the power figure, because it is the one thing an owner changes
  * FIRST when they start spending.
  */
-export type WheelFinish = "silver" | "gold" | "bronze" | "steel" | "black";
+export type WheelFinish = "silver" | "gold" | "bronze" | "steel" | "black" | "white" | "red";
 
 /**
  * Which wheel a car wears — asked in one place because it was asked in

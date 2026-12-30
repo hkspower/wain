@@ -27,7 +27,7 @@ sys.argv = [sys.argv[0], "--out", args.out, "--fonts", args.fonts]      # render
 K = importlib.import_module("render_mods")
 
 bpy.ops.wm.read_factory_settings(use_empty=True); K.MATS.clear(); K.MADE.clear()
-sc = K.sc = bpy.context.scene        # render_mods links what it builds into this
+sc = bpy.context.scene
 
 def rubber():
     """Dark grey, matt on the tread and a shade smoother on the side: never black, never white."""
@@ -75,24 +75,19 @@ no = nt.nodes.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = .16;
 tc = nt.nodes.new("ShaderNodeTexCoord"); nt.links.new(tc.outputs["Object"], no.inputs["Vector"]); nt.links.new(no.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], b.inputs["Roughness"])
 bpy.ops.mesh.primitive_plane_add(size=600, location=(0, 60, 0)); bpy.context.active_object.data.materials.append(floor)
 wall = K.mat("hero-wall", (.010, .013, .020), 0, .7)
-bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 48, 30)); q = bpy.context.active_object; q.scale = (300, 120, 1); q.rotation_euler = (math.pi / 2, 0, 0); q.data.materials.append(wall); q.visible_glossy = False      # metal would mirror it as a black sky
+bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 48, 30)); q = bpy.context.active_object; q.scale = (300, 120, 1); q.rotation_euler = (math.pi / 2, 0, 0); q.data.materials.append(wall)
 
 def panel(name, at, target, sx, sy, radiance, color):
     d = bpy.data.lights.new(name, "AREA"); d.shape = "RECTANGLE"; d.size, d.size_y = sx, sy; d.energy = radiance * math.pi * sx * sy; d.color = color
     o = bpy.data.objects.new(name, d); sc.collection.objects.link(o); o.location = at; o.rotation_euler = (Vector(target) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); o.visible_camera = False
-panel("key", (-30, -34, 30), (0, 0, 3), 28, 16, 15.0, (1.0, .95, .88))
-panel("top", (0, 6, 34), (0, 0, 3), 64, 12, 13.0, (.90, .95, 1.0))                # rakes the treads: a groove shows by its edge
-panel("treads", (34, -20, 9), (2, 0, 3), 7, 20, 16.0, (.80, .90, 1.0))
-panel("rimL", (-38, 24, 13), (0, 0, 4), 5, 24, 48.0, (1.0, .60, .26))
-panel("rimR", (38, 26, 13), (0, 0, 4), 5, 24, 40.0, (.34, .66, 1.0))
-panel("low", (0, -40, 2.5), (0, 0, 3), 52, 5, 6.0, (.85, .92, 1.0))
-panel("wash", (0, 38, 6), (0, 48, 14), 60, 3, 4.0, (.30, .45, .85))
+panel("key", (-30, -34, 30), (0, 0, 3), 22, 12, 5.2, (1.0, .95, .88))
+panel("top", (0, 6, 34), (0, 0, 3), 60, 7, 7.5, (.90, .95, 1.0))                # rakes the treads: a groove shows by its edge
+panel("treads", (34, -20, 9), (2, 0, 3), 4, 18, 5.5, (.80, .90, 1.0))
+panel("rimL", (-38, 24, 13), (0, 0, 4), 4, 22, 13.0, (1.0, .60, .26))
+panel("rimR", (38, 26, 13), (0, 0, 4), 4, 22, 11.0, (.34, .66, 1.0))
+panel("low", (0, -40, 2.5), (0, 0, 3), 50, 3, 1.4, (.85, .92, 1.0))
+panel("wash", (0, 38, 6), (0, 48, 14), 60, 3, .7, (.30, .45, .85))
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.012, .016, .026, 1); w.node_tree.nodes["Background"].inputs[1].default_value = .7
-
-# What metal and rubber see where no softbox is: a dim room, lighter overhead. The camera still sees the dark.
-nt = w.node_tree; bgd = nt.nodes["Background"]; rm = nt.nodes.new("ShaderNodeBackground"); lp = nt.nodes.new("ShaderNodeLightPath"); mx = nt.nodes.new("ShaderNodeMixShader"); gm = nt.nodes.new("ShaderNodeNewGeometry"); sz = nt.nodes.new("ShaderNodeSeparateXYZ"); gr = nt.nodes.new("ShaderNodeMapRange")
-gr.inputs[1].default_value, gr.inputs[2].default_value, gr.inputs[3].default_value, gr.inputs[4].default_value = -0.25, 0.9, 0.02, 0.42; rm.inputs[0].default_value = (0.86, 0.92, 1.0, 1)
-nt.links.new(gm.outputs["Position"], sz.inputs[0]); nt.links.new(sz.outputs["Z"], gr.inputs[0]); nt.links.new(gr.outputs[0], rm.inputs[1]); nt.links.new(lp.outputs["Is Camera Ray"], mx.inputs[0]); nt.links.new(rm.outputs[0], mx.inputs[1]); nt.links.new(bgd.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], nt.nodes["World Output"].inputs["Surface"])
 
 cd = bpy.data.cameras.new("Cam"); cd.lens = 70.0; cd.sensor_width = 36.0; cd.clip_end = 2000; cam = bpy.data.objects.new("Cam", cd); sc.collection.objects.link(cam); sc.camera = cam
 cam.location = (0, -62, 10.5); cam.rotation_euler = (Vector((0, 0, 3.55)) - cam.location).to_track_quat("-Z", "Y").to_euler()

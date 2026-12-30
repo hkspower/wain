@@ -24,8 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", required=True)
 ap.add_argument("--only", default="")
-ap.add_argument("--group", choices=("parts", "covers", "car", "pads-hero"), default="parts")
-ap.add_argument("--set", choices=("shop", "more"), default="shop", help="with no --only: the first shop, or the items the bigger shop adds")
+ap.add_argument("--group", choices=("parts", "covers", "car"), default="parts")
 ap.add_argument("--preview", action="store_true")
 ap.add_argument("--big", action="store_true", help="1200 x 750 PNG, 128 samples, no WebP")
 ap.add_argument("--samples", type=int, default=28)
@@ -562,7 +561,7 @@ def exhaust(kind):
     if kind == "race":
         tube([(-.9, 5, z), (-.6, 3.4, z), (0, 2, z), (0, -.2, z)], .42, steel(), res=16); ring(.42, .56, .14, steel(), (0, 1.1, z), "y"); bolt_circle(.5, 3, .1, "y", (0, 1.0, z), .06)
         out(0, .78, 1.9, burnt("racetip", 2, .2, 1.9), y=.1)
-        lathe([(0, 1.15), (.1, .9), (.3, .5), (.44, .1), (.4, -.3), (0, -.5)], glow("flame", (1, .3, .04), 4), (0, -1.5, z), "-y"); lathe([(0, .7), (.1, .5), (.22, .1), (.2, -.2), (0, -.4)], glow("flame2", (.35, .6, 1), 9), (0, -1.55, z), "-y")
+        lathe([(0, 1.9), (.12, 1.5), (.3, .9), (.38, .4), (.3, 0), (0, -.1)], glow("flame", (1, .3, .04), 5), (0, -1.75, z), "-y"); lathe([(0, 1.1), (.1, .8), (.2, .4), (.16, 0), (0, -.05)], glow("flame2", (.35, .6, 1), 9), (0, -1.72, z), "-y")
         return
     ti = kind == "ti"
     group(muffler, 2.0, burnt("ticase", 0, -1.6, 1.6) if ti else mat("can", (.5, .5, .52), 1, .24), 1.55 if kind != "square" else 1.5, .74, at=(0, .3, z))
@@ -596,7 +595,7 @@ def sector(r0, r1, a0, a1, h, m, at=(0, 0, 0), bev=.08, n=16):
     return put(o, at)
 
 
-def brake(R, disc, cal, pots, drilled=True, slots=0, hat=None, big=1.0, plain=False):
+def brake(R, disc, cal, pots, drilled=True, slots=0, hat=None, big=1.0):
     """Face toward -y, standing on the floor."""
     def d():
         hole = mat("hole", (.004, .004, .004), 0, .9)
@@ -611,7 +610,6 @@ def brake(R, disc, cal, pots, drilled=True, slots=0, hat=None, big=1.0, plain=Fa
                     a = TAU * (k + j * .27) / 28; r = R * (.64 + j * .09); cyl(R * .017, .02, hole, (r * math.cos(a), r * math.sin(a), .183), bev=0, seg=16)
         for k in range(slots):
             a = TAU * k / slots; box(R * .36, .05, .02, hole, (R * .78 * math.cos(a), R * .78 * math.sin(a), .183), 0, (0, 0, a + .5))
-        if cal is None: return
         w = math.radians(27 * big)
         a = math.radians(158)
         for z in (-.38, .38):
@@ -623,7 +621,7 @@ def brake(R, disc, cal, pots, drilled=True, slots=0, hat=None, big=1.0, plain=Fa
             b = a + (i - (n - 1) / 2) * w * 1.5 / max(1, n - .2); r = R * .84; cyl(R * .092 * big, .05, dark_steel(), (r * math.cos(b), r * math.sin(b), .38 + .17 * big), bev=.02)
         for s in (-1, 1):
             b = a + s * w * .86; bolt((R * .7 * math.cos(b), R * .7 * math.sin(b), .38 + .17 * big), r=.07)
-        plain or text("NR", mat("ink", (.85, .85, .86), 0, .4), R * .2, (R * 1.0 * math.cos(a), R * 1.0 * math.sin(a), .39 + .17 * big), (0, 0, a - math.pi / 2), depth=.006)
+        t = text("NR", mat("ink", (.85, .85, .86), 0, .4), R * .2, (R * 1.0 * math.cos(a), R * 1.0 * math.sin(a), .39 + .17 * big), (0, 0, a - math.pi / 2), depth=.006)
     group(d, at=(0, 0, R + .02), rot=(math.pi / 2, 0, 0))
 
 
@@ -650,7 +648,7 @@ def tyre(R, w, tread, sidewall=.3, m=None, n=900):
     return mesh(v, f, m or rubber(), 24)
 
 
-def wheel(R, w, m, spokes=10, lip=None, style="split", disc=True):
+def wheel(R, w, m, spokes=10, lip=None, style="split"):
     """Face toward -y."""
     ring_p = [(R * .93, w * .5), (R, w * .5), (R, w * .44), (R * .95, w * .38), (R * .9, w * .1), (R * .9, -w * .34), (R * .97, -w * .42), (R * 1.0, -w * .46), (R * 1.0, -w * .5), (R * .955, -w * .5), (R * .93, -w * .44), (R * .87, -w * .3), (R * .86, w * .2)]
     lathe(ring_p, lip or m, (0, 0, 0), "y", 120)
@@ -663,7 +661,7 @@ def wheel(R, w, m, spokes=10, lip=None, style="split", disc=True):
             d = Vector(p1) - Vector(p0); L = d.length; b = box(R * (.075 if style == "split" else .15), R * .1, L, m, bev=.04)
             b.matrix_world = Matrix.Translation((Vector(p0) + Vector(p1)) / 2) @ Matrix.Rotation(math.atan2(d.x, d.z), 4, "Y")
     lathe([(0, .16), (R * .11, .16), (R * .13, .1), (R * .26, .06), (R * .28, 0), (R * .28, -.3), (0, -.3)], m, (0, y, 0), "-y", 64); bolt_circle(R * .19, 5, .08, "-y", (0, y, 0), .07, dark_steel())
-    if disc: ring(R * .3, R * .72, .16, steel(), (0, y + .5, 0), "y")
+    ring(R * .3, R * .72, .16, steel(), (0, y + .5, 0), "y")
 
 
 def t_sport(u, t):
@@ -759,7 +757,7 @@ def bevel(r, teeth, m, at, axis, w=.4):
 
 def diff(kind):
     R, z = 1.75, 1.85
-    turn = math.radians(-32 if kind == "spool" else -56)
+    turn = math.radians(-32)
     def body():
         group(ring_gear, R, at=(0, .9, 0))
         if kind == "spool":
@@ -767,7 +765,7 @@ def diff(kind):
             tube([(1.06 * math.cos(a), .68, 1.06 * math.sin(a)) for a in np.linspace(0, TAU, 60, endpoint=False)], .09, burnt("weld", 0, -1, 1), smooth=False, cyclic=True)
             tube([(.62 * math.cos(a), -.38, .62 * math.sin(a)) for a in np.linspace(0, TAU, 50, endpoint=False)], .075, burnt("weld", 0, -1, 1), smooth=False, cyclic=True)
             splines(.3, .5, (0, -1.15, 0), dark_steel(), "-y", 24); return
-        flange = lambda y: lathe([(.34, 0), (1.12, 0), (1.16, .05), (1.16, .16), (1.06, .22), (.6, .3), (.5, .7), (.34, .7)], cast(), (0, y, 0), "-y", 80)
+        flange = lambda y: lathe([(.34, 0), (1.16, 0), (1.2, .06), (1.2, .22), (1.1, .3), (.6, .36), (.5, .7), (.34, .7)], cast(), (0, y, 0), "-y", 80)
         if kind == "clutch":
             y = .5
             for i in range(9):
@@ -775,7 +773,7 @@ def diff(kind):
             gear(.44, 24, 1.9, steel(), (0, -.3, 0), "y", .24, web=False); flange(-1.75); bolt_circle(1.0, 8, .3, "-y", (0, -1.75, 0), .08, bright()); return
         flange(-.95)
         for k in range(4 if kind == "open" else 6):
-            a = TAU * (k + .5) / (4 if kind == "open" else 6); box(.22, 1.6, .26, cast(), (1.04 * math.cos(a), -.2, 1.04 * math.sin(a)), .07, (0, -a, 0))
+            a = TAU * (k + .5) / (4 if kind == "open" else 6); box(.3, 1.6, .34, cast(), (1.04 * math.cos(a), -.2, 1.04 * math.sin(a)), .08, (0, -a, 0))
         if kind == "open":
             cyl(.13, 2.1, bright(), (0, -.1, 0), "x"); bevel(.62, 12, bright(), (.6, -.1, 0), "-x"); bevel(.62, 12, bright(), (-.6, -.1, 0), "x"); bevel(.74, 16, steel(), (0, .52, 0), "-y"); bevel(.74, 16, steel(), (0, -.72, 0), "y")
         else:
@@ -939,7 +937,7 @@ def ecu():
 
 def curl(path, name, w, h, lift=.5, at=(0, 0, 0), rot=(0, 0, 0), roll=False):
     """A printed sheet lying down, its far edge curling up; or a roll with its end pulled out."""
-    n = 120; v, f, uv = [], [], []
+    n = 40; v, f, uv = [], [], []
     for i in range(n + 1):
         t = i / n
         if roll:
@@ -1085,7 +1083,7 @@ def film(kind):
         for t in np.linspace(0, 1, 6):
             u = b + (a - b) * min(.3, .28 / np.linalg.norm(a - b)); w = b + (d - b) * min(.3, .28 / np.linalg.norm(d - b)); Q.append((1 - t) ** 2 * u + 2 * t * (1 - t) * b + t * t * w)
     n = len(Q); m = mat("film-" + kind, c, metal, rough, trans=0 if metal else tr, ior=1.3, coat=1, spec=.8)
-    v = [(q[0], .16 * q[1] - .1, q[1]) for q in Q]; ctr = len(v); v.append((0, .16 * 1.6 - .1, 1.6))
+    v = [(q[0], -.05 - .05 * q[0] ** 2 * .3, q[1]) for q in Q]; ctr = len(v); v.append((0, -.2, 1.6))
     o = mesh(v, [(i, (i + 1) % n, ctr) for i in range(n)], m, 80); s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = .06
     tube([(x, y + .01, z) for x, y, z in v[:-1]], .085, gloss(), smooth=False, cyclic=True)
     rm = mat("roll-" + kind, tuple(k * .7 + .002 for k in c), metal, max(.12, rough), coat=1)
@@ -1119,87 +1117,6 @@ def cover_engine(cid, color):
     lathe([(0, .2), (.28, .2), (.32, .14), (.32, 0)], black() if cid != "cover-black" else alu(), (L * .4, .1 if stock else 0, 1.43), wave=lambda a, i: 1 + .05 * math.cos(9 * a) if i else 1)
 
 
-def friction(name, base, flecks=(), grain=60, rough=.85, bump=.5):
-    """Brake pad compound: a coloured matrix with chopped fibres and metal flecks through it."""
-    if name in MATS:
-        return MATS[name]
-    m, nt, b = node_mat(name); N, L = nt.nodes, nt.links; tc = N.new("ShaderNodeTexCoord"); b.inputs["Roughness"].default_value = rough
-    no = N.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value = grain; no.inputs["Detail"].default_value = 6; L.new(tc.outputs["Object"], no.inputs["Vector"])
-    cr = N.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].position = .32; cr.color_ramp.elements[1].position = .7; cr.color_ramp.elements[0].color = (*(c * .55 for c in base), 1); cr.color_ramp.elements[1].color = (*(min(1, c * 1.5) for c in base), 1); L.new(no.outputs[0], cr.inputs[0]); col, met = cr.outputs[0], None
-    for i, (c, scale, share, metal) in enumerate(flecks):
-        v = N.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value = scale; mp = N.new("ShaderNodeMapping"); mp.inputs["Location"].default_value = (i * 3.1, 0, 0); mp.inputs["Scale"].default_value = (1, 2.2 if metal else 1, 1); mp.inputs["Rotation"].default_value = (0, 0, i * .8); L.new(tc.outputs["Object"], mp.inputs[0]); L.new(mp.outputs[0], v.inputs["Vector"])
-        sp = N.new("ShaderNodeSeparateColor"); L.new(v.outputs["Color"], sp.inputs[0]); g = N.new("ShaderNodeMath"); g.operation = "LESS_THAN"; g.inputs[1].default_value = share; L.new(sp.outputs[0], g.inputs[0])
-        mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; L.new(g.outputs[0], mx.inputs[0]); L.new(col, mx.inputs[6]); mx.inputs[7].default_value = (*c, 1); col = mx.outputs[2]
-        if metal:
-            if met is None: met = g.outputs[0]
-            else: a = N.new("ShaderNodeMath"); a.operation = "MAXIMUM"; L.new(met, a.inputs[0]); L.new(g.outputs[0], a.inputs[1]); met = a.outputs[0]
-    L.new(col, b.inputs["Base Color"])
-    if met is not None:
-        L.new(met, b.inputs["Metallic"]); r = N.new("ShaderNodeMapRange"); r.inputs[3].default_value = rough; r.inputs[4].default_value = .28; L.new(met, r.inputs[0]); L.new(r.outputs[0], b.inputs["Roughness"])
-    bp = N.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = bump; bp.inputs["Distance"].default_value = .008; L.new(no.outputs[0], bp.inputs["Height"]); L.new(bp.outputs[0], b.inputs["Normal"])
-    MATS[name] = m
-    return m
-
-
-# compound: friction, plate, thickness, slots, chamfer, scale
-PADS = {
-    "street": (lambda: friction("f-street", (.13, .115, .095), [((.33, .29, .22), 46, .1, False), ((.05, .045, .04), 60, .12, False)], 34, .95), lambda: mat("p-street", (.012, .012, .013), 0, .5), .1, 1, .012, 1),
-    "ceramic": (lambda: friction("f-ceramic", (.44, .44, .43), [((.62, .62, .6), 130, .16, False)], 150, .8, .25), lambda: mat("p-ceramic", (.66, .67, .69), 1, .34), .1, 1, .045, 1),
-    "sport": (lambda: friction("f-sport", (.055, .055, .058), [((.86, .4, .2), 62, .075, True), ((.72, .73, .75), 74, .1, True)], 60), lambda: mat("p-sport", (.27, .008, .012), .1, .32, coat=.7), .11, 2, .02, 1),
-    "drift": (lambda: friction("f-drift", (.026, .026, .028), [((.2, .19, .18), 34, .13, False), ((.5, .5, .52), 48, .04, True)], 30, .95, .9), lambda: mat("p-drift", hexc(0xf7c21c), 0, .34, coat=.7), .1, -2, .018, .78),
-    "track": (lambda: friction("f-track", (.011, .011, .012), [((.42, .4, .38), 88, .12, True), ((.6, .3, .12), 95, .035, True)], 80, .8), lambda: mat("p-track", (.01, .07, .42), .7, .28, coat=.4), .15, 3, .07, 1),
-    "endurance": (lambda: friction("f-endurance", (.008, .008, .009), [((.72, .42, .14), 105, .085, True)], 90, .6, .3), lambda: mat("p-endurance", (.6, .36, .15), 1, .3), .2, 1, .03, 1),
-}
-
-
-def pad(kind):
-    """One pad, lying with its friction up, the middle of its plate at the origin. 130 x 55 mm."""
-    fr, pl, thick, slots, cham, k = PADS[kind]; fr, pl = fr(), pl(); R0, R1, A = 1.44, 1.99, .372; up = math.pi / 2; n0 = len(MADE)
-    P = lambda r0, r1, a0, a1, h, z, m, bev=.008, n=20: sector(r0, r1, a0, a1, h, m, (0, -1.72, z), bev, n)
-    P(R0 - .02, R1 + .02, up - A - .015, up + A + .015, .055, .0275, pl, .01)
-    for s in (-1, 1):
-        a = up + s * (A + .05); box(.15, .2, .055, pl, (1.86 * math.cos(a), 1.86 * math.sin(a) - 1.72, .0275), .012, (0, 0, a - up)); cyl(.028, .062, mat("rivet", (.02, .02, .022), 0, .7), (1.72 * math.cos(a - s * .13), 1.72 * math.sin(a - s * .13) - 1.72, .0275), seg=24)
-    P(R0 + .02, R1 - .015, up - A + .03, up + A - .03, .03, .07, fr, .004)      # the friction's own floor, under the slots
-    gaps = max(1, abs(slots)); g = .1 if kind == "endurance" else .032; span = 2 * A - .06; w = (span - g * gaps) / (gaps + 1)
-    if slots > 0:
-        for i in range(gaps + 1):
-            a0 = up - A + .03 + i * (w + g); P(R0 + .02, R1 - .015, a0, a0 + w, thick, .055 + thick / 2, fr, cham)
-    else:
-        P(R0 + .02, R1 - .015, up - A + .03, up + A - .03, thick, .055 + thick / 2, fr, cham)
-        for i in range(gaps):
-            box(.03, .57, .03, mat("slot", (.003, .003, .003), 0, .9), ((i - .5) * .42, 0, .055 + thick - .006), 0, (0, 0, -.55))
-    if kind == "street": P(R0 + .03, R1 - .03, up - A + .04, up + A - .04, .012, -.006, mat("shim", (.2, .2, .21), 1, .42), .003)
-    if kind == "track":
-        for s in (-1, 1):
-            a = up + s * (A - .02); b = burnt("tint" + ("a" if s > 0 else "b"), 0, -.5, .75) if s < 0 else burnt("tinta", 0, .5, -.75); P(R0 - .021, R1 + .021, min(a, a + s * .036), max(a, a + s * .036), .057, .0275, b, .01, 6)
-    if kind == "endurance":
-        for i in range(9):
-            a = up - A + .08 + i * (2 * A - .16) / 8; box(.014, .44, .06, pl, (1.72 * math.cos(a), 1.72 * math.sin(a) - 1.72, -.028), .004, (0, 0, a - up))
-    if k != 1:
-        for o in MADE[n0:]: o.matrix_world = Matrix.Diagonal((k, k, 1, 1)) @ o.matrix_world
-
-
-def lowest(n):
-    bpy.context.view_layer.update(); return min((o.matrix_world @ v.co).z for o in MADE[n:] if o.type == "MESH" for v in o.data.vertices)
-
-
-def pads(kind, at=(0, 0, 0), turn=0.0):
-    """The pair: one down with its friction up, one leaning on it to show the plate."""
-    def pair():
-        thick = PADS[kind][2]; k = PADS[kind][5]; base = .062 if kind == "endurance" else .014
-        n = len(MADE); group(lambda: group(pad, kind, rot=(0, 0, math.pi)), at=(.14, .33, 0), rot=(math.radians(-116), 0, 0)); z = lowest(n)
-        for o in MADE[n:]: o.matrix_world = Matrix.Translation((0, 0, -z)) @ o.matrix_world
-        group(pad, kind, at=(-.12, -.27 * k - .06, base), rot=(0, 0, math.radians(7)))
-    group(pair, at=at, rot=(0, 0, turn))
-    if kind == "drift" and at == (0, 0, 0): SMOKE.extend([(-.75, .9, .2, .5), (.7, 1.0, .22, .55), (0, 1.1, .25, .6)])
-
-
-def pads_hero():
-    for i, k in enumerate(PADS):
-        x = (i - 2.5) * 1.62; pads(k, (x, .07 * abs(i - 2.5) ** 2 - .4 + 1e-6, 0), -.09 * (i - 2.5))
-    group(brake, 1.95, steel(), mat("plaincal", (.09, .095, .105), .8, .4), 6, plain=True, at=(-.4, 3.0, 0), rot=(0, 0, .25))
-
-
 COVER_HEX = {}
 
 
@@ -1213,424 +1130,32 @@ def catalogue():
 
 # id: (builder, frame width in dm, camera azimuth, elevation, aim height, lens)
 PARTS = {
-    "engine-i4-16": (lambda: inline(4, crackle("sadu", hexc(0xb3121b))), 9, -34, 20, 1.75),
-    "engine-i4-20t": (lambda: inline(4, crackle("bahri", hexc(0x1550a8)), 1), 9, -34, 20, 1.75),
-    "engine-f6-25": (lambda: flat6(crackle("nejma", (.32, .33, .35))), 9, -34, 24, 1.65),
-    "engine-i6-30tt": (lambda: inline(6, crackle("sahil", hexc(0x1a7a44)), 2), 9.4, -34, 20, 1.75),
-    "engine-v8-57": (lambda: vee(crackle("ghazi", hexc(0xe0650a)), "plenum"), 10, -34, 20, 2.1),
-    "engine-v8-40fp": (lambda: vee(crackle("saqr", hexc(0xb3121b)), "stacks"), 10, -34, 22, 2.0),
-    "turbo-street": (lambda: group(turbo, .95, at=(0, 0, 1.3), rot=(0, 0, math.radians(38))), 8.6, 0, 14, 1.2),
-    "turbo": (turbo_kit, 8.4, 0, 14, 1.3),
-    "turbo-big": (lambda: group(turbo, 1.36, True, at=(0, 0, 1.86), rot=(0, 0, math.radians(38))), 8.6, 0, 14, 1.75),
-    "supercharger": (supercharger, 6.2, -36, 20, 1.25),
-    "twin-turbo": (lambda: (group(turbo, .86, at=(-1.35, -.5, 1.2), rot=(0, 0, math.radians(38))), group(turbo, .86, at=(1.35, .2, 1.2), rot=(0, 0, math.radians(38))), tube([(-1.1, .5, 1.9), (-.7, 1.4, 2.5), (.6, 1.9, 2.7), (1.6, 1.3, 2.5), (1.7, .9, 2.0)], .24, alu())), 7.6, 0, 14, 1.35),
-    "ecu": (ecu, 8.4, -14, 30, .75),
-    "exhaust": (lambda: exhaust("sport"), 5.6, -26, 14, .85), "exhaust-square": (lambda: exhaust("square"), 5.6, -26, 14, .85), "exhaust-race": (lambda: exhaust("race"), 5.6, -34, 14, .9), "exhaust-twin": (lambda: exhaust("twin"), 5.6, -26, 14, .85), "exhaust-ti": (lambda: exhaust("ti"), 5.6, -26, 14, .85),
-    "intake-basic": (panel_filter, 5.6, -24, 34, .25), "intake": (cone_filter, 6.8, -30, 16, 1.35),
-    "brakes-sport": (lambda: brake(1.75, steel(), red(), 4), 7.6, -30, 9, 1.95), "brakes-race": (lambda: brake(1.95, steel(), mat("ylw", hexc(0xf7c21c), 0, .3, coat=1), 6, False, 16, blue(), 1.15), 7.6, -30, 9, 1.95), "brakes-carbon": (lambda: brake(2.15, mat("ceramic", (.055, .055, .058), .35, .42, bump=.6, scale=9), gold(), 8, True, 0, mat("hatc", (.3, .3, .32), 1, .3), 1.3), 7.6, -30, 9, 1.95),
-    **{"pads-" + k: ((lambda k=k: pads(k)), 2.7, -14, 30, .2) for k in PADS},
-    "tires-sport": (lambda: tyre_scene("sport"), 11.4, 0, 9, 3.1), "tires-race": (lambda: tyre_scene("race"), 11.4, 0, 9, 3.1), "tires-slick": (lambda: tyre_scene("slick"), 11.4, 0, 9, 3.1), "tires-drift": (lambda: tyre_scene("drift"), 11.4, 0, 9, 3.1),
-    "gearbox-close": (gearbox_close, 9.0, -28, 16, 2.4), "gearbox-tall": (final_drive, 9.2, -24, 14, 2.2),
-    "diff-open": (lambda: diff("open"), 6.6, 0, 12, 1.75), "diff-spool": (lambda: diff("spool"), 6.6, 0, 12, 1.75), "lsd": (lambda: diff("lsd"), 6.6, 0, 12, 1.75), "diff-clutch": (lambda: diff("clutch"), 6.6, 0, 12, 1.75),
-    "coilovers": (lambda: (group(coilover, amber(), at=(-1.0, 0, 0)), group(coilover, amber(), at=(1.0, .7, 0))), 10.4, -10, 9, 2.75), "cage": (cage, 9.4, -38, 16, 1.5), "rack": (rack, 10.2, -10, 14, 1.65),
-    "weight": (bucket, 11, -34, 12, 2.6), "nos": (nos_bottle, 11.6, 6, 9, 2.95), "spoiler": (gt_wing, 9.0, -146, 24, 1.55), "gold-rims": (lambda: group(lambda: (tyre(3.2, 2.35, t_sport), wheel(3.2 * .72, 2.35, gold(), 10)), at=(0, 0, 3.2), rot=(0, 0, math.radians(-26))), 11.4, 0, 8, 3.1),
-    "stickers": (stickers, 7.6, 0, 44, .3), "sticker-full": (side_graphic, 8.2, 0, 34, .4),
-    "sidewall-rwl": (lambda: sidewall("rwl"), 7.2, 0, 6, 5.0, 1), "sidewall-retro": (lambda: sidewall("retro"), 7.2, 0, 6, 5.0, 1), "sidewall-moulded": (lambda: sidewall("moulded"), 7.2, 0, 6, 5.0, 1),
-    "lamps-smoked": (lambda: (group(lens_unit, True, at=(-1.5, 0, 0), rot=(0, 0, -.18)), group(lens_unit, True, at=(2.4, 1.6, 0), rot=(0, 0, .1))), 9.0, -14, 12, .95), "lamps-single": (lambda: (group(lens_unit, at=(-1.5, 0, 0), rot=(0, 0, -.18)), group(lens_unit, mesh_only=True, at=(2.6, 1.0, 0), rot=(0, 0, .1))), 9.0, -14, 12, .95), "lamps-round": (lambda: (group(round_lamp, at=(-1.5, 0, 0), rot=(0, 0, -.2)), group(round_lamp, at=(1.9, 1.0, 0), rot=(0, 0, -.1))), 8.4, -14, 8, 1.6), "lamps-laser": (light_bar, 8.8, -22, 12, .8),
+    "engine-i4-16": (lambda: inline(4, crackle("sadu", hexc(0xb3121b))), 8.6, -34, 20, 1.75),
+    "engine-i4-20t": (lambda: inline(4, crackle("bahri", hexc(0x1550a8)), 1), 8.6, -34, 20, 1.75),
+    "engine-f6-25": (lambda: flat6(crackle("nejma", (.32, .33, .35))), 8.6, -34, 24, 1.65),
+    "engine-i6-30tt": (lambda: inline(6, crackle("sahil", hexc(0x1a7a44)), 2), 9.6, -34, 20, 1.75),
+    "engine-v8-57": (lambda: vee(crackle("ghazi", hexc(0xe0650a)), "plenum"), 9.6, -34, 20, 2.1),
+    "engine-v8-40fp": (lambda: vee(crackle("saqr", hexc(0xb3121b)), "stacks"), 9.6, -34, 22, 2.0),
+    "turbo-street": (lambda: group(turbo, .8, at=(0, 0, 1.12), rot=(0, 0, math.radians(38))), 7.2, 0, 14, 1.2),
+    "turbo": (turbo_kit, 7.6, 0, 14, 1.3),
+    "turbo-big": (lambda: group(turbo, 1.36, True, at=(0, 0, 1.86), rot=(0, 0, math.radians(38))), 7.2, 0, 14, 1.75),
+    "supercharger": (supercharger, 6.6, -36, 20, 1.25),
+    "twin-turbo": (lambda: (group(turbo, .86, at=(-1.35, -.5, 1.2), rot=(0, 0, math.radians(38))), group(turbo, .86, at=(1.35, .2, 1.2), rot=(0, 0, math.radians(38))), tube([(-1.1, .5, 1.9), (-.7, 1.4, 2.5), (.6, 1.9, 2.7), (1.6, 1.3, 2.5), (1.7, .9, 2.0)], .24, alu())), 7.4, 0, 14, 1.35),
+    "ecu": (ecu, 7.6, -14, 30, .75),
+    "exhaust": (lambda: exhaust("sport"), 5.4, -26, 14, .85), "exhaust-square": (lambda: exhaust("square"), 5.4, -26, 14, .85), "exhaust-race": (lambda: exhaust("race"), 5.4, -34, 14, .9), "exhaust-twin": (lambda: exhaust("twin"), 5.4, -26, 14, .85), "exhaust-ti": (lambda: exhaust("ti"), 5.4, -26, 14, .85),
+    "intake-basic": (panel_filter, 5.8, -24, 34, .25), "intake": (cone_filter, 6.4, -30, 16, 1.35),
+    "brakes-sport": (lambda: brake(1.75, steel(), red(), 4), 6.2, -30, 9, 1.95), "brakes-race": (lambda: brake(1.95, steel(), mat("ylw", hexc(0xf7c21c), 0, .3, coat=1), 6, False, 16, blue(), 1.15), 6.2, -30, 9, 1.95), "brakes-carbon": (lambda: brake(2.15, mat("ceramic", (.055, .055, .058), .35, .42, bump=.6, scale=9), gold(), 8, True, 0, mat("hatc", (.3, .3, .32), 1, .3), 1.3), 6.2, -30, 9, 1.95),
+    "tires-sport": (lambda: tyre_scene("sport"), 9.4, 0, 9, 3.1), "tires-race": (lambda: tyre_scene("race"), 9.4, 0, 9, 3.1), "tires-slick": (lambda: tyre_scene("slick"), 9.4, 0, 9, 3.1), "tires-drift": (lambda: tyre_scene("drift"), 9.4, 0, 9, 3.1),
+    "gearbox-close": (gearbox_close, 8.0, -28, 16, 2.4), "gearbox-tall": (final_drive, 7.8, -24, 14, 2.2),
+    "diff-open": (lambda: diff("open"), 5.8, 0, 12, 1.75), "diff-spool": (lambda: diff("spool"), 5.8, 0, 12, 1.75), "lsd": (lambda: diff("lsd"), 5.8, 0, 12, 1.75), "diff-clutch": (lambda: diff("clutch"), 5.8, 0, 12, 1.75),
+    "coilovers": (lambda: (group(coilover, amber(), at=(-1.0, 0, 0)), group(coilover, amber(), at=(1.0, .7, 0))), 9.4, -10, 9, 2.75), "cage": (cage, 9.4, -38, 16, 1.5), "rack": (rack, 10.2, -10, 14, 1.65),
+    "weight": (bucket, 9.4, -34, 12, 2.6), "nos": (nos_bottle, 9.6, 6, 9, 2.95), "spoiler": (gt_wing, 9.4, -146, 14, 1.55), "gold-rims": (lambda: group(lambda: (tyre(3.2, 2.35, t_sport), wheel(3.2 * .72, 2.35, gold(), 10)), at=(0, 0, 3.2), rot=(0, 0, math.radians(-26))), 9.4, 0, 8, 3.1),
+    "stickers": (stickers, 7.0, 0, 44, .3), "sticker-full": (side_graphic, 8.2, 0, 34, .4),
+    "sidewall-rwl": (lambda: sidewall("rwl"), 8.6, 0, 6, 3.2), "sidewall-retro": (lambda: sidewall("retro"), 8.6, 0, 6, 3.2), "sidewall-moulded": (lambda: sidewall("moulded"), 8.6, 0, 6, 3.2),
+    "lamps-smoked": (lambda: (group(lens_unit, True, at=(-1.5, 0, 0), rot=(0, 0, -.18)), group(lens_unit, True, at=(2.4, 1.6, 0), rot=(0, 0, .1))), 8.4, -14, 12, .95), "lamps-single": (lambda: (group(lens_unit, at=(-1.5, 0, 0), rot=(0, 0, -.18)), group(lens_unit, mesh_only=True, at=(2.6, 1.0, 0), rot=(0, 0, .1))), 8.4, -14, 12, .95), "lamps-round": (lambda: (group(round_lamp, at=(-1.5, 0, 0), rot=(0, 0, -.2)), group(round_lamp, at=(1.9, 1.0, 0), rot=(0, 0, -.1))), 8.4, -14, 8, 1.6), "lamps-laser": (light_bar, 8.8, -22, 12, .8),
     "grille-mesh": (mesh_grille, 8.4, -24, 9, 1.5),
     "film-dyed": (lambda: film("dyed"), 7.2, -14, 12, 1.35), "film-carbon": (lambda: film("carbon"), 7.2, -14, 12, 1.35), "film-mirror": (lambda: film("mirror"), 7.2, -14, 12, 1.35),
-    "bulb-halogen": (lambda: bulb("halogen"), 5.6, -24, 12, 1.3), "bulb-xenon": (lambda: bulb("xenon"), 5.6, -24, 14, 1.3), "bulb-led": (lambda: bulb("led"), 6.4, -24, 12, 1.2), "bulb-laser": (lambda: bulb("laser"), 7.6, -24, 12, 1.3),
-}
-
-
-# ------------------------------------------------------------------ the bigger shop
-def hose_ribbed(pts, r, m, n=46):
-    P = smooth_path(pts, 30); return tube(P, r, m, smooth=False, radii=[1 if k % 2 else .84 for k in range(n * 2)])
-
-
-def brake_lines():
-    P = [((1.02 + .1 * math.sin(3 * a)) * math.cos(a), (1.02 + .1 * math.sin(3 * a)) * math.sin(a), .09 + .15 * a / TAU) for a in np.linspace(0, 3.2 * TAU, 260)]
-    b = mat("braid", (.52, .53, .55), 1, .36, bump=1, scale=90); tube(P, .07, b, smooth=False)
-    for e, q in ((P[0], P[3]), (P[-1], P[-4])):
-        d = Vector(e) - Vector(q); d.normalize(); M_ = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
-        for o in (lathe([(0, 0), (.1, 0), (.1, .12), (.075, .14), (.075, .34), (.05, .36), (0, .36)], brass(), seg=40), lathe([(0, .12), (.14, .12), (.14, .22), (0, .22)], brass(), seg=6, sharp=20)): o.matrix_world = Matrix.Translation(e) @ M_
-
-
-def brake_ducts():
-    hose_ribbed([(-1.9, .5, .55), (-1.0, .1, .5), (.0, .2, .62), (.9, .5, 1.0), (1.6, .4, 1.5)], .34, black())
-    o = lathe([(.34, 0), (.36, .1), (.5, .5), (.62, .8), (.66, .86), (.6, .84), (.46, .5), (.32, .1), (.32, 0)], mat("ductpl", (.02, .02, .022), 0, .42), seg=72); o.matrix_world = Matrix.Translation((-1.8, .5, .55)) @ Matrix.Rotation(-math.pi / 2 - .15, 4, "Y") @ Matrix.Rotation(.2, 4, "X") @ Matrix.Diagonal((.72, 1.4, 1, 1))
-    def plate():
-        ring(.55, 1.35, .05, alu(), (0, 0, 0), seg=96); bolt_circle(.7, 5, .03, size=.05); ring(.3, .4, .5, alu(), (.0, .95, -.2))
-        for k in range(16): box(.4, .04, .05, dark_steel(), (.95 * math.cos(k * TAU / 16), .95 * math.sin(k * TAU / 16), .03), 0, (0, 0, k * TAU / 16))
-    group(plate, at=(2.0, -.05, 1.37), rot=(math.pi / 2, 0, -.5))
-
-
-def discs_pair():
-    group(brake, 1.9, steel(), None, 0, True, 14, black(), at=(-.75, 0, 0), rot=(0, 0, .25)); group(brake, 1.9, steel(), None, 0, True, 14, black(), at=(1.0, .75, 0), rot=(0, .0, -.2))
-
-
-def track_kit():
-    brake(1.82, steel(), blue(), 4, False, 14, black(), plain=True)
-    group(lambda: gear(.62, 48, .1, dark_steel(), (0, 0, .6), "z", .52, web=False), at=(0, 0, 1.84), rot=(math.pi / 2, 0, 0)); box(.16, .3, .22, black(), (.1, -.72, 2.56), .03); tube([(.1, -.78, 2.6), (.5, -1.0, 2.9), (1.2, -1.0, 2.6), (2.0, -.8, 1.2), (2.4, -.7, .2)], .035, black())
-
-
-def bare_tyre(R, w, tread, side=.3, drops=False):
-    def one():
-        tyre(R, w, tread, side); r = R * (1 - side); lathe([(r, -w * .43), (r * 1.02, -w * .4), (r * 1.22, 0), (r * 1.02, w * .4), (r, w * .43)], rubber(), (0, 0, 0), "y", 120)
-        for s in (-1, 1): ring(r - .02, r + .07, .06, rubber(), (0, s * w * .43, 0), "y", seg=120)
-    group(one, at=(0, 0, R), rot=(0, 0, math.radians(-40)))
-    if drops:
-        g = mat("water", (1, 1, 1), 0, .0, trans=1, ior=1.33); rnd = np.random.default_rng(4)
-        for k in range(46):
-            a = rnd.uniform(-1.3, 1.5); u = rnd.uniform(-.8, .8); p = Matrix.Rotation(math.radians(-40), 4, "Z") @ Vector((R * math.sin(a), u * w / 2, R * math.cos(a))); q = rnd.uniform(.02, .06); o = lathe([(0, -q), (q * .7, -q * .7), (q, 0), (q * .7, q * .7), (0, q)], g, seg=18); o.location = p + Vector((0, 0, R))
-        bpy.context.view_layer.update()
-
-
-def t_touring(u, t):
-    k = (t * 78 + (.5 if int((u + 1) * 5) % 2 else 0)) % 1
-    return max(1.0 if min(abs(u - c) for c in (-.6, -.2, .2, .6)) < .035 else 0, .7 if k < .17 else 0)
-
-
-def t_rain(u, t):
-    k = (t * 34 - abs(u) * 1.7) % 1
-    return max(1.0 if abs(u) < .07 or abs(abs(u) - .42) < .035 else 0, 1.0 if k < .27 and abs(u) > .07 else 0)
-
-
-def t_wide(u, t):
-    k = (t * 40 + abs(u) * .9) % 1
-    return max(1.0 if min(abs(u - .2), abs(u + .2), abs(abs(u) - .55)) < .035 else 0, .9 if abs(u) > .2 and k < .16 else 0)
-
-
-def t_semi(u, t):
-    return max(1.0 if abs(abs(u) - .24) < .028 else 0, .7 if .42 < abs(u) < .86 and ((t * 17 + abs(u) * .7) % 1) < .055 else 0)
-
-
-def cooler(w, h, d, pipes=.0, tank=.14):
-    c = w * (1 - 2 * tank); box(c, d * .9, h, mat("core", (.3, .31, .33), 1, .5), (0, 0, h / 2), .01); k = max(6, round(h * 6))
-    for i in range(k): box(c * 1.01, d, .03, alu(), (0, 0, .04 + i * (h - .08) / (k - 1)), .008)
-    n = round(c * 15)
-    for i in range(n): box(.018, d * .95, h * .98, dark_steel(), (-c / 2 + (i + .5) * c / n, -.005, h / 2), 0)
-    for s in (-1, 1):
-        box(w * tank, d * 1.1, h * 1.02, alu(), (s * (c / 2 + w * tank / 2), 0, h / 2), .08, seg=5); x = s * (c / 2 + w * tank * .55)
-        if pipes: tube([(x, 0, h * .8), (x + s * .15, -.1, h * 1.1), (x + s * .1, -.5, h * 1.1 + pipes * .3), (x - s * .3, -1.0, h * 1.1 + pipes * .4)], .27, bright(), res=14); open_end(.27, (x - s * .3, -1.0, h * 1.1 + pipes * .4), (-s * .55, -.8, .1), bright()); ring(.27, .33, .14, blue(), (x + s * .12, -.22, h * 1.13), "y")
-        else: ring(.2, .27, .3, alu(), (x, 0, h * 1.02 + .12)); cyl(.2, .02, mat("soot", (.006, .006, .006), 0, .9), (x, 0, h * 1.02 + .24))
-
-
-def water_cooler():
-    box(2.6, 1.5, 1.2, cast(), (0, 0, .68), .12, seg=5); box(2.75, 1.6, .1, alu(), (0, 0, 1.0), .03)
-    for i in range(9): box(.08, 1.45, .12, alu(), (-1.05 + i * .26, 0, 1.32), .02)
-    for x in (-1.25, 1.25):
-        for y in (-.72, .72): bolt((x, y, 1.05), r=.06)
-    for s in (-1, 1): ring(.3, .38, .3, alu(), (s * 1.42, .1, .72), "x"); cyl(.3, .02, mat("soot", (.006, .006, .006), 0, .9), (s * 1.56, .1, .72), "x")
-    for x, q in ((-.6, -1), (.6, 1)): tube([(x, -.72, .55), (x, -1.0, .52), (x + q * .3, -1.35, .3), (x + q * 1.1, -1.5, .16)], .13, hose()); ring(.13, .17, .08, steel(), (x, -.86, .54), "y")
-
-
-def fuel_pump():
-    lathe([(0, 0), (.13, 0), (.13, .05), (.2, .08), (.2, .14), (.19, .16), (.19, 1.2), (.2, 1.22), (.2, 1.3), (.12, 1.34), (.08, 1.36), (.08, 1.5), (0, 1.5)], bright(), (-.75, 0, .22), "x", 72); ring(.19, .215, .12, amber(), (-.1, 0, .22), "x"); lathe([(0, 0), (.1, 0), (.14, .1), (.14, .3), (0, .3)], mat("sock", (.75, .73, .68), 0, .9), (-1.0, 0, .22), "x")
-    for y, c in ((-.06, hexc(0xc1121f)), (.06, (.015, .015, .015))): tube([(.7, y, .3), (.9, y, .4), (1.05, y - .3, .25), (.7, y - .75, .05), (.1, y - .85, .05)], .025, mat("pw" + str(y), c, 0, .4))
-    box(.26, .24, .14, black(), (0, -.85, .08), .03)
-
-
-def flywheel():
-    def f():
-        lathe([(.2, .1), (.42, .1), (.44, .06), (.62, .05), (.66, .1), (1.16, .1), (1.2, .06), (1.24, .06), (1.24, -.06), (.2, -.06)], steel(), seg=140); gear(1.42, 118, .11, dark_steel(), (0, 0, 0), "z", 1.22, web=False, depth=.05); hole = mat("hole", (.004, .004, .004), 0, .9)
-        for k in range(12): a = TAU * k / 12; cyl(.09, .02, hole, (.53 * math.cos(a), .53 * math.sin(a), .062), bev=0, seg=28)
-        for k in range(6): a = TAU * k / 6 + .2; cyl(.05, .02, hole, (1.18 * math.cos(a), 1.18 * math.sin(a), .1), bev=0, seg=20)
-        bolt_circle(.32, 8, .1, size=.045)
-    group(f, at=(0, 0, 1.42), rot=(math.radians(78), 0, .35))
-
-
-def headers():
-    m = burnt("hdr", 0, 2.4, -1.6); box(4.0, .12, .55, steel(), (0, 1.0, 1.7), .03)
-    for i in range(4):
-        x = -1.5 + i; tube([(x, .95, 1.7), (x, .35, 1.72), (x * .8 + .1, -.35, 1.45), (x * .45 + .5, -.75, .95), (1.3 + (i % 2 - .5) * .3, -.7 - (i // 2 - .5) * .3, .6), (1.9 + (i % 2 - .5) * .26, -.65 - (i // 2 - .5) * .26, .5)], .17, m, res=12)
-        ring(.16, .24, .1, steel(), (x, .88, 1.7), "y")
-        for s in (-1, 1): bolt((x + .34, .93, 1.7 + s * .18), "-y", .05, .05)
-    lathe([(.34, 0), (.36, .1), (.3, .5), (.22, .8), (.22, 1.3), (.3, 1.32), (.3, 1.4), (.2, 1.4)], steel(), (1.75, -.65, .5), "x", rot=(0, .05, 0))
-
-
-def injectors():
-    tube([(-1.75, 0, 1.5), (1.75, 0, 1.5)], .16, bright(), smooth=False, res=14); box(3.4, .2, .16, bright(), (0, 0, 1.38), .03)
-    for s in (-1, 1): lathe([(0, 0), (.13, 0), (.15, .03), (.15, .2), (.1, .24), (.1, .4), (0, .4)], blue(), (s * 1.74, 0, 1.5), "x" if s > 0 else "-x")
-    for i in range(4):
-        x = -1.2 + i * .8; lathe([(0, 0), (.05, 0), (.06, .08), (.09, .1), (.09, .3), (.12, .32), (.14, .4), (.14, .85), (.1, .88), (.09, 1.0), (.12, 1.02), (.12, 1.1), (0, 1.1)], mat("inj", (.03, .1, .08), 0, .35), (x, 0, .28), seg=40); ring(.09, .125, .06, amber(), (x, 0, .42)); lathe([(.05, 0), (.085, 0), (.085, .16), (.05, .16)], steel(), (x, 0, .24)); box(.2, .36, .2, black(), (x, -.24, 1.02), .03, (.5, 0, 0)); ring(.12, .15, .05, black(), (x, 0, 1.33))
-    for x in (-1.6, 1.6): box(.3, .1, .5, steel(), (x, .1, 1.15), .02); bolt((x, .04, 1.0), "-y", .06, .05)
-
-
-def bearing_kit():
-    def sh():
-        shaft(1.3, bright(), (0, 0, 0), [(0, .15, .05), (.15, .5, .07), (.5, .95, .075), (.95, 1.05, .12)]); lathe([(.3, 0), (.28, -.04), (.1, -.14), (.07, -.3), (0, -.3)], iron(), (1.08, 0, 0), "-x")
-        for k in range(11):
-            v, f = [], []
-            for i in range(6):
-                t = i / 5; a = TAU * k / 11 + .8 * t * t
-                for q in (.07 + .05 * (1 - t), .3 - .05 * t): v.append((1.1 + .3 * t, q * math.cos(a), q * math.sin(a)))
-            for i in range(5): f.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
-            mesh(v, f, iron(), 60)
-    group(sh, at=(-1.05, -.35, .32), rot=(0, -.0, -.2)); group(comp_wheel, .3, bright(), at=(-.95, -.95, .3), rot=(0, 0, .5), scale=1) if False else None
-    def cart():
-        ring(.27, .34, .5, steel(), (0, 0, 0), "x"); ring(.12, .17, .54, bright(), (0, 0, 0), "x"); ring(.185, .255, .06, brass(), (-.22, 0, 0), "x")
-        for k in range(11): a = TAU * k / 11; lathe([(0, -.055), (.039, -.039), (.055, 0), (.039, .039), (0, .055)], bright(), (-.23, .22 * math.cos(a), .22 * math.sin(a)), seg=20)
-        for x in (-.1, .1): ring(.335, .35, .03, black(), (x, 0, 0), "x")
-    group(cart, at=(.35, -.55, .35), rot=(0, 0, .75))
-
-
-def head_port():
-    box(4.5, 1.5, 2.0, cast(), (0, .2, 1.05), .08); box(4.5, .1, 2.02, alu(), (0, -.56, 1.05), .02); soot = mat("portin", (.05, .05, .052), 1, .3)
-    for i in range(4):
-        x = -1.62 + i * 1.08
-        for r0, r1, z, m in ((.3, .4, -.64, bright()), (.0, .31, -.628, soot)): o = ring(r0, r1, .05, m, (0, 0, 0), "y", seg=64) if r0 else cyl(r1, .03, m, (0, 0, 0), "y"); o.matrix_world = Matrix.Translation((x, z, 1.05)) @ Matrix.Diagonal((1, 1, 1.35, 1)) @ o.matrix_world
-        lathe([(.3, 0), (.2, .2), (.16, .42)], bright(), (x, -.6, 1.05), "y", scale=(1, 1.35, 1) if False else 1); 
-        for s in (-1, 1): bolt((x + .5, -.62, 1.05 + s * .62), "-y", .06, .3)
-    for i in range(9): box(.22, 1.2, .16, alu(), (-2 + i * .5, .3, 2.08), .03)
-    for i in range(4): cyl(.13, .5, steel(), (-1.62 + i * 1.08, .3, 2.2)); 
-
-
-def pistons():
-    def one():
-        gr = [(0, .06), (.3, .07), (.36, .02), (.42, .02), (.43, 0)]
-        for z in (-.07, -.15, -.24): gr += [(.43, z + .02), (.395, z + .02), (.395, z - .02), (.43, z - .02)]
-        lathe([*gr, (.425, -.55), (.4, -.56), (.38, -.5), (.38, -.2)], alu(), seg=96)
-        for a in (.5, 2.6): cyl(.11, .012, mat("relief", (.3, .3, .31), 1, .5), (.2 * math.cos(a), .2 * math.sin(a), .072), bev=0, seg=30)
-        cyl(.1, .82, bright(), (0, 0, -.36), "x"); ring(.1, .17, .2, steel(), (0, 0, -.36), "x")
-        box(.09, .2, .95, dark_steel(), (0, 0, -.95), .03); box(.16, .06, .95, dark_steel(), (0, -.1, -.95), .02); box(.16, .06, .95, dark_steel(), (0, .1, -.95), .02); ring(.24, .33, .2, dark_steel(), (0, 0, -1.62), "x"); ring(.215, .245, .19, copper(), (0, 0, -1.62), "x"); box(.2, .74, .03, black(), (0, 0, -1.62), 0)
-        for s in (-1, 1): bolt((0, s * .32, -1.76), "z", .05, .3)
-    group(one, at=(-1.15, .5, 1.95)); group(one, at=(-.1, .75, 1.95), rot=(0, 0, .5)); group(one, at=(1.15, .5, .44), rot=(0, math.radians(96), .35)); group(one, at=(.55, -.65, .44), rot=(0, math.radians(84), -2.7))
-
-
-def camshaft(lift, m, wheel_m, L=4.5):
-    shaft(L, m, (-L / 2, 0, 0), [(0, L, .13)])
-    for i in range(5): cyl(.19, .2, bright(), (-L / 2 + .35 + i * (L - .7) / 4, 0, 0), "x")
-    for i in range(8):
-        x = -L / 2 + .72 + (i // 2) * (L - .7) / 4 + (i % 2) * .38; ph = (0, 1.5, .5, 1)[i // 2] * math.pi; n = 60; v, f = [], []
-        for e in (-.07, .07):
-            for k in range(n):
-                a = TAU * k / n; d = math.atan2(math.sin(a - ph), math.cos(a - ph)); r = .2 + lift * math.exp(-(d / (.62 if lift < .15 else .5)) ** 2); v.append((x + e, r * math.sin(a), r * math.cos(a)))
-        for k in range(n): f.append((k, (k + 1) % n, n + (k + 1) % n, n + k))
-        f += [tuple(range(n)), tuple(range(n, 2 * n))]; mesh(v, f, m, 40)
-    gear(.52, 38, .22, wheel_m, (-L / 2 - .05, 0, 0), "x", .13, web=False); 
-    for k in range(5): a = TAU * k / 5; cyl(.09, .24, mat("hole", (.004, .004, .004), 0, .9), (-L / 2 - .05, .3 * math.cos(a), .3 * math.sin(a)), "x", bev=0, seg=24)
-    bolt((-L / 2 - .16, 0, 0), "-x", .08, .08)
-
-
-def cams(race):
-    a = (.24, dark_steel(), gold()) if race else (.12, steel(), dark_steel())
-    for y, r in ((0, 0), (1.15, .6)): group(camshaft, *a, at=(0, y, .54), rot=(r, 0, 0))
-
-
-def oval_exhaust():
-    z = .85; group(muffler, 2.0, mat("can", (.5, .5, .52), 1, .24), 1.55, .74, at=(0, .3, z)); tube([(0, 2.2, z), (0, 3.2, z), (.6, 4.4, z)], .34, steel(), res=14); n = len(MADE); tip(.55, 1.3, bright())
-    for o in MADE[n:]: o.matrix_world = Matrix.Translation((0, .35, z)) @ Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Diagonal((1.35, .82, 1, 1)) @ o.matrix_world
-
-
-def screamer():
-    m = burnt("scream", 0, 1.7, -1.5); P = [(1.7, .5, .3), (1.0, .45, .32), (.2, .1, .5), (-.5, -.15, .95), (-1.2, -.3, 1.15), (-1.8, -.35, 1.15)]; tube(P, .27, m, res=16, caps=False); open_end(.27, P[-1], (-1, -.08, 0), burnt("scream2", 2, .1, -.2)); ring(.27, .46, .1, steel(), (1.7, .5, .3), "x"); bolt_circle(.38, 4, .06, "x", (1.7, .5, .3), .05); cyl(.24, .02, mat("soot", (.006, .006, .006), 0, .9), (1.76, .5, .3), "x")
-
-
-def long_drive():
-    def rg(): gear(1.05, 74, .26, steel(), (0, 0, 0), "y", .66, helix=.1, web=False); ring(.66, .92, .28, dark_steel(), (0, 0, 0), "y"); bolt_circle(.78, 10, .14, "-y", size=.05, m=bright())
-    group(rg, at=(.3, .3, 1.07), rot=(0, 0, .5)); group(lambda: (gear(.2, 9, .42, steel(), (0, 0, 0), "x", .08, helix=.6, web=False), shaft(1.6, steel(), (-1.35, 0, 0), [(0, .3, .07), (.3, 1.05, .11), (1.05, 1.12, .19), (1.12, 1.6, .1)]), splines(.08, .28, (-1.4, 0, 0), steel()), ring(.11, .24, .14, bright(), (-.45, 0, 0), "x")), at=(-.25, -.62, .26), rot=(0, 0, .12))
-
-
-def gear_case(seq):
-    m = mat("seqcase", (.02, .021, .024), .4, .4, bump=.3, scale=16) if seq else cast(); w = 1.15 if seq else 1.5
-    lathe([(1.0, 0), (1.42, 0), (1.46, .05), (1.46, .16), (1.4, .22), (.95 if not seq else .8, 1.1), (.75 if not seq else .62, 1.5), (.0, 1.5)] if not seq else [(.8, 0), (1.1, 0), (1.14, .05), (1.14, .14), (1.08, .2), (.72, .7), (.6, .9), (0, .9)], m, (-2.9, 0, 1.45), "x", 80)
-    for k in range(10): a = TAU * k / 10; box(1.1 if not seq else .7, .05, .16, m, (-2.35, (1.05 if not seq else .85) * math.cos(a), 1.45 + (1.05 if not seq else .85) * math.sin(a)), .02, (a, .42, 0) if False else (a, 0, 0))
-    x0 = -1.5 if not seq else -2.1; box(2.7 if not seq else 3.6, w, w * 1.05, m, (x0 + (1.35 if not seq else 1.8), 0, 1.4), .16, seg=5)
-    for i in range(6 if not seq else 9): box(.07, w * 1.05, w * 1.1, m, (x0 + .3 + i * .42, 0, 1.4), .05)
-    box(2.4 if not seq else 3.3, w * .8, .1, alu(), (x0 + (1.35 if not seq else 1.8), 0, 1.4 + w * .55), .03); lathe([(0, 0), (.5, 0), (.42, .8), (.3, 1.5), (.3, 1.75), (.2, 1.75), (0, 1.75)], m, (1.2 if not seq else 1.45, 0, 1.4), "x"); splines(.14, .4, (2.9 if not seq else 3.15, 0, 1.4), bright())
-    z = 1.4 + w * .6; x = .55 if not seq else .2
-    if seq: box(.5, .4, .34, alu(), (x, 0, z + .12), .05); tube([(x, 0, z + .2), (x, 0, z + 2.3)], .07, bright(), smooth=False); lathe([(0, 0), (.13, 0), (.15, .05), (.15, .5), (.12, .56), (0, .56)], black(), (x, 0, z + 2.2)); ring(.1, .155, .06, red(), (x, 0, z + 2.3))
-    else: lathe([(.5, 0), (.46, .1), (.3, .22), (.2, .42), (.12, .5)], rubber(), (x, 0, z)); tube([(x, 0, z + .3), (x + .05, 0, z + .75), (x + .14, 0, z + 1.1)], .075, bright()); lathe([(0, -.2), (.14, -.14), (.2, 0), (.14, .14), (0, .2)], black(), (x + .17, 0, z + 1.25), seg=40)
-
-
-def helical_diff():
-    def b():
-        for k in range(6): a = TAU * k / 6 + .3; gear(.27, 9, 1.15, gold(), (.62 * math.cos(a), 0, .62 * math.sin(a)), "y", .08, helix=1.7 * (1 if k % 2 else -1), web=False)
-        gear(.36, 15, 1.2, bright(), (0, 0, 0), "y", .16, helix=-1.2, web=False)
-        for y in (-.68, .68): lathe([(.18, 0), (.92, 0), (.95, .04), (.95, .1), (.5, .14), (.34, .4), (.18, .4)], cast(), (0, y, 0), "y" if y > 0 else "-y", 90)
-        o = sector(.88, .98, math.radians(35), math.radians(205), 1.4, cast(), (0, 0, 0), .02, 40); o.matrix_world = Matrix.Rotation(math.pi / 2, 4, "X"); bolt_circle(.8, 8, .8, "-y", size=.05, m=bright())
-    group(b, at=(0, 0, 1.0), rot=(0, 0, -.95))
-
-
-def strut_brace():
-    tube([(-4.6, 0, .55), (-3.6, 0, .95), (-1.5, .1, 1.1), (1.5, .1, 1.1), (3.6, 0, .95), (4.6, 0, .55)], .2, bright(), res=14)
-    for s in (-1, 1):
-        group(lambda: (ring(.52, .95, .1, alu(), seg=80), [bolt((.76 * math.cos(a), .76 * math.sin(a), .05), r=.09, h=.09) for a in (.5, .5 + TAU / 3, .5 + 2 * TAU / 3)]), at=(s * 4.6, 0, .3), rot=(0, s * .1, 0)); box(.5, .4, .4, alu(), (s * 4.45, 0, .5), .08); ring(.2, .26, .2, red(), (s * 3.3, 0, 1.0), "x")
-
-
-def bushes():
-    m = mat("poly", hexc(0xc1121f), 0, .38, coat=.25)
-    def b(): lathe([(.09, -.2), (.2, -.2), (.225, -.18), (.225, -.13), (.18, -.12), (.18, .12), (.225, .13), (.225, .18), (.2, .2), (.09, .2)], m, seg=64); ring(.055, .095, .46, bright())
-    for x, y, r in ((-.75, .3, None), (-.2, .42, None), (.36, .3, None), (-.5, -.25, .4), (.1, -.22, -.3), (.68, -.12, .9)):
-        group(b, at=(x, y, .23 if r is None else .225), rot=(0, 0, 0) if r is None else (math.pi / 2, 0, r))
-
-
-def small_wheel():
-    def w():
-        s = mat("suede", (.02, .02, .022), 0, .9, bump=.4, scale=70); tube([(1.45 * math.cos(a), 0, 1.45 * math.sin(a)) for a in np.linspace(0, TAU, 120, endpoint=False)], .165, s, smooth=False, cyclic=True, res=14)
-        for a in (.08, math.pi - .08, -math.pi / 2):
-            for q in (-.07, .07): tube([(.38 * math.cos(a + q * 2), .28, .38 * math.sin(a + q * 2)), (.9 * math.cos(a + q), .14, .9 * math.sin(a + q)), (1.36 * math.cos(a + q * .6), 0, 1.36 * math.sin(a + q * .6))], .055, black())
-        ring(.2, .46, .08, black(), (0, .28, 0), "y"); bolt_circle(.36, 6, .05, "-y", (0, .28, 0), .045, steel()); lathe([(0, .1), (.2, .1), (.22, .06), (.22, 0)], gloss(), (0, .26, 0), "-y"); tube([(1.45 * math.cos(a), 0, 1.45 * math.sin(a)) for a in np.linspace(1.47, 1.67, 9)], .172, amber(), smooth=False, res=14)
-    group(w, at=(0, 0, 1.62), rot=(math.radians(-12), 0, -.3))
-
-
-def roll_bar(W_, r, m, arm, rise):
-    x = W_ / 2; tube([(-x + .1, -arm, .75), (-x + .15, -arm * .55, .72), (-x + .35, -.2, .6), (-x + 1.0, .05, .5 + rise * .5), (-x + 2.2, .1, .5 + rise), (x - 2.2, .1, .5 + rise), (x - 1.0, .05, .5 + rise * .5), (x - .35, -.2, .6), (x - .15, -arm * .55, .72), (x - .1, -arm, .75)], r, m, res=14)
-    for s in (-1, 1):
-        cyl(r * 1.7, .1, m, (s * (x - .1), -arm, .75), "x"); q = (s * (x + .08), -arm, .75); tube([q, (q[0], q[1] + .06, 2.35)], .075, bright(), smooth=False)
-        for z in (.75, 2.35): lathe([(0, -.17), (.15, -.1), (.19, 0), (.15, .1), (0, .17)], dark_steel(), (q[0], q[1] + (.06 if z > 1 else 0), z), "x", 36); bolt((q[0] + s * .12, q[1], z), "x" if s > 0 else "-x", .08, .12)
-        box(.34, .5, .5, rubber(), (s * (x - 2.6), .1, .5 + rise), .1); box(.4, .56, .1, steel(), (s * (x - 2.6), .1, .22 + rise), .03)
-
-
-def springs():
-    m = mat("yspring", hexc(0xf2b80a), 0, .3, coat=.5)
-    for x, y in ((-1.75, .2), (-.55, .75), (.65, .1), (1.85, .65)):
-        spring(.5, .095, 4.6, 2.05, m, (x, y, .1))
-        for z in (.1, 2.14): tube([(x + .5 * math.cos(a), y + .5 * math.sin(a), z) for a in np.linspace(0, TAU, 40, endpoint=False)], .095, m, smooth=False, cyclic=True)
-
-
-def sheet(f, nu, nv, m, th=.05):
-    v = [f(i / nu, j / nv) for i in range(nu + 1) for j in range(nv + 1)]; q = [(i * (nv + 1) + j, i * (nv + 1) + j + 1, (i + 1) * (nv + 1) + j + 1, (i + 1) * (nv + 1) + j) for i in range(nu) for j in range(nv)]
-    o = mesh(v, q, m, 50); s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = th; s.offset = 0; return o
-
-
-def canards():
-    for s in (-1, 1):
-        for k, (L, z) in enumerate(((2.8, .15), (2.3, 1.15))):
-            n = len(MADE); sheet(lambda u, v: (L * (u - .5), -(1.0 - .35 * u) * v * (1 - .25 * (2 * u - 1) ** 2), .35 * v * v + .28 * u * u), 24, 10, carbon(), .04); sheet(lambda u, v: (L * (.5 - .02) + .02 * v, -.9 * u * .66, .28 + .5 * v - .12 + .2 * u), 6, 4, carbon(), .04)
-            for o in MADE[n:]: o.matrix_world = Matrix.Translation((s * 1.75, .5 - k * .2, z)) @ Matrix.Rotation(-s * .35, 4, "Z") @ Matrix.Diagonal((s, 1, 1, 1)) @ o.matrix_world
-            box(.5, .1, .16, alu(), (s * 1.75, .55 - k * .2, z + .06), .02)
-
-
-def skirts():
-    for y, z in ((-.9, 0), (.9, .0)):
-        n = len(MADE); sheet(lambda u, v: (17 * (u - .5), -1.35 * v * (.75 + .25 * u), .12 + .5 * (1 - v) ** 2), 40, 8, carbon(), .07); sheet(lambda u, v: (8.45, -1.35 * u, .1 + .95 * v * (.5 + .5 * u)), 6, 5, carbon(), .07)
-        for i in range(7): bolt((-7.6 + i * 2.5, -.12, .58), r=.09, h=.05)
-        for o in MADE[n:]: o.matrix_world = Matrix.Translation((0, y * 1.5, z)) @ o.matrix_world
-
-
-def splitter():
-    f = lambda u: 1 - (abs(2 * u - 1)) ** 3.2; sheet(lambda u, v: (17 * (u - .5), -(1.4 + 2.4 * f(u)) * v + 1.6, .32), 60, 8, carbon(), .14)
-    for s in (-1, 1):
-        sheet(lambda u, v: (s * 8.45, 1.6 - 1.5 * u, .32 + 1.0 * v * (1 - .5 * u)), 6, 4, carbon(), .1); tube([(s * 3.0, -1.3, .42), (s * 2.7, .9, 2.6)], .09, bright(), smooth=False)
-        for p in ((s * 3.0, -1.3, .42), (s * 2.7, .9, 2.6)): lathe([(0, -.17), (.14, -.1), (.18, 0), (.14, .1), (0, .17)], blue(), p, seg=30)
-        box(.4, .4, .06, steel(), (s * 3.0, -1.35, .42), .02)
-
-
-def diffuser():
-    g = lambda v: .3 + 2.0 * v ** 1.8; sheet(lambda u, v: (13 * (u - .5) * (1 - .06 * v), -3.6 * v + 1.8, g(v)), 30, 16, carbon(), .1)
-    for i in range(5):
-        x = -4.4 + i * 2.2; sheet(lambda u, v: (x * (1 - .06 * u), -3.7 * u + 1.8, g(u) - (.18 + 1.35 * u ** .8) * v), 14, 5, carbon(), .09)
-    for s in (-1, 1): sheet(lambda u, v: (s * 6.4 * (1 - .06 * u), -3.6 * u + 1.8, g(u) - .9 * v * u), 12, 4, carbon(), .1)
-
-
-def flat_floor():
-    def f():
-        sheet(lambda u, v: (26 * (u - .5), 13 * (v - .5), -.22 * (abs((v * 5) % 1 - .5) < .2)), 26, 90, carbon(), .16)
-        for x in np.linspace(-12.2, 12.2, 9):
-            for y in (-6.1, 6.1): bolt((x, y, .08), r=.2, h=.08)
-        for y in (-6.4, 6.4): box(26, .3, .24, alu(), (0, y, 0), .05)
-    group(f, at=(0, 1.5, 6.3), rot=(math.radians(68), 0, .0))
-
-
-def battery():
-    def b(w, d, h, m, t): box(w, d, h, m, (0, 0, h / 2), .06, seg=4); box(w * 1.01, d * 1.01, h * .12, m, (0, 0, h * .9), .04); [lathe([(0, 0), (.09, 0), (.08, .16), (0, .16)], t, (s * w * .34, -d * .22, h), seg=32) for s in (-1, 1)]
-    group(b, 1.5, .9, 1.05, mat("batt", hexc(0xc1121f), 0, .4, coat=.3), brass(), at=(-1.25, -.5, 0), rot=(0, 0, .15)); ring(.095, .14, .05, black(), (-1.76, -.78, 1.08)) if False else None
-    gh = mat("ghost", (.35, .5, .7), 0, .12, trans=.9, ior=1.05, alpha=.28); group(b, 2.75, 1.75, 1.9, gh, gh, at=(1.15, .45, 0), rot=(0, 0, -.12))
-    for q in ((-1.35, -.86), (1.35, -.86), (-1.35, .86), (1.35, .86)): pass
-
-
-def cloth_seat():
-    n = len(MADE); bucket(); cl = mat("cloth", (.016, .016, .018), 0, .95, bump=.5, scale=36); al = MADE[n]; al.data.materials[0] = cl
-    st = mat("stitch", hexc(0xc1121f), 0, .5)
-    for s in (-1, 1): box(.42, .08, .16, alu(), (s * .48, 1.38, 3.95), .04, (.25, 0, 0)); tube([(s * .48, 1.3, 3.95), (s * .42, .85, 2.6), (s * .3, .55, 1.6), (s * .12, .1, 1.05)], .1, st)
-    box(.3, .3, .1, bright(), (0, .02, 1.02), .04)
-
-
-def thin_glass():
-    P = [(-4.2, .3), (4.0, .3), (4.4, .9), (3.4, 3.6), (2.4, 4.2), (-.6, 4.3), (-2.6, 3.4), (-4.4, 1.0)]; Q = []
-    for i in range(len(P)):
-        a, b, d = np.array(P[i - 1]), np.array(P[i]), np.array(P[(i + 1) % len(P)])
-        for t in np.linspace(0, 1, 6): u = b + (a - b) * min(.3, .5 / np.linalg.norm(a - b)); w = b + (d - b) * min(.3, .5 / np.linalg.norm(d - b)); Q.append((1 - t) ** 2 * u + 2 * t * (1 - t) * b + t * t * w)
-    curve = lambda x, z: (x, .05 * x * x * .25 + .02 * (z - 2) ** 2 - .3 + .14 * z, z); n = len(Q); K = 8; v, f = [], []; c = np.array((0, 2.1))
-    for k in range(K + 1):
-        for q in Q: p = c + (q - c) * (k / K); v.append(curve(p[0], p[1]))
-    for k in range(K):
-        for i in range(n): f.append((k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i))
-    o = mesh(v, f, mat("glass9", (.8, .95, .92), 0, .01, trans=1, ior=1.4, spec=.8), 80); s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = .05
-    tube([v[K * n + i] for i in range(n)], .035, glow("edge9", (.35, 1, .85), 1.6), smooth=False, cyclic=True); box(1.0, .6, .3, black(), (-2.4, -.05, .15), .06); box(1.0, .6, .3, black(), (2.4, -.05, .15), .06)
-
-
-def cabin_pile():
-    cp = mat("carpet", (.05, .05, .056), 0, 1, bump=1, scale=50); vin = mat("vinyl", (.075, .055, .04), 0, .55, bump=.2, scale=20)
-    lathe([(0, 0), (.3, 0), (.9, 0), (.95, .05), (.95, 7.95), (.9, 8), (0, 8)], cp, (-4, -2.2, .96), "x", 60)
-    box(10.5, 3.8, 1.5, vin, (0, 1.2, .8), .4, seg=6)
-    for x in (-2.6, 2.6): box(4.6, 3.3, .3, vin, (x, 1.1, 1.62), .14, seg=5)
-    group(lambda: (box(10.5, 1.2, 4.2, vin, (0, 0, 2.1), .4, seg=6), [box(4.6, .3, 3.4, vin, (x, -.68, 2.2), .14, seg=5) for x in (-2.6, 2.6)]), at=(0, 3.7, .1), rot=(math.radians(-16), 0, 0))
-    for k, x in enumerate((-5.6, -5.0)):
-        def card(): sheet(lambda u, v: (0, 7 * (u - .5), 4.6 * v * (1 - .25 * u)), 10, 8, vin, .16); box(.4, 3.2, .3, black(), (-.2, -.4, 2.2), .08); lathe([(0, .05), (.8, .05), (.85, 0)], black(), (-.1, -2.2, 1.2), "-x")
-        group(card, at=(x + 11.6, .6 + k * .4, 0), rot=(0, .22 + .04 * k, .5))
-
-
-def bare_wheel():
-    def w(): wheel(2.42, 2.3, mat("machined", (.78, .79, .81), 1, .16), 10, bright(), disc=False)
-    group(w, at=(0, 0, 2.44), rot=(0, 0, math.radians(-30)))
-
-
-def nosb(h=5.0, r=.9, hose_=True, warm=False, label=True):
-    an = mat("nosblue", (.006, .05, .5), 1, .2, coat=1); s = r / 1.02
-    lathe([(0, .02), (.75 * s, .02), (.95 * s, .12), (r, .3), (r, h - 1.0), (.96 * r, h - .65), (.78 * r, h - .3), (.5 * r, h - .05), (.36 * s, h + .05), (.36 * s, h + .2), (0, h + .2)], an, seg=110); z = h + .3
-    cyl(.36 * s, .22, brass(), (0, 0, z)); cyl(.24 * s, .55, brass(), (0, 0, z + .3)); cyl(.18 * s, 1.0 * s, brass(), (0, 0, z + .35), "x"); lathe([(0, .3), (.34, .3), (.38, .24), (.38, .06), (.34, 0), (0, 0)], red(), (0, 0, z + .55), wave=lambda a, i: 1 + .06 * math.cos(8 * a), scale=s)
-    if hose_: tube([(.6 * s, 0, z + .35), (1.3, 0, z + .4), (1.8, -.1, h - .4), (1.9, -.3, h * .55), (2.1, -.6, 1.0), (2.8, -.7, .16), (3.5, -.4, .14)], .12, mat("braid", (.52, .53, .55), 1, .36, bump=1, scale=60))
-    a0 = math.radians(-78)
-    if warm:
-        j = mat("jacket", (.018, .018, .02), 0, .85, bump=.6, scale=30); lathe([(r, .5), (r + .1, .52), (r + .12, .6), (r + .12, h - 1.3), (r + .1, h - 1.22), (r, h - 1.2)], j, seg=110)
-        for q in (1.0, h / 2 - .2, h - 1.8): ring(r + .11, r + .15, .16, mat("strap", hexc(0xf28c0a), 0, .6), (0, 0, q)); box(.3, .12, .26, steel(), ((r + .16) * math.cos(a0 + .5), (r + .16) * math.sin(a0 + .5), q), .03, (0, 0, a0 + .5 + math.pi / 2))
-        tube([(r + .1, -.2, 1.4), (r + .7, -.5, .8), (r + 1.2, -.9, .1), (r + 2.0, -1.0, .1)], .05, black()); p = Vector(((r + .13) * math.cos(a0 - .5), (r + .13) * math.sin(a0 - .5), h - 1.9))
-    elif label:
-        sector(r, r + .015, a0 - .4, a0 + .4, h * .36, mat("label", (.85, .86, .88), 0, .4), (0, 0, h * .45), .004, 24); sector(r + .012, r + .03, a0 - .4, a0 + .4, .12, blue(), (0, 0, h * .56), .003, 24); sector(r + .012, r + .03, a0 - .4, a0 + .4, .12, blue(), (0, 0, h * .34), .003, 24)
-    o = lathe([(0, 0), (.36, 0), (.4, .05), (.4, .18), (.36, .22), (0, .22)], bright(), (-.55 * s, -.08, z + .35), "-y"); cyl(.32, .02, mat("dial", (.8, .8, .8), 0, .5), (-.55 * s, -.31, z + .35), "y"); box(.03, .02, .26, red(), (-.5 * s, -.33, z + .41), 0, (0, .6, 0))
-
-
-def nos_shot():
-    group(nosb, 3.4, .85, False, at=(-1.1, .5, 0))
-    for i in range(4):
-        x = .05 + i * .62; lathe([(.05, 0), (.13, 0), (.13, .16), (.09, .2), (.09, .34), (.05, .36), (.03, .36)], brass(), (x, -.7, 0), seg=40); lathe([(0, .0), (.17, 0), (.17, .1), (0, .1)], brass(), (x, -.7, .06), seg=6, sharp=20); lathe([(0, 0), (.1, 0), (.12, .05), (.12, .3), (.2, .32), (.2, .42), (.09, .46), (.07, .9), (.045, .95), (0, .95)], steel(), (x, .25, 0), seg=40); cyl(.03, .02, mat("hole", (.004, .004, .004), 0, .9), (x, -.7, .362), bev=0, seg=16)
-
-
-def nos_twin():
-    for x in (-1.05, 1.05): group(nosb, 6.0, .88, False, at=(x, 0, 0))
-    for z in (1.1, 4.0): box(4.1, .3, .4, black(), (0, .85, z), .06); [ring(.88, .97, .3, black(), (x, 0, z)) for x in (-1.05, 1.05)]
-    tube([(-.55, 0, 6.65), (0, -.1, 7.15), (.45, 0, 6.65)], .1, mat("braid", (.52, .53, .55), 1, .36, bump=1, scale=60)); box(4.3, 1.6, .12, black(), (0, .1, .06), .04)
-
-
-def rims(kind):
-    R, w = 3.2, 2.3; col = {"silver": alu(), "bronze": mat("rbronze", (.36, .19, .085), .9, .42), "black": mat("rblack", (.03, .03, .033), .5, .32, coat=.5), "white": mat("rwhite", (.82, .83, .85), 0, .3, coat=.8), "red": mat("rred", (.33, .008, .014), .5, .26, coat=1)}
-    def one():
-        tyre(R, w, t_sport, .3 if kind != "steel" else .36)
-        if kind == "steel":
-            q = R * .64; m = mat("steelwheel", (.33, .34, .36), .8, .42); lathe([(q * .93, w * .5), (q, w * .5), (q, w * .4), (q * .9, w * .1), (q * .9, -w * .34), (q, -w * .42), (q * 1.02, -w * .5), (q * .95, -w * .5), (q * .9, -w * .38), (q * .84, -w * .32), (q * .62, -w * .26), (q * .5, -w * .34), (q * .3, -w * .34), (q * .27, -w * .28), (q * .1, -w * .28), (q * .09, -w * .36), (0, -w * .37)], m, (0, 0, 0), "y", 130)
-            for k in range(12): a = TAU * k / 12; box(.24, .06, .42, mat("hole", (.004, .004, .004), 0, .9), (q * .72 * math.sin(a), -w * .292, q * .72 * math.cos(a)), .02, (0, a, 0))
-            for k in range(5): a = TAU * k / 5; bolt((q * .4 * math.sin(a), -w * .34, q * .4 * math.cos(a)), "-y", .09, .1)
-        else: wheel(R * .7, w, col[kind], 5, None, "plain")
-    group(one, at=(0, 0, R), rot=(0, 0, math.radians(-24)))
-
-
-MORE = {
-    "brake-lines": (brake_lines, 3.7, -16, 34, .2), "brake-ducts": (brake_ducts, 7.4, -10, 14, 1.1), "brake-discs": (discs_pair, 7.6, -22, 9, 1.9),
-    "brakes-street": (lambda: brake(1.5, steel(), mat("greycal", (.3, .31, .33), .8, .45), 2, False, 0, dark_steel(), .72, True), 7.6, -30, 9, 1.95), "brakes-track": (track_kit, 7.6, -30, 9, 1.95),
-    "tires-touring": (lambda: bare_tyre(3.2, 2.05, t_touring, .36), 11.4, 0, 9, 3.1), "tires-rain": (lambda: bare_tyre(3.2, 2.25, t_rain, .33, True), 11.4, 0, 9, 3.1), "tires-wide": (lambda: bare_tyre(3.3, 2.95, t_wide, .24), 11.9, 0, 9, 3.2), "tires-semi": (lambda: bare_tyre(3.25, 2.65, t_semi, .28), 11.4, 0, 9, 3.1),
-    "cooler-side": (lambda: cooler(2.3, 2.0, .9, 0, .17), 5.4, -28, 14, 1.1), "cooler-front": (lambda: cooler(6.0, 3.0, .76, 1.0, .12), 9.0, -20, 14, 1.8), "cooler-water": (water_cooler, 5.4, -26, 22, .7),
-    "fuel-pump": (fuel_pump, 2.7, -22, 26, .2), "flywheel": (flywheel, 5.2, -6, 12, 1.4), "headers": (headers, 5.8, -24, 20, 1.1), "injectors": (injectors, 4.8, -18, 12, .9), "turbo-bearing": (bearing_kit, 2.6, -8, 22, .3), "head-port": (head_port, 6.2, -26, 14, 1.2), "pistons": (pistons, 4.6, -8, 16, .9),
-    "cam-street": (lambda: cams(False), 6.4, -34, 24, .5), "cam-race": (lambda: cams(True), 6.4, -34, 24, .5),
-    "exhaust-oval": (oval_exhaust, 5.6, -26, 14, .85), "exhaust-screamer": (screamer, 4.8, 24, 16, .7),
-    "gearbox-long": (long_drive, 4.7, -24, 16, 1.0), "gearbox-street": (lambda: gear_case(False), 8.4, -30, 16, 1.8), "gearbox-seq": (lambda: gear_case(True), 9.0, -30, 14, 2.1), "diff-helical": (helical_diff, 3.8, 0, 14, 1.0),
-    "strut-brace": (strut_brace, 12.6, -12, 24, .7), "bushes": (bushes, 2.3, -10, 26, .2), "wheel-small": (small_wheel, 6.2, 0, 6, 1.6), "arb-front": (lambda: roll_bar(9.4, .15, blue(), 2.2, .3), 12.4, -16, 18, 1.1), "arb-rear": (lambda: roll_bar(8.9, .1, red(), 1.1, .0), 12.4, -16, 18, 1.1), "springs": (springs, 6.2, -8, 12, 1.1),
-    "aero-canards": (canards, 7.6, -14, 42, .9), "aero-skirts": (skirts, 20, -20, 34, .5), "aero-splitter": (splitter, 20.5, -16, 22, 1.0), "aero-diffuser": (diffuser, 16, -18, 10, 1.0), "aero-floor": (flat_floor, 33, -14, 12, 6),
-    "light-battery": (battery, 6.6, -10, 16, .9), "light-seats": (cloth_seat, 11, -34, 12, 2.6), "light-glass": (thin_glass, 11.4, -14, 10, 2.1), "light-strip": (cabin_pile, 20, -12, 18, 2.2), "light-wheels": (bare_wheel, 9.2, 0, 8, 2.4),
-    "nos-long": (lambda: nosb(6.4, .9), 14, 6, 9, 3.4), "nos-shot": (nos_shot, 8.6, 6, 12, 1.9), "nos-twin": (nos_twin, 13.6, 10, 9, 3.6), "nos-heater": (lambda: nosb(5.0, .95, False, True), 11.2, 6, 9, 2.8),
-    **{"rims-" + k: ((lambda k=k: rims(k)), 11.4, 0, 8, 3.1) for k in ("steel", "silver", "bronze", "black", "white", "red")},
+    "bulb-halogen": (lambda: bulb("halogen"), 6.6, -24, 12, 1.3), "bulb-xenon": (lambda: bulb("xenon"), 6.6, -24, 14, 1.3), "bulb-led": (lambda: bulb("led"), 6.6, -24, 12, 1.2), "bulb-laser": (lambda: bulb("laser"), 6.6, -24, 12, 1.3),
 }
 
 
@@ -1667,7 +1192,7 @@ def studio(rig):
     return w, lights
 
 
-def shoot(cid, build, width, az, el, aim, path, exr=False, centre=True, focus=None):
+def shoot(cid, build, width, az, el, aim, path, exr=False):
     global sc
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; MATS.clear(); MADE.clear(); SMOKE.clear()
     settings(path); rig = width / 6.4; wall, lights = studio(rig); build()
@@ -1679,21 +1204,12 @@ def shoot(cid, build, width, az, el, aim, path, exr=False, centre=True, focus=No
     for l in lights:
         l.matrix_world = back @ l.matrix_world
     back = Matrix.Translation((mid[0], mid[1], 0)) @ back
-    bpy.context.view_layer.update(); pts = []
-    for q in MADE:
-        if q.type == "MESH":
-            v = np.empty(len(q.data.vertices) * 3, np.float32); q.data.vertices.foreach_get("co", v); v = v.reshape(-1, 3)
-        else: v = np.array([tuple(k) for k in q.bound_box])
-        N = np.array(q.matrix_world); pts.append(v @ N[:3, :3].T + N[:3, 3])
-    V = np.array(o.matrix_world.inverted()); Q = np.concatenate(pts) @ V[:3, :3].T + V[:3, 3]; Q = np.stack([Q[:, 0] / -Q[:, 2], Q[:, 1] / -Q[:, 2]], 1) * lens / 36      # in frame widths from the middle
-    lo, hi = Q.min(0), Q.max(0); full = hi - lo; high = H / W
-    if centre: c.shift_x, c.shift_y = (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2 + .012
-    print(f"[mods]   {cid} fills {full[0]:.2f} of the width, {full[1] / high:.2f} of the height" + ("  CUT" if centre and (full[0] > .95 or full[1] / high > .93) else "  SMALL" if centre and full[0] < .6 and full[1] / high < .6 else ""), flush=True)
+    bpy.context.view_layer.update(); from bpy_extras.object_utils import world_to_camera_view as wc
+    Q = np.array([tuple(wc(sc, o, q.matrix_world @ Vector(k))) for q in MADE for k in q.bound_box]); lo, hi = Q.min(0), Q.max(0); print(f"[mods]   {cid} fills {lo[0]:.2f}-{hi[0]:.2f} x {lo[1]:.2f}-{hi[1]:.2f}" + ("  CUT?" if min(lo[0], lo[1]) < .015 or max(hi[0], hi[1]) > .985 else ""), flush=True)
     bpy.data.objects["Floor"].matrix_world = back
     wall.matrix_world = back @ Matrix.Translation((0, 13 * rig, 2.2 * rig)) @ Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Diagonal((34 * rig, 20 * rig, 1, 1))
     for x, y, z, r in SMOKE:
         smoke(x, y, z, r)
-    if focus: c.dof.use_dof = True; c.dof.focus_distance = (o.location - Vector(focus)).length; c.dof.aperture_fstop = .55
     if exr: raw(path)
     bpy.ops.render.render(write_still=True)
 
@@ -1701,7 +1217,7 @@ def shoot(cid, build, width, az, el, aim, path, exr=False, centre=True, focus=No
 def smoke(x, y, z, r):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=(x, y, z)); o = bpy.context.active_object; m = bpy.data.materials.new("smoke"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial"); v = nt.nodes.new("ShaderNodeVolumePrincipled"); no = nt.nodes.new("ShaderNodeTexNoise"); mr = nt.nodes.new("ShaderNodeMapRange"); tc = nt.nodes.new("ShaderNodeTexCoord"); gr = nt.nodes.new("ShaderNodeTexGradient"); mu = nt.nodes.new("ShaderNodeMath"); sc2 = nt.nodes.new("ShaderNodeMapping")
-    gr.gradient_type = "SPHERICAL"; sc2.inputs["Scale"].default_value = (1 / r,) * 3; no.inputs["Scale"].default_value = 1.5 / r; no.inputs["Detail"].default_value = 5; mr.inputs[1].default_value = .42; mr.inputs[2].default_value = .68; mr.inputs[4].default_value = 1.4 / r; mu.operation = "MULTIPLY"; v.inputs["Color"].default_value = (.9, .92, .95, 1)
+    gr.gradient_type = "SPHERICAL"; sc2.inputs["Scale"].default_value = (1 / r,) * 3; no.inputs["Scale"].default_value = 1.3; no.inputs["Detail"].default_value = 5; mr.inputs[1].default_value = .42; mr.inputs[2].default_value = .68; mr.inputs[4].default_value = 1.4; mu.operation = "MULTIPLY"; v.inputs["Color"].default_value = (.9, .92, .95, 1)
     nt.links.new(tc.outputs["Object"], sc2.inputs[0]); nt.links.new(sc2.outputs[0], gr.inputs[0]); nt.links.new(tc.outputs["Object"], no.inputs[0]); nt.links.new(no.outputs[0], mr.inputs[0]); nt.links.new(mr.outputs[0], mu.inputs[0]); nt.links.new(gr.outputs[0], mu.inputs[1]); nt.links.new(mu.outputs[0], v.inputs["Density"]); nt.links.new(v.outputs[0], out.inputs["Volume"]); o.data.materials.append(m)
 
 
@@ -1714,15 +1230,15 @@ def finish(png, webp):
 
 
 def main_parts():
-    items = MORE if args.set == "more" else {**PARTS, **MORE} if args.only else PARTS
+    items = PARTS
     only = [x for x in args.only.split(",") if x]
-    for cid, (build, width, az, el, aim, *flag) in items.items():
+    for cid, (build, width, az, el, aim) in items.items():
         if only and cid not in only: continue
         png = os.path.join(args.out, cid + ".png")
         if os.path.exists(png) and not args.force: continue
         t = time.time()
         try:
-            shoot(cid, build, width, az, el, aim, png, centre=not flag)
+            shoot(cid, build, width, az, el, aim, png)
         except Exception as ex:
             import traceback; traceback.print_exc(); print(f"[mods] FAIL {cid}: {ex}", flush=True); continue
         if not args.big: finish(png, png[:-4] + ".webp")
@@ -1758,12 +1274,6 @@ def mixed(name, exposure, shades):
         print(f"[mods] {cid} mixed", flush=True)
 
 
-def main_pads_hero():
-    global W, H, SPP
-    W, H, SPP = (960, 540, 24) if args.preview else (2560, 1440, 96); f = f"{args.out}/pads-hero.png"
-    shoot("pads-hero", pads_hero, 10.6, 0, 17, .5, f, focus=(0, -.4, .2)); from PIL import Image; Image.open(f).convert("RGB").save(f[:-3] + "jpg", quality=94, subsampling=0); print("[mods] pads-hero", flush=True)
-
-
 def main_covers():
     cov = catalogue()["COVERS"]; one = lambda c, k: (lambda: cover_engine(c, (k,) * 3))
     for name, c in (("cov", "cover-blue"), ("covw", "cover-red")):
@@ -1783,13 +1293,13 @@ def main_covers():
 def main_car():
     """The Zeta 300 GTR as render_flagship.py leaves it, --keep-blend."""
     global sc
-    only = [x for x in args.only.split(",") if x]; cat = catalogue()
+    only = [x for x in args.only.split(",") if x]; cat = catalogue(); M = bpy.data.materials
     def load(w=W, h=H, spp=None):
         global sc
         bpy.ops.wm.open_mainfile(filepath=args.car_scene); sc = bpy.context.scene; sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = w, h, 100; sc.render.use_border = False; sc.cycles.samples = spp or SPP; sc.cycles.adaptive_threshold = .04
         return sc.view_settings.exposure
     def paint(c, rough=None, coat=None, coat_rough=None, metal=None):
-        m = bpy.data.materials["hero-paint"]; nt = m.node_tree; mx = next(n for n in nt.nodes if n.type == "MIX"); b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); mean = sum(c) / 3
+        m = M["hero-paint"]; nt = m.node_tree; mx = next(n for n in nt.nodes if n.type == "MIX"); b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); mean = sum(c) / 3
         mx.inputs[6].default_value = (*c, 1); mx.inputs[7].default_value = (*(max(0, (x + (x - mean) * .35) * .45) for x in c), 1)
         for k, v in (("Roughness", rough), ("Coat Weight", coat), ("Coat Roughness", coat_rough), ("Metallic", metal)):
             if v is not None:
@@ -1811,7 +1321,7 @@ def main_car():
     if want("paint"):
         for k in (0, 1):
             if todo(f"raw-paint-{k}.exr"): load(); look(*CAM["paint"]); paint((float(k),) * 3); out(f"raw-paint-{k}", exp, True)
-        fac = next(n for n in (load(), bpy.data.materials["hero-paint"])[1].node_tree.nodes if n.type == "MIX").inputs[6].default_value[:3]
+        fac = next(n for n in (load(), M["hero-paint"])[1].node_tree.nodes if n.type == "MIX").inputs[6].default_value[:3]
         mixed("paint", exp + .15, [(c, tuple(fac) if c == "paint-white" else hexc(h)) for c, h in cat["PAINTS"].items()])
     if want("finish"):
         red = hexc(0xc1121f)
@@ -1822,17 +1332,11 @@ def main_car():
             if todo(c + ".png"):
                 load(); look(*CAM["mirror" if c == "trim-gloss" else "full"]); paint(hexc(0xd9dde2) if c == "trim-gloss" else hexc(0x1e7fd4), **({} if c == "trim-gloss" else dict(rough=.16, coat_rough=0)))
                 for n in ("hero-trim", "hero-seal"):
-                    b = next(x for x in bpy.data.materials[n].node_tree.nodes if x.type == "BSDF_PRINCIPLED"); b.inputs["Base Color"].default_value = (.004, .004, .005, 1); b.inputs["Roughness"].default_value = .05; b.inputs["Coat Weight"].default_value = 1; b.inputs["Coat Roughness"].default_value = 0; b.inputs["Specular IOR Level"].default_value = .7
+                    b = next(x for x in M[n].node_tree.nodes if x.type == "BSDF_PRINCIPLED"); b.inputs["Base Color"].default_value = (.004, .004, .005, 1); b.inputs["Roughness"].default_value = .05; b.inputs["Coat Weight"].default_value = 1; b.inputs["Coat Roughness"].default_value = 0; b.inputs["Specular IOR Level"].default_value = .7
                 out(c, exp)
     if want("carbon"):
         for c in ("carbon-none", "carbon-panels", "carbon-full"):
-            if not todo(c + ".png"): continue
-            load(); look(*CAM["high"]); m, nt, b = paint(hexc(0xb9bfc7))
-            if c != "carbon-none": weave(nt, b, c == "carbon-full")
-            for o in sc.objects:      # the roof is a part of its own: painted steel, or the full package's weave
-                for slot in (o.material_slots if o.type == "MESH" else ()):
-                    if slot.material and slot.material.name == "hero-tyre": slot.material = bpy.data.materials["hero-carbon"] if c == "carbon-full" else m
-            out(c, exp)
+            if todo(c + ".png"): load(); look(*CAM["high"]); m, nt, b = paint(hexc(0xb9bfc7)); c == "carbon-none" or weave(nt, b, c == "carbon-full"); out(c, exp)
     if want("glow"):
         for k in (0, 1):
             if todo(f"raw-glow-{k}.exr"):
@@ -1874,5 +1378,5 @@ def weave(nt, b, full):
 
 
 if __name__ == "__main__":
-    {"pads-hero": main_pads_hero, "parts": main_parts, "covers": main_covers, "car": main_car}[args.group]()
+    {"parts": main_parts, "covers": main_covers, "car": main_car}[args.group]()
     print("[mods] end", flush=True)
