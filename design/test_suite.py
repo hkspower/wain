@@ -3359,7 +3359,7 @@ def order_checks(br):
         css[f] = re.sub(r"/\*.*?\*/", "", "\n".join(
             re.findall(r"<style>(.*?)</style>", (ROOT / f).read_text(), re.S)), flags=re.S)
         bodies[f] = [re.sub(r"\s+", " ", b).strip(" ;") for b in re.findall(r"\{([^{}]*)\}", css[f])
-                     if "border-radius: var(--round)" in b or "border: var(--line) solid var(--edge)" in b]
+                     if "border-radius: var(--round)" in b or "border: min(var(--line), 1px) solid var(--edge)" in b]
     check(S, "the shape recipe is the same on every page",
           all(len(b) == 1 for b in bodies.values()) and len({tuple(b) for b in bodies.values()}) == 1,
           str({f: len(b) for f, b in bodies.items()}))

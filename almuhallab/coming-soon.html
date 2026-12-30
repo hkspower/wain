@@ -62,7 +62,7 @@
     /* 3 · the shapes */
     .btn { --round: 999px; --line: 1.5px; --fill: var(--bg); }
     .term { --round: 24px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
-    .btn, .term { border: var(--line) solid var(--edge); border-radius: var(--round); background: var(--fill); }
+    .btn, .term { border: min(var(--line), 1px) solid var(--edge); box-shadow: inset 0 0 0 max(0px, calc(var(--line) - 1px)) var(--edge); border-radius: var(--round); background: var(--fill); }
     /* 4 · the parts */
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px; --edge: var(--text); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
     @media (hover: hover) {

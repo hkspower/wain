@@ -119,7 +119,7 @@
     .pic { --line: 0px; --edge: var(--over); position: relative; }
     .pic::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--edge); border-radius: inherit; pointer-events: none; }
     .sum { --round: 24px; --line: 1px; --edge: var(--black); --fill: var(--black); --ring: var(--amber); color: var(--on-black); }
-    nav.site a, nav.tabs button, .btn, .status, input:not([type="checkbox"]), select, .check, pre, .card, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .verdict, .quick a, .sum { border: var(--line) solid var(--edge); border-radius: var(--round); background: var(--fill); }
+    nav.site a, nav.tabs button, .btn, .status, input:not([type="checkbox"]), select, .check, pre, .card, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .verdict, .quick a, .sum { border: min(var(--line), 1px) solid var(--edge); box-shadow: inset 0 0 0 max(0px, calc(var(--line) - 1px)) var(--edge); border-radius: var(--round); background: var(--fill); }
     .ico, .covers img, .plus summary { border-radius: 50%; }
     /* 4 · the parts */
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 24px; --edge: var(--text); color: var(--text); font-family: var(--sans); font-size: var(--t-small); font-weight: 700; line-height: var(--lh-head); text-decoration: none; cursor: pointer; transition: transform var(--fast) var(--ease), background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), color var(--fast) var(--ease); }
@@ -187,7 +187,7 @@
     label { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-small); font-weight: 600; }
     input, select { height: 52px; padding: 8px 16px; color: var(--text); font-family: var(--sans); font-size: var(--t-body); text-overflow: ellipsis; }
     input:not([type="checkbox"]), select { --edge: var(--border-input); transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
-    input:not([type="checkbox"]):focus, select:focus { --edge: var(--ring); box-shadow: 0 0 0 3px var(--amber); outline: 2px solid transparent; }
+    input:not([type="checkbox"]):focus, select:focus { --edge: var(--ring); box-shadow: 0 0 0 3px var(--amber), inset 0 0 0 max(0px, calc(var(--line) - 1px)) var(--ring); outline: 2px solid transparent; }
     input[aria-invalid="true"] { --edge: var(--danger); --ring: var(--danger); }
     ::placeholder { color: var(--hint); opacity: 1; }
     input:autofill { box-shadow: 0 0 0 40px var(--bg) inset; -webkit-text-fill-color: var(--text); }

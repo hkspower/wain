@@ -162,7 +162,7 @@ SHAPES = """
     nav.site a, nav.tabs button, .btn, .chip, .callfab, .base .top, .pill, .status, .plan-badge,
     input:not([type="checkbox"]), select, .check, .demo-banner, #chart-tip, pre,
     .card, .table-wrap, .cards tr, .adder, .part, .order, .soc, .sheet, .rows, .start, .flow, .fig, .verdict, .quick a, .gate form,
-    .term, .sum { border: var(--line) solid var(--edge); border-radius: var(--round); background: var(--fill); }
+    .term, .sum { border: min(var(--line), 1px) solid var(--edge); box-shadow: inset 0 0 0 max(0px, calc(var(--line) - 1px)) var(--edge); border-radius: var(--round); background: var(--fill); }
     .tile, .ico, .avatar, .covers img, .plus summary { border-radius: 50%; }
 """
 
@@ -289,7 +289,7 @@ APP = """
     input, select { height: 52px; padding: 8px 16px; color: var(--text); font-family: var(--sans); font-size: var(--t-body); text-overflow: ellipsis; }
     input:not([type="checkbox"]), select { --edge: var(--border-input);
       transition: border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
-    input:not([type="checkbox"]):focus, select:focus { --edge: var(--ring); box-shadow: 0 0 0 3px var(--amber); outline: 2px solid transparent; }
+    input:not([type="checkbox"]):focus, select:focus { --edge: var(--ring); box-shadow: 0 0 0 3px var(--amber), inset 0 0 0 max(0px, calc(var(--line) - 1px)) var(--ring); outline: 2px solid transparent; }
     input[aria-invalid="true"], select[aria-invalid="true"] { --edge: var(--danger); --ring: var(--danger); }
     ::placeholder { color: var(--hint); opacity: 1; }
     /* a field the phone fills in by itself is painted by the browser, pale yellow on an
