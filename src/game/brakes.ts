@@ -31,6 +31,8 @@
 import { HANDLING as H } from "./handling";
 
 export interface BrakeTune {
+  /** This car's engine braking against engineBrakeK (carpower.ts). Absent is 1. */
+  engineBrake?: number;
   /** Pad force in m/s² before the tyre and heat have their say. */
   brakeForce: number;
   /** Lateral grip, which sets the tyre's share of the ceiling. */
@@ -125,8 +127,8 @@ function fadeAt(temp: number): number {
 }
 
 /** m/s² the engine holds the car back with, off the throttle and in gear. */
-function engineBraking(throttle: number, speed: number): number {
-  return (1 - throttle) * H.engineBrakeK * Math.min(1, speed / 12);
+function engineBraking(throttle: number, speed: number, tune: BrakeTune): number {
+  return (1 - throttle) * H.engineBrakeK * (tune.engineBrake ?? 1) * Math.min(1, speed / 12);
 }
 
 /**
@@ -144,7 +146,7 @@ export function pedalAtLimit(
 ): number {
   const ceiling = brakeCeiling(i.tune, Math.min(1, Math.max(0, i.latDemand)), i.grip) * H.brakeLockMargin;
   const pads = i.tune.brakeForce * (1 - fadeAt(s.temp));
-  return Math.max(0, ceiling - engineBraking(i.throttle, i.speed)) / Math.max(1e-3, pads);
+  return Math.max(0, ceiling - engineBraking(i.throttle, i.speed, i.tune)) / Math.max(1e-3, pads);
 }
 
 export function solveBrakes(s: BrakeState, i: BrakeInput): BrakeResult {
@@ -167,7 +169,7 @@ export function solveBrakes(s: BrakeState, i: BrakeInput): BrakeResult {
   // which end of the driveshaft a retarding torque came from. Ask for
   // more than it can transmit and it locks, whether that was your foot
   // or your downshift.
-  const engineBrake = engineBraking(i.throttle, i.speed);
+  const engineBrake = engineBraking(i.throttle, i.speed, i.tune);
 
   // --- What the driver is asking for, against what the road will give.
   const demand = brake * padForce + engineBrake;

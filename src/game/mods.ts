@@ -8,7 +8,7 @@
 // bundler. That blocked every node-side test of anything downstream of
 // mods.ts — the drivetrain and area-guide tests both hit it — for a
 // reason that had nothing to do with what they were testing.
-import { getEngine } from "./engines";
+import { answerOf, ownEngineOf, swappedInto, type Answer } from "./carpower";
 import { launchThrustFor } from "./accel";
 import { ATTITUDE } from "./attitude";
 import type { EngineId, EngineSpec } from "./engines";
@@ -775,7 +775,7 @@ export interface CarModel {
   /** What the car left the factory with. Every machine on the corniche
    *  has a heart before anybody opens the bonnet, and the showroom is
    *  where you meet it. */
-  engine: EngineId;
+  engine: EngineId | "v12-40";
   /**
    * Overall length, in metres. Nose to tail, the way a spec sheet
    * quotes it.
@@ -829,6 +829,9 @@ export interface CarModel {
   brake: number; // braking m/s²
   color: number; // factory paint
   desc: string;
+  /** How it pulls, in one short line for the garage card. What makes it
+   *  true is this car's record in carpower.ts. */
+  pulls: { en: string; ar: string };
   /**
    * Legends you have to beat before the showroom will sell it.
    *
@@ -1002,6 +1005,7 @@ export const CARS: CarModel[] = [
     // already yours.
     trike: true,
     desc: "Rear-drive, blown 5.7, and the fastest thing on the corniche. Black paint, black glass, black wheels and the horned mark on all four sides. The showroom will not sell it until the Kaiju R is already yours.",
+    pulls: { en: "All of it, at once, at any speed. No waiting and no let-up.", ar: "كل قوته بنفس اللحظة وعلى أي سرعة. ما ينتظر وما يهدا." },
     factoryBuild: [
       "twin-turbo",
       "intake",
@@ -1059,6 +1063,7 @@ export const CARS: CarModel[] = [
     brake: 46,
     color: 0x3b2a5a, // midnight purple, and only ever midnight purple
     desc: "The homologation car. Full aero shell, twin-turbo six, and the entire catalogue fitted at the factory. Beat every legend on the road and it is yours to buy — until then it is not for sale.",
+    pulls: { en: "All four wheels bite, then the turbos hit from the middle of the revs.", ar: "يمسك بالأربع وينطلق قبل الكل، والتيربو يضرب من نص العداد." },
     // Everything that is strictly an upgrade. Both gearboxes are
     // deliberately absent: close-ratio trades 16 km/h of governor for
     // acceleration and tall trades the other way, so neither is an
@@ -1106,6 +1111,7 @@ export const CARS: CarModel[] = [
     brake: 44,
     color: 0x6e5530, // dark bronze (was a vivid factory colour: the lineup is muted)
     desc: "One-off time-attack build on the twin-turbo six — swan-neck wing, canards, bronze forged wheels. The fastest thing on Gulf Road that money alone can buy.",
+    pulls: { en: "Light on its feet and quick to rev. The real push is at the top.", ar: "خفيف ويلف بسرعة، وقوته الصدقية فوق." },
   },
   {
     id: "sahara-v12",
@@ -1128,7 +1134,7 @@ export const CARS: CarModel[] = [
     kit: "attack",
     style: "zx",
     price: 70500,
-    engine: "v8-57",
+    engine: "v12-40",
     lengthM: 4.6,
     tankLitres: 90,
     power: 1.62,
@@ -1136,7 +1142,8 @@ export const CARS: CarModel[] = [
     grip: 16.4,
     brake: 42,
     color: 0xd8c9a0, // desert sand (was a vivid factory colour: the lineup is muted)
-    desc: "Big-block V8 hypercar. Nothing on the corniche leaves a corner harder.",
+    desc: "V12 hypercar. Long legs, a long nose, and nothing on the corniche leaves a corner harder.",
+    pulls: { en: "Smooth and endless. It keeps building all the way to 10,000 rpm.", ar: "ناعم وما له نهاية. يزيد ويزيد لين عشرة آلاف لفة." },
   },
   {
     id: "falcon-720",
@@ -1166,6 +1173,7 @@ export const CARS: CarModel[] = [
     brake: 40,
     color: 0x742d3a, // wine (was a vivid factory colour: the lineup is muted)
     desc: "Mid-engine V8, feather light, screams past 300.",
+    pulls: { en: "Answers the instant you touch it and screams to the top of every gear.", ar: "يرد من أول لمسة، ويصرخ لآخر كل قير." },
   },
   {
     id: "storm-s8",
@@ -1195,6 +1203,7 @@ export const CARS: CarModel[] = [
     brake: 38,
     color: 0x1f2933,
     desc: "All-wheel-drive missile. Launches like a catapult.",
+    pulls: { en: "A big, calm wave of torque. Quick without ever feeling rushed.", ar: "عزم كبير وهادي. سريع من غير ما يستعجل." },
   },
   {
     id: "anniversary-30",
@@ -1228,6 +1237,7 @@ export const CARS: CarModel[] = [
     accent: 0xf04b16, // the orange over the top
     stripes: "twin",
     desc: "Anniversary white with twin orange over the top. Long nose, live axle, 5.7 V8 — it turns in like a boat and leaves like a train.",
+    pulls: { en: "Lights its tyres off the line, and holds you back when you lift.", ar: "يفحط من أول ما يتحرك، ولو رفعت رجلك تمسكه المكينة." },
   },
   {
     id: "kaiju-r",
@@ -1259,6 +1269,7 @@ export const CARS: CarModel[] = [
     brake: 38,
     color: 0x4a68a8, // slate blue (was a vivid factory colour: the lineup is muted)
     desc: "Four round tails, boxed arches, AWD bite. Add the GT Wing to complete the legend.",
+    pulls: { en: "Nothing, nothing, then a kick. Keep your foot in and it stays awake.", ar: "تدوس وما فيه شي، وبعدها يرفس. لا ترفع رجلك ويبقى صاحي." },
   },
   {
     id: "efreet-rx",
@@ -1286,6 +1297,7 @@ export const CARS: CarModel[] = [
     brake: 35,
     color: 0xb06a52, // rotary brick (was a vivid factory colour: the lineup is muted)
     desc: "Flat-six curves — pop-ups up, first light on the horizon, nothing else on the road.",
+    pulls: { en: "Pulls harder the higher it revs, and it revs freely.", ar: "كل ما ارتفع العداد زاد سحبه، ويلف بكل خفة." },
   },
   {
     id: "zeta-300",
@@ -1315,6 +1327,7 @@ export const CARS: CarModel[] = [
     brake: 34,
     color: 0x1f4a3f, // Z32 deep green (was a vivid factory colour: the lineup is muted)
     desc: "Twin-turbo wedge from the golden era — one light bar, no grille, all nose.",
+    pulls: { en: "Smooth and even, with long gears. It never surprises you.", ar: "ناعم ومتساوي وقيره طويل. ما يفاجئك أبد." },
   },
   {
     id: "gulf-coupe-rs",
@@ -1345,7 +1358,8 @@ export const CARS: CarModel[] = [
     brake: 35,
     // The colour a fast three-door is supposed to be.
     color: 0x3f6b72, // petrol (was a vivid factory colour: the lineup is muted)
-    desc: "Three-door hot hatch: short, upright, red stripe across the nose. Small car, big hurry."
+    desc: "Three-door hot hatch: short, upright, red stripe across the nose. Small car, big hurry.",
+    pulls: { en: "A small turbo in a hurry: a hard shove that tugs at the wheel.", ar: "تيربو صغير ومستعجل. دفعته قوية وتشد السكان." },
   },
   {
     id: "salmiya-turbo",
@@ -1373,6 +1387,7 @@ export const CARS: CarModel[] = [
     brake: 32,
     color: 0x96819e, // dusty mauve (was a vivid factory colour: the lineup is muted)
     desc: "The street favourite. Boost from every corner exit.",
+    pulls: { en: "A moment of waiting, then the turbo arrives all at once.", ar: "ينتظر شوي، وبعدها يوصل التيربو مرة وحدة." },
   },
   {
     id: "hawally-2t",
@@ -1401,6 +1416,7 @@ export const CARS: CarModel[] = [
     brake: 30,
     color: 0xa88c4a, // dusty gold (was a vivid factory colour: the lineup is muted)
     desc: "Cheap thrills with a real chassis under them.",
+    pulls: { en: "A quick punch in the middle of every gear, then it goes flat.", ar: "ضربة سريعة بنص كل قير، وبعدها يهدا." },
   },
   {
     id: "deera-sedan",
@@ -1427,6 +1443,7 @@ export const CARS: CarModel[] = [
     brake: 28,
     color: 0x34495e,
     desc: "Comfortable, quiet, quicker than it looks.",
+    pulls: { en: "Soft and easy. It gets there in its own time.", ar: "هادي ومريح. يوصل على راحته." },
   },
   {
     id: "jahra-pickup",
@@ -1471,6 +1488,7 @@ export const CARS: CarModel[] = [
     brake: 27,
     color: 0x6e7f8d,
     desc: "Heavy, honest, and it never dies.",
+    pulls: { en: "Huge shove from idle, slow to answer, out of breath early.", ar: "عزمه قوي من تحت. يتأخر شوي على ما يرد، ونفسه قصير." },
   },
   {
     id: "sharq-hatch",
@@ -1505,6 +1523,7 @@ export const CARS: CarModel[] = [
     brake: 27,
     color: 0x6f8a6a, // sage (was a vivid factory colour: the lineup is muted)
     desc: "Tiny, tossable, easy on the wallet.",
+    pulls: { en: "Weak down low, sings up high. It needs its revs, so keep your foot down.", ar: "ضعيف من تحت ويغني من فوق. خلّك دايس عليه." },
   },
   {
     id: "wain-special",
@@ -1529,6 +1548,7 @@ export const CARS: CarModel[] = [
     brake: 26,
     color: 0xf2f4f7,
     desc: "The car you showed up in. It owes you nothing.",
+    pulls: { en: "An old engine that wants to be pushed. Give it time and revs.", ar: "مكينة قديمة تبي أحد يدوس عليها. عطها وقت ولفات." },
   },
 ];
 
@@ -2069,6 +2089,10 @@ export interface TuneEffects {
   engine: EngineSpec;
   /** The engine the car was built with: what its gearbox is cut for. */
   ownEngine: EngineSpec;
+  /** How the car takes the pedal, whatever engine is in it (carpower.ts). */
+  answer: Answer;
+  /** Engine braking on a lift, against the fleet's (brakes.ts reads it). */
+  engineBrake: number;
   /** Tank size, litres — the car's, not the engine's. */
   tankLitres: number;
   /** Overall length in metres — the shell is fitted to it. */
@@ -2183,7 +2207,9 @@ export function computeEffects(
   // The block itself, before anything is bolted to it. A swap replaces
   // the car's factory engine; with nothing bought, you race what it came
   // with.
-  const engine = getEngine(eq.engine?.replace(/^engine-/, "") ?? car.engine);
+  const ownEngine = ownEngineOf(car);
+  const engine = eq.engine ? swappedInto(car, eq.engine.replace(/^engine-/, "")) : ownEngine;
+  const answer = answerOf(car.id);
   // Engine mass, against the 2.0T benchmark. A hundred and fifteen kilos
   // of V8 over the front axle is not free, and the tyres and the brakes
   // are where it gets charged. Small numbers on purpose — this is a tax
@@ -2226,6 +2252,8 @@ export function computeEffects(
   else if (eq.aspiration === "turbo") { aspiration = "turbo"; boostMult = 0.25; topSpeedKmh += 20; }
   else if (eq.aspiration === "supercharger") { aspiration = "super"; accelMult += 0.3; topSpeedKmh += 14; }
   else if (eq.aspiration === "twin-turbo") { aspiration = "twin"; boostMult = 0.45; topSpeedKmh += 40; spoolRate = 2.6; }
+
+  spoolRate *= answer.kit ?? 1;
 
   // Brakes buy three separate things, and the tiers spend differently on
   // each: how hard they bite, how much heat they take before they stop
@@ -2393,9 +2421,11 @@ export function computeEffects(
     // The block as DELIVERED, not as swapped: the card describes the
     // car the showroom sells, so a player who fits a different engine
     // should beat it or miss it, not redefine it.
-    engine: getEngine(car.engine),
+    engine: ownEngine,
     boostMult: stockBoostMult,
     twinTurbo: stockAspiration === "twin",
+    spoolRate: stockRef ? stockRef.spoolRate : spoolRate,
+    answer,
   };
   let launchThrust = stockPass ? 0 : launchThrustFor(car.zeroTo100s, launchCar);
   if (!stockPass) {
@@ -2432,7 +2462,9 @@ export function computeEffects(
     rollDegPerG,
     crashResist,
     engine,
-    ownEngine: getEngine(car.engine),
+    ownEngine,
+    answer,
+    engineBrake: answer.engineBrake,
     tankLitres: car.tankLitres,
     lengthM: car.lengthM,
     widthMul: car.widthMul ?? 1,

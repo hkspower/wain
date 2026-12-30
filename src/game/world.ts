@@ -8280,12 +8280,10 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
      */
     setWetness(w: number) {
       const wet = THREE.MathUtils.clamp(w, 0, 1);
-      // 1.0 dry down to 0.7 soaked. Not to zero: standing water is a
+      // 1.0 dry down to 0.35 soaked. Not to zero: standing water is a
       // mirror, wet asphalt is not, and a road at roughness 0 stops
       // reading as a road at all.
-      // 0.65 made it a mirror for the moon: a white sheet, 200 of 255 and over, wherever the moon
-      // stood ahead of the car (a quarter of the lap had one). At 0.3 none of the lap goes over 200.
-      roadMat.roughness = 1 - 0.3 * wet;
+      roadMat.roughness = 1 - 0.65 * wet;
       // ...and it returns more of the sky and the lamps as it does.
       roadMat.envMapIntensity = 1.15 + 1.35 * wet;
     },

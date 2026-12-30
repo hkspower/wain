@@ -38,8 +38,9 @@
 
 import { HANDLING as H } from "./handling";
 import { driveCap, gripAtSpeed } from "./grip";
-import { GEARS, revFractionIn, upshiftAt } from "./gears";
-import { landingRev, torqueInGear, type EngineSpec } from "./engines";
+import { revFractionIn, upshiftAt } from "./gears";
+import { boostShare, clutchRev, gearsOf, landingRev, torqueInGear, type EngineSpec } from "./engines";
+import { PLAIN_ANSWER, type Answer } from "./carpower";
 
 /** 100 km/h, in metres per second — the number every card is quoted to. */
 export const HUNDRED_MS = 100 / 3.6;
@@ -75,6 +76,10 @@ export interface LaunchCar {
   boostMult: number;
   /** How fast the turbo spools: a twin fills in half the time. */
   twinTurbo: boolean;
+  /** ...or exactly how fast, 1/s, for a car that says (TuneEffects.spoolRate). */
+  spoolRate?: number;
+  /** How the car takes the pedal (carpower.ts). Absent is at once. */
+  answer?: Answer;
 }
 
 /**
@@ -93,12 +98,17 @@ export interface LaunchCar {
  *
  * The launch blend is engine.ts's own: below 24 km/h the revs are
  * dragged toward the torque peak, because a car pulling away is
- * slipping a clutch rather than lugging from idle.
+ * slipping a clutch rather than lugging from idle. Or toward wherever
+ * this car's clutch can hold it (clutchRev).
  */
 export function torqueAtSpeed(engine: EngineSpec, kmh: number, gear: number, own?: EngineSpec): number {
-  const gearRev = revFractionIn(gear, kmh, landingRev(engine, gear));
-  const launch = Math.max(0, 1 - kmh / 24);
-  return torqueInGear(engine, gear, gearRev + (engine.peakAt - gearRev) * launch, own);
+  const gearRev = revFractionIn(gear, kmh, landingRev(engine, gear), gearsOf(engine));
+  return torqueInGear(engine, gear, onTheClutch(engine, gearRev, kmh), own);
+}
+
+/** The revs with the clutch still slipping: engine.ts's launch blend. */
+function onTheClutch(engine: EngineSpec, gearRev: number, kmh: number): number {
+  return gearRev + (clutchRev(engine) - gearRev) * Math.max(0, 1 - kmh / 24);
 }
 
 /**
@@ -136,15 +146,15 @@ function tractionAt(car: LaunchCar, v: number): number {
  * solver that used the full one would over-thrust every car to
  * compensate for a force the game never applies.
  */
-export function timeTo100(thrust: number, car: LaunchCar): number {
+export function timeTo100(thrust: number, car: LaunchCar, giveUp = 120): number {
   const DT = 1 / 240;
   let v = 0;
   let boost = 0;
   // How long is left of the current upshift, and which gear we were in
-  // when we last looked. A change costs torque for shiftUpTime, and two
-  // of them happen below 100 km/h on every car in the fleet — the box
-  // changes up at 55 and 95. Left out, the solver hands every car back
-  // about a tenth of a second it does not have.
+  // when we last looked. A change costs torque for as long as this car
+  // takes over it, and most of the fleet makes one or two below 100 km/h.
+  // Left out, the solver hands every car back about a tenth of a second it
+  // does not have.
   let shiftLeft = 0;
   // The gear is HELD, and it only ever goes up.
   //
@@ -164,8 +174,20 @@ export function timeTo100(thrust: number, car: LaunchCar): number {
   // own shiftAt, which is what makes a screamer hold a gear longer than
   // a torquey V8.
   let gear = 0;
-  const spool = car.twinTurbo ? 2.6 : 1.5;
-  for (let t = 0; t < 120; t += DT) {
+  const engine = car.engine;
+  const gears = gearsOf(engine);
+  let pinned = false; // half way into the limiter, the box changes up now
+  const spool = car.spoolRate ?? (car.twinTurbo ? 2.6 : 1.5);
+  // The foot goes down at zero, and the car answers in its own time: this is
+  // carpower.ts stepPush for a pedal that is flat and stays there. `late` is
+  // what has not reached the wheels yet, `unblown` what the turbo still owes.
+  const answer = car.answer ?? PLAIN_ANSWER;
+  const catchUp = Math.exp(-answer.pickup * DT);
+  const spoolUp = engine.turbo ? Math.exp(-engine.turbo.rate * DT) : 0;
+  let late = 1;
+  let unblown = 1;
+  let land = landingRev(engine, 0);
+  for (let t = 0; t < giveUp; t += DT) {
     const kmh = v * 3.6;
     // The hysteresis is part of the shift point, not a detail of it.
     //
@@ -178,24 +200,36 @@ export function timeTo100(thrust: number, car: LaunchCar): number {
     // QUICKER than the solver had promised, and they were the only two
     // that missed.
     if (
-      gear < GEARS.length - 2 &&
-      kmh >= upshiftAt(gear, car.engine.shiftAt) + H.shiftHysteresisKmh
+      gear < gears.length - 2 &&
+      (kmh >= upshiftAt(gear, engine.shiftAt, gears) + H.shiftHysteresisKmh || pinned)
     ) {
       gear++;
-      shiftLeft = H.shiftUpTime;
+      land = landingRev(engine, gear);
+      shiftLeft = answer.shift;
     }
     const shiftCut =
-      shiftLeft > 0 ? 1 - (1 - H.shiftTorqueCut) * (shiftLeft / H.shiftUpTime) : 1;
+      shiftLeft > 0 ? 1 - (1 - H.shiftTorqueCut) * (shiftLeft / answer.shift) : 1;
+    // The rev limiter takes its cut on the way to the change too. It was not
+    // in here, and an engine that is wrung out leans on it at the top of
+    // every gear: the 1.6 missed its card by the time it spent there.
+    const revs = revFractionIn(gear, kmh, land, gears);
+    const limiter = Math.min(1, Math.max(0, (revs - H.limiterRevStart) / (1 - H.limiterRevStart)));
+    pinned = limiter > 0.5;
     shiftLeft = Math.max(0, shiftLeft - DT);
     if (car.boostMult > 0) {
       const target = v > 4 ? 1 : 0;
       boost += (target - boost) * Math.min(1, DT * spool);
     }
+    late *= catchUp;
+    unblown *= spoolUp;
     const push = Math.max(
       0,
       thrust *
-        torqueAtSpeed(car.engine, kmh, gear, car.ownEngine) *
+        torqueInGear(engine, gear, onTheClutch(engine, revs, kmh), car.ownEngine) *
+        boostShare(engine, 1 - unblown) *
+        (1 - late) *
         shiftCut *
+        (1 - (1 - H.limiterTorqueCut) * limiter) *
         (1 + boost * car.boostMult) *
         (1 - v / car.ceiling)
     );
@@ -219,8 +253,8 @@ const THRUST_MAX = 400;
  * it, and a cap makes the thrust-to-time relation piecewise: below the
  * cap more thrust buys time linearly, above it more thrust buys nothing
  * at all until the car is quick enough to leave the cap behind. There
- * is no closed form worth trusting through that corner, and forty
- * halvings of a bracket cost nothing at tune time.
+ * is no closed form worth trusting through that corner, and two
+ * dozen halvings of a bracket cost nothing at tune time.
  *
  * A car whose target is quicker than its own tyres can deliver comes
  * back at THRUST_MAX and simply misses its card — which is the honest
@@ -231,10 +265,13 @@ export function launchThrustFor(seconds: number, car: LaunchCar): number {
   if (!(seconds > 0) || !Number.isFinite(seconds)) return 19;
   let lo = THRUST_MIN;
   let hi = THRUST_MAX;
-  for (let i = 0; i < 44; i++) {
+  // Twenty-four halvings of 400 is a 40,000th of a m/s². It was 44, and a run
+  // that has already missed the card has nothing left to say, so it stops
+  // there: the garage works this out for every car it shows.
+  for (let i = 0; i < 24; i++) {
     const mid = (lo + hi) / 2;
     // More thrust is never slower, so the bracket is monotone.
-    if (timeTo100(mid, car) > seconds) lo = mid;
+    if (timeTo100(mid, car, seconds + 0.01) > seconds) lo = mid;
     else hi = mid;
   }
   return (lo + hi) / 2;
@@ -256,8 +293,10 @@ export interface LaunchTune {
   driveShare: number;
   boostMult: number;
   aspiration: string;
+  spoolRate: number;
   engine: EngineSpec;
   ownEngine: EngineSpec;
+  answer: Answer;
 }
 
 /**
@@ -285,6 +324,8 @@ export function zeroTo100For(tune: LaunchTune): number {
     ownEngine: tune.ownEngine,
     boostMult: tune.boostMult,
     twinTurbo: tune.aspiration === "twin",
+    spoolRate: tune.spoolRate,
+    answer: tune.answer,
   });
 }
 
@@ -300,9 +341,10 @@ export function zeroTo100For(tune: LaunchTune): number {
 export function pullAt(tune: LaunchTune, v: number): number {
   const kmh = v * 3.6;
   let gear = 0;
+  const gears = gearsOf(tune.engine);
   while (
-    gear < GEARS.length - 2 &&
-    kmh >= upshiftAt(gear, tune.engine.shiftAt) + H.shiftHysteresisKmh
+    gear < gears.length - 2 &&
+    kmh >= upshiftAt(gear, tune.engine.shiftAt, gears) + H.shiftHysteresisKmh
   ) gear++;
   const partsGain = tune.stockAccelMult > 0 ? tune.accelMult / tune.stockAccelMult : 1;
   const thrust =

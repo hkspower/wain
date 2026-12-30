@@ -28,7 +28,7 @@
 // thing for this game to ship". This says whether it does.
 
 import { CARS } from "../src/game/mods.ts";
-import { ENGINES } from "../src/game/engines.ts";
+import { ENGINES, getEngine } from "../src/game/engines.ts";
 import { driveCap, gripAtSpeed, driveShareFor } from "../src/game/grip.ts";
 import { torqueAtSpeed, launchThrustFor } from "../src/game/accel.ts";
 import { torqueShape } from "../src/game/engines.ts";
@@ -180,7 +180,7 @@ function standingStart(car, engine) {
 // break traction is a broken car, whatever else is true.
 {
   const rows = CARS.map((car) => {
-    const e = ENGINES.find((x) => x.id === car.engine) ?? ENGINES[0];
+    const e = getEngine(car.engine);
     return { id: car.id, s: car.zeroTo100s, drive_: car.drive, ...standingStart(car, e) };
   }).sort((a, b) => a.s - b.s);
   const chirp = rows.filter((r) => r.spin > 0);

@@ -196,6 +196,7 @@
     "test:braking": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/braking.mjs",
     "test:racebrakes": "node tests/racebrakes.mjs",
     "test:gas": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/gas.mjs",
+    "test:carpower": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/carpower.mjs",
     "test:physics": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/physics.mjs",
     "test:planting": "node tests/planting.mjs",
     "test:race": "node tests/fullrace.mjs",

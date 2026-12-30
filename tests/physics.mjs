@@ -70,6 +70,10 @@ const check = (c, m) => { if (!c) fail.push(m); return c ? "ok" : "FAIL"; };
 // and a V12 stops from 130 in 22.5 m against the hatchback's 31.2. One
 // subject for the whole file would silently restate all of them.
 const HARD = "sahara-v12";
+// The launch check asks for wheelspin off the line, and the V12 leaves
+// gently now: it is the car that builds (carpower.ts). The one that lights
+// its tyres is the Falcon.
+const LAUNCH = "falcon-720";
 const STOCK = "wain-special";
 
 const stage = (subject = STOCK) => page.evaluate((subject) => {
@@ -100,7 +104,7 @@ const stage = (subject = STOCK) => page.evaluate((subject) => {
 }, subject);
 
 // --- 1. Launch: traction-limited, with wheelspin ---
-await stage(HARD);
+await stage(LAUNCH);
 const launch = await page.evaluate(() => {
   const e = window.__grnEngine;
   let t100 = null, spinPeak = 0, accel0 = 0;

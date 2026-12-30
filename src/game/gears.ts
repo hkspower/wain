@@ -5,6 +5,18 @@
 export const GEARS = [0, 55, 95, 145, 200, 260, 320];
 
 /**
+ * A car's own gearbox. Six gears like GEARS, cut for the car (carpower.ts).
+ */
+export interface GearBox {
+  /** km/h each gear starts at, and where the last one ends: GEARS' shape. */
+  at: readonly number[];
+  /** How hard each gear pulls against the others, first to top. A short
+   *  gear multiplies the engine more than a tall one; how much more is the
+   *  spread. Absent is 1 in every gear, which is what the game had. */
+  pull?: readonly number[];
+}
+
+/**
  * The speed at which the box changes UP out of gear `g`, in km/h.
  *
  * GEARS gives every gear the same span for every car. What differs is
@@ -14,9 +26,9 @@ export const GEARS = [0, 55, 95, 145, 200, 260, 320];
  * GEARS[g + 1], which is what the box did for every engine before it
  * had any opinion about them.
  */
-export function upshiftAt(gear: number, shiftAt = 1): number {
-  const g = Math.min(Math.max(gear, 0), GEARS.length - 2);
-  return GEARS[g] + (GEARS[g + 1] - GEARS[g]) * Math.min(1, Math.max(0.5, shiftAt));
+export function upshiftAt(gear: number, shiftAt = 1, gears: readonly number[] = GEARS): number {
+  const g = Math.min(Math.max(gear, 0), gears.length - 2);
+  return gears[g] + (gears[g + 1] - gears[g]) * Math.min(1, Math.max(0.5, shiftAt));
 }
 
 /** Which gear the box would be in at this speed. 0-indexed: 0 is first. */
@@ -59,9 +71,12 @@ export function revFraction(speedKmh: number): number {
  * engine's business (engines.ts landingRev), the way the change UP is:
  * a 1.6 that only pulls near its redline comes with a box that keeps it
  * there. Left at 0, every gear starts from the 12%.
+ *
+ * `gears` is the box of the car that is asking (carpower.ts). Left out, it
+ * is the GEARS every car used to share.
  */
-export function revFractionIn(gear: number, speedKmh: number, land = 0): number {
-  const g = Math.min(Math.max(gear, 0), GEARS.length - 2);
-  const through = (speedKmh - GEARS[g]) / (GEARS[g + 1] - GEARS[g]);
+export function revFractionIn(gear: number, speedKmh: number, land = 0, gears: readonly number[] = GEARS): number {
+  const g = Math.min(Math.max(gear, 0), gears.length - 2);
+  const through = (speedKmh - gears[g]) / (gears[g + 1] - gears[g]);
   return Math.min(1, Math.max(0.12, land, land + (1 - land) * through));
 }

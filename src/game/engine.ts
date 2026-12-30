@@ -92,7 +92,8 @@ import {
   solvePace,
   type Foot,
 } from "./pedal";
-import { GEARS, revFractionIn, upshiftAt } from "./gears";
+import { revFractionIn, upshiftAt } from "./gears";
+import { newPush, stepPush } from "./carpower";
 import { pullAt } from "./accel";
 import { newJolt, newSpin, stepJolt, stepSpin } from "./revs";
 import { PAD } from "./pads";
@@ -106,6 +107,10 @@ import {
 import { loadCrew, type TeamLogo } from "./teams";
 import {
   ENGINES,
+  asHeard,
+  boostShare,
+  clutchRev,
+  gearsOf,
   landingRev,
   torqueInGear,
   torqueShape,
@@ -1680,6 +1685,9 @@ export class GameEngine {
   // Garage tuning (loaded once at engine start; edit in the menu garage)
   private tune: TuneEffects = computeEffects(loadGarage());
   private boost = 0; // turbo spool 0..1
+  /** The pedal as it has reached the wheels, and the boost of the turbo the
+   *  engine was built with: each car answers in its own time (carpower.ts). */
+  private push = newPush();
   /** The engine's revs this frame, 0..1 of the rev range, as the torque
    *  curve reads them — clutch hold at the raw throttle, so every car's
    *  solved launch (accel.ts) is the launch it gets. */
@@ -2869,7 +2877,7 @@ export class GameEngine {
   start(): void {
     try {
       this.sound = new SoundEngine();
-      this.sound.setEngine(this.tune.engine);
+      this.sound.setEngine(asHeard(this.tune.engine));
       this.sound.configureAspiration(
         this.tune.aspiration === "super" ? "super" : this.tune.boostMult > 0 ? "turbo" : "none"
       );
@@ -4658,7 +4666,7 @@ export class GameEngine {
    */
   private shiftPulse(): number {
     if (this.shiftT <= 0) return 0;
-    const total = this.shiftUp ? HANDLING.shiftUpTime : HANDLING.shiftDownTime;
+    const total = this.shiftUp ? this.tune.answer.shift : HANDLING.shiftDownTime;
     const k = Math.min(1, Math.max(0, 1 - this.shiftT / total));
     return Math.sin(Math.PI * k) * (this.shiftUp ? 1 : -1);
   }
@@ -5239,7 +5247,7 @@ export class GameEngine {
     // The in-car rig hung off the old shell and went with it.
     this.buildViewRig();
     this.fitLampsToCar();
-    this.sound?.setEngine(this.tune.engine);
+    this.sound?.setEngine(asHeard(this.tune.engine));
     this.sound?.configureAspiration(
       this.tune.aspiration === "super" ? "super" : this.tune.boostMult > 0 ? "turbo" : "none"
     );
@@ -6071,9 +6079,12 @@ export class GameEngine {
     // little thrust to spare balanced against drag just under the shift
     // speed and never changed up: the Zeta 300 stopped at 259.8 km/h and
     // the Sharq Hatch at 203, whatever their governors said.
-    const pinned = this.revLimited > 0.5 && this.throttle > 0.6;
-    if (g < GEARS.length - 2 && (kmh >= upshiftAt(g, shiftAt) + HANDLING.shiftHysteresisKmh || pinned)) g++;
-    else if (g > 0 && kmh < upshiftAt(g - 1, shiftAt) - HANDLING.shiftHysteresisKmh) g--;
+    // Not while a change is under way: the needle has not left the stop on
+    // the first frame of one, so at 120 Hz and up the box took two gears.
+    const pinned = this.revLimited > 0.5 && this.throttle > 0.6 && this.shiftT <= 0;
+    const gears = gearsOf(this.tune.engine);
+    if (g < gears.length - 2 && (kmh >= upshiftAt(g, shiftAt, gears) + HANDLING.shiftHysteresisKmh || pinned)) g++;
+    else if (g > 0 && kmh < upshiftAt(g - 1, shiftAt, gears) - HANDLING.shiftHysteresisKmh) g--;
     if (g !== this.gearHeld) {
       // A shift is an event with a duration. Start it from wherever the
       // needle actually is, not from where the old gear says it should
@@ -6081,7 +6092,7 @@ export class GameEngine {
       // truth rather than snapping back.
       this.shiftFrom = this.revFrac;
       this.shiftUp = g > this.gearHeld;
-      this.shiftT = this.shiftUp ? HANDLING.shiftUpTime : HANDLING.shiftDownTime;
+      this.shiftT = this.shiftUp ? this.tune.answer.shift : HANDLING.shiftDownTime;
       this.gearHeld = g;
       // An upshift under power is a backfire the pedal cannot report.
       // shiftTorqueCut takes 82% of the torque away for shiftUpTime —
@@ -6095,10 +6106,10 @@ export class GameEngine {
       }
     }
 
-    let gearRev = revFractionIn(this.gearHeld, kmh, landingRev(this.tune.engine, this.gearHeld));
+    let gearRev = revFractionIn(this.gearHeld, kmh, landingRev(this.tune.engine, this.gearHeld), gears);
     const shifting = this.shiftT > 0;
     if (this.shiftT > 0) {
-      const total = this.shiftUp ? HANDLING.shiftUpTime : HANDLING.shiftDownTime;
+      const total = this.shiftUp ? this.tune.answer.shift : HANDLING.shiftDownTime;
       this.shiftT = Math.max(0, this.shiftT - dt);
       // Smoothstep, not linear: a needle that starts and stops abruptly
       // reads as an animation. The revs leave and arrive gently and move
@@ -6109,7 +6120,8 @@ export class GameEngine {
     }
     const clutch = Math.max(0, 1 - kmh / 24);
     const launch = clutch * this.throttle;
-    this.revFrac = gearRev + (this.tune.engine.peakAt - gearRev) * launch;
+    this.revFrac = gearRev + (clutchRev(this.tune.engine) - gearRev) * launch;
+    this.spin.quick = this.tune.answer.flywheel;
     stepSpin(this.spin, this.throttle, dt);
     // The tach shows the engine's own revs, and a flywheel cannot change
     // speed at once. Coupled to the road (clutch closed) the revs follow
@@ -6120,10 +6132,10 @@ export class GameEngine {
     // torque the car makes is unchanged: only what the tach and the sound
     // show lags, which is what a real engine does.
     const IDLE_FRAC = 0.12;
-    const REV_RISE = 2.2;
-    const REV_FALL = 1.4;
+    const REV_RISE = 2.2 * this.tune.answer.flywheel;
+    const REV_FALL = 1.4 * this.tune.answer.flywheel;
     const freeRev = IDLE_FRAC + this.throttle * (1 - IDLE_FRAC);
-    const flyTarget = freeRev + (gearRev - freeRev) * clutch;
+    const flyTarget = freeRev + (gearRev - freeRev) * (1 - clutch);
     if (shifting) {
       this.flyRev = gearRev;
     } else {
@@ -6133,7 +6145,7 @@ export class GameEngine {
     }
     this.revShown = Math.max(0, stepJolt(
       this.jolt,
-      this.flyRev + (this.tune.engine.peakAt - this.flyRev) * clutch * this.spin.x,
+      this.flyRev + (clutchRev(this.tune.engine) - this.flyRev) * clutch * this.spin.x,
       dt,
       shifting
     ));
@@ -6196,7 +6208,12 @@ export class GameEngine {
       }
     }
 
-    const torque = torqueInGear(this.tune.engine, this.gearHeld, this.revFrac, this.tune.ownEngine);
+    // How much of the pedal has reached the wheels, and how much of the
+    // engine's own boost there is behind it.
+    stepPush(this.push, this.throttle, dt, this.tune.answer, this.tune.engine);
+    const torque =
+      torqueInGear(this.tune.engine, this.gearHeld, this.revFrac, this.tune.ownEngine) *
+      boostShare(this.tune.engine, this.push.spool);
     // Torque interruption, and only on the way UP. That is the half of a
     // shift a driver feels in their back: the clutch comes out, the car
     // stops pulling for a fifth of a second, and the revs fall because
@@ -6207,14 +6224,14 @@ export class GameEngine {
       this.shiftT > 0 && this.shiftUp
         ? 1 -
           (1 - HANDLING.shiftTorqueCut) *
-            (this.shiftT / HANDLING.shiftUpTime)
+            (this.shiftT / this.tune.answer.shift)
         : 1;
     // The limiter's own cut. Deliberately NOT in top gear: there the
     // governor is what holds the car, and it is already solved into the
     // thrust curve above — cutting again would drag every car below the
     // top speed printed on its own card, which is what test:topspeed
     // exists to catch.
-    const inTopGear = this.gearHeld >= GEARS.length - 2;
+    const inTopGear = this.gearHeld >= gears.length - 2;
     const limiterCut = inTopGear
       ? 1
       : 1 - (1 - HANDLING.limiterTorqueCut) * this.revLimited;
@@ -6265,7 +6282,7 @@ export class GameEngine {
     // which is why the big-power cars leave the line in smoke instead of
     // teleporting.
     const engineAccel =
-      this.throttle * Math.max(0, power * (1 - p.speed / ceiling));
+      this.push.gas * Math.max(0, power * (1 - p.speed / ceiling));
     // Grip, as it is at this speed. The tyres are a constant; the aero
     // is not — a wing works on air and there is four times as much of it
     // at twice the speed. Everything grip-limited below reads this one

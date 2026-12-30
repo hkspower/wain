@@ -43,7 +43,7 @@ if not NIGHT:
     TOP, HORIZON, GLOW, GLOW_H = (0.13, 0.26, 0.60), (0.80, 0.70, 0.55), (0.58, 0.35, 0.13), 0.30
     MOON_AZ, MOON_EL = 109.0, 21.0        # the sun
 if args.exposure is None:
-    args.exposure = 0.95 if NIGHT else 0.22
+    args.exposure = 0.95 if NIGHT else -0.35
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -123,16 +123,15 @@ if NIGHT:
     face = tint((1.0, 0.95, 0.86), smooth(sea, 0.36, 0.62, 0.50, 1.0))
     halo = m("MULTIPLY", m("DIVIDE", 1.0, m("ADD", 1.0, m("POWER", m("DIVIDE", away, 1.25), 2.0))), m("SUBTRACT", 1.0, smooth(away, 1.0, 7.0)))
     sky = add(sky, tint((0.36, 0.38, 0.42), m("MULTIPLY", halo, 0.50)))
-    sky = mix(sky, tint(face, 1.55), disc)
+    sky = mix(sky, tint(face, 2.1), disc)
 else:
     a, e = math.radians(MOON_AZ), math.radians(MOON_EL)
     moon = Vector((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)))      # the sun, in the afternoon
     # Dust: thickest at the horizon, pale gold on the sun's side and a cooler grey away from it.
     toward = m("MAXIMUM", dot(d, moon), 0.0)
     dust = m("SUBTRACT", 1.0, smooth(up, 0.0, 0.34))
-    gold = mix((0.74, 0.60, 0.46), (1.12, 0.78, 0.42), smooth(toward, 0.40, 0.98))
-    sky = mix(sky, (0.40, 0.52, 0.72), 0.30)              # the dust is overhead too: the blue is a pale one
-    sky = mix(sky, gold, m("MULTIPLY", m("POWER", dust, 1.35), 0.88))
+    gold = mix((0.70, 0.62, 0.54), (1.02, 0.78, 0.50), smooth(toward, 0.45, 0.98))
+    sky = mix(sky, gold, m("MULTIPLY", m("POWER", dust, 1.35), 0.82))
     sky = add(sky, tint((0.10, 0.060, 0.022), m("SUBTRACT", 1.0, smooth(h, 0.0, GLOW_H))))
     # High cloud in long soft sheets, lit through from the sun's side.
     flat = node("ShaderNodeCombineXYZ", ins={0: m("DIVIDE", node("ShaderNodeSeparateXYZ", ins={0: d}).outputs["X"], m("ADD", up, 0.10)), 1: m("DIVIDE", node("ShaderNodeSeparateXYZ", ins={0: d}).outputs["Y"], m("ADD", up, 0.10))}).outputs[0]
@@ -148,7 +147,7 @@ else:
     away = m("DIVIDE", m("SQRT", m("ADD", m("MULTIPLY", px, px), m("MULTIPLY", pz, pz))), math.tan(math.radians(1.0)))
     glow = m("ADD", m("MULTIPLY", m("DIVIDE", 1.0, m("ADD", 1.0, m("POWER", m("DIVIDE", away, 1.5), 2.0))), 2.0), m("MULTIPLY", m("DIVIDE", 1.0, m("ADD", 1.0, m("POWER", m("DIVIDE", away, 9.0), 2.0))), 0.34))
     sky = add(sky, tint((1.0, 0.80, 0.52), glow))
-    sky = add(sky, tint((1.0, 0.93, 0.80), m("MULTIPLY", smooth(away, 0.66, 0.44), 26.0)))
+    sky = add(sky, tint((1.0, 0.93, 0.80), m("MULTIPLY", smooth(away, 0.85, 0.55), 26.0)))
 bg = node("ShaderNodeBackground", ins={"Color": sky})
 nt.links.new(bg.outputs[0], node("ShaderNodeOutputWorld").inputs["Surface"])
 
@@ -177,10 +176,9 @@ rnd = random.Random(7)
 def hazed(name, base, rough, far):
     """A surface seen through `far` of the afternoon's dust (0 none, 1 gone)."""
     x = material(name, base, rough); t = x.node_tree; out = t.nodes["Material Output"]; b = t.nodes["Principled BSDF"]
-    air = t.nodes.new("ShaderNodeEmission"); air.inputs[0].default_value = (0.84, 0.64, 0.42, 1); mixer = t.nodes.new("ShaderNodeMixShader"); mixer.inputs[0].default_value = far
+    air = t.nodes.new("ShaderNodeEmission"); air.inputs[0].default_value = (0.86, 0.70, 0.52, 1); mixer = t.nodes.new("ShaderNodeMixShader"); mixer.inputs[0].default_value = far
     t.links.new(b.outputs[0], mixer.inputs[1]); t.links.new(air.outputs[0], mixer.inputs[2]); t.links.new(mixer.outputs[0], out.inputs["Surface"]); return x
-dark = material("city", (0.010, 0.012, 0.017), 0.9) if NIGHT else hazed("city", (0.26, 0.22, 0.18), 0.9, 0.52)
-farther = [dark] if NIGHT else [dark, hazed("city2", (0.26, 0.22, 0.18), 0.9, 0.66), hazed("city3", (0.26, 0.22, 0.18), 0.9, 0.79)]
+dark = material("city", (0.010, 0.012, 0.017), 0.9) if NIGHT else hazed("city", (0.26, 0.22, 0.18), 0.9, 0.56)
 warm, cool, red = material("warm", (0, 0, 0), 1, (1.0, 0.62, 0.28), 0.95), material("cool", (0, 0, 0), 1, (0.72, 0.86, 1.0), 0.7), material("red", (0, 0, 0), 1, (1.0, 0.05, 0.02), 14.0)
 lampm = material("lamp", (0, 0, 0), 1, (1.0, 0.72, 0.40), 7.0)
 V, F, WV, WF, CV, CF, RV, RF, LV, LF = [[] for _ in range(10)]
@@ -210,12 +208,6 @@ while x < 2900.0:
     x += wide + rnd.uniform(2, 26)
 for i in range(150):                    # the corniche's lamps, along the water
     lx = -2900 + i * 39 + rnd.uniform(-6, 6); quad(LV, LF, lx, lx + 3.2, FAR - 40, 9, 12)
-if not NIGHT:           # the further back a block stands, the more of the day's dust is in front of it
-    for k in range(3):
-        keep = [i for i in range(0, len(V), 8) if k == min(2, int((V[i][1] - FAR) / 170))]
-        VV = [v for i in keep for v in V[i:i + 8]]; FF = [tuple(q - i + 8 * n for q in f) for n, i in enumerate(keep) for f in F[(i // 8) * 5:(i // 8) * 5 + 5]]
-        if VV: mesh(f"city{k}", VV, FF, farther[k])
-    V, F = [], []
 for n, (a_, b_), mt in (("city", (V, F), dark),) if not NIGHT else (("city", (V, F), dark), ("warm", (WV, WF), warm), ("cool", (CV, CF), cool), ("red", (RV, RF), red), ("lamps", (LV, LF), lampm)):
     mesh(n, a_, b_, mt)
 if args.towers:

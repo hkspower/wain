@@ -10,10 +10,12 @@ import { RIVALS, rivalCarName } from "./rivals";
 import {
   QUESTS, TOGETHER_M, MET_M, MATCHED_KMH, MATCHED_FLOOR_KMH,
 } from "./quests";
+import { CAR_POWER } from "./carpower";
 import { CARS, PARTS, PAINT_COLORS, GLOW_COLORS, classLabel } from "./mods";
 import { PAINTS, GLOWS, COVERS, CARBON_KG, NOMINAL_CAR_KG, swatch } from "./paints";
 import {
   ENGINES,
+  SUHAIL_V12,
   FUEL_RATE,
   FUEL_FILS_PER_LITRE,
   PUMP_LITRES_PER_SEC,
@@ -109,7 +111,8 @@ export function buildRivals() {
  *  has the cars and not these builds every machine with the same
  *  personality. */
 export function buildEngines() {
-  return ENGINES.map((e) => ({
+  // The six on sale, and the twelve that only comes in the Sahara.
+  return [...ENGINES, SUHAIL_V12].map((e) => ({
     id: e.id,
     name: e.name,
     arabicName: e.ar,
@@ -184,6 +187,8 @@ export function buildCars() {
     glassTint: c.glass?.tint ?? 0,
     glassFilm: c.glass?.film ?? null,
     engine: c.engine,
+    /** What this car does to that engine, its gears and the pedal. */
+    carPower: CAR_POWER[c.id] ?? null,
     // A car nobody can buy yet is a rule, not a decoration, so it
     // travels with the car. A port that ships the showroom without this
     // sells the one machine the career exists to earn.
@@ -198,6 +203,7 @@ export function buildCars() {
     // Parts fitted before it leaves the lot, in catalogue order.
     factoryBuild: c.factoryBuild ?? [],
     desc: c.desc,
+    pulls: c.pulls,
   }));
 }
 

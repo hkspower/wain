@@ -42,7 +42,7 @@
  * headers is smooth too. The lope belongs to one engine only.
  */
 
-import { GEARS } from "./gears";
+import { GEARS, type GearBox } from "./gears";
 
 export type EngineLayout = "inline" | "flat" | "vee";
 export type EngineId =
@@ -52,13 +52,27 @@ export type EngineId =
   | "i6-30tt"
   | "v8-57"
   | "v8-40fp";
+/** ...and the one that is not for sale: it only comes in the car built
+ *  around it. See SUHAIL_V12. */
+export type CarEngineId = EngineId | "v12-40";
+
+/** A turbo the engine was built with, as opposed to a kit bolted on. */
+export interface FactoryTurbo {
+  /** Share of the torque that only comes with the boost, 0..1. */
+  share: number;
+  /** 1/s. How fast the boost builds with your foot down. */
+  rate: number;
+  /** How late it arrives in that build: 1 is a steady swell, 3 is nothing,
+   *  nothing, and then all of it. */
+  kick: number;
+}
 
 export interface EngineSpec {
-  id: EngineId;
+  id: CarEngineId;
   name: string;
   ar: string;
-  /** 4, 6 or 8. Sets the firing rate and half the personality. */
-  cylinders: 4 | 6 | 8;
+  /** 4, 6, 8 or 12. Sets the firing rate and half the personality. */
+  cylinders: 4 | 6 | 8 | 12;
   layout: EngineLayout;
   litres: number;
   idleRpm: number;
@@ -121,6 +135,18 @@ export interface EngineSpec {
   redCluster?: boolean;
   price: number;
   desc: string;
+
+  // What a CAR adds to its engine (carpower.ts). None of the six on the
+  // shelf carries any of these: an engine out of a crate is a plain one.
+  /** Where the clutch holds the revs off the line, 0..1. Absent is the
+   *  torque peak, which is a perfect start. */
+  clutchAt?: number;
+  /** The turbo it was built with, if the driver should feel it arrive. */
+  turbo?: FactoryTurbo;
+  /** The gearbox it drives through. Absent is GEARS. */
+  box?: GearBox;
+  /** Whose voice it speaks with (voices.ts), when not its own. */
+  voice?: EngineId;
 }
 
 /** Showroom order: cheapest first. */
@@ -304,8 +330,44 @@ export const ENGINES: EngineSpec[] = [
   },
 ];
 
+/**
+ * The Sahara's twelve, and nobody else's.
+ *
+ * Kept out of ENGINES because that list is the shop's shelf: every entry
+ * in it has a part you can buy, a price to argue with and a voice of its
+ * own. This one comes in one car. Four litres and very high revs is a real
+ * kind of twelve, and it burns what the 5.7 it replaces burned.
+ *
+ * Two smooth sixes on one crank, so it speaks with the flat-six's voice an
+ * octave up: each bank is an even six, and the pair of them is the howl.
+ */
+export const SUHAIL_V12: EngineSpec = {
+  id: "v12-40",
+  name: "Suhail 4.0 V12",
+  ar: "سهيل ٤٫٠",
+  cylinders: 12,
+  layout: "vee",
+  litres: 4.0,
+  idleRpm: 1000,
+  redlineRpm: 10000,
+  shiftAt: 1.0,
+  // It never stops climbing, and it is never empty on the way.
+  peakAt: 0.9,
+  breadth: 0.42,
+  floor: 0.34,
+  // The 5.7's, both of them: the car's grip, its brakes and what a swap is
+  // worth in it stay exactly what they were.
+  powerMult: 1.12,
+  massKg: 115,
+  subMix: 0.3,
+  lopeDepth: 0,
+  voice: "f6-25",
+  price: 0, // not sold
+  desc: "Naturally aspirated twelve. No step and no peak, just more, all the way to 10,000.",
+};
+
 export const ENGINE_BY_ID: Record<string, EngineSpec> = Object.fromEntries(
-  ENGINES.map((e) => [e.id, e])
+  [...ENGINES, SUHAIL_V12].map((e) => [e.id, e])
 );
 
 /** The engine a car has if nothing has been swapped into it. */
@@ -331,17 +393,26 @@ function rawTorque(e: EngineSpec, rev: number): number {
   return e.floor + (1 - e.floor) * Math.exp(-(d * d) / (2 * e.breadth * e.breadth));
 }
 
-/** Mean raw torque over the usable range, per engine, computed once. */
-const NORM: Record<string, number> = Object.fromEntries(
-  ENGINES.map((e) => {
-    const N = 256;
-    let sum = 0;
-    for (let i = 0; i < N; i++) {
-      sum += rawTorque(e, MIN_REV_FRACTION + ((1 - MIN_REV_FRACTION) * (i + 0.5)) / N);
-    }
-    return [e.id, sum / N];
-  })
-);
+/** Worked out once per engine. By the record and not by its id: a car's
+ *  own version of an engine shares the id and nothing else that matters. */
+function perEngine<T>(work: (e: EngineSpec) => T): (e: EngineSpec) => T {
+  const seen = new WeakMap<EngineSpec, T>();
+  return (e) => {
+    let v = seen.get(e);
+    if (v === undefined) seen.set(e, (v = work(e)));
+    return v;
+  };
+}
+
+/** Mean raw torque over the usable range, per engine. */
+const norm = perEngine((e) => {
+  const N = 256;
+  let sum = 0;
+  for (let i = 0; i < N; i++) {
+    sum += rawTorque(e, MIN_REV_FRACTION + ((1 - MIN_REV_FRACTION) * (i + 0.5)) / N);
+  }
+  return sum / N;
+});
 
 /**
  * Torque delivered at a given point in the rev range, as a multiplier
@@ -355,10 +426,30 @@ const NORM: Record<string, number> = Object.fromEntries(
  */
 export function torqueShape(e: EngineSpec, rev: number): number {
   const r = Math.min(1, Math.max(0, rev));
-  return rawTorque(e, r) / NORM[e.id];
+  return rawTorque(e, r) / norm(e);
 }
 
-const LANDING: Partial<Record<EngineId, number[]>> = {};
+/** The speeds this engine's gears change at: its car's box, or GEARS. */
+export function gearsOf(e: EngineSpec): readonly number[] {
+  return e.box?.at ?? GEARS;
+}
+
+/** Where the clutch holds the engine off the line, 0..1. */
+export function clutchRev(e: EngineSpec): number {
+  return e.clutchAt ?? e.peakAt;
+}
+
+const landings = perEngine((e) => {
+  const gears = gearsOf(e);
+  return gears.slice(0, -1).map((from, i) => {
+    if (i === 0) return 0; // first is taken from a standstill, on the clutch
+    const pullAtChange = torqueShape(e, e.shiftAt);
+    const ratio = from / gears[i + 1];
+    let r = MIN_REV_FRACTION;
+    while (r < ratio && torqueShape(e, r) < pullAtChange) r += 0.005;
+    return r <= MIN_REV_FRACTION ? 0 : Math.min(r, ratio);
+  });
+});
 
 /**
  * Where in its rev range an engine lands when it takes this gear, 0..1.
@@ -377,31 +468,43 @@ const LANDING: Partial<Record<EngineId, number[]>> = {};
  * that already pulled that hard at the bottom land where they always did.
  */
 export function landingRev(e: EngineSpec, gear: number): number {
-  const g = Math.min(Math.max(gear, 0), GEARS.length - 2);
-  const lands = (LANDING[e.id] ??= GEARS.slice(0, -1).map((from, i) => {
-    if (i === 0) return 0; // first is taken from a standstill, on the clutch
-    const pullAtChange = torqueShape(e, e.shiftAt);
-    const ratio = from / GEARS[i + 1];
-    let r = MIN_REV_FRACTION;
-    while (r < ratio && torqueShape(e, r) < pullAtChange) r += 0.005;
-    return r <= MIN_REV_FRACTION ? 0 : Math.min(r, ratio);
-  }));
-  return lands[g];
+  const lands = landings(e);
+  return lands[Math.min(Math.max(gear, 0), lands.length - 1)];
 }
 
-const GEAR_MEAN: Partial<Record<EngineId, number[]>> = {};
+/** km/h the clutch is home by: engine.ts and accel.ts blend over the same. */
+const CLUTCH_KMH = 24;
+
 /** Mean torqueShape over the revs an engine uses in a gear. */
-function gearMean(e: EngineSpec, gear: number): number {
-  const g = Math.min(Math.max(gear, 0), GEARS.length - 2);
-  const means = (GEAR_MEAN[e.id] ??= GEARS.slice(0, -1).map((_, i) => {
+const gearMeans = perEngine((e) =>
+  gearsOf(e).slice(0, -1).map((_, i) => {
+    if (i === 0) {
+      // First is driven from a standstill, and a car spends longest where it
+      // pulls least. So it is the mean that keeps the TIME through the gear,
+      // clutch and all: on the plain one the 9,000 rpm engine, the dearest
+      // thing in the shop, left a car with a long first gear slower than it
+      // was delivered.
+      const N = 128, top = gearsOf(e)[1];
+      let slow = 0;
+      for (let k = 0; k < N; k++) {
+        const x = (k + 0.5) / N;
+        const rev = Math.max(MIN_REV_FRACTION, x);
+        const slip = Math.max(0, 1 - (x * top) / CLUTCH_KMH);
+        slow += 1 / torqueShape(e, rev + (clutchRev(e) - rev) * slip);
+      }
+      return N / slow;
+    }
     const land = landingRev(e, i);
     if (land === 0) return 1;
     const N = 128;
     let sum = 0;
     for (let k = 0; k < N; k++) sum += torqueShape(e, land + ((1 - land) * (k + 0.5)) / N);
     return sum / N;
-  }));
-  return means[g];
+  })
+);
+function gearMean(e: EngineSpec, gear: number): number {
+  const means = gearMeans(e);
+  return means[Math.min(Math.max(gear, 0), means.length - 1)];
 }
 
 /**
@@ -414,11 +517,26 @@ function gearMean(e: EngineSpec, gear: number): number {
  * same engine in another car and the box alone would be power: the 1.6
  * out-pulled the 5.7 at every speed in fifth. So a swap is held to what
  * the car's own engine averages in that gear. Where the push comes is the
- * engine's; how much of it there is stays with its powerMult.
+ * engine's; how much of it there is stays with its powerMult. The gearbox
+ * is the car's either way, and so is how hard each of its gears pulls.
  */
 export function torqueInGear(e: EngineSpec, gear: number, rev: number, own: EngineSpec = e): number {
-  const t = torqueShape(e, rev);
-  return e.id === own.id ? t : (t * gearMean(own, gear)) / gearMean(e, gear);
+  const pull = e.box?.pull;
+  const t = torqueShape(e, rev) * (pull ? pull[Math.min(Math.max(gear, 0), pull.length - 1)] : 1);
+  return e === own ? t : (t * gearMean(own, gear)) / gearMean(e, gear);
+}
+
+/** What is left of the torque with this much of the boost in, 0..1. An
+ *  engine with no turbo of its own has all of it, always. */
+export function boostShare(e: EngineSpec, spool: number): number {
+  const t = e.turbo;
+  return t ? 1 - t.share * (1 - Math.pow(Math.min(1, Math.max(0, spool)), t.kick)) : 1;
+}
+
+/** The engine as the sound should hear it: its own rev range, speaking
+ *  with the voice it was given (voices.ts has one per engine on sale). */
+export function asHeard(e: EngineSpec): Omit<EngineSpec, "id"> & { id: EngineId } {
+  return { ...e, id: e.voice ?? (e.id as EngineId) };
 }
 
 /** Crank speed at a point in the rev range. */

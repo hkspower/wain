@@ -89,6 +89,19 @@ driven badly must not.
 npm run test:gas
 ```
 
+## carpower.mjs — every car pulls in its own way
+
+No browser. Measures the nine cars in the showroom on nine things a driver
+can feel (0-60, 0-100, 0-200, 80-120, 1000 m, the hardest push and where it
+comes, how long the car takes to answer, where the revs stop) and fails if
+two of them are within ten percent on more than two. Also holds the cards,
+the governors, the price order, engine swaps, old saves and the records in
+`src/game/carpower.ts` to what they say.
+
+```bash
+npm run test:carpower
+```
+
 ## fullrace.mjs — a complete race, played end to end
 
 The integration test the others cannot be: boot a brand-new player,

@@ -10,9 +10,8 @@
 //
 //   npm run test:gas
 import { readFileSync } from "node:fs";
-import { HANDLING as H } from "../src/game/handling.ts";
-import { driveCap, gripAtSpeed, newLoadState, solveLoad } from "../src/game/grip.ts";
-import { GEARS, revFractionIn, upshiftAt } from "../src/game/gears.ts";
+import { GAME, drive as pull } from "./lib/pull.mjs";
+import { GEARS, revFractionIn } from "../src/game/gears.ts";
 import { ENGINES, landingRev, torqueInGear, torqueShape } from "../src/game/engines.ts";
 import { CARS, computeEffects, freshBuild, showroomTune } from "../src/game/mods.ts";
 import { pullAt } from "../src/game/accel.ts";
@@ -24,37 +23,10 @@ const fail = [];
 const check = (c, m) => { if (!c) fail.push(m); return c ? "ok" : "FAIL"; };
 const DT = 1 / 120;
 
-/** Flat out, on engine.ts's own longitudinal expressions. */
+/** Flat out, on engine.ts's own longitudinal expressions (lib/pull.mjs). */
 const drive = (t, fromKmh, toKmh) => {
-  let v = fromKmh / 3.6, g = 0, shift = 0, from = 0, rev = 0.12, boost = 0, time = 0, spin = 0;
-  while (g < GEARS.length - 2 && fromKmh >= upshiftAt(g, t.engine.shiftAt)) g++;
-  const springs = newLoadState();
-  let squat = 1;
-  const trace = [];
-  const top = t.topSpeedKmh / 3.6;
-  while (v * 3.6 < toKmh && time < 120) {
-    const kmh = v * 3.6;
-    const limiter = Math.min(1, Math.max(0, (rev - H.limiterRevStart) / (1 - H.limiterRevStart)));
-    if (g < GEARS.length - 2 && (kmh >= upshiftAt(g, t.engine.shiftAt) + H.shiftHysteresisKmh || limiter > 0.5)) { g++; shift = H.shiftUpTime; from = rev; }
-    let gear = revFractionIn(g, kmh, landingRev(t.engine, g));
-    if (shift > 0) { shift = Math.max(0, shift - DT); const k = 1 - shift / H.shiftUpTime; gear = from + (gear - from) * k * k * (3 - 2 * k); }
-    rev = gear + (t.engine.peakAt - gear) * Math.max(0, 1 - kmh / 24);
-    if (t.boostMult) boost += ((v > 4 ? 1 : 0) - boost) * Math.min(1, DT * t.spoolRate);
-    const cut = shift > 0 ? 1 - (1 - H.shiftTorqueCut) * (shift / H.shiftUpTime) : 1;
-    const hold = g >= GEARS.length - 2 ? 1 : 1 - (1 - H.limiterTorqueCut) * limiter;
-    const power = t.launchThrust * (t.accelMult / t.stockAccelMult) * torqueInGear(t.engine, g, rev, t.ownEngine) * cut * hold * (1 + boost * t.boostMult);
-    const room = 1 - ((H.dragA * top * top + H.dragB) * 0.35) / power;
-    const engine = Math.max(0, power * (1 - v / Math.max(H.ceiling, room > 0.08 ? top / room : top * 12)));
-    const cap = driveCap({ grip: gripAtSpeed(t.gripAccel, t.downforce, v), speed: v, tractionMult: t.tractionMult, driveShare: t.driveShare, driveScale: squat });
-    if (engine - cap > 1) spin += DT;
-    const a = Math.min(engine, cap) - (H.dragA * v * v + H.dragB) * 0.35;
-    squat = solveLoad(springs, { dt: DT, aLong: a, drive: t.drive, throttle: 1 }).driveScale;
-    v = Math.min(top, v + a * DT);
-    time += DT;
-    trace.push({ kmh, a, g, shifting: shift > 0 });
-    if (v >= top) break;
-  }
-  return { time, trace, spin, reached: v * 3.6 >= toKmh - 0.01 };
+  const r = pull(GAME, t, { from: fromKmh, to: toKmh });
+  return { ...r, trace: r.trace.map((x) => ({ ...x, g: x.gear })) };
 };
 
 // --- 1. No hole after a gear change ---

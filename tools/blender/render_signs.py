@@ -65,10 +65,10 @@ SAND = mat("verge", (0.16, 0.125, 0.085), 0.95)
 
 def face(name, strength):
     """A sheeted face: its own picture as colour, and as the light it sends back to the headlamps."""
-    m = mat(f"face-{name}", (1, 1, 1), 0.62); t = m.node_tree; b = t.nodes["Principled BSDF"]
+    m = mat(f"face-{name}", (1, 1, 1), 0.38); t = m.node_tree; b = t.nodes["Principled BSDF"]
     i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(os.path.abspath(os.path.join(args.faces, f"{name}.png"))); i.extension = "EXTEND"
     t.links.new(i.outputs["Color"], b.inputs["Base Color"]); t.links.new(i.outputs["Color"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = strength
-    b.inputs["Specular IOR Level"].default_value = 0.25      # beaded sheeting: it sends light back, it does not mirror the street
+    b.inputs["Coat Weight"].default_value = 0.35; b.inputs["Coat Roughness"].default_value = 0.12
     return m
 
 
@@ -232,13 +232,11 @@ along = m_("ADD", sep.outputs["X"], sep.outputs["Y"]); u_, w_ = m_("DIVIDE", alo
 cell = t.nodes.new("ShaderNodeCombineXYZ"); t.links.new(m_("FLOOR", u_), cell.inputs[0]); t.links.new(m_("FLOOR", w_), cell.inputs[1]); wn = t.nodes.new("ShaderNodeTexWhiteNoise"); wn.noise_dimensions = "2D"; t.links.new(cell.outputs[0], wn.inputs["Vector"])
 inside = m_("MULTIPLY", m_("COMPARE", m_("FRACT", u_), 0.5, 0.24), m_("COMPARE", m_("FRACT", w_), 0.5, 0.25)); lit = m_("MULTIPLY", inside, m_("GREATER_THAN", wn.outputs["Value"], 0.74))
 ramp = t.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].color = (1, .62, .26, 1); ramp.color_ramp.elements[1].color = (.55, .75, 1, 1); ramp.color_ramp.elements[0].position = .75; ramp.color_ramp.elements[1].position = .98
-t.links.new(wn.outputs["Color"], ramp.inputs[0]); dusk = t.nodes.new("ShaderNodeMix"); dusk.data_type = "RGBA"; dusk.inputs["A"].default_value = (.0105, .0125, .021, 1); t.links.new(lit, dusk.inputs["Factor"])      # the air between: no wall in the distance is black
-glow = t.nodes.new("ShaderNodeVectorMath"); glow.operation = "SCALE"; glow.inputs["Scale"].default_value = 0.42; t.links.new(ramp.outputs[0], glow.inputs[0]); t.links.new(glow.outputs[0], dusk.inputs["B"])
-t.links.new(dusk.outputs["Result"], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = 1.0
+t.links.new(wn.outputs["Color"], ramp.inputs[0]); t.links.new(ramp.outputs[0], b.inputs["Emission Color"]); t.links.new(m_("MULTIPLY", lit, 0.42), b.inputs["Emission Strength"])
 for i in range(34):
     y = rnd.uniform(175, 460); x = rnd.uniform(30, 92) + (y - 175) * 0.36; h = rnd.uniform(22, 62) if y < 260 else rnd.uniform(40, 105); box("tower-block", (x, y, h / 2), (rnd.uniform(16, 28), rnd.uniform(16, 26), h), CITY)
-for i in range(12): y = rnd.uniform(430, 700); box("far-block", (rnd.uniform(55, 200), y, 30), (30, 24, rnd.uniform(50, 130)), CITY)
-PALE = mat("towers", (0.30, 0.31, 0.34), 0.6, emit=0.13, emit_color=(.75, .82, 1)); TEAL = mat("towers-sphere", (0.02, 0.16, 0.18), 0.35, emit=0.16, emit_color=(.10, .55, .60)); GOLD = mat("towers-band", (.8, .5, .15), .5, emit=0.8, emit_color=(1, .62, .22))
+for i in range(12): y = rnd.uniform(430, 700); box("far-block", (rnd.uniform(-40, 90), y, 30), (30, 24, rnd.uniform(50, 130)), CITY)
+PALE = mat("towers", (0.30, 0.31, 0.34), 0.6, emit=0.05, emit_color=(.75, .82, 1)); TEAL = mat("towers-sphere", (0.02, 0.16, 0.18), 0.35, emit=0.16, emit_color=(.10, .55, .60)); GOLD = mat("towers-band", (.8, .5, .15), .5, emit=0.8, emit_color=(1, .62, .22))
 def sphere(c, r, m): bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=r, location=c); o = bpy.context.active_object; o.data.materials.append(m); bpy.ops.object.shade_smooth(); return o
 k = 0.62
 for (x, y, h, balls) in ((-214, 400, 187 * k, ((82 * k, 16 * k), (123 * k, 9 * k))), (-196, 414, 147 * k, ((74 * k, 14 * k),)), (-233, 426, 113 * k, ())):

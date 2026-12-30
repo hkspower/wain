@@ -36,6 +36,9 @@ export interface Spin {
   x: number;
   /** And how fast it is getting there, per second. */
   v: number;
+  /** This car's flywheel: over 1 spins quicker than the rates above, under
+   *  1 slower (carpower.ts). Absent is 1. */
+  quick?: number;
 }
 
 export function newSpin(x = 0): Spin {
@@ -55,7 +58,7 @@ export function newSpin(x = 0): Spin {
  */
 export function stepSpin(s: Spin, target: number, dt: number): Spin {
   if (!(dt > 0) || !Number.isFinite(target)) return s;
-  const w = target >= s.x ? SPIN_UP : SPIN_DOWN;
+  const w = (target >= s.x ? SPIN_UP : SPIN_DOWN) * (s.quick ?? 1);
   const e0 = s.x - target;
   const b = s.v + w * e0;
   const k = Math.exp(-w * dt);
