@@ -44,13 +44,13 @@ def main():
     with camera() as shoot:
         # ── the site ──
         shoot(full, SITE / "apple-touch-icon.png", 180, ground=BLACK)
-        shoot(anchor(), SITE / "icons" / "nokhatha-180.png", 180, ground=BLACK)
+        shoot(anchor(), SITE / "app-icons" / "nokhatha-180.png", 180, ground=BLACK)
         for px in (32, 192, 512):
-            shoot(tile(), SITE / "icons" / f"nokhatha-{px}.png", px)
-        shoot(anchor(), SITE / "icons" / "nokhatha-maskable-512.png", 512, ground=BLACK)
+            shoot(tile(), SITE / "app-icons" / f"nokhatha-{px}.png", px)
+        shoot(anchor(), SITE / "app-icons" / "nokhatha-maskable-512.png", 512, ground=BLACK)
         for name, icon in SHORTCUTS.items():
-            shoot(picture(icon, .56, 2, corner=.5), SITE / "icons" / f"shortcut-{name}.png", 192)
-        tmp = SITE / "icons" / "_.png"
+            shoot(picture(icon, .56, 2, corner=.5), SITE / "app-icons" / f"shortcut-{name}.png", 192)
+        tmp = SITE / "app-icons" / "_.png"
         ico([(px, shoot(company, tmp, px, full=True)) for px in (16, 32, 48)], SITE / "favicon.ico")
         n += 7 + len(SHORTCUTS)
 

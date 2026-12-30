@@ -36,6 +36,7 @@ ASK = [
     (WWW, "/safi", 200, "no-cache"), (WWW, "/safi/", 301, f"{TO}/safi"),
     (WWW, "/admin", 401, ""), (WWW, "/admin.html", 401, ""),
     (WWW, PAGE + "/", 200, "no-cache"), (WWW, PAGE, 301, f"{TO}{PAGE.lower()}/"),
+    (WWW, "/en/", 200, "no-cache"), (WWW, "/en", 301, f"{TO}/en/"),
     (WWW, "/fonts/", 404, "no-cache"), (WWW, "/fonts", 404, "no-cache"), (WWW, "/docs/", 404, "no-cache"),
     (WWW, "/docs/API.md", 403, ""), (WWW, "/.htaccess", 403, ""),
     (WWW, "/nope", 404, "no-cache"), (WWW, "/a/b/c", 404, "no-cache"),
@@ -47,7 +48,7 @@ ASK = [
 TYPES = {"/sw.js": "text/javascript", "/manifest.webmanifest": "application/manifest+json", "/almuhallab-code.svg": "image/svg+xml",
          "/fonts/alexandria-arabic.woff2": "font/woff2", "/work/wain.webp": "image/webp"}
 MODULES = ("mpm_event", "authz_core", "authz_user", "authn_core", "authn_file", "auth_basic", "mime", "dir", "autoindex", "headers",
-           "rewrite", "filter", "deflate")
+           "rewrite", "filter", "deflate", "alias")
 
 
 def main():
@@ -68,7 +69,9 @@ def main():
             [f"ServerRoot {work}", f"PidFile {work}/pid", f"Listen 127.0.0.1:{port}", "ServerName localhost", f"ErrorLog {work}/log"]
             + (["User www-data", "Group www-data"] if os.geteuid() == 0 else [])
             + [f"LoadModule {m}_module {home}/mod_{m}.so" for m in MODULES]
-            + ["TypesConfig /etc/mime.types", "DirectoryIndex index.html", f"DocumentRoot {work}/site", f"<Directory {work}/site>",
+            # what Debian's Apache keeps for itself, the live one included: our own /icons/ was
+            # never reached there, and the installed app had no icon (2026-12-30)
+            + ["Alias /icons/ /usr/share/apache2/icons/", "TypesConfig /etc/mime.types", "DirectoryIndex index.html", f"DocumentRoot {work}/site", f"<Directory {work}/site>",
                "Options Indexes FollowSymLinks", "AllowOverride All", "Require all granted", "</Directory>"]) + "\n")
         server = subprocess.Popen([apache, "-f", str(work / "conf"), "-D", "FOREGROUND"], stderr=subprocess.PIPE)
         try:
@@ -94,9 +97,15 @@ def main():
             for path, kind in TYPES.items():
                 if ask(WWW, path)[3] != kind:
                     wrong.append(f"{path}: {ask(WWW, path)[3]}, wanted {kind}")
+            # and every file of ours that is not a document or a page comes from the address it is kept at
+            files = [f for f in sorted(SITE.rglob("*")) if f.is_file() and f.suffix not in (".md", ".html", ".txt") and f.name not in (".htaccess", "CNAME")]
+            for f in files:
+                path = "/" + quote(str(f.relative_to(SITE)))
+                if ask(WWW, path)[0] != 200:
+                    wrong.append(f"{path}: {ask(WWW, path)[0]}, and the file is there")
         finally:
             server.terminate(); server.wait(10)
-        print("\n".join(wrong) if wrong else f"{len(ASK)} addresses and {len(TYPES)} types answer as written")
+        print("\n".join(wrong) if wrong else f"{len(ASK)} addresses and {len(TYPES)} types answer as written, and {len(files)} files are where they are kept")
         return 1 if wrong else 0
     finally:
         shutil.rmtree(work, ignore_errors=True)

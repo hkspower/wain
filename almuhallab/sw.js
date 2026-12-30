@@ -3,7 +3,7 @@
    other same-origin files are served from cache and refreshed in the background. */
 "use strict";
 
-var CACHE = "nokhatha-v54";
+var CACHE = "nokhatha-v55";
 var ASSETS = [
   "./",
   "index.html",

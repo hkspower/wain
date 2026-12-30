@@ -528,6 +528,9 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   through GitHub (`pages.yml` runs by hand only): the changed files alone go up, checked by hash, and the live addresses are asked
   afterwards. Reading `.htaccess` is not enough, because rules that are each right can be wrong
   together: `design/htaccess_check.py` asks a real Apache, and found three faults that were live.
+  The app's icons are in `app-icons/`, never `icons/`: Debian's Apache keeps that address for its
+  own pictures, and every one of ours answered 404 there. The domain left the shared hosting in
+  December 2026: a publish goes straight to the VPS, by a helper that is deleted afterwards.
   `frame-ancestors` is ignored inside a `<meta>` CSP, so the three pages holding records also
   carry a **frame-buster** for a host that sends no header — hide first, navigate second,
   because a sandboxed frame can block the navigation.
