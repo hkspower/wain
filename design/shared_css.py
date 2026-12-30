@@ -216,7 +216,7 @@ DROP = """
     .drop summary:focus-visible { outline-offset: 0; border-radius: 14px; }
     .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
     .drop[open]::details-content { height: auto; overflow-clip-margin: 6px; transition: height var(--slow) var(--ease); }     /* the margin is the keyboard's ring */
-    .drop .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
+    .drop .chev { --s: 20; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
     .drop[open] .chev { transform: rotate(90deg); }
     @media (prefers-reduced-motion: reduce) { .drop::details-content { transition: none !important; } }     /* alone: a browser that does not know it drops the rule it is in */
     /* a card of questions: a row each, the answer under it */
@@ -282,7 +282,7 @@ APP = """
     @media (pointer: coarse) { .btn.sm { min-height: 44px; } }      /* a finger's */
     .btn.sm:not(.primary, .on) { --edge: var(--border); }
     .btn.sm.on { --edge: var(--black); --fill: var(--black); color: var(--amber); }
-    .btn .ic { --s: 18; }
+    .btn .ic { --s: 16; }
     .btn:disabled { opacity: .45; cursor: not-allowed; }
 
     /* ── fields: white, held by an edge. It turns black when you are in it, inside a ring
@@ -362,7 +362,7 @@ APP = """
     .check.ok { --edge: var(--good); color: var(--good); }
     .check.bad { --edge: var(--danger); color: var(--danger); }
     .demo-banner { display: flex; gap: 12px; align-items: flex-start; --line: 1.5px; --edge: var(--amber); }
-    .demo-banner .ic, .offline-banner .ic { --s: 18; margin-top: 4px; }
+    .demo-banner .ic, .offline-banner .ic { --s: 20; margin-top: 4px; }
     .status, .pill, .plan-badge { padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
     /* its edge is for the page's end: black on black, «تراجع» read as one more link there */
     #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side));
@@ -423,7 +423,7 @@ APP = """
       header:has(.menu) nav.site { display: none; }
       .menu { display: block; margin-inline-start: auto; }
       .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--on-black); border-radius: 50%; }
-      .menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }
+      .menu summary .ic { --s: 28; margin-inline-end: -4px; }
       .menu .shut, .menu[open] .open { display: none; }
       .menu[open] .shut { display: block; }
       /* to the foot of the screen, as on the company page: as tall as its rows, it ran into the
@@ -492,7 +492,7 @@ APP = """
 
     /* the button that finishes a form fills its row */
     .btn.end { display: flex; width: 100%; min-height: 60px; margin-top: 24px; font-size: var(--t-lead); }
-    .btn.end .ic { --s: 22; }
+    .btn.end .ic { --s: 20; }
 """
 
 
