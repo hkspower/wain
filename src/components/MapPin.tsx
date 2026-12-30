@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import LogoPin, { PinRing } from "@/components/LogoPin";
 import PlaceIcon from "@/components/PlaceIcon";
 import { IconGo, IconStar } from "@/components/icons";
 import { toArabicNumber } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
 import { APPROX_PIN, PRICE_LABEL, SETTING_LABEL, pinLabel } from "@/lib/place-words";
-import { PIN_HEAD, pinTip } from "@/lib/map-marks";
+import { pinTip } from "@/lib/map-marks";
 
 /**
  * One place on a map, on both maps.
@@ -34,41 +35,9 @@ import { PIN_HEAD, pinTip } from "@/lib/map-marks";
  * It is the pin in the logo, the و of «وين», in the logo's red (23 December,
  * the owner's pick). The place's drawing sits where the logo has its eye.
  * Every pin is the one colour: a colour per category made the map a rainbow.
+ * What says «this one» is the ring it stands on (PinRing), not its colour.
  */
-
-/** The logo's pin, in the logo's own units (WainLogo.tsx, without the eye): a
- *  head 152 round (152,152), and a tail that ends at PIN_TIP (map-marks.ts). */
-const SHAPE =
-  "M303.63 141.4C310.89 245.29 211.31 355.66 53.6 441.95A12 12 0 0 1 36.35 427.95C60.35 348.72 60.5 279.42 35.56 249.7A152 152 0 1 1 303.63 141.4Z";
-
-/** How much taller a pin gets under `hover:scale-110` / `focus-visible`. */
-const HOVER_SCALE = 1.1;
-
-/**
- * How far a pin of this size reaches ABOVE the coordinate it names, in px.
- *
- * The pin points at its place rather than sitting on it, so the frame that
- * draws it has to reserve this much above the northernmost point or the top
- * pin's head is cut off against the frame's own clipped border — which is what
- * used to happen to 79 of 438 drawn pins, the worst losing 23 of its 32px.
- *
- * Read off the drawing the pin is made of, so the frame cannot quietly stop
- * matching the thing it is making room for. Hovering grows it about the tip.
- */
-export const pinHeadroom = (size: number) => pinTip(size).y * HOVER_SCALE;
-
-/** And to the side: the head stands to the right of its tip. */
-export const pinSide = (size: number) => size - pinTip(size).x;
-
-/**
- * The clear room kept between a pin and the frame's side and bottom borders.
- *
- * The frames used to keep 15% of the spread at the sides and 2% at the foot,
- * which in pixels came to almost nothing on a phone: measured on the live
- * build, /search «قهوة» drew a pin 10px from the border with half of it over
- * the edge, and /pick's lowest pin had its tip on the frame's own line.
- */
-export const PIN_EDGE_PX = 12;
+export { PIN_EDGE_PX, pinHeadroom, pinSide, pinTip } from "@/lib/map-marks";
 
 /**
  * What a pin looks like, for a box `size` px across: the logo's pin, or for an
@@ -79,7 +48,6 @@ export const PIN_EDGE_PX = 12;
  * place has one.
  */
 export function PinShape({ slug, size, approx = false }: { slug: string; size: number; approx?: boolean }) {
-  const k = size / PIN_HEAD;
   const icon = <PlaceIcon slug={slug} className={`relative ${size >= 40 ? "size-6" : size >= 32 ? "size-5" : "size-4"}`} />;
   if (approx)
     // bg-clip-padding: the red ran on under the dashed edge and showed through
@@ -91,16 +59,7 @@ export function PinShape({ slug, size, approx = false }: { slug: string; size: n
     );
   return (
     <>
-      <svg
-        viewBox="-14 -14 332 471"
-        aria-hidden="true"
-        focusable="false"
-        data-pin=""
-        className="absolute"
-        style={{ left: -14 * k, top: -14 * k, width: 332 * k, height: 471 * k }}
-      >
-        <path d={SHAPE} strokeWidth={22} strokeLinejoin="round" className="fill-coral-600 stroke-white" style={{ paintOrder: "stroke" }} />
-      </svg>
+      <LogoPin size={size} />
       {icon}
     </>
   );
@@ -160,7 +119,9 @@ export default function MapPin({
   onActive: (slug: string | null) => void;
   /** Diameter in px. Kept in step with the spreading, which reserves this. */
   size?: number;
-  /** A neighbour rather than the subject of the page: present, not competing. */
+  /** A neighbour rather than the subject of the page: painted under the rest.
+   *  It was washed to 85% as well, which turned the red pink on a light map;
+   *  its size already says which is which. */
   dim?: boolean;
   /**
    * Which way the callout opens. The frame clips its overflow so the map's
@@ -212,23 +173,25 @@ export default function MapPin({
   const approx = !!place.coordsUnverified;
   const tip = approx ? { x: size / 2, y: size / 2 } : pinTip(size);
 
+  /**
+   * Where the callout's nose points: at the head from above, and from below at
+   * the point itself, which is 11px to the head's left. The box hangs off that
+   * same line, so an edge pin's callout keeps its nose on the pin.
+   */
+  const nose = below ? tip.x : size / 2;
+  const NOSE_IN = 16; // from the box's own corner to the nose's middle
+  const at: React.CSSProperties =
+    align === "start" ? { left: nose - NOSE_IN } : align === "end" ? { right: size - nose - NOSE_IN } : { left: nose };
+  // Clear of the ring underneath; above, clear of a head drawn a tenth larger.
+  if (below) at.top = tip.y + (approx ? size + 12 : Math.round(size * 0.75)) / 2 + 8;
+
   return (
     <span
       style={{ ...style, zIndex: active ? 1000 : (dim ? 100 : 200) + stack, translate: `${-tip.x}px ${-tip.y}px` }}
       data-approx={approx ? "" : undefined}
       className="absolute"
     >
-      {/* The halo sits behind and is the thing that makes the active pin
-          findable at a glance on a busy frame. It never intercepts a tap.
-          Centred on the TIP rather than the head: it marks the ground, which
-          is the thing the pin is pointing at. */}
-      {active && (
-        <span
-          aria-hidden="true"
-          style={{ width: size * 2, height: size * 2, left: tip.x - size, top: tip.y - size }}
-          className="pointer-events-none absolute animate-ping rounded-full bg-coral-600/30 motion-reduce:animate-none"
-        />
-      )}
+      {active && <PinRing size={size} approx={approx} pulse />}
 
       <Link
         href={`/places/${place.slug}`}
@@ -271,8 +234,9 @@ export default function MapPin({
           // the place itself twitching.
           transformOrigin: `${tip.x}px ${tip.y}px`,
         }}
+        // The shadow is ClusterPin's too: the two stand on one map.
         className={`relative grid place-items-center rounded-full text-white transition duration-200 hover:scale-110 focus-visible:scale-110 active:scale-95 ${
-          active ? "scale-110 drop-shadow-lg" : dim ? "opacity-85" : ""
+          active ? "scale-110 drop-shadow-md" : "drop-shadow-sm"
         }`}
       >
         <PinShape slug={place.slug} size={size} approx={approx} />
@@ -291,13 +255,10 @@ export default function MapPin({
       {active && (
       <span
         aria-hidden="true"
-        // Under the tip when it opens downwards, not under the head.
-        style={below ? { top: Math.max(tip.y, size) + 8 } : undefined}
-        className={`pointer-events-none absolute ${below ? "" : "bottom-full mb-2"} ${
-          align === "start" ? "left-0" : align === "end" ? "right-0" : "left-1/2 -translate-x-1/2"
-        }`}
+        style={at}
+        className={`pointer-events-none absolute ${below ? "" : "bottom-full mb-3"} ${align === "center" ? "-translate-x-1/2" : ""}`}
       >
-        <span className="flex items-center gap-2 whitespace-nowrap rounded-xl bg-ink-900/95 px-2.5 py-1.5 text-white shadow-lg">
+        <span className="flex items-center gap-2 whitespace-nowrap rounded-xl bg-ink-900 px-2.5 py-1.5 text-white shadow-lg">
           <span className="flex flex-col items-start leading-tight">
             <span className="text-2xs font-semibold">{place.nameAr}</span>
             <span className="text-2xs text-sand-300">
@@ -319,7 +280,7 @@ export default function MapPin({
         {/* The little nose that ties the callout to its pin. */}
         <span
           aria-hidden="true"
-          className={`absolute size-2 rotate-45 rounded-[2px] bg-ink-900/95 ${
+          className={`absolute size-2 rotate-45 rounded-[2px] bg-ink-900 ${
             below ? "bottom-full translate-y-1/2" : "top-full -translate-y-1/2"
           } ${
             align === "start" ? "left-3" : align === "end" ? "right-3" : "left-1/2 -translate-x-1/2"

@@ -184,11 +184,11 @@ export default function SearchResults({
             onPointerLeave={(e) => e.pointerType === "mouse" && slug && onActiveSlug?.(null)}
             onFocus={() => slug && onActiveSlug?.(slug)}
             onBlur={() => slug && onActiveSlug?.(null)}
-            className={`group flex items-center gap-2 rounded-xl border p-2 transition ${
+            className={`group flex items-center gap-2 rounded-2xl border p-2 transition ${
               i === activeIndex
-                ? "border-ink-900 bg-sun-50/60 ring-2 ring-sun-200"
+                ? "border-ink-900 bg-sun-100 ring-2 ring-sun-300"
                 : linked
-                  ? "border-ink-900 bg-sun-50/40"
+                  ? "border-ink-900 bg-sun-100"
                   : "border-line bg-white hover:border-line-strong hover:bg-sand-100"
             }`}
           >

@@ -51,10 +51,10 @@ export default function HeroSun({
 
   return (
     <Link
-      href="/callcenter/"
+      href="/find"
       data-hero-sun
       data-pressed={pressed || undefined}
-      aria-label="إلى وين؟ — كلّم شوق"
+      aria-label="إلى وين؟ — اكتب أو كلّم شوق"
       onPointerDown={down}
       onPointerUp={up}
       onPointerLeave={up}

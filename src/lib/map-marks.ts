@@ -23,6 +23,35 @@ export const PIN_TIP = [44, 442] as const;
 /** From the head's top left corner to the tip, for a head `size` px across. */
 export const pinTip = (size: number) => ({ x: (size * PIN_TIP[0]) / PIN_HEAD, y: (size * PIN_TIP[1]) / PIN_HEAD });
 
+/** How much taller a pin gets under `hover:scale-110` / `focus-visible`. */
+const HOVER_SCALE = 1.1;
+
+/**
+ * How far a pin of this size reaches ABOVE the coordinate it names, in px.
+ *
+ * The pin points at its place rather than sitting on it, so the frame that
+ * draws it has to reserve this much above the northernmost point or the top
+ * pin's head is cut off against the frame's own clipped border — which is what
+ * used to happen to 79 of 438 drawn pins, the worst losing 23 of its 32px.
+ *
+ * Read off the drawing the pin is made of, so the frame cannot quietly stop
+ * matching the thing it is making room for. Hovering grows it about the tip.
+ */
+export const pinHeadroom = (size: number) => pinTip(size).y * HOVER_SCALE;
+
+/** And to the side: the head stands to the right of its tip. */
+export const pinSide = (size: number) => size - pinTip(size).x;
+
+/**
+ * The clear room kept between a pin and the frame's side and bottom borders.
+ *
+ * The frames used to keep 15% of the spread at the sides and 2% at the foot,
+ * which in pixels came to almost nothing on a phone: measured on the live
+ * build, /search «قهوة» drew a pin 10px from the border with half of it over
+ * the edge, and /pick's lowest pin had its tip on the frame's own line.
+ */
+export const PIN_EDGE_PX = 12;
+
 /** How wide a pin's head is, on every map. Below the tap floor on purpose: a
  *  pin's position is its meaning (WCAG 2.5.8's exception). `markAt` is what a
  *  finger really meets, and it reaches further. */

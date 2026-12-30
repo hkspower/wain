@@ -115,7 +115,7 @@ export default function PlaceCard({
             // images, or the row itself, are bigger — audit:type surfaced
             // all four as one ٤٫٧-shaped bucket at two sizes; this is the
             // rule that explains the two, not a slip.
-            className="absolute start-1.5 top-1.5 flex items-center gap-0.5 rounded-full bg-white/95 px-1.5 py-0.5 text-2xs font-semibold text-ink-800 backdrop-blur"
+            className="absolute start-1.5 top-1.5 flex items-center gap-0.5 rounded-full bg-white px-1.5 py-0.5 text-2xs font-semibold text-ink-900"
             // A label needs a role. ARIA forbids a name on a bare span, and a
             // screen reader that honours that reads only the digits.
             role="img"
@@ -128,11 +128,12 @@ export default function PlaceCard({
       </div>
 
       <div className="flex flex-1 flex-col p-2">
-        <div className="flex items-start justify-between gap-1.5">
+        <div className="flex flex-wrap items-start justify-between gap-x-1.5">
           {/* text-sm, not text-lg. Two cards to a phone row leaves ~181px of
               card, and an 18px display face wrapped every second name onto a
-              third line. */}
-          <Heading className="font-display text-sm font-semibold leading-snug text-ink-900">
+              third line. From 5rem it gives the price a line of its own, which
+              only large letters come to: the price was cut at the card's edge. */}
+          <Heading className="min-w-0 flex-[1_1_5rem] font-display text-sm font-semibold leading-snug text-ink-900">
             {place.nameAr}
           </Heading>
           {/* role="img" for the same reason as the rating chip. Its children
@@ -176,7 +177,7 @@ export default function PlaceCard({
             </span>
           )}
           <span className="flex min-w-0 items-center gap-1 text-ink-500">
-            <IconPinSolid className="size-3 shrink-0 text-coral-600" />
+            <IconPinSolid className={`size-3 shrink-0 text-coral-600 ${awayKm === undefined ? "" : "max-[374px]:hidden"}`} />
             <span className="truncate">{place.areaAr}</span>
           </span>
           {/* Hedged for the places whose pin is the right area rather than the
@@ -187,8 +188,9 @@ export default function PlaceCard({
               {distanceAr(awayKm, place.coordsUnverified)}
             </span>
           )}
-          {/* On the narrowest phones a distance needs this arrow's room, or the
-              area beside it is cut. */}
+          {/* On the narrowest phones a distance needs this arrow's room, and
+              the pin's, or the area beside it is cut: Rubik is wider than the
+              font before it, and «مدينة الكويت» lost its end on 12 cards at 360. */}
           <IconGo className={`ms-auto size-3.5 shrink-0 text-sand-400 transition duration-300 group-hover:-translate-x-1 group-hover:text-ink-900 ${awayKm === undefined ? "" : "max-[360px]:hidden"}`} />
         </div>
       </div>
@@ -208,7 +210,7 @@ export default function PlaceCard({
         href={`/places/${place.slug}/#share`}
         data-share=""
         aria-label={`رسّل ${place.nameAr} للربع`}
-        className="absolute end-1.5 top-1.5 z-10 grid size-8 min-h-tap min-w-tap place-items-center rounded-full bg-white/95 text-ink-700 shadow-sm backdrop-blur transition hover:bg-ink-900 hover:text-white"
+        className="absolute end-1.5 top-1.5 z-10 grid size-8 min-h-tap min-w-tap place-items-center rounded-full bg-white text-ink-900 shadow-sm transition hover:bg-ink-900 hover:text-white"
       >
         <IconSend className="size-4" />
       </Link>

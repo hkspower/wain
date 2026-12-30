@@ -54,10 +54,11 @@ const STEPS: { id: OrderStatus; labelAr: string }[] = [
 ];
 
 const TONE: Record<OrderStatus, string> = {
-  placed: "bg-sun-100 text-sun-900",
-  ready: "bg-sun-50 text-ink-900",
-  collected: "bg-palm-500/12 text-palm-700",
-  cancelled: "bg-sand-200 text-ink-600",
+  // Sun is what wants looking at, and full sun is the one to act on: ready.
+  placed: "bg-sun-100 text-ink-900",
+  ready: "bg-sun-300 text-ink-900",
+  collected: "bg-sand-200 text-ink-700",
+  cancelled: "bg-sand-200 text-ink-700",
 };
 
 const LABEL: Record<OrderStatus, string> = {
@@ -86,8 +87,9 @@ function agoAr(iso: string | null | undefined): string {
  *  refreshes the moment the customer looks again. */
 const POLL_MS = 45_000;
 
-const ACTION =
-  "inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-ink-900 disabled:opacity-50";
+const ACTION_BASE =
+  "inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold transition disabled:opacity-50";
+const ACTION = `${ACTION_BASE} text-ink-500 hover:text-ink-900`;
 
 function CardHead({ order, chip }: { order: TrackedOrder; chip: React.ReactNode }) {
   return (
@@ -129,7 +131,7 @@ function WhatsAppCard({ order, onForget, onChange }: { order: TrackedOrder; onFo
         chip={
           <span
             className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-              cancelled ? TONE.cancelled : "bg-palm-500/12 text-palm-700"
+              cancelled ? TONE.cancelled : TONE.placed
             }`}
           >
             {cancelled ? "طلبت إلغاءه" : "أرسلته عبر واتساب"}
@@ -164,7 +166,7 @@ function WhatsAppCard({ order, onForget, onChange }: { order: TrackedOrder; onFo
             href={thread}
             target="_blank"
             rel="noopener noreferrer"
-            className={`${ACTION} text-palm-700 hover:text-palm-800`}
+            className={`${ACTION_BASE} text-ink-900`}
           >
             <IconWhatsApp className="size-4" />
             افتح المحادثة
@@ -271,7 +273,9 @@ function DbCard({ order, onForget }: { order: TrackedOrder; onForget: () => void
           {byMe ? "" : " اتصل فيهم لو تبي تتأكد."}
         </p>
       ) : (
-        <ol role="list" className="mt-4 flex items-center gap-1" aria-label="حالة الطلب">
+        // From the top: centred, the step with the longer label sat higher and
+        // the line between the three was broken.
+        <ol role="list" className="mt-4 flex items-start gap-1" aria-label="حالة الطلب">
           {STEPS.map((step, i) => {
             const done = i <= stepIndex;
             const at =
@@ -281,11 +285,11 @@ function DbCard({ order, onForget }: { order: TrackedOrder; onForget: () => void
                 <span className="flex w-full items-center gap-1">
                   <span
                     aria-hidden="true"
-                    className={`h-1 flex-1 rounded-full ${i === 0 ? "opacity-0" : done ? "bg-palm-500" : "bg-line"}`}
+                    className={`h-1 flex-1 rounded-full ${i === 0 ? "opacity-0" : done ? "bg-palm-600" : "bg-line"}`}
                   />
                   <span
                     className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${
-                      done ? "bg-palm-500 text-white" : "border border-line-control bg-white text-ink-500"
+                      done ? "bg-palm-600 text-white" : "border border-line-control bg-white text-ink-500"
                     }`}
                   >
                     {done ? <IconCheck className="size-3.5" /> : toArabicDigits(i + 1)}
@@ -293,7 +297,7 @@ function DbCard({ order, onForget }: { order: TrackedOrder; onForget: () => void
                   <span
                     aria-hidden="true"
                     className={`h-1 flex-1 rounded-full ${
-                      i === STEPS.length - 1 ? "opacity-0" : i < stepIndex ? "bg-palm-500" : "bg-line"
+                      i === STEPS.length - 1 ? "opacity-0" : i < stepIndex ? "bg-palm-600" : "bg-line"
                     }`}
                   />
                 </span>
@@ -308,7 +312,7 @@ function DbCard({ order, onForget }: { order: TrackedOrder; onForget: () => void
       )}
 
       {status === "ready" && (
-        <p className="mt-4 rounded-2xl bg-sun-50 p-3 text-sm font-semibold text-ink-900" role="status">
+        <p className="mt-4 rounded-2xl bg-sun-100 p-3 text-sm font-semibold text-ink-900" role="status">
           طلبك جاهز — قول رقم <span dir="ltr">{order.reference}</span> عند الاستلام، والدفع عندهم.
         </p>
       )}
@@ -351,7 +355,7 @@ function DbCard({ order, onForget }: { order: TrackedOrder; onForget: () => void
       </div>
 
       {cancelError && (
-        <p className="mt-2 rounded-2xl bg-sun-50 p-3 text-sm font-semibold text-sun-900" role="alert">
+        <p className="mt-2 rounded-2xl bg-coral-50 p-3 text-sm font-semibold text-coral-700" role="alert">
           {cancelError}
         </p>
       )}
@@ -382,14 +386,14 @@ export default function OrderTracker() {
 
   if (orders.length === 0) {
     return (
-      <div className="rounded-3xl border border-dashed border-line-strong bg-sand-100 py-14 text-center">
+      <div className="rounded-3xl border border-dashed border-line-strong bg-sand-100 px-5 py-14 text-center">
         <p className="font-display text-lg font-semibold text-ink-900">ما عندك طلبات</p>
         <p className="mt-1 text-sm text-ink-500">
           لمّا تطلب مقدّماً من مكان، تلقاه هني وتتابع حالته.
         </p>
         <Link
           href="/explore"
-          className="mt-5 inline-flex min-h-tap items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-800"
+          className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
         >
           تصفّح الأماكن
         </Link>

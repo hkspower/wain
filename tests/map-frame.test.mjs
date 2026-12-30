@@ -31,7 +31,7 @@ const bundle = (rel, name) => {
   const out = join(tmp, name);
   execSync(
     `npx -y esbuild ${JSON.stringify(join(ROOT, rel))} --bundle --format=esm ` +
-      `--alias:@=${JSON.stringify(join(ROOT, "src"))} --outfile=${JSON.stringify(out)} --log-level=error`,
+      `--jsx=automatic --alias:@=${JSON.stringify(join(ROOT, "src"))} --outfile=${JSON.stringify(out)} --log-level=error`,
     { cwd: ROOT, stdio: "pipe" }
   );
   return pathToFileURL(out).href;
@@ -40,6 +40,9 @@ const M = {
   ...(await import(bundle("src/lib/map-frame.ts", "map-frame.mjs"))),
   ...(await import(bundle("src/lib/map-frame-around.ts", "map-frame-around.mjs"))),
   ...(await import(bundle("src/lib/map-picker.ts", "map-picker.mjs"))),
+  // The pin's own measurements, beside its shape. They were retyped here until
+  // 23 December, when the pin became the logo's and the copy went on passing.
+  ...(await import(bundle("src/lib/map-marks.ts", "map-marks.mjs"))),
 };
 const { places } = await import(bundle("src/lib/places.ts", "places.mjs"));
 rmSync(tmp, { recursive: true, force: true });
@@ -47,20 +50,14 @@ rmSync(tmp, { recursive: true, force: true });
 const {
   fitFrame, fitFrameAround, project, unproject, spreadPins,
   zoomFrame, centreFrame, stepFrame, frameWidthMetres, pinShiftCap, MAX_PIN_SHIFT_M,
+  pinTip, pinHeadroom, pinSide, PIN_EDGE_PX,
 } = M;
 
-/**
- * The pin's reach above its own coordinate, in px — `pinHeadroom` in MapPin.
- *
- * Reimplemented here rather than imported because MapPin is a client component
- * and bundling it would drag React in for one multiplication. The shape of the
- * formula is asserted against the component's source further down, so the two
- * cannot drift apart in silence.
- */
-const pinHeadroom = (size) => (size + Math.round(size * 0.34) * Math.SQRT1_2) * 1.1;
 /** What the two maps actually pass. */
 const SEARCH_PIN_PX = 32;
 const NEAR_PIN_PX = 26;
+const SIDE = { search: pinSide(SEARCH_PIN_PX) + PIN_EDGE_PX, near: pinSide(NEAR_PIN_PX) + PIN_EDGE_PX };
+const FOOT = { search: SEARCH_PIN_PX / 2 + PIN_EDGE_PX, near: NEAR_PIN_PX / 2 + PIN_EDGE_PX };
 
 let pass = 0;
 const fails = [];
@@ -300,13 +297,13 @@ console.log("\n── the map under the pins is at their scale ──");
     for (const set of SETS) {
       for (const maxAspect of [1.0, 1.25, 1.7, 2.4]) {
         check(`search, ${set.length} places`, fitFrame(set, {
-          minAspect: Math.min(maxAspect, 1.2), maxAspect, headroom: pinHeadroom(SEARCH_PIN_PX), side: 28, foot: 28, frameW: w,
+          minAspect: Math.min(maxAspect, 1.2), maxAspect, headroom: pinHeadroom(SEARCH_PIN_PX), side: SIDE.search, foot: FOOT.search, frameW: w,
         }), w);
       }
     }
     for (const p of places)
       check(p.slug, fitFrameAround(p, places.slice(0, 4), {
-        maxAspect: 2, padding: 1.25, headroom: pinHeadroom(NEAR_PIN_PX), side: 25, foot: 25, frameW: w,
+        maxAspect: 2, padding: 1.25, headroom: pinHeadroom(NEAR_PIN_PX), side: SIDE.near, foot: FOOT.near, frameW: w,
       }), w);
     let picker = stepFrame(fitFrame([places[0]], { minAspect: 1.6, maxAspect: 1.6 }), w);
     check("the picker", picker, w);
@@ -430,12 +427,19 @@ console.log("\n── there is room above the top pin for the pin ──");
     silly.hx / fitFrame(places, { maxAspect: 1.7 }).hx < 4,
     `×${(silly.hx / fitFrame(places, { maxAspect: 1.7 }).hx).toFixed(1)}`);
 
-  // The number above is the pin's own geometry. If MapPin's changes and this
-  // does not, the frame quietly stops making room for the thing it draws.
-  const pinSrc = readFileSync(join(ROOT, "src/components/MapPin.tsx"), "utf8");
-  ok("pinHeadroom is still the head plus half the nose's diagonal, hovered",
-    /return \(size \+ Math\.round\(size \* 0\.34\) \* Math\.SQRT1_2\) \* HOVER_SCALE;/.test(pinSrc) &&
-    /HOVER_SCALE = 1\.1/.test(pinSrc));
+  // The pin is the logo's own since 23 December (it was a disc with a nose).
+  // Compared with the logo itself, so neither can be redrawn alone; the tip
+  // the room is measured to is then the end of that drawing's tail.
+  const outline = readFileSync(join(ROOT, "src/components/LogoPin.tsx"), "utf8").match(/const SHAPE =\s*"([^"]+)"/)?.[1];
+  const logo = readFileSync(join(ROOT, "src/components/WainLogo.tsx"), "utf8").match(/const PIN =\s*"([^"]+)"/)?.[1];
+  ok("the pin on the map is the pin in the logo", !!outline && !!logo && logo.startsWith(outline), `${outline?.slice(0, 30)} / ${logo?.slice(0, 30)}`);
+  // The outline's two lowest corners are 53.6,441.95 and 36.35,427.95, joined
+  // by a 12-unit round: the tip is on it.
+  const tip = pinTip(304);
+  ok("and its tip is the end of the tail", Math.abs(tip.x - 45) < 9 && Math.abs(tip.y - 442) < 2, JSON.stringify(tip));
+  ok("the room above it is the whole pin, a tenth larger for the hover",
+    Math.abs(pinHeadroom(SEARCH_PIN_PX) - 1.1 * pinTip(SEARCH_PIN_PX).y) < 1e-9 && pinHeadroom(SEARCH_PIN_PX) > SEARCH_PIN_PX * 1.4,
+    pinHeadroom(SEARCH_PIN_PX));
   ok("and both maps ask the frame for it",
     /headroom: pinHeadroom\(PIN_PX\)/.test(readFileSync(join(ROOT, "src/components/SearchMap.tsx"), "utf8")) &&
     /headroom: pinHeadroom\(NEAR_PIN_PX\)/.test(readFileSync(join(ROOT, "src/components/PlaceMapFrame.tsx"), "utf8")));
@@ -451,9 +455,9 @@ console.log("\n── no pin stands on the frame's edge ──");
    * Stated in pixels, at every real width, over every category and the whole
    * catalogue, for both maps as they call the fit.
    */
-  const EDGE = 12;
-  const sideWant = SEARCH_PIN_PX / 2 + EDGE;
-  const footWant = SEARCH_PIN_PX / 2 + EDGE;
+  // The head stands to the right of its tip, so the side needs all of it.
+  const sideWant = SIDE.search;
+  const footWant = FOOT.search;
   const SETS = [places, ...CATS.map((c) => places.filter((p) => p.category === c))].filter((s) => s.length > 1);
   const measure = (f, set, w) => {
     const h = w / f.aspect;
@@ -489,7 +493,7 @@ console.log("\n── no pin stands on the frame's edge ──");
       }
     }
   }
-  ok(`every search frame keeps ${sideWant}px beside its outermost places (worst ${worstSide.toFixed(1)}px)`,
+  ok(`every search frame keeps ${sideWant.toFixed(1)}px beside its outermost places (worst ${worstSide.toFixed(1)}px)`,
     worstSide >= sideWant - 0.5, `${worstSide.toFixed(1)}px at ${where}`);
   ok(`and ${footWant}px under the lowest coordinate (worst ${worstFoot.toFixed(1)}px)`, worstFoot >= footWant - 0.5, `${worstFoot.toFixed(1)}px`);
   ok(`without it a pin hangs over the edge (side ${bareSide.toFixed(1)}px, foot ${bareFoot.toFixed(1)}px)`,
@@ -498,29 +502,30 @@ console.log("\n── no pin stands on the frame's edge ──");
 
   // The place page: the subject stays dead centre while its neighbours get the room.
   let pSide = Infinity, off = 0;
-  const nearSide = NEAR_PIN_PX / 2 + EDGE;
+  const nearSide = SIDE.near;
   for (const p of places) {
     const near = places.filter((q) => q !== p)
       .map((q) => ({ q, d: metres(p, q) })).sort((a, b) => a.d - b.d).slice(0, 4).map((x) => x.q);
     for (const w of WIDTHS) {
       const f = fitFrameAround(p, near, {
         maxAspect: w < 420 ? 1.25 : 2.0, padding: 1.25, headroom: pinHeadroom(NEAR_PIN_PX),
-        side: nearSide, foot: nearSide, frameW: w,
+        side: nearSide, foot: FOOT.near, frameW: w,
       });
       pSide = Math.min(pSide, measure(f, [p, ...near], w).side);
       const q = project(f, p);
       off = Math.max(off, Math.abs(q.x - 0.5), Math.abs(q.y - 0.5));
     }
   }
-  ok(`the place page keeps ${nearSide}px beside its neighbours (worst ${pSide.toFixed(1)}px)`, pSide >= nearSide - 0.5, `${pSide.toFixed(1)}px`);
+  ok(`the place page keeps ${nearSide.toFixed(1)}px beside its neighbours (worst ${pSide.toFixed(1)}px)`, pSide >= nearSide - 0.5, `${pSide.toFixed(1)}px`);
   ok("and its subject is still dead centre", off < 1e-9, `${off}`);
 
   const src = (f) => readFileSync(join(ROOT, f), "utf8");
   ok("both maps ask the fit for the side and foot room",
-    /side: PIN_PX \/ 2 \+ PIN_EDGE_PX/.test(src("src/components/SearchMap.tsx")) &&
+    /side: pinSide\(PIN_PX\) \+ PIN_EDGE_PX/.test(src("src/components/SearchMap.tsx")) &&
     /foot: PIN_PX \/ 2 \+ PIN_EDGE_PX/.test(src("src/components/SearchMap.tsx")) &&
-    /side: NEAR_PIN_PX \/ 2 \+ PIN_EDGE_PX/.test(src("src/components/PlaceMapFrame.tsx")) &&
-    /export const PIN_EDGE_PX = 12;/.test(src("src/components/MapPin.tsx")));
+    /side: pinSide\(NEAR_PIN_PX\) \+ PIN_EDGE_PX/.test(src("src/components/PlaceMapFrame.tsx")) &&
+    /foot: NEAR_PIN_PX \/ 2 \+ PIN_EDGE_PX/.test(src("src/components/PlaceMapFrame.tsx")) &&
+    PIN_EDGE_PX === 12);
 }
 
 console.log("\n── clicking the picker means what it says ──");
@@ -545,7 +550,7 @@ console.log("\n── clicking the picker means what it says ──");
 
 console.log("\n── many pins: grouped where they would cover each other ──");
 {
-  const { clusterPoints, calloutSide, CLUSTER_MERGE } = M;
+  const { clusterPoints, calloutSide, bubbleSize, CLUSTER_MERGE } = M;
   const two = clusterPoints([{ x: 100, y: 100, item: "a" }, { x: 110, y: 104, item: "b" }]);
   ok("two pins ten pixels apart are one bubble of two", two.length === 1 && two[0].members.length === 2, JSON.stringify(two));
   const far = clusterPoints([{ x: 100, y: 100, item: "a" }, { x: 220, y: 100, item: "b" }]);
@@ -566,14 +571,15 @@ console.log("\n── many pins: grouped where they would cover each other ─�
     order(clusterPoints(row)) === "abc" && order(clusterPoints(row, (i) => i === "b")) === "abc",
     `${order(clusterPoints(row))} / ${order(clusterPoints(row, (i) => i === "b"))}`);
 
-  // A surveyed pin's head stands 23.8px above its point, an approximate one's
-  // sits on it. The Gulf Road cafés and سوق الصفافير at 320: 36.9px apart at
-  // the point, 23.8 at the head, and the cafés covered half of the souq.
-  const LIFT = 23.8;
-  const lift = (i) => (i === "surveyed" ? LIFT : 0);
+  // A surveyed pin's head stands above its point and to the right of it, an
+  // approximate one's sits on it. The Gulf Road cafés and سوق الصفافير at 320:
+  // 36.9px apart at the point, 12.1 at the head, and the cafés covered the souq.
+  const LIFT = { x: SEARCH_PIN_PX / 2 - pinTip(SEARCH_PIN_PX).x, y: pinTip(SEARCH_PIN_PX).y - SEARCH_PIN_PX / 2 };
+  const lift = (i) => (i === "surveyed" ? LIFT : { x: 0, y: 0 });
   const heads = [{ x: 100, y: 100, item: "surveyed" }, { x: 123.3, y: 71.4, item: "approx" }];
-  ok("(the pair is 36.9px apart at the point and 23.8 at the head)",
-    Math.abs(Math.hypot(23.3, 28.6) - 36.9) < 0.05 && Math.abs(Math.hypot(23.3, 100 - LIFT - 71.4) - 23.8) < 0.05);
+  ok("(the pair is 36.9px apart at the point and 12.1 at the head)",
+    Math.abs(Math.hypot(23.3, 28.6) - 36.9) < 0.05 && Math.abs(Math.hypot(23.3 - LIFT.x, 100 - LIFT.y - 71.4) - 12.1) < 0.05,
+    Math.hypot(23.3 - LIFT.x, 100 - LIFT.y - 71.4).toFixed(2));
   const byHead = clusterPoints(heads, undefined, lift);
   ok("two pins whose heads cover each other are one bubble, however far apart their points",
     byHead.length === 1 && byHead[0].members.length === 2, JSON.stringify(byHead));
@@ -605,6 +611,74 @@ console.log("\n── many pins: grouped where they would cover each other ─�
       closest = Math.min(closest, Math.hypot(groups[i].x - groups[j].x, groups[i].y - groups[j].y));
   ok(`and no two markers stand closer than a pin (${CLUSTER_MERGE}px)`, closest >= CLUSTER_MERGE,
     `closest pair ${closest.toFixed(1)}px, ${groups.length} markers`);
+
+  /**
+   * A bubble under a pin steps aside (23 December). The first result is kept
+   * out of every bubble, so it is usually standing among them, and its head
+   * leans over the ground beside its point: on «سوق» and «متحف» at 390 it hid the
+   * number of the bubble next to it and took its taps. A pin's point is its
+   * place and cannot move; a bubble is an average, and can.
+   */
+  const clear = (b, pin, up) => {
+    const long = up.x * up.x + up.y * up.y;
+    const t = long ? Math.min(1, Math.max(0, ((b.x - pin.x) * up.x - (b.y - pin.y) * up.y) / long)) : 1;
+    // From the bubble's edge to the pin's: 3px round its point, 18 round its head.
+    return Math.hypot(b.x - pin.x - t * up.x, b.y - pin.y + t * up.y) - bubbleSize(b.members.length) / 2 - (3 + 15 * t);
+  };
+  const mean = (pts, members) => {
+    const own = pts.filter((q) => members.includes(q.item));
+    return { x: own.reduce((n, q) => n + q.x, 0) / own.length, y: own.reduce((n, q) => n + q.y, 0) / own.length };
+  };
+  const crowd = [
+    { x: 200, y: 200, item: "surveyed" },
+    { x: 206, y: 172, item: "p" }, { x: 214, y: 168, item: "q" }, { x: 210, y: 176, item: "r" },
+  ];
+  const parted = clusterPoints(crowd, (i) => i === "surveyed", lift);
+  const pin = parted.find((g) => g.members.length === 1), bubble = parted.find((g) => g.members.length === 3);
+  const before = { ...mean(crowd, ["p", "q", "r"]), members: ["p", "q", "r"] };
+  ok("(three places stand under the first result's head)", clear(before, crowd[0], LIFT) < -20, clear(before, crowd[0], LIFT).toFixed(1));
+  ok("their bubble steps out from under the pin", !!pin && !!bubble && clear(bubble, pin, LIFT) > -0.6, JSON.stringify(parted));
+  ok("and the pin has not moved", pin?.x === 200 && pin?.y === 200, JSON.stringify(pin));
+  const open = [...crowd, { x: 60, y: 60, item: "s" }, { x: 70, y: 64, item: "t" }];
+  const free = clusterPoints(open, (i) => i === "surveyed", lift).find((g) => g.members.includes("s"));
+  ok("a bubble with no pin over it stays where its places are", free?.x === 65 && free?.y === 62, JSON.stringify(free));
+  const corner = clusterPoints([
+    { x: 34, y: 300, item: "surveyed" }, { x: 30, y: 296, item: "u" }, { x: 26, y: 300, item: "v" },
+  ], (i) => i === "surveyed", lift, { w: 300, h: 320 }).find((g) => g.members.length === 2);
+  ok("and one beside the frame's edge stays inside it", !!corner && corner.x >= 18 && corner.y <= 302, JSON.stringify(corner));
+
+  // Every category and the whole catalogue, at every width, as /search draws
+  // them: the first result apart, the frame's own size given.
+  {
+    let covered = 0, worst = Infinity, longest = 0, moved = 0, bubbles = 0, where = "";
+    for (const w of WIDTHS) for (const tall of [false, true]) for (const set of [places, ...CATS.map((c) => places.filter((p) => p.category === c))]) {
+      if (set.length < 2) continue;
+      const fr = fitFrame(set, {
+        minAspect: tall ? 0.7 : 1.2, maxAspect: tall ? 1.0 : w < 520 ? 1.25 : 2.4,
+        headroom: pinHeadroom(SEARCH_PIN_PX), side: SIDE.search, foot: FOOT.search, frameW: w,
+      });
+      const h = w / fr.aspect;
+      const at = set.map((p) => ({ x: project(fr, p).x * w, y: project(fr, p).y * h, item: p }));
+      const up = (p) => (p.coordsUnverified ? { x: 0, y: 0 } : LIFT);
+      const drawnAt = clusterPoints(at, (p) => p === set[0], up, { w, h });
+      const pins = drawnAt.filter((g) => g.members.length === 1);
+      for (const b of drawnAt.filter((g) => g.members.length > 1)) {
+        bubbles++;
+        const m = mean(at, b.members);
+        const step = Math.hypot(b.x - m.x, b.y - m.y);
+        if (step > 0.5) moved++;
+        if (step > longest) { longest = step; where = `${b.members.length} of ${set.length} @${w}${tall ? " tall" : ""}`; }
+        for (const q of pins) {
+          const c = clear(b, q, up(q.members[0]));
+          if (c < worst) worst = c;
+          // The number is what must show: ten pixels round the bubble's middle.
+          if (c < -(bubbleSize(b.members.length) / 2 - 10)) covered++;
+        }
+      }
+    }
+    ok(`no bubble's number is under a pin on any of these maps (${bubbles} bubbles, tightest ${worst.toFixed(1)}px)`, covered === 0, `${covered}`);
+    ok(`and none goes far: ${moved} step aside, the longest ${longest.toFixed(0)}px (${where})`, moved > 0 && longest < 60, `${longest.toFixed(1)}px`);
+  }
 
   ok("a callout near the left edge opens rightwards", calloutSide(30, 300, W).align === "start");
   ok("near the right edge, leftwards", calloutSide(W - 30, 300, W).align === "end");

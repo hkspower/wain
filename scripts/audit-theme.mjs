@@ -333,39 +333,44 @@ console.log("\n── written down, not improvised ──");
     console.log(`  a coloured glow, which the ink elevation scale does not model: ${loc(h)}`);
   if (!shadowRot.length) console.log(`  no ink elevation improvised ✓`);
 
-  /* A rounded box filled with the page's own colour. `--color-sand-50` is
-     #ffffff, the same white as every card and panel, so a «nested tile» on
-     sand-50 inside one of them is drawn and never seen: the share panel's plan
-     line was exactly that for weeks, visible only by a hairline ring (7
-     October). A page band on sand-50 has no corners; a box that has corners is
-     a box inside something, and it wants sand-100. */
-  const surfaceHex = css.match(/--color-sand-50:\s*(#[0-9a-f]{6})/i)?.[1]?.toLowerCase();
-  const cardHex = "#ffffff";
+  /* A rounded box filled with the page's own colour. On the page it is drawn
+     and never seen, and in a white card nearly so: the cream is 1.02:1 on
+     white. (It was #ffffff until 22 December, and the share panel's plan line
+     was a white tile on a white panel for weeks, visible only by a hairline
+     ring.) A page band on sand-50 has no corners; a box that has corners is a
+     box inside something, and it wants sand-100. The rule stands for as long
+     as the page is that close to a card's white, so it is measured. */
+  const lum = (hex) => [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const surfaceHex = css.match(/--color-sand-50:\s*(#[0-9a-f]{6})/i)?.[1] ?? "#ffffff";
   const unseen =
-    surfaceHex === cardHex
+    1.05 / (lum(surfaceHex) + 0.05) < 1.1
       ? grep(String.raw`className=[^>]*\brounded-(lg|xl|2xl|3xl)\b[^>]*\bbg-sand-50\b|className=[^>]*\bbg-sand-50\b[^>]*\brounded-(lg|xl|2xl|3xl)\b`)
       : [];
   if (unseen.length) {
-    fail(`${unseen.length} rounded box(es) on bg-sand-50, which is the cards' own white — use sand-100:`);
+    fail(`${unseen.length} rounded box(es) on bg-sand-50, the page's own colour — use sand-100:`);
     unseen.forEach((h) => console.log("      " + loc(h)));
-  } else console.log(`  no inner box painted in the cards' own white ✓`);
+  } else console.log(`  no box painted in the page's own colour ✓`);
 }
 
 console.log("\n── edges ──");
 {
   /* The owner's three border picks, 7 October. Read per class STRING, not per
      line: a ternary carries two looks for one element, and the pale one was
-     usually the inactive branch («border-line bg-white … hover:border-sea-300»
-     on /explore's chips while /search's chips said line-control).
+     usually the inactive branch (/explore's chips had the cards' line while
+     /search's chips had the control's).
 
-     1. A control's edge is line-control. `line` is 1.42:1 on white — the
+     1. A control's edge is line-control. `line` is 1.32:1 on white — the
         theme's own comment gives it to cards and dividers — and a button or a
         field drawn with it has no edge anyone can find (WCAG 1.4.11 asks 3:1).
-        A string is a control when it hovers to sea, is a tap target or drops
+        A string is a control when it hovers to black, is a tap target or drops
         the outline (a field).
-     2. One hover per kind: a box lifts to line-strong, a control to sea-300.
-        Coral stays only where it means something: شوق's own card and voice
-        buttons, and the admin's reject and no-show, where it says «careful».
+     2. One hover per kind: a box lifts to line-strong, a control to black.
+        A control went to the sea's light blue until 23 December; black is what
+        you press now, and the sea is water. Coral stays only in the admin's
+        reject and no-show, where it says «careful».
      3. A 1px ring is a border drawn where layout cannot see it. Over a photo
         or a map an ink ring is right — it separates the control from the
         picture — so only a ring in the page's own colours is flagged. */
@@ -373,7 +378,7 @@ console.log("\n── edges ──");
     .trim()
     .split("\n")
     .filter(Boolean);
-  const CORAL_OK = /(ShouqAnswer|VoiceControls|admin\/Queue|admin\/Submissions)\.tsx$/;
+  const CORAL_OK = /(admin\/Queue|admin\/Submissions)\.tsx$/;
   const pale = [];
   const hovers = [];
   const rings = [];
@@ -382,19 +387,19 @@ console.log("\n── edges ──");
     for (const m of text.matchAll(/"[^"\n]*"|`[^`]*`/g)) {
       const s = m[0];
       const at = `${f}:${text.slice(0, m.index).split("\n").length}`;
-      const control = /hover:border-sea-|\bmin-h-(tap|10|11)\b|\boutline-none\b/.test(s);
+      const control = /hover:border-ink-900|\bmin-h-(tap|10|11|12)\b|\boutline-none\b/.test(s);
       if (control && /\bborder-line(?![-\w/])/.test(s)) pale.push(at);
-      const h = s.match(/hover:border-(ink|palm|coral)-\d+/g) ?? [];
+      const h = s.match(/hover:border-(?!line-strong\b|ink-900\b)[a-z]+(-\w+)?/g) ?? [];
       for (const c of h) if (!c.includes("coral") || !CORAL_OK.test(f)) hovers.push(`${at} ${c}`);
       if (/\bring-1\b/.test(s) && /\bring-(line|sea-\d+|sand-\d+|white)\b/.test(s)) rings.push(at);
     }
   }
   if (pale.length) {
-    fail(`${pale.length} control(s) drawn with the cards' 1.42:1 line — use border-line-control:`);
+    fail(`${pale.length} control(s) drawn with the cards' 1.32:1 line — use border-line-control:`);
     pale.forEach((h) => console.log("      " + h));
   } else console.log(`  every button and field has the 3:1 control edge ✓`);
   if (hovers.length) {
-    fail(`${hovers.length} hover edge(s) off the two kinds (boxes line-strong, controls sea-300):`);
+    fail(`${hovers.length} hover edge(s) off the two kinds (boxes line-strong, controls ink-900):`);
     hovers.forEach((h) => console.log("      " + h));
   } else console.log(`  one hover per kind ✓`);
   if (rings.length) {
@@ -415,14 +420,18 @@ console.log("\n── boxes ──");
      A string is a BOX when it has the 15 or 20px corner and is not a control,
      a picture or an icon tile — a button keeps its shadow, a hero keeps its
      frame. Status chips are round and are not boxes; their fills are not
-     touched here. */
+     touched here.
+
+     The tints follow the colours' jobs since 23 December: the sun's ground is
+     sun-100, wrong is coral-50, done is palm-500/8, and the sea has none: it is
+     water and the one big box. */
   const files = execFileSync("grep", ["-rl", "--include=*.tsx", "className", "src/"], { cwd: ROOT, encoding: "utf8" })
     .trim()
     .split("\n")
     .filter(Boolean);
   const NOT_A_BOX =
-    /hover:border-sea-|\bmin-h-(tap|10|11)\b|\boutline-none\b|\bsize-|\bplace-items-center\b|\baspect-|\bactive:scale|\binline-flex\b|\bwain-ai-slot\b/;
-  const TINT_OK = new Set(["sea-50", "coral-50", "sun-50", "palm-500/8"]);
+    /hover:border-ink-900|\bmin-h-(tap|10|11|12)\b|\boutline-none\b|\bsize-|\bplace-items-center\b|\baspect-|\bactive:scale|\binline-flex\b|\bwain-ai-slot\b/;
+  const TINT_OK = new Set(["sun-100", "coral-50", "palm-500/8"]);
   const padding = [];
   const sand = [];
   const tints = [];
@@ -459,7 +468,7 @@ console.log("\n── boxes ──");
   };
   report(padding, "outer box(es) off the one padding — p-4 sm:p-5", "every outer box is padded 16px, 20px from sm");
   report(sand, "see-through sand fill(s) — four shades of one colour; use bg-sand-100", "one inner fill, solid sand-100");
-  report(tints, "status box tint(s) off the one per colour (sea-50, coral-50, sun-50, palm-500/8)", "one tint per colour");
+  report(tints, "status box tint(s) off the one per colour (sun-100, coral-50, palm-500/8)", "one tint per colour");
   report(shadows, "box shadow(s) or lift(s) past xs and 2px", "every box on the xs shadow and the 2px lift");
 }
 

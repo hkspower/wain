@@ -28,10 +28,11 @@ const PROMISES = [
 
 export default function AddBusinessPage() {
   return (
+    <>
+    <PageTop />
     <div className="mx-auto max-w-3xl gutter py-2 sm:py-3">
-      <PageTop />
       <header className="mb-7">
-        <p className="mb-2 inline-flex items-center rounded-full bg-palm-500/12 px-3 py-1 text-xs font-semibold text-palm-700">
+        <p className="mb-2 inline-flex items-center rounded-full bg-sun-300 px-3 py-1 text-xs font-semibold text-ink-900">
           مجاناً
         </p>
         <h1 className="font-display text-3xl font-bold text-ink-900 sm:text-4xl">
@@ -53,5 +54,6 @@ export default function AddBusinessPage() {
 
       <AddBusinessClient />
     </div>
+    </>
   );
 }

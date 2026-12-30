@@ -27,20 +27,22 @@ const REACH = 240;
 const DEEP = 400;
 
 /**
- * How far down a drawing comes to stand at the sea's edge. On a card these
- * eight have a line or two of water under them and air between; here the sea
- * itself is under them, and they floated over it. Their upper wave goes too,
- * for the same reason.
+ * How far down a drawing comes to stand in the sea. On a card these have a line
+ * or two of water under them and air between; here the sea itself is under
+ * them, and they floated over it. Their upper wave goes too, for the same
+ * reason. A wall, a dome and a hull go below the lowest of the wave, which the
+ * sea covers; an island's shore and a cup rest on the top of it.
  */
 const LOWER: Record<string, number> = {
-  "souq-sharq": 7,
-  "marina-beach": 8,
+  "souq-sharq": 10.5,
+  "marina-beach": 4,
   "messilah-beach": 7,
-  "marina-crescent": 12,
+  "marina-crescent": 14.5,
   "sabah-al-ahmad-sea-city": 6,
   "failaka-island": 8,
   "green-island": 10,
   "gulf-road-cafes": 3,
+  khiran: 7,
 };
 const isWave = (n: ReactNode) => isValidElement<{ d?: string }>(n) && /^M\d+ [\d.]+c4 0 4 /.test(n.props.d ?? "");
 
@@ -68,6 +70,15 @@ export default function PlaceDrawing({ slug, icon }: { slug: string; icon: strin
   const line = parts.find(isLine);
   const d = across(line);
   const down = LOWER[slug];
+  // Over the drawing where it stands in water: painted under it, a flat foot
+  // left sand showing in the hollows of the wave.
+  const wet = d.includes("c");
+  const sea = (
+    <>
+      <path d={`${d}V${DEEP}H${-REACH}Z`} data-sea="" style={{ fill: "var(--sea)", stroke: "none" }} />
+      <path d={d} data-ground-line="" />
+    </>
+  );
   return (
     <svg
       viewBox="0 0 48 48"
@@ -85,11 +96,11 @@ export default function PlaceDrawing({ slug, icon }: { slug: string; icon: strin
       data-colour=""
     >
       <Sun cy={21} r={17.5} />
-      <path d={`${d}V${DEEP}H${-REACH}Z`} data-sea="" style={{ fill: "var(--sea)", stroke: "none" }} />
-      <path d={d} data-ground-line="" />
+      {!wet && sea}
       <g transform={down ? `translate(0 ${down})` : undefined}>
         {parts.filter((n) => n !== line && !(down && isWave(n)))}
       </g>
+      {wet && sea}
     </svg>
   );
 }

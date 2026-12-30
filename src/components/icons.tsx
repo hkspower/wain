@@ -1,28 +1,24 @@
 /**
- * Wain icon system: the outline set.
+ * Wain icon system.
  *
  * Every icon is drawn on a 24px grid with 2px rounded strokes and no fill, so
  * the whole set reads as one family and stays crisp at any rendering scale. It
  * was 1.5 until 23 December: beside the new logo's heavy letters the set looked
  * like somebody else's.
  *
- * Three files stand beside this one, and scripts/audit-icons.mjs measures them
- * all: icons-rare.tsx (what one or two pages draw), icons-category.tsx (the kinds
- * of place, in two colours) and icons-tabs.tsx (the tab you are on, solid). This
- * one is downloaded whole by every page, so an icon belongs here only if many
- * pages draw it.
- *
  * ## Outline only, since 2 October
  *
  * The set used to carry a duotone wash — a second fill at 15% under each
  * outline. It went on request («use updated icons»): a clean outline, the
- * weight of the stroke and nothing under it. Some marks are solid on purpose:
- * IconStar and IconPinSolid, because a rating and a selected pin are read by
- * their fill, and since 23 December what a player and a phone draw solid (stop,
- * start, hang up): hollow, somebody who did not know the names read two doors and
- * a moustache. A few accents (the compass needle, the target's centre, the
- * sparkle's small stars) are solid because they are a point, not a shape: a shape
- * under 5 units across closes up inside a 2-unit line.
+ * weight of the stroke and nothing under it. Two exceptions stay solid on
+ * purpose, IconStar and IconPinSolid, because a rating and a selected pin are
+ * read by their fill; and a few accents (the compass needle, the target's
+ * centre) are solid because they are a point, not a shape.
+ *
+ * The wash had already taught one lesson worth keeping for any fill that comes
+ * back: drawn as a second copy of the outline it drifts — IconPalm's underlay
+ * ended up 0.6 units off its own outline and rendered as a smear. One path
+ * carrying both `fill-opacity` and the stroke cannot disagree with itself.
  *
  * ## Sizes
  *
@@ -32,9 +28,15 @@
  * over the label beside it. scripts/audit-icons.mjs measures this and knows
  * which is which.
  */
-import { HANDSET, WAVES, base, line, type IconProps } from "@/components/icon-kit";
+import { base, dot, line, type IconProps } from "@/components/icon-kit";
 
-export const IconPhone = /* @__PURE__ */ line(HANDSET);
+export function IconPhone(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M5 4h4l1.8 4.2-2.2 1.9a12.5 12.5 0 0 0 5.3 5.3l1.9-2.2L20 15v4a1.5 1.5 0 0 1-1.6 1.5C10.4 20 4 13.6 3.5 5.6A1.5 1.5 0 0 1 5 4Z" />
+    </svg>
+  );
+}
 
 /**
  * A call — the handset of IconPhone with two voice arcs where its open corner
@@ -51,16 +53,21 @@ export const IconPhone = /* @__PURE__ */ line(HANDSET);
 export function IconCall(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <path d={HANDSET} />
-      <path data-part="waves" d={WAVES} />
+      <path d="M5 4h4l1.8 4.2-2.2 1.9a12.5 12.5 0 0 0 5.3 5.3l1.9-2.2L20 15v4a1.5 1.5 0 0 1-1.6 1.5C10.4 20 4 13.6 3.5 5.6A1.5 1.5 0 0 1 5 4Z" />
+      <path data-part="waves" d="M13.5 7a3.5 3.5 0 0 1 3.5 3.5M13.5 3.5a7 7 0 0 1 7 7" />
     </svg>
   );
 }
 
 /** A typed chat — سالم's tab, and every way to write instead of call. */
-export const IconChat = /* @__PURE__ */ line(
-  "M6 4.2h12a2.5 2.5 0 0 1 2.5 2.5v6.9a2.5 2.5 0 0 1-2.5 2.5h-5.6l-4.6 3.8v-3.8H6a2.5 2.5 0 0 1-2.5-2.5V6.7A2.5 2.5 0 0 1 6 4.2ZM8.4 10.1h.01M12 10.1h.01M15.6 10.1h.01"
-);
+export function IconChat(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M6 4.2h12a2.5 2.5 0 0 1 2.5 2.5v6.9a2.5 2.5 0 0 1-2.5 2.5h-5.6l-4.6 3.8v-3.8H6a2.5 2.5 0 0 1-2.5-2.5V6.7A2.5 2.5 0 0 1 6 4.2Z" />
+      <path d={`${dot(8.4, 10.1)}${dot(12, 10.1)}${dot(15.6, 10.1)}`} />
+    </svg>
+  );
+}
 
 export function IconPinSolid(props: IconProps) {
   const { className = "size-5", ...rest } = props;
@@ -73,36 +80,205 @@ export function IconPinSolid(props: IconProps) {
   );
 }
 
-/** Orders. The category «تسوّق» has two bags of its own (icons-category). */
-export const IconBag = /* @__PURE__ */ line(
-  "M5.8 8.5h12.4l.9 10.2a2 2 0 0 1-2 2.3H6.9a2 2 0 0 1-2-2.3L5.8 8.5ZM9 11V6.5a3 3 0 0 1 6 0V11"
-);
+export function IconGrid(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="2.2" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="2.2" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="2.2" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="2.2" />
+    </svg>
+  );
+}
 
-/** Struck from the actual geometry — five points on a circle of radius 8.2 round
- *  12, 12.8, valleys at 3.4 — rather than adjusted by hand: an old one had drifted
- *  2.2 units to the left. The set's own line round it makes the points as round as
- *  everything beside it; bare, they were five razors on a card of soft corners. */
-export const IconStar = /* @__PURE__ */ line(
-  "M12 4.6 14 10.05 19.8 10.27 15.23 13.85 16.82 19.43 12 16.2 7.18 19.43 8.77 13.85 4.2 10.27 10 10.05Z",
-  "solid"
-);
+export function IconTower(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      {/* Kuwait Towers as they stand: single spires, and the tall one carries
+          TWO spheres, a small one over the large one. The small one is solid:
+          at this weight a ring that size closes up on its own. The spire
+          breaks where it meets a sphere rather than running through it, which
+          at 16px read as «Φ». */}
+      <path d="M8.8 2.4v1M8.8 15.4V21" />
+      <circle cx="8.8" cy="5.2" r="1.7" fill="currentColor" stroke="none" />
+      <circle cx="8.8" cy="11.1" r="3.3" />
+      <path d="M16.9 7.6v1.6M16.9 16.4V21" />
+      <circle cx="16.9" cy="12.9" r="2.6" />
+      <path d="M4.5 21h15" />
+    </svg>
+  );
+}
 
-export const IconClock = /* @__PURE__ */ line(
-  "M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0ZM12 7.5V12l3 2"
-);
+export function IconCutlery(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      {/* Three tines. With only the outer two it read as a tuning fork. Fork
+          and knife sit 5 to 19 wide: at 7 to 17.5 the pair put 30% less on
+          the page than the rest of the set (audit:icons) and read as a
+          lighter icon beside its neighbours. */}
+      <path d="M5 3v6.2a2.5 2.5 0 0 0 5 0V3" />
+      <path d="M7.5 3v5.2" />
+      <path d="M7.5 11.7V21" />
+      {/* Handle and spine first, then the blade's curve back to the spine.
+          The blade's straight edge was left to its wash to draw; without the
+          wash an open path read as a hook. */}
+      <path d="M19 21V3c-2.2 1.3-3.3 3.6-3.3 6 0 2 1.2 3.2 3.3 3.4" />
+    </svg>
+  );
+}
 
-export const IconCheck = /* @__PURE__ */ line(
-  "m5 13 4 4L19 7"
-);
+export function IconBurger(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4 9.5C4 6.5 7.6 4.5 12 4.5s8 2 8 5H4Z" />
+      <path d="M3.5 13h17" />
+      <path d="M4 16.5h16c0 1.9-1.6 3.3-3.5 3.3h-9C5.6 19.8 4 18.4 4 16.5Z" />
+      <path d={`${dot(8.5, 7)}${dot(12, 6.5)}${dot(15.5, 7)}`} />
+    </svg>
+  );
+}
 
-export const IconSearch = /* @__PURE__ */ line(
-  "M3.5 10.8a7.3 7.3 0 1 0 14.6 0a7.3 7.3 0 1 0-14.6 0ZM20.5 20.5l-4.5-4.5"
-);
+/** Arabic coffee pot (dallah) — more Kuwaiti than a latte cup. */
+export function IconDallah(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M9 8h6l1.2 9.5a2 2 0 0 1-2 2.5H9.8a2 2 0 0 1-2-2.5L9 8Z" />
+      <path d="M9.2 8 8 5.5h8L14.8 8" />
+      <path d="M11 3.5h2" />
+      <path d="M12 3.5V2.6" />
+      <path d="M16.6 10.5c1.7.3 2.9 1.3 2.9 2.7 0 1.1-.8 2-2.1 2.4" />
+      <path d="M7.4 10.5C5.9 9.9 5 8.7 5 7.4" />
+    </svg>
+  );
+}
+
+/**
+ * Date palm.
+ *
+ * Redrawn. The old one had five fronds sprouting from slightly different
+ * points, each with a wash that had drifted off its outline, and they piled up
+ * into a black smear that read as nothing at all. This is four fronds from one
+ * crown, symmetrical, with a trunk that leans the way a date palm actually
+ * does — legible down to 16px, which is the size it is mostly seen at.
+ */
+export function IconPalm(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      {/* Fronds are open strokes, not filled slivers. Drawn as closed shapes
+          they were about two units across, and a 1.8 stroke centred on a
+          two-unit shape fills it in completely — four of them merged into one
+          black canopy that read as a mushroom. The tower is all-stroke for the
+          same reason and is the clearest glyph in the set. */}
+      <path d="M12 9.1c-2.5-2.5-5.4-2.7-7.9-.5" />
+      <path d="M12 9.1c2.5-2.5 5.4-2.7 7.9-.5" />
+      <path d="M12 9.1c-1-2.9-3.3-4.5-6.3-4.6" />
+      <path d="M12 9.1c1-2.9 3.3-4.5 6.3-4.6" />
+      <circle cx="12" cy="9.4" r="1.3" />
+      <path d="M12.2 10.6c.3 4 .5 7.5.6 10.4" />
+      <path d="M4.5 21h15" />
+    </svg>
+  );
+}
+
+export function IconBag(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M5.8 8.5h12.4l.9 10.2a2 2 0 0 1-2 2.3H6.9a2 2 0 0 1-2-2.3L5.8 8.5Z" />
+      <path d="M9 11V6.5a3 3 0 0 1 6 0V11" />
+    </svg>
+  );
+}
+
+export function IconMasks(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      {/* Two masks, and the whole point is that they disagree.
+          This drew a pair of identical shields with dot eyes and then ONE
+          wide arc slung under both of them — so the eyes read as a pair of
+          sunglasses and the arc as the mouth beneath them, and the icon for
+          «ثقافة» was a smiley face. Comedy and tragedy are not two of the
+          same thing: each mask needs its own mouth, one up and one down,
+          which is the entire reason the pair is legible at all.
+          The vertical offset is the classic stagger, and it also puts the
+          pair's centre back in the middle of the box — side by side and
+          level, they sat in the top half. */}
+      <path d="M3.3 3.6h8.2v7.6a4.1 4.1 0 0 1-8.2 0Z" />
+      <path d={`${dot(5.6, 7)}${dot(9.2, 7)}`} />
+      {/* Mouths a little wider and half again as deep as they were. At 16px
+          the old 0.8-unit curve was half a pixel of bend — both mouths read as
+          flat lines, which is the one thing that tells the masks apart. */}
+      <path d="M5.4 12.2q2-2.3 4 0" />
+      <path d="M12.5 8.4h8.2v7.6a4.1 4.1 0 0 1-8.2 0Z" />
+      <path d={`${dot(14.8, 11.8)}${dot(18.4, 11.8)}`} />
+      <path d="M14.6 15.6q2 2.3 4 0" />
+    </svg>
+  );
+}
+
+export function IconFerris(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      {/* Six spokes, not eight, and no hub ring. Eight spokes, a hub and a
+          washed rim put four crossing strokes through a 2-unit hub, and at
+          16px the wheel filled in to a black disc on a stand. Six keep a gap
+          between every pair of spokes at that size, so it still reads as a
+          wheel. The stand is legs and a ground line rather than a filled
+          triangle, the same base the palm and the towers stand on. */}
+      <circle cx="12" cy="9.8" r="6.3" />
+      <path d="M5.7 9.8h12.6M8.85 4.34l6.3 10.92M15.15 4.34l-6.3 10.92" />
+      <path d="M9 21 12 16.1l3 4.9M7.8 21h8.4" />
+    </svg>
+  );
+}
+
+export function IconStar(props: IconProps) {
+  const { className = "size-5", ...rest } = props;
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden focusable={false} {...rest}>
+      {/* Struck from the actual geometry — five points on a circle of radius
+          9.4, valleys at 3.7 — rather than adjusted by hand. The old one had
+          drifted 2.2 units to the left of centre, which is visible in a rating
+          row where the same star repeats five times. */}
+      <path d="M12 3.5 14.18 9.91 20.94 10 15.52 14.04 17.52 20.5 12 16.6 6.48 20.5 8.48 14.04 3.06 10 9.82 9.91Z" />
+    </svg>
+  );
+}
+
+export function IconClock(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
+  );
+}
+
+export function IconCheck(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="m5 13 4 4L19 7" />
+    </svg>
+  );
+}
+
+export function IconSearch(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20.5 20.5-4-4" />
+    </svg>
+  );
+}
 
 /** Forward arrow: points left, the reading direction of this RTL site. */
-export const IconGo = /* @__PURE__ */ line(
-  "M4.5 12h15M10.5 6l-6 6 6 6"
-);
+export function IconGo(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4.5 12h15" />
+      <path d="m10.5 6-6 6 6 6" />
+    </svg>
+  );
+}
 
 /**
  * Send: a paper plane, pointing along the RTL reading direction.
@@ -110,14 +286,24 @@ export const IconGo = /* @__PURE__ */ line(
  * The fold line splits the wing from the body, which is what makes it read as
  * a plane and not a triangle.
  */
-export const IconSend = /* @__PURE__ */ line(
-  "M20.3 3.7 3.9 9.5a.7.7 0 0 0 0 1.3l6.5 2.8 2.8 6.5a.7.7 0 0 0 1.3 0ZM10.4 13.6l4.3-4.3"
-);
+export function IconSend(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M20.5 4.2 3.6 10.4a.6.6 0 0 0 0 1.1l6.7 2.3 2.3 6.7a.6.6 0 0 0 1.1 0Z" />
+      <path d="m10.3 13.8 4.6-4.6" />
+    </svg>
+  );
+}
 
 /** Back arrow: points right, against the RTL reading direction. */
-export const IconBack = /* @__PURE__ */ line(
-  "M4.5 12h15M13.5 6l6 6-6 6"
-);
+export function IconBack(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M4.5 12h15" />
+      <path d="m13.5 6 6 6-6 6" />
+    </svg>
+  );
+}
 
 export function IconCompass(props: IconProps) {
   return (
@@ -129,75 +315,113 @@ export function IconCompass(props: IconProps) {
   );
 }
 
-/** The folds stop short of the edges. Run through, the map was four uprights side by
- *  side, and the darkest of the grey tabs. */
-export const IconMap = /* @__PURE__ */ line(
-  "M9 4 4.4 5.8a1 1 0 0 0-.65.94V19.3a.7.7 0 0 0 .96.65L9 18.3l6 1.9 4.6-1.8a1 1 0 0 0 .65-.94V5.4a.7.7 0 0 0-.96-.65L15 6.4 9 4ZM9 7.4v7.6M15 9.6v7.2"
-);
+export function IconMap(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="m9 4-4.6 1.8a1 1 0 0 0-.65.94V19.3a.7.7 0 0 0 .96.65L9 18.3l6 1.9 4.6-1.8a1 1 0 0 0 .65-.94V5.4a.7.7 0 0 0-.96-.65L15 6.4 9 4Z" />
+      <path d="M9 4v14.3M15 6.4v13.4" />
+    </svg>
+  );
+}
 
-/**
- * New. What is best about a place is IconBest (icons-rare): shown this one without
- * a word beside it, a stranger said «new» and «AI», never «the best of it».
- *
- * The small two are solid. Outlined they were blobs with a pinhole at every size
- * the site draws, and one alone left the whole a third lighter than the set.
- */
 export function IconSparkle(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <path d="M10.4 4.7c.8 4.3 2.5 6 6.8 6.8-4.3.8-6 2.5-6.8 6.8-.8-4.3-2.5-6-6.8-6.8 4.3-.8 6-2.5 6.8-6.8Z" />
+      {/* Both stars shifted left so the pair is centred. The large one alone
+          was centred, which put the pair 1.8 units to the right. */}
       <path
-        fill="currentColor"
-        stroke="none"
-        d="M18.6 2.3c.4 2.2 1.1 2.9 3.3 3.3-2.2.4-2.9 1.1-3.3 3.3-.4-2.2-1.1-2.9-3.3-3.3 2.2-.4 2.9-1.1 3.3-3.3ZM18.6 14.6c.4 2.2 1.1 2.9 3.3 3.3-2.2.4-2.9 1.1-3.3 3.3-.4-2.2-1.1-2.9-3.3-3.3 2.2-.4 2.9-1.1 3.3-3.3Z"
+        d="M10.2 3.5c.6 3.6 2.2 5.2 5.8 5.8-3.6.6-5.2 2.2-5.8 5.8-.6-3.6-2.2-5.2-5.8-5.8 3.6-.6 5.2-2.2 5.8-5.8Z"
+      />
+      <path d="M16.7 15.5c.3 1.8 1.1 2.6 2.9 2.9-1.8.3-2.6 1.1-2.9 2.9-.3-1.8-1.1-2.6-2.9-2.9 1.8-.3 2.6-1.1 2.9-2.9Z" />
+    </svg>
+  );
+}
+
+export function IconCar(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      {/* Raised a unit to sit on the grid's centre line. The roof is an open
+          path, so no stroke is drawn across the line where it meets the body. */}
+      <path d="M5 11.4 6.8 6.4a2 2 0 0 1 1.9-1.3h6.6a2 2 0 0 1 1.9 1.3l1.8 5" />
+      <path d="M4.5 11.4h15a1 1 0 0 1 1 1v3.4a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-3.4a1 1 0 0 1 1-1Z" />
+      <path d={`${dot(7.3, 14.2)}${dot(16.7, 14.2)}`} />
+      <path d="M6 16.8v2M18 16.8v2" />
+    </svg>
+  );
+}
+
+export function IconClose(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="m6.5 6.5 11 11M17.5 6.5l-11 11" />
+    </svg>
+  );
+}
+
+export function IconHome(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path
+        d="M4.5 10.2 12 4l7.5 6.2V19a1 1 0 0 1-1 1h-4.6v-5.4H10V20H5.5a1 1 0 0 1-1-1v-8.8Z"
       />
     </svg>
   );
 }
 
-/** Raised a unit to sit on the grid's centre line. The roof is an open path, so no
- *  stroke is drawn across the line where it meets the body. */
-export const IconCar = /* @__PURE__ */ line(
-  "M5 11.4 6.8 6.4a2 2 0 0 1 1.9-1.3h6.6a2 2 0 0 1 1.9 1.3l1.8 5M4.5 11.4h15a1 1 0 0 1 1 1v3.4a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-3.4a1 1 0 0 1 1-1ZM7.3 14.2h.01M16.7 14.2h.01M6 16.8v2M18 16.8v2"
-);
+export function IconSpeaker(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path
+        d="M10.7 4.9 6.6 8.2H4a1 1 0 0 0-1 1v5.6a1 1 0 0 0 1 1h2.6l4.1 3.3a.9.9 0 0 0 1.5-.7V5.6a.9.9 0 0 0-1.5-.7Z"
+      />
+      <path d="M15.5 9.6a3.6 3.6 0 0 1 0 4.8" />
+      <path d="M18 7.2a7 7 0 0 1 0 9.6" />
+    </svg>
+  );
+}
 
-export const IconClose = /* @__PURE__ */ line(
-  "m6.5 6.5 11 11M17.5 6.5l-11 11"
-);
+export function IconSpeakerOff(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path
+        d="M10.7 4.9 6.6 8.2H4a1 1 0 0 0-1 1v5.6a1 1 0 0 0 1 1h2.6l4.1 3.3a.9.9 0 0 0 1.5-.7V5.6a.9.9 0 0 0-1.5-.7Z"
+      />
+      <path d="m15.6 9.7 4.6 4.6M20.2 9.7l-4.6 4.6" />
+    </svg>
+  );
+}
 
-/** An arch for a door, as they are here. A square one 1.9 units wide was a slit. */
-export const IconHome = /* @__PURE__ */ line(
-  "M3.7 10.3 12 3.5l8.3 6.8v8.2a2 2 0 0 1-2 2H5.7a2 2 0 0 1-2-2ZM9.5 20.5v-4.2a2.5 2.5 0 0 1 5 0v4.2"
-);
-
-const CONE = "M10.7 4.9 6.6 8.2H4a1 1 0 0 0-1 1v5.6a1 1 0 0 0 1 1h2.6l4.1 3.3a.9.9 0 0 0 1.5-.7V5.6a.9.9 0 0 0-1.5-.7Z";
-
-export const IconSpeaker = /* @__PURE__ */ line(
-  `${CONE}M15.5 9.6a3.6 3.6 0 0 1 0 4.8M18 7.2a7 7 0 0 1 0 9.6`
-);
-
-export const IconSpeakerOff = /* @__PURE__ */ line(
-  `${CONE}M15.6 9.7l4.6 4.6M20.2 9.7l-4.6 4.6`
-);
-
-/** The landmarks slideshow's stop button (LandmarksShow). Two bars as wide as they
- *  are on every player, 4.4 units: two single strokes were a hairline beside
- *  «Play», and two outlined bars were a pair of doors. */
-export const IconPause = /* @__PURE__ */ line("M7.2 5h2.4v14H7.2ZM14.4 5h2.4v14h-2.4Z", "solid");
+/** The landmarks slideshow's stop button (LandmarksShow): two bars, drawn to
+ *  the set's 17 units so it sits level with the heading beside it. They are
+ *  outlined bars, not two lines: two single strokes put 56% less on the page
+ *  than the set and read as a hairline beside «Play». */
+export function IconPause(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <rect x="6" y="3.5" width="4" height="17" rx="1.2" />
+      <rect x="14" y="3.5" width="4" height="17" rx="1.2" />
+    </svg>
+  );
+}
 
 /** …and its start button. Pointing right in an RTL page too: a play mark is
  *  a media convention, and every player in Arabic keeps it that way. */
-export const IconPlay = /* @__PURE__ */ line("M7.9 5.2v13.6L18.3 12Z", "solid");
+export function IconPlay(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M7.5 4.6v14.8a.9.9 0 0 0 1.4.8l11-7.4a.9.9 0 0 0 0-1.6l-11-7.4a.9.9 0 0 0-1.4.8Z" />
+    </svg>
+  );
+}
 
 /** Send this to somebody. */
 export const IconShare = /* @__PURE__ */ line(
   "M14.8 6.1a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0ZM4 12a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0ZM14.8 17.9a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0ZM8.9 10.7l6.2-3.4M8.9 13.3l6.2 3.4"
 );
 
-/** A day, or the part of the year a place is at its best. The clock is for a time.
- *  One row of days: with two it was a third heavier than the clock over it. */
+/** Add a date to the calendar. The clock is for a time, not for a day. */
 export const IconCalendar = /* @__PURE__ */ line(
-  "M6.8 5.4h10.4a2.5 2.5 0 0 1 2.5 2.5v9.7a2.5 2.5 0 0 1-2.5 2.5H6.8a2.5 2.5 0 0 1-2.5-2.5V7.9a2.5 2.5 0 0 1 2.5-2.5ZM4.3 10.2h15.4M8.5 3.7v2.6M15.5 3.7v2.6M8.6 15.2h.01M12 15.2h.01M15.4 15.2h.01"
+  "M6.3 5.2h11.4a2.5 2.5 0 0 1 2.5 2.5v10.2a2.5 2.5 0 0 1-2.5 2.5h-11.4a2.5 2.5 0 0 1-2.5-2.5v-10.2a2.5 2.5 0 0 1 2.5-2.5ZM3.8 10.2h16.4M8.4 3.4v3.4M15.6 3.4v3.4M8.4 14h.01M12 14h.01M15.6 14h.01M8.4 17h.01M12 17h.01"
 );
 
 /** Copy to the clipboard. */
@@ -215,10 +439,10 @@ export const IconMic = /* @__PURE__ */ line(
   "M12 3a3.1 3.1 0 0 1 3.1 3.1v5.2a3.1 3.1 0 0 1-3.1 3.1a3.1 3.1 0 0 1-3.1-3.1v-5.2a3.1 3.1 0 0 1 3.1-3.1ZM5.2 11.4a6.8 6.8 0 0 0 13.6 0M12 18.2V21M8.8 21h6.4"
 );
 
-/** The microphone, muted. The slash breaks the lines it crosses, and the foot of
- *  the microphone is left out: between the slash and the stand it was a knot. */
+/** The microphone, muted. The slash breaks the lines it crosses, so it still
+ *  reads at 16px. */
 export const IconMicOff = /* @__PURE__ */ line(
-  "M15.1 10V6.1a3.1 3.1 0 0 0-5.9-1.4M5.2 11.4a6.8 6.8 0 0 0 11 5.3M18.8 11.4c0 1-.2 2-.6 2.8M12 18.2V21M8.8 21h6.4M4 4l16 16"
+  "M15.1 10V6.1a3.1 3.1 0 0 0-5.9-1.4M8.9 8.9v2.4a3.1 3.1 0 0 0 4.7 2.6M5.2 11.4a6.8 6.8 0 0 0 11 5.3M18.8 11.4c0 1-.2 2-.6 2.8M12 18.2V21M8.8 21h6.4M4 4l16 16"
 );
 
 /** A menu. */
@@ -227,10 +451,9 @@ export const IconMenu = /* @__PURE__ */ line(
 );
 
 /** Opens outside wain. The arrow leaves by the top left, which is forward in
- *  Arabic, the way IconGo points left. The box stops 2 units short of it on both
- *  sides, or at 16px the two are one knot. */
+ *  Arabic, the way IconGo points left. */
 export const IconOpen = /* @__PURE__ */ line(
-  "M10 3.7H3.7V10M4 4l8 8M13.5 6.5h4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3v-4"
+  "M9.4 3.5H3.5v5.9M3.5 3.5l9.6 9.6M13 6.2h5.1a2.4 2.4 0 0 1 2.4 2.4v9.5a2.4 2.4 0 0 1-2.4 2.4H8.6a2.4 2.4 0 0 1-2.4-2.4V13"
 );
 
 /** More about this. */
@@ -238,9 +461,9 @@ export const IconInfo = /* @__PURE__ */ line(
   "M3.6 12a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0-16.8 0ZM12 11.2v5M12 7.9h.01"
 );
 
-/** Change it. The line it writes is there for the weight as much as the meaning. */
+/** Change it. */
 export const IconEdit = /* @__PURE__ */ line(
-  "M3.9 20.2l1-4.4L15.6 5.1a2.1 2.1 0 0 1 3 0l.3.3a2.1 2.1 0 0 1 0 3L8.3 19.2l-4.4 1ZM13.7 7l3.3 3.3M13.5 20.2h7"
+  "M3.9 20.1l1-4.4L15.8 4.8a2.1 2.1 0 0 1 3 0l.4.4a2.1 2.1 0 0 1 0 3L8.3 19.1l-4.4 1ZM13.8 6.8l3.4 3.4"
 );
 
 /** Delete it. */
@@ -248,10 +471,14 @@ export const IconTrash = /* @__PURE__ */ line(
   "M4.2 6.6h15.6M8.9 6.6V5.1a1.6 1.6 0 0 1 1.6-1.6h3a1.6 1.6 0 0 1 1.6 1.6v1.5M6 6.6l.8 11.9a2.1 2.1 0 0 0 2.1 2h6.2a2.1 2.1 0 0 0 2.1-2L18 6.6M10 10.6v5.8M14 10.6v5.8"
 );
 
-/** A number in the queue. Three dots for the tear, where two short lines read as
- *  a battery's end. */
+/** Add a photo. */
+export const IconCamera = /* @__PURE__ */ line(
+  "M3.5 9.2a2.1 2.1 0 0 1 2.1-2.1h2L9 4.9a1.6 1.6 0 0 1 1.3-.7h3.4a1.6 1.6 0 0 1 1.3.7l1.4 2.2h2a2.1 2.1 0 0 1 2.1 2.1v8.5a2.1 2.1 0 0 1-2.1 2.1H5.6a2.1 2.1 0 0 1-2.1-2.1V9.2ZM8.5 13.1a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0Z"
+);
+
+/** A number in the queue. */
 export const IconTicket = /* @__PURE__ */ line(
-  "M3.5 7.6a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v2a2.4 2.4 0 0 0 0 4.8v2a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-2a2.4 2.4 0 0 0 0-4.8ZM14 9h.01M14 12h.01M14 15h.01"
+  "M3.5 7.6a2.1 2.1 0 0 1 2.1-2.1h12.8a2.1 2.1 0 0 1 2.1 2.1v2a2.4 2.4 0 0 0 0 4.8v2a2.1 2.1 0 0 1-2.1 2.1H5.6a2.1 2.1 0 0 1-2.1-2.1v-2a2.4 2.4 0 0 0 0-4.8v-2ZM14.4 9v1.6M14.4 13.4V15"
 );
 
 /** The group a plan is sent to. */

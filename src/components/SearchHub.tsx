@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import CategoryIcon from "@/components/CategoryIcon";
-import { IconCall, IconPinSolid } from "@/components/icons";
+import { IconCall, IconCompass, IconPinSolid } from "@/components/icons";
 import { categories } from "@/lib/place-kit";
 import { CALL_ACTION, ROUTE_ACTIONS } from "@/lib/wain-hub";
 
@@ -48,7 +48,7 @@ export default function SearchHub({
               onClick={onNavigate}
               className="flex min-h-tap items-center gap-2 rounded-full border border-line-control bg-white px-3.5 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
             >
-              <CategoryIcon name={cat.icon} className="size-5 text-ink-900" />
+              <CategoryIcon name={cat.icon} className="size-4 text-ink-500" />
               {cat.ar}
             </Link>
           </li>
@@ -87,12 +87,10 @@ export default function SearchHub({
               onClick={onNavigate}
               className="inline-flex min-h-tap items-center gap-2 text-sm font-semibold text-ink-500 underline underline-offset-4 transition hover:text-ink-700"
             >
-              {/* «كل الأماكن» carries the sign «الكل» has on the chips: one
-                  thing, one sign. */}
               {action.icon === "compass" ? (
-                <CategoryIcon name="all" className="size-4 text-ink-900" />
+                <IconCompass className="size-4" aria-hidden="true" />
               ) : (
-                <IconPinSolid className="size-4 text-coral-600" aria-hidden="true" />
+                <IconPinSolid className="size-4" aria-hidden="true" />
               )}
               {action.ar}
             </Link>

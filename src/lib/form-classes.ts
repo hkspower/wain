@@ -11,8 +11,11 @@
  */
 
 const FIELD_BASE =
-  "w-full rounded-xl border border-line-control bg-white text-ink-800 shadow-sm outline-none " +
-  "transition placeholder:text-ink-500/50 focus:border-ink-900";
+  "block w-full rounded-xl border border-line-control bg-white text-ink-800 shadow-sm outline-none " +
+  "transition placeholder:text-ink-500/80 focus:border-ink-900";
+// `block`: a textarea sits on a line of text otherwise, and the hint under one
+// stood 7px lower than the hint under a field.
+// The example in an empty field is read, not only seen: at 50% it was 2.4:1.
 // No focus halo here: a text field matches :focus-visible on a click too, so
 // globals.css's own ring always showed instead. The pale blue halo that
 // sat here was hidden by it, and at ~1.1:1 on white would have failed contrast

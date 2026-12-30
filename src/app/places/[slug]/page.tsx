@@ -132,7 +132,9 @@ export default async function PlacePage({
       <h2 className="mb-3 font-display text-xl font-bold text-ink-900">
         أماكن مشابهة
       </h2>
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4" data-similar="">
+      {/* Two to a row on a phone and never three; one, when the letters are so
+          large that half the row is under 8.5rem. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(max(8.5rem,calc(50%-0.25rem)),1fr))] gap-2 md:grid-cols-4" data-similar="">
         {related.map((p) => (
           <PlaceCard key={p.slug} place={p} awayKm={distanceKm(place, p)} />
         ))}

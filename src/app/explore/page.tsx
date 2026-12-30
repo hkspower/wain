@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import PageStart from "@/components/PageStart";
+import ExploreClient from "./ExploreClient";
+import BackButton from "@/components/BackButton";
 
 export const metadata: Metadata = {
   title: "استكشف",
@@ -9,7 +11,13 @@ export const metadata: Metadata = {
   alternates: { canonical: "/explore/" },
 };
 
-/** The whole list, one view of the one-screen app (components/app/AppFrame). */
 export default function ExplorePage() {
-  return <PageStart />;
+  return (
+    <>
+      <BackButton />
+      <Suspense>
+        <ExploreClient />
+      </Suspense>
+    </>
+  );
 }

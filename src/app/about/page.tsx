@@ -13,13 +13,14 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <div className="measure mx-auto max-w-3xl gutter py-2 sm:py-3">
-      <PageTop />
+    <>
+    <PageTop />
+    <div className="mx-auto max-w-3xl gutter py-2 sm:py-3">
       <h1 className="font-display text-3xl font-bold text-ink-900 sm:text-4xl">
         وين؟ شنو هذا
       </h1>
 
-      <div className="mt-7 space-y-5 text-lg leading-relaxed text-ink-600">
+      <div className="measure mt-7 space-y-5 text-lg leading-relaxed text-ink-600">
         <p>
           <strong className="text-ink-900">وين</strong> كلمة نقولها كل يوم — في جروب
           العايلة، في جروب الربع، كل خميس من زمان:{" "}
@@ -36,7 +37,7 @@ export default function AboutPage() {
         </p>
       </div>
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-3">
+      <div className="mt-10 grid gap-3 sm:grid-cols-3 sm:gap-4">
         {[
           {
             icon: <IconPinSolid className="size-5" />,
@@ -54,60 +55,43 @@ export default function AboutPage() {
             text: "المكان بالوقت والموقع، جاهز للجروب.",
           },
         ].map((item) => (
-          <div key={item.title} className="rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">
-            <span className="grid size-10 place-items-center rounded-2xl bg-sun-100 text-ink-900" aria-hidden="true">
+          // On a phone the icon stands beside the words: above them it left half
+          // of each box empty.
+          <div
+            key={item.title}
+            className="flex items-start gap-3 rounded-3xl border border-line bg-white p-4 shadow-xs sm:block sm:p-5"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sun-300 text-ink-900" aria-hidden="true">
               {item.icon}
             </span>
-            <h2 className="mt-2 font-display text-lg font-semibold text-ink-900">{item.title}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-ink-500">{item.text}</p>
+            <div className="min-w-0 sm:mt-2.5">
+              <h2 className="font-display text-lg font-semibold leading-snug text-ink-900">{item.title}</h2>
+              <p className="mt-0.5 text-sm text-ink-500">{item.text}</p>
+            </div>
           </div>
         ))}
       </div>
 
-      <div className="mt-10 rounded-3xl bg-sea-400 p-4 sm:p-5 text-center text-ink-900 shadow-xs">
-        <p className="font-display text-2xl font-bold">
+      {/* The page's one big box, with the way on inside it: the button stood
+          alone under the count it was about. */}
+      <div className="mt-10 rounded-3xl bg-sea-400 px-5 py-8 text-center text-ink-900 sm:py-10">
+        <p className="font-display text-2xl font-bold sm:text-3xl">
           {countAr(places.length, PLACES_COUNT)} جاهز لك
         </p>
-        <p className="mt-1 text-sm">من أبراج الكويت لين مقاهي المباركية.</p>
-      </div>
-
-      <div className="mt-10 text-center">
+        <p className="mt-1.5">من أبراج الكويت لين مقاهي المباركية.</p>
         <Link
           href="/explore"
-          className="inline-flex items-center gap-2 rounded-2xl bg-ink-900 px-6 py-3 font-display text-lg font-semibold text-white shadow-md transition hover:bg-ink-800 active:scale-[0.98]"
+          className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink-900 px-6 font-display text-lg font-semibold text-white transition hover:bg-ink-700 active:scale-[0.98]"
         >
           يالله نبدأ
           <IconGo className="size-5" />
         </Link>
       </div>
 
-      {/**
-        * The two links the footer used to be the only home for.
-        *
-        * Removing the footer orphaned four routes. «طلباتي» and «دوري» moved to
-        * the header, where live state belongs; these two are neither live nor
-        * frequent, and a privacy policy nobody can reach is not a privacy
-        * policy. This page is one tap from every screen — «عن وين» is in the
-        * header — so two taps reaches both, at a cost of nothing on the other
-        * nine routes.
-        */}
-      <div className="mt-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-line pt-6 text-sm">
-        <Link
-          href="/add"
-          className="flex min-h-tap items-center gap-1.5 font-semibold text-ink-700 transition hover:text-ink-900"
-        >
-          سجّل مكانك
-          <span className="rounded-full bg-palm-500/12 px-1.5 py-0.5 text-xs font-semibold text-palm-700">
-            مجاناً
-          </span>
-        </Link>
-        <Link
-          href="/privacy"
-          className="flex min-h-tap items-center text-ink-500 transition hover:text-ink-900"
-        >
-          الخصوصية والكوكيز
-        </Link>
-      </div>
+      {/* «سجّل مكانك» and the privacy page were linked here because nothing else
+          led to them. The footer does now, on every page, and on this one it
+          said both again a line lower. */}
     </div>
+    </>
   );
 }

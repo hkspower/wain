@@ -149,13 +149,6 @@ nav.app-chrome {
   min-height: var(--tabbar);
 }
 
-/* The app's own top bar (WainApp): the box, and the row of categories under it.
-   3.5rem and 3rem, and the line under them. The full map starts where it ends
-   and the sticky map beside a list stands under it. */
-:root {
-  --app-top: calc(6.5rem + 1px + env(safe-area-inset-top));
-}
-
 /* Room under the last line of a page: the bar's, or the hardware's. */
 body {
   padding-bottom: calc(var(--tabbar) + var(--foot));
@@ -190,50 +183,10 @@ html:has([data-dark-end]) {
 }
 
 /* The footer is for pages that scroll through to an end. /find ends on a dark
-   half, and سالم's chat and the full map are fixed screens, so a light strip
-   would sit under one and behind the others. */
-body:has([data-dark-end], [data-salem-frame], [data-map-view]) .site-footer {
+   half and /salem is a fixed full-screen chat, so a light strip would sit under
+   one and behind the other. */
+body:has([data-dark-end], [data-salem-frame]) .site-footer {
   display: none;
-}
-
-/* A shared search («/search/?q=…») is the same HTML as the list, and the words
-   are read once the script has arrived: 52 places flashed in front of the four
-   asked for. layout.tsx marks the page before it paints and WainApp takes the
-   mark off. If the script never comes, the list is what there is to show. */
-@keyframes show-late {
-  to {
-    visibility: visible;
-  }
-}
-html[data-asking] [data-browse] {
-  visibility: hidden;
-  animation: show-late 0s 5s forwards;
-}
-
-/* A place, slid up over the app (components/app/PlaceSheet). What is inside is
-   the place's own page, and its way back and its logo are for a page: the
-   sheet's bar is the way out here. */
-[data-place-sheet] :is([data-back-spacer], [data-back-button]) {
-  display: none;
-}
-html:has([data-place-sheet]) {
-  overflow: hidden;
-}
-@keyframes sheet-in {
-  from {
-    transform: translateY(100%);
-  }
-}
-.animate-sheet-in {
-  animation: sheet-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-@keyframes dim-in {
-  from {
-    opacity: 0;
-  }
-}
-.animate-dim-in {
-  animation: dim-in 0.2s ease-out;
 }
 
 /* The live map's tiles, smooth in Safari as they are everywhere else. Leaflet
@@ -245,41 +198,6 @@ html:has([data-place-sheet]) {
    because its stylesheet arrives with the map and lands after this one. */
 .leaflet-container.leaflet-safari .leaflet-tile {
   image-rendering: auto;
-}
-
-/* The street picture, a step quieter than OpenStreetMap draws it. Its motorways
-   are pink and red, and so are our pins: at full strength a pin on the Fifth
-   Ring was one more piece of road. On the whole map and not on each tile, so a
-   pan costs one pass; the pins are drawn over this, not in it. The ground is
-   the land's own colour while the picture is on its way: Leaflet's is grey. */
-.map-tone {
-  filter: saturate(0.55) contrast(0.94) brightness(1.05);
-}
-.leaflet-container.map-tone {
-  background: var(--color-sand-100);
-}
-
-/* A place's name over that picture: a halo rather than a box, so the street
-   under it still reads. The place being pointed at gets the box. */
-.map-name {
-  text-shadow:
-    0 0 2px var(--color-white),
-    0 0 2px var(--color-white),
-    1px 1px 1px var(--color-white),
-    -1px -1px 1px var(--color-white),
-    1px -1px 1px var(--color-white),
-    -1px 1px 1px var(--color-white);
-}
-.map-name-on {
-  text-shadow: none;
-}
-.map-name-on::before {
-  content: "";
-  position: absolute;
-  inset: -3px -7px;
-  z-index: -1;
-  border-radius: 7px;
-  background: var(--color-ink-900);
 }
 
 /* While a call is on screen the page behind it does not scroll. WainAiCall
@@ -322,9 +240,6 @@ html[data-call-bar] [data-salem-frame] {
 html {
   scroll-padding-top: calc(3.75rem + env(safe-area-inset-top));
   scroll-padding-bottom: calc(var(--tabbar) + var(--foot));
-}
-html:has([data-app]:not([hidden])) {
-  scroll-padding-top: calc(var(--app-top) + 0.75rem);
 }
 html[data-call-bar] {
   scroll-padding-bottom: calc(4.0625rem + var(--tabbar) + var(--foot));
@@ -454,7 +369,7 @@ main[tabindex="-1"]:focus {
 
    A picture with its sun as the button. The box is a size container so that
    what lies on the picture can be sized in `cqw` — a share of the PICTURE,
-   whatever the band it shows through measures. A type-scale step would
+   which is the whole screen's width at every size. A type-scale step would
    put the label on the disc at one size and the disc at another; these grow
    with the drawing they are written on, and stop at the scale's floor (11px
    for «ابدأ») rather than going under it on a narrow phone.
