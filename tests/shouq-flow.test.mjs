@@ -192,12 +192,13 @@ const onCall = (p) =>
 const hangUp = (p) => p.locator('#wain-ai-panel button', { hasText: 'إنهاء المكالمة' }).click({ timeout: 5000 }).catch(() => {});
 const callAgain = (p) => p.locator('#wain-ai-panel button', { hasText: 'اتصل مرة ثانية' }).click({ timeout: 5000 }).catch(() => {});
 
-await section('the button is on /find, and nowhere else', async () => {
+await section('her button is on her call centre, and nowhere else', async () => {
   /**
    * She used to be in the root layout, then in the /search query box, then in
-   * the box AND the search dead end AND /find. Since 1 October she is on /find
-   * alone, on request: one way to call her. /search names the call as a link
-   * to /find rather than drawing a second button.
+   * the box AND the search dead end AND /find. Since 1 October there is one way
+   * to call her, on request: her call centre, which is /callcenter and /find
+   * since 23 December. /search names the call as a link rather than drawing a
+   * second button.
    *
    * Visibility, not presence. The call itself stays mounted above the router
    * so it survives the push to /search and `open_place` — the widget element is
@@ -207,6 +208,8 @@ await section('the button is on /find, and nowhere else', async () => {
   const { ctx, p } = await fresh();
   await p.goto(B + '/find/', { waitUntil: 'networkidle' });
   ok('she is offered on /find', await fab(p).isVisible());
+  await p.goto(B + '/callcenter/', { waitUntil: 'networkidle' });
+  ok('and on /callcenter, the same screen', await fab(p).isVisible());
 
   const elsewhere = [];
   for (const path of ['/', '/search/', '/explore/', '/about/', '/privacy/', '/add/', '/places/kuwait-towers/']) {
@@ -423,6 +426,32 @@ await section('turned sideways, the call stays out of the notch', async () => {
   });
   ok('nothing on the call sheet sits under the notch or a corner', under.length === 0, under.slice(0, 4).join(' · '));
   await ctx.close();
+});
+
+await section('she stays where she is while the words under her change', async () => {
+  /**
+   * The free call's screen is her face and a line or two under it, centred, so
+   * every line that came or went moved her: 12px down as the call connected and
+   * 14 more as she heard the question (23 December). The face on a phone's call
+   * screen does not move.
+   */
+  for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+    const at = {};
+    for (const [what, options, wait] of [
+      ['ringing', { neverStarts: true }, 900],
+      ['connected', { stayOpen: true }, 1800],
+      ['heard', { heardNeverEnds: true }, 1800],
+    ]) {
+      const { ctx, p } = await fresh({ ...options, viewport });
+      await call(p);
+      await p.waitForTimeout(wait);
+      at[what] = await p.locator('#wain-ai-panel img').first().evaluate((e) => Math.round(e.getBoundingClientRect().top)).catch(() => null);
+      at[`${what} says`] = (await p.locator('#wain-ai-panel p').allTextContents().catch(() => [])).join(' / ').slice(0, 60);
+      await ctx.close();
+    }
+    ok(`${viewport.width}: control: three different screens`, at['ringing says'].includes('نوصّلك') && at['connected says'].includes('قول وش تبي') && at['heard says'].includes('قهوة هادية'), JSON.stringify(at));
+    ok(`${viewport.width}: her face is at one height on all of them`, at.ringing !== null && at.ringing === at.connected && at.connected === at.heard, JSON.stringify(at));
+  }
 });
 
 await section('the hang-up does not come back as a failure', async () => {
@@ -696,7 +725,7 @@ await section('after the answer, the call waits for the next question', async ()
    * the free call until 14 October, and the owner asked for follow-ups without
    * a limit. The sheet shrinks to a bar over the results the moment the answer
    * lands: the page is the answer, so it has to be seen and scrolled; the one
-   * thing left to press is «اسأل مرة ثانية», and it is a tap of its own
+   * thing left to press is «سؤال ثاني», and it is a tap of its own
    * because WebKit starts recognition only inside a gesture.
    */
   const { ctx, p, errors } = await fresh({ transcript: 'قهوة هادية', at: new Date('2026-01-15T11:00:00Z') });
@@ -708,7 +737,7 @@ await section('after the answer, the call waits for the next question', async ()
   ok('and the full sheet is gone', (await p.locator('#wain-ai-panel').count()) === 0);
   const barText = (await bar.textContent().catch(() => '')) ?? '';
   ok('it names her and what she searched for', barText.includes('شوق') && barText.includes('قهوة هادية'), barText.slice(0, 120));
-  ok('and offers the next question', barText.includes('اسأل مرة ثانية'), barText.slice(0, 120));
+  ok('and offers the next question', barText.includes('سؤال ثاني'), barText.slice(0, 120));
   ok('the page behind it is not locked', await p.evaluate(() => !document.documentElement.hasAttribute('data-call-open')));
   // Nor out of reach: the full sheet makes the page inert, and the bar must
   // give it back, or the answer is a page nobody can press.
@@ -729,9 +758,9 @@ await section('after the answer, the call waits for the next question', async ()
   ok('the bar sits at the foot of the screen, above the tab bar when it is drawn', !!under && Math.abs(under.bottom - under.expect) < 1 && under.h >= 48, JSON.stringify(under));
 
   await p.evaluate(() => { window.__startInGesture = null; window.__nextTranscript = 'بحر'; });
-  await bar.getByRole('button', { name: 'اسأل مرة ثانية' }).click({ timeout: 4000 }).catch(() => {});
+  await bar.getByRole('button', { name: 'سؤال ثاني' }).click({ timeout: 4000 }).catch(() => {});
   await p.waitForSelector('#wain-ai-panel', { timeout: 4000 }).catch(() => {});
-  ok('«اسأل مرة ثانية» brings the sheet back, ringing', (await p.locator('#wain-ai-panel').textContent().catch(() => '')).includes('يرن'));
+  ok('«سؤال ثاني» brings the sheet back, ringing', (await p.locator('#wain-ai-panel').textContent().catch(() => '')).includes('يرن'));
   ok('and starts listening inside its own tap, as WebKit requires', (await p.evaluate(() => window.__startInGesture)) === true,
     String(await p.evaluate(() => window.__startInGesture)));
   await p.waitForURL((u) => decodeURIComponent(u.href).includes('بحر'), { timeout: 9000 }).catch(() => {});
@@ -854,6 +883,8 @@ await section("سالم's free call lands on his chat, not on her card", async (
    */
   const { ctx, p, errors } = await fresh({ transcript: 'قهوة هادية', at: new Date('2026-01-15T11:00:00Z') });
   await p.goto(B + '/salem/', { waitUntil: 'networkidle' });
+  const unsent = p.locator('#salem-q');
+  await unsent.fill('نص رسالة', { timeout: 3000 }).catch(() => {});
   await p.getByRole('button', { name: 'كلّم سالم' }).click({ timeout: 4000 }).catch(() => {});
   await p.waitForSelector('#wain-ai-panel', { timeout: 6000 }).catch(() => {});
   const ringing = (await p.locator('#wain-ai-panel').textContent().catch(() => '')) ?? '';
@@ -872,6 +903,10 @@ await section("سالم's free call lands on his chat, not on her card", async (
   const text = (await log.textContent().catch(() => '')) ?? '';
   ok('as a question, not as «from her call»', !text.includes('من مكالمتك مع شوق'), text.slice(0, 160));
   ok('on the same page', new URL(p.url()).pathname === '/salem/', p.url());
+  // A push of his own page would have opened a new chat over this one, and the
+  // words the caller had not sent went with it (2 December's scan, C21).
+  ok('and words typed but not sent before the call are still in the box',
+    (await unsent.inputValue({ timeout: 2000 }).catch(() => '')) === 'نص رسالة');
   const bar = p.locator('#wain-ai-bar');
   await bar.waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
   ok('and the bar waits there in his name', ((await bar.textContent().catch(() => '')) ?? '').includes('سالم'));
@@ -886,7 +921,7 @@ await section("سالم's free call lands on his chat, not on her card", async (
   /**
    * The next step after his call is typing a follow-up, and the bar sat on the
    * box: 61px at z-60 over the chat's form, so a tap on the input landed on
-   * the bar — at 320×568 on «اسأل مرة ثانية», which rang again (15 October).
+   * the bar — at 320×568 on «سؤال ثاني», which rang again (15 October).
    * The page-room rule for the bar pads <main>, and this chat is a fixed frame.
    */
   // A home bar under all of it (34px, an iPhone's), so each mode's own inset
@@ -945,7 +980,11 @@ await section('a call whose code cannot be loaded does not take the site down', 
     if (!failing) return route.fallback();
     const r = await route.fetch();
     const body = await r.text();
-    if (body.includes('wain-ai-panel')) return route.abort('failed');
+    // The talking face is the one string only the call carries. The panel's id
+    // is the launcher's too, and once /find and /callcenter were one screen its
+    // chunk was a shared one: this failed the page's own code with the call's,
+    // and nothing on the page could be pressed at all.
+    if (body.includes('shouq--talking')) return route.abort('failed');
     return route.fulfill({ response: r, body });
   });
   await dial(p);
@@ -1259,7 +1298,7 @@ await section('a caller who keeps talking is stopped at the cap, and answered', 
 
 await section('شوق has a face, and it is alive', async () => {
   // She was five vertical bars — a picture of audio, on a button whose own
-  // label says «اضغط عشان تكلّم شوق». The mark is a smiling face now, and
+  // label says «كلّم شوق». The mark is a smiling face now, and
   // these hold the two things that make a face read as a person rather than
   // a sticker: she blinks while she waits, and her mouth only moves once
   // somebody has actually picked up.
@@ -1268,15 +1307,15 @@ await section('شوق has a face, and it is alive', async () => {
 
   // This read the small launcher in the /search box (a handset with voice
   // arcs), then — from 1 October — /find's portrait button, her photo filling
-  // the circle. Since 2 October (on request: one big call button on a drawn
-  // phone) her photo is on the PHONE'S SCREEN and the button is a phone's
-  // call button: a handset, no photo, no arcs. At rest it is still.
+  // the circle. Since 2 October (on request: one big call button) her photo is
+  // above it, on her card, and the button is a phone's call button: a handset,
+  // no photo, no arcs. At rest it is still.
   const launcher = fab(p);
-  ok('the one launcher is a call button on the phone, her photo on the screen above it',
+  ok('her launcher is a call button, her photo on the card above it',
     (await launcher.locator('img').count()) === 0 &&
     (await launcher.locator('svg').count()) === 1 &&
     (await launcher.locator('[data-part="waves"]').count()) === 0 &&
-    (await p.locator('[data-phone] img[src*="shouq-face"]').count()) === 1);
+    (await p.locator('section[aria-label="اتصال"] img[src*="shouq-face"]').count()) === 1);
   ok('and it is still while nothing is happening: no ring pulse',
     (await launcher.locator('.animate-ping').count()) === 0);
 
@@ -1588,8 +1627,8 @@ await section('when the sheet shrinks to the bar, the bar takes the focus the sh
       const a = document.activeElement;
       return { inBar: !!document.getElementById('wain-ai-bar')?.contains(a), text: (a?.textContent ?? '').trim().slice(0, 30), tag: a?.tagName ?? null };
     }).catch(() => null);
-    ok(`${label}: focus is on the bar's «اسأل مرة ثانية», not on the page's body`,
-      !!where?.inBar && where.text.includes('اسأل مرة ثانية'), JSON.stringify(where));
+    ok(`${label}: focus is on the bar's «سؤال ثاني», not on the page's body`,
+      !!where?.inBar && where.text.includes('سؤال ثاني'), JSON.stringify(where));
     await ctx.close();
   }
 });
@@ -1643,45 +1682,203 @@ await section('a bar the caller leaves by a link does not move focus on the page
   await ctx.close();
 });
 
-await section("سالم's call from his chat on /callcenter answers there, without leaving the page", async () => {
+const HERS = 'section[aria-label="اتصال"]';
+const HIS = 'section[aria-label="اكتب"]';
+
+await section("on her call centre each card's call is answered by whoever was called", async () => {
   /**
-   * /callcenter holds his chat inline, on its «سالم» tab, and his header call
-   * is placed from there. Whether his chat was open used to be read off the
-   * path alone (/salem), so his free call pushed /salem/?q=…: the inline chat
-   * was unmounted, the words the caller had not sent yet were lost, and Back
-   * came home to the شوق tab (2 December's call-centre scan, C21).
+   * Two call buttons on one page since 23 December: hers, and his on his card
+   * under it. His answer has to be his, in his chat, though the page he was
+   * called from has none of it. (It had the whole chat behind a tab until then,
+   * and the answer landed there: 2 December's scan, C21.)
    */
-  const { ctx, p, errors } = await fresh({ transcript: 'بحر', at: new Date('2026-01-15T11:00:00Z') });
-  await p.goto(B + '/callcenter/', { waitUntil: 'networkidle' });
-  await p.getByRole('tab', { name: 'سالم' }).click({ timeout: 4000 }).catch(() => {});
-  const box = p.locator('#salem-q');
-  await box.waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
-  await box.fill('نص رسالة', { timeout: 3000 }).catch(() => {});
-  ok('control: his chat is open on /callcenter, with words in its box not yet sent',
-    (await p.locator('#cc-panel-salem').count()) === 1 && (await box.inputValue({ timeout: 2000 }).catch(() => '')) === 'نص رسالة');
-  await p.locator('#cc-panel-salem').getByRole('button', { name: 'كلّم سالم' }).first().click({ timeout: 4000 }).catch(() => {});
-  const log = p.locator('#cc-panel-salem [role="log"]');
-  const asked = await log.locator('.justify-end p', { hasText: 'بحر' }).first()
-    .waitFor({ state: 'visible', timeout: 9000 }).then(() => true, () => false);
-  ok('the question lands on his chat here, as the caller\'s own line', asked);
-  ok('and is answered there with places', await log.locator('a[href^="/places/"]').first()
-    .waitFor({ state: 'attached', timeout: 9000 }).then(() => true, () => false));
-  ok('on the same page', new URL(p.url()).pathname === '/callcenter/', p.url());
-  ok('his chat is still open', (await p.locator('#cc-panel-salem').count()) === 1);
-  ok('and the words not yet sent are still in its box', (await box.inputValue({ timeout: 2000 }).catch(() => '')) === 'نص رسالة');
-  const bar = p.locator('#wain-ai-bar');
-  await bar.waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
-  ok('the bar waits here in his name', ((await bar.textContent().catch(() => '')) ?? '').includes('سالم'));
-  ok('no page errors through it', errors.length === 0, errors.join(' | '));
-  await ctx.close();
+  const at = new Date('2026-01-15T11:00:00Z');
   {
-    // Control: her call from the شوق tab is answered on her results page, as before.
-    const { ctx: c2, p: p2 } = await fresh({ transcript: 'قهوة هادية' });
-    await p2.goto(B + '/callcenter/', { waitUntil: 'networkidle' });
-    await p2.locator('#cc-panel-shouq button[data-shouq-launcher]').first().click({ timeout: 4000 }).catch(() => {});
-    const there = await p2.waitForURL((u) => new URL(u).pathname === '/search/' && decodeURIComponent(u.href).includes('قهوة هادية'), { timeout: 9000 }).then(() => true, () => false);
-    ok('control: her call from the شوق tab still answers on /search', there, decodeURIComponent(p2.url()));
-    await c2.close();
+    const { ctx, p, errors } = await fresh({ transcript: 'بحر', at });
+    await p.goto(B + '/callcenter/', { waitUntil: 'networkidle' });
+    await p.locator(`${HIS} [data-shouq-launcher]`).click({ timeout: 4000 }).catch(() => {});
+    await p.waitForSelector('#wain-ai-panel', { timeout: 6000 });
+    const ringing = (await sheet(p).textContent({ timeout: 2000 }).catch(() => '')) ?? '';
+    ok('from his card the sheet rings in his name', ringing.includes('سالم') && !ringing.includes('شوق'), ringing.slice(0, 120));
+    ok('…and his chat is where it is answered', await p.waitForURL((u) => new URL(u).pathname === '/salem/', { timeout: 9000 }).then(() => true, () => false), p.url());
+    const log = p.locator('[role="log"]');
+    ok('…asked there as the caller\'s own line', await log.locator('.justify-end p', { hasText: 'بحر' }).first()
+      .waitFor({ state: 'visible', timeout: 9000 }).then(() => true, () => false));
+    ok('…with places', await log.locator('a[href^="/places/"]').first()
+      .waitFor({ state: 'attached', timeout: 9000 }).then(() => true, () => false));
+    const bar = p.locator('#wain-ai-bar');
+    await bar.waitFor({ state: 'visible', timeout: 6000 }).catch(() => {});
+    ok('…and the bar waits there in his name', ((await bar.textContent({ timeout: 2000 }).catch(() => '')) ?? '').includes('سالم'));
+    ok('no page errors through it', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await fresh({ transcript: 'قهوة هادية', at });
+    await p.goto(B + '/callcenter/', { waitUntil: 'networkidle' });
+    await p.locator(`${HERS} [data-shouq-launcher]`).click({ timeout: 4000 }).catch(() => {});
+    const there = await p.waitForURL((u) => new URL(u).pathname === '/search/' && decodeURIComponent(u.href).includes('قهوة هادية'), { timeout: 9000 }).then(() => true, () => false);
+    ok('from hers, her results page', there, decodeURIComponent(p.url()));
+    await ctx.close();
+  }
+});
+
+await section('a phone that cannot listen still gets an answer: six numbers', async () => {
+  /**
+   * A call that could not hear ended on a sentence, with a way to type or a
+   * redial that fails the same way. The six numbers of her call centre are on
+   * that screen since 23 December, so the call ends with an answer all the same.
+   */
+  const at = new Date('2026-01-15T11:00:00Z');
+  const keys = (p) => p.locator('#wain-ai-panel [data-call-keys] button');
+  const failed = async (p) => {
+    await p.waitForSelector('#wain-ai-panel [role=alert]', { timeout: 6000 });
+    await keys(p).first().waitFor({ timeout: 4000 }).catch(() => {});
+    return keys(p).count();
+  };
+  for (const [what, options] of [
+    ['speech switched off', { error: 'service-not-allowed' }],
+    ['a browser with no recogniser', { noRecognition: true }],
+    ['no microphone', { error: 'audio-capture', errorFirst: true }],
+    ['the microphone refused', { error: 'not-allowed' }],
+  ]) {
+    const { ctx, p } = await fresh(options);
+    await call(p);
+    const n = await failed(p);
+    ok(`${what}: six numbers to press`, n === 6, `${n} keys`);
+    await ctx.close();
+  }
+  {
+    // The sheet's body is laid out from its foot, for the agent's own box, and a
+    // screen too tall for a phone on its side opened there: two rows of numbers,
+    // and what had gone wrong a scroll above them (23 December).
+    const { ctx, p } = await fresh({ error: 'service-not-allowed', viewport: { width: 844, height: 390 } });
+    await call(p);
+    await failed(p);
+    await p.waitForTimeout(300);
+    const seen = await p.evaluate(() => {
+      const words = document.querySelector('#wain-ai-panel [role=alert]');
+      const b = words.getBoundingClientRect();
+      const key = document.querySelector('#wain-ai-panel [data-call-keys] button').getBoundingClientRect();
+      const at = (x, y) => document.elementFromPoint(x, y);
+      return {
+        words: at(b.left + b.width / 2, b.top + b.height / 2) === words, top: Math.round(b.top),
+        number: !!at(key.left + key.width / 2, key.top + key.height / 2)?.closest('[data-call-keys] button'), key: Math.round(key.top),
+      };
+    }).catch((e) => ({ threw: String(e) }));
+    ok('on its side: what went wrong is what is read first, with the numbers under it', seen.words === true && seen.number === true, JSON.stringify(seen));
+    await ctx.close();
+  }
+  {
+    // The next call may hear what this one did not, so the redial is the way on.
+    const { ctx, p } = await fresh({ error: 'no-speech' });
+    await call(p);
+    await p.waitForSelector('#wain-ai-panel [role=alert]', { timeout: 6000 });
+    await p.waitForTimeout(800);
+    ok('«ما سمعناك» has none', (await keys(p).count()) === 0 && (await sheet(p).textContent({ timeout: 2000 }).catch(() => '')).includes('ما سمعناك'));
+    await ctx.close();
+  }
+  {
+    const { ctx, p, errors } = await fresh({ recorded: true, error: 'not-allowed', at });
+    await call(p);
+    await failed(p);
+    await keys(p).nth(2).click({ timeout: 4000 }).catch(() => {});
+    const there = await p.waitForURL((u) => new URL(u).searchParams.get('q') === 'بحر', { timeout: 6000 }).then(() => true, () => false);
+    ok('«٣» on her call asks for the sea on /search, with the sheet out of the way', there && (await sheet(p).count()) === 0, decodeURIComponent(p.url()));
+    await p.waitForFunction(() => window.__clips.length >= 1, null, { timeout: 8000 });
+    const clips = await p.evaluate(() => window.__clips);
+    ok('…and she says the answer, in her recorded voice', /^try-.*\.mp3$/.test(clips[0] ?? ''), JSON.stringify(clips));
+    // One answer was asked for. The call itself leaves read-aloud on («the
+    // voice toggle is left on», above); a key must not.
+    ok('…without leaving read-aloud switched on', (await p.evaluate(() => localStorage.getItem('wain-voice-enabled'))) !== '1');
+    ok('no page errors through it', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await fresh({ noRecognition: true, at });
+    await p.goto(B + '/callcenter/', { waitUntil: 'networkidle' });
+    await p.locator(`${HIS} [data-shouq-launcher]`).click({ timeout: 4000 }).catch(() => {});
+    await failed(p);
+    // On his own page that link is left out, his box being there already. His
+    // card is on a page with no box of his. One link and not two: beside it was
+    // «رجوع لسالم», back to a chat the caller had not been in.
+    const ways = await p.locator('#wain-ai-panel a[href="/salem/"]').allTextContents().catch(() => []);
+    ok('his call from his card offers his chat, once, as somewhere new', JSON.stringify(ways) === JSON.stringify(['اكتب لسالم']), JSON.stringify(ways));
+    await keys(p).nth(2).click({ timeout: 4000 }).catch(() => {});
+    ok('…and a number on it is asked of him, in his chat',
+      await p.waitForURL((u) => new URL(u).pathname === '/salem/', { timeout: 6000 }).then(() => true, () => false)
+        && await p.locator('[role="log"] .justify-end p', { hasText: 'بحر' }).first().waitFor({ state: 'visible', timeout: 9000 }).then(() => true, () => false), p.url());
+    await ctx.close();
+  }
+  {
+    // On his page already: a push there remounts nothing, so the question is
+    // handed to the chat that is open.
+    const { ctx, p } = await fresh({ noRecognition: true, at });
+    await p.goto(B + '/salem/', { waitUntil: 'networkidle' });
+    await p.getByRole('button', { name: 'كلّم سالم' }).click({ timeout: 4000 }).catch(() => {});
+    await failed(p);
+    await keys(p).nth(2).click({ timeout: 4000 }).catch(() => {});
+    ok('…and from his own page, in the chat behind the sheet',
+      await p.locator('[role="log"] .justify-end p', { hasText: 'بحر' }).first().waitFor({ state: 'visible', timeout: 9000 }).then(() => true, () => false)
+        && new URL(p.url()).pathname === '/salem/', p.url());
+    await ctx.close();
+  }
+});
+
+await section('each call is kept on the device, for her call centre\'s list', async () => {
+  // Who and what, newest first; when it was is call-log.test's.
+  const kept = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('wain:calls:v1') ?? '[]').map((c) => `${c.who}:${c.q}`).join(' | ')).catch(() => 'unread');
+  const until = (p, n) => p.waitForFunction((n) => JSON.parse(localStorage.getItem('wain:calls:v1') ?? '[]').length >= n, n, { timeout: 6000 });
+  {
+    const { ctx, p } = await fresh({ transcript: 'قهوة هادية' });
+    await call(p);
+    await p.locator('#wain-ai-bar').waitFor({ state: 'visible', timeout: 9000 }).catch(() => {});
+    await until(p, 1);
+    // Heard while the sheet was still ringing: this stub is as quick as a caller
+    // who speaks on the tap, and that call was the one that was not kept.
+    ok('an answered call: hers, and what she heard', (await kept(p)) === 'shouq:قهوة هادية', await kept(p));
+    await p.evaluate(() => { window.__nextTranscript = 'بحر'; });
+    await p.locator('#wain-ai-bar button', { hasText: 'سؤال ثاني' }).click({ timeout: 4000 }).catch(() => {});
+    await until(p, 2);
+    ok('…and the question after it is a line of its own', (await kept(p)) === 'shouq:بحر | shouq:قهوة هادية', await kept(p));
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await fresh({ stayOpen: true });
+    await call(p);
+    await onCall(p);
+    await hangUp(p);
+    await until(p, 1);
+    ok('hung up with nothing asked: the call is kept, with no question', (await kept(p)) === 'shouq:null', await kept(p));
+    await ctx.close();
+  }
+  {
+    // Heard, and hung up on before the engine had decided they were done.
+    const { ctx, p } = await fresh({ heardNeverEnds: true, transcript: 'مطعم' });
+    await call(p);
+    await p.waitForFunction(() => document.querySelector('#wain-ai-panel')?.textContent.includes('مطعم'), null, { timeout: 6000 });
+    await hangUp(p);
+    await until(p, 1);
+    ok('hung up on before the answer: the question is there to ask again', (await kept(p)) === 'shouq:مطعم', await kept(p));
+    await ctx.close();
+  }
+  // Neither was a call to go back to. The second was on the line, and listening,
+  // for the eight seconds of silence that end it.
+  for (const [what, options] of [['a refused microphone', { error: 'not-allowed' }], ['a call that heard nothing', { stayOpen: true }]]) {
+    const { ctx, p } = await fresh(options);
+    await call(p);
+    const said = await p.waitForSelector('#wain-ai-panel [role=alert]', { timeout: 14000 });
+    await p.waitForTimeout(300);
+    ok(`${what} is not kept`, !!said && (await kept(p)) === '', await kept(p));
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await fresh({ transcript: 'قهوة هادية' });
+    await p.goto(B + '/salem/', { waitUntil: 'networkidle' });
+    await p.getByRole('button', { name: 'كلّم سالم' }).click({ timeout: 4000 }).catch(() => {});
+    await p.locator('#wain-ai-bar').waitFor({ state: 'visible', timeout: 9000 }).catch(() => {});
+    await until(p, 1);
+    ok('his is kept as his', (await kept(p)) === 'salem:قهوة هادية', await kept(p));
+    await ctx.close();
   }
 });
 
@@ -1731,8 +1928,8 @@ await section('the call is not paid for until it is placed', async () => {
    *
    * The claim used to be «the button is there, the call it opens is not». The
    * call is still mounted — it has to be, so it outlives `open_place` — but its
-   * one button is on /find, so the privacy policy no longer invites anybody
-   * into a feature whose only move from this page was to leave it.
+   * button is on her call centre, so the privacy policy no longer invites
+   * anybody into a feature whose only move from this page was to leave it.
    */
   ok('nor offers the call from here',
     !(await p.locator('button[aria-label*="وين AI"]').first().isVisible()));
@@ -1754,7 +1951,7 @@ await section('the call is not paid for until it is placed', async () => {
   const onSearchPage = await shipped();
   ok('the search page does not ship it either', onSearchPage.length === 0, onSearchPage.join(' | '));
 
-  // The launcher was read on /search; it is /find's alone since 1 October.
+  // The launcher was read on /search; it is on her call centre since 1 October.
   await p.goto(B + '/find/', { waitUntil: 'networkidle' });
   const btn = p.locator('button[aria-label*="وين AI"]').first();
   ok('the launcher is on /find', (await btn.count()) > 0);

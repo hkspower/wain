@@ -42,8 +42,8 @@ const STATUS_LABEL: Record<TicketStatus, string> = {
 };
 
 const STATUS_TONE: Record<TicketStatus, string> = {
-  waiting: "bg-sun-100 text-sun-900",
-  called: "bg-sea-50 text-sea-700",
+  waiting: "bg-sun-100 text-ink-900",
+  called: "bg-sun-50 text-ink-900",
   served: "bg-palm-500/12 text-palm-700",
   no_show: "bg-coral-50 text-coral-700",
   left: "bg-sand-200 text-ink-600",
@@ -196,7 +196,7 @@ export default function Queue({ onCountChange }: { onCountChange?: (n: number) =
         <button
           type="button"
           onClick={() => setShowAll((v) => !v)}
-          className="min-h-tap rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
+          className="min-h-tap rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
         >
           {showAll ? "المفتوحة بس" : "كل الأدوار"}
         </button>
@@ -204,16 +204,16 @@ export default function Queue({ onCountChange }: { onCountChange?: (n: number) =
 
       {/* Call next — the one action a counter repeats all day. */}
       {next && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-sea-200 bg-sea-50 p-4 sm:p-5">
-          <span className="text-sm font-semibold text-sea-800">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-ink-900 bg-sun-100 p-4 sm:p-5">
+          <span className="text-sm font-semibold text-ink-900">
             التالي: رقم{" "}
             <strong className="font-display text-2xl">{toArabicDigits(next.number)}</strong>
-            <span className="ms-2 font-normal text-sea-700">{next.customer_name}</span>
+            <span className="ms-2 font-normal text-ink-900">{next.customer_name}</span>
           </span>
           <button
             type="button"
             onClick={() => setStatus(next, "called")}
-            className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-sea-600 px-5 text-sm font-semibold text-white transition hover:bg-sea-700"
+            className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
           >
             نادِ التالي
           </button>
@@ -281,7 +281,7 @@ export default function Queue({ onCountChange }: { onCountChange?: (n: number) =
               <li
                 key={row.id}
                 className={`flex flex-wrap items-center gap-3 rounded-3xl border bg-white p-4 sm:p-5 shadow-xs ${
-                  isFresh ? "border-sea-400 ring-2 ring-sea-200" : "border-line"
+                  isFresh ? "border-ink-900 ring-2 ring-sun-200" : "border-line"
                 }`}
               >
                 <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sand-100 font-display text-2xl font-bold text-ink-900">
@@ -300,7 +300,7 @@ export default function Queue({ onCountChange }: { onCountChange?: (n: number) =
                       </span>
                     )}
                     {isFresh && (
-                      <span role="status" className="rounded-full bg-sea-600 px-2.5 py-1 text-xs font-semibold text-white">
+                      <span role="status" className="rounded-full bg-ink-900 px-2.5 py-1 text-xs font-semibold text-white">
                         وصل الحين
                       </span>
                     )}
@@ -311,7 +311,7 @@ export default function Queue({ onCountChange }: { onCountChange?: (n: number) =
                 {row.customer_phone && (
                   <a
                     href={`tel:+965${row.customer_phone}`}
-                    className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
+                    className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
                   >
                     <IconPhone className="size-4 text-palm-600" />
                     <span dir="ltr">{row.customer_phone}</span>
@@ -323,7 +323,7 @@ export default function Queue({ onCountChange }: { onCountChange?: (n: number) =
                     <button
                       type="button"
                       onClick={() => setStatus(row, "called")}
-                      className="inline-flex min-h-tap items-center rounded-xl bg-sea-600 px-4 text-sm font-semibold text-white transition hover:bg-sea-700"
+                      className="inline-flex min-h-tap items-center rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
                     >
                       نادِ
                     </button>

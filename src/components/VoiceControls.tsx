@@ -21,7 +21,7 @@ const PERSONA_ORDER: PersonaId[] = ["shouq", "salem"];
  * شوق or سالم. The preference sticks (locally, on this device only).
  */
 export default function VoiceControls() {
-  const { enabled, persona } = useVoice();
+  const { enabled, persona, once } = useVoice();
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -31,16 +31,19 @@ export default function VoiceControls() {
         aria-pressed={enabled}
         className={`flex min-h-tap items-center gap-2 rounded-full px-4 text-sm font-semibold transition ${
           enabled
-            ? "bg-sea-600 text-white shadow-sm hover:bg-sea-700"
-            : "border border-line-control bg-white text-ink-600 hover:border-sea-300 hover:text-sea-700"
+            ? "bg-ink-900 text-white shadow-sm hover:bg-ink-700"
+            : "border border-line-control bg-white text-ink-600 hover:border-ink-900 hover:text-ink-900"
         }`}
       >
         {enabled ? <IconSpeaker className="icon-pop size-4" /> : <IconSpeakerOff className="icon-pop size-4" />}
         اقرا لي الجواب
       </button>
 
-      {enabled && (
-        <div className="flex items-center gap-1 rounded-full border border-line bg-white p-1" role="group" aria-label="اختر الصوت">
+      {/* Not for the one answer a key asked for (sayNextAnswer): the picker took a
+          line of its own on a phone, and going when she finished it pulled the
+          page up under the reader. */}
+      {enabled && !once && (
+        <div className="flex items-center gap-1 rounded-full border border-line bg-white p-1" role="group" aria-label="اختار الصوت">
           {PERSONA_ORDER.map((id) => (
             <button
               key={id}
@@ -51,7 +54,7 @@ export default function VoiceControls() {
               className={`min-h-9 rounded-full px-4 text-sm font-semibold transition ${
                 persona === id
                   ? "bg-ink-900 text-white"
-                  : "text-ink-600 hover:text-sea-700"
+                  : "text-ink-600 hover:text-ink-900"
               }`}
             >
               {PERSONAS[id].nameAr}
@@ -98,9 +101,9 @@ export function SpeakButton({
         compact ? "min-w-tap justify-center border px-2 sm:px-3" : "px-4 py-2.5"
       } ${
         speaking
-          ? `bg-sea-600 text-white hover:bg-sea-700 ${compact ? "border-sea-600" : ""}`
+          ? `bg-ink-900 text-white hover:bg-ink-700 ${compact ? "border-ink-900" : ""}`
           : compact
-            ? "border-coral-200 bg-white text-coral-800 hover:border-coral-300"
+            ? "border-line-control bg-white text-ink-900 hover:border-ink-900"
             : "bg-ink-900 text-white hover:bg-ink-800"
       }`}
     >

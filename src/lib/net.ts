@@ -95,11 +95,11 @@ export function classifyError(err: unknown): NetErrorKind | null {
 export function describeNetError(err: unknown, fallback: string): string {
   switch (classifyError(err)) {
     case "offline":
-      return "ما فيه اتصال بالإنترنت. تأكد من الشبكة وجرّب مرة ثانية.";
+      return "ما فيه نت الحين. جرّب مرة ثانية لمّا يرجع.";
     case "timeout":
       return "الاتصال طوّل ولا رد. جرّب مرة ثانية.";
     case "network":
-      return "الاتصال انقطع. تأكد من الشبكة وجرّب مرة ثانية.";
+      return "الاتصال انقطع. تأكد من النت وجرّب مرة ثانية.";
     default:
       return fallback;
   }

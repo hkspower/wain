@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wain/app/deep_link.dart';
 import 'package:wain/app/app_state.dart';
+import 'package:wain/data/catalogue.dart';
 import 'package:wain/data/home_hero.g.dart';
 import 'package:wain/data/places.g.dart';
+import 'package:wain/data/text_kit.dart';
 import 'package:wain/main.dart';
 import 'package:wain/map/wain_map.dart';
 import 'package:wain/screens/home_screen.dart';
@@ -33,13 +35,18 @@ void main() {
 
   final routes = {
     '/': 'إلى وين؟',
+    '/callcenter': 'اتصال',
+    // The site's older address for the same tab.
     '/find': 'اتصال',
-    '/explore': 'استكشف الكويت',
-    '/explore?category=coffee': 'استكشف الكويت',
-    '/search': 'دوّر في وين',
-    '/about': 'وين؟ شنو هذا',
+    '/map': 'معالم الكويت',
+    '/map?category=coffee': 'مقاهي المباركية',
+    '/map?q=ياباني': 'ياباني',
+    '/explore': 'أماكن الكويت',
+    '/explore?category=coffee': 'أماكن الكويت',
+    '/search': 'دوّر بدليل وين',
+    '/about': 'شنو «وين»؟',
     '/privacy': 'ما نتتبّعك — أبداً',
-    '/add': 'سجّل مكانك في وين',
+    '/add': 'سجّل مكانك في «وين»',
     '/orders': 'طلباتي',
     '/places/kuwait-towers': 'أبراج الكويت',
     '/places/kuwait-towers?when=tonight-8': 'الليلة الساعة ٨',
@@ -65,13 +72,16 @@ void main() {
       '/explore',
       '/search?q=قهوة',
       '/places/kuwait-towers',
-      '/find',
+      '/map',
+      '/callcenter',
+      '/salem',
     ]) {
       testWidgets(
         '$r on a tablet ${size.width.toInt()}×${size.height.toInt()}',
         (t) async {
           await pumpAt(t, r, size: size);
           expect(t.takeException(), isNull);
+          await t.pumpWidget(const SizedBox());
         },
       );
     }
@@ -121,7 +131,7 @@ void main() {
     expect(find.textContaining('ما لقيت شي'), findsOneWidget);
     expect(find.textContaining('ما لقينا شي'), findsNothing);
     expect(find.byKey(const ValueKey('search-dead-end')), findsOneWidget);
-    expect(find.text('تصفّح كل الأماكن'), findsOneWidget);
+    expect(find.text('شوف كل الأماكن'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -137,29 +147,21 @@ void main() {
     t,
   ) async {
     await pumpAt(t, '/explore');
-    expect(find.textContaining('٥٢ نتيجة'), findsOneWidget);
+    // Every place there is something to go to (closed_test.dart).
+    final all = countAr(openPlaces.length, kResultsCount);
+    expect(find.textContaining(all), findsOneWidget);
     // The categories are one row to swipe since 22 December.
     await t.ensureVisible(find.text('قهوة').first);
     await t.pumpAndSettle();
     await t.tap(find.text('قهوة').first);
     await t.pump();
-    expect(find.textContaining('٥٢ نتيجة'), findsNothing);
+    expect(find.textContaining(all), findsNothing);
     await t.enterText(find.byType(TextField), 'zzzzzz');
     await t.pump();
     expect(find.text('ما لقينا شي'), findsOneWidget);
     await t.tap(find.text('امسح الفلاتر'));
     await t.pump();
-    expect(find.textContaining('٥٢ نتيجة'), findsOneWidget);
-  });
-
-  testWidgets('bottom tabs move between the three main screens', (t) async {
-    await pumpAt(t, '/');
-    await t.tap(find.text('استكشف').last);
-    await t.pumpAndSettle(const Duration(milliseconds: 100));
-    expect(find.text('استكشف الكويت'), findsOneWidget);
-    await t.tap(find.text('بحث').last);
-    await t.pumpAndSettle(const Duration(milliseconds: 100));
-    expect(find.text('دوّر في وين'), findsOneWidget);
+    expect(find.textContaining(all), findsOneWidget);
   });
 
   testWidgets('home: the dial says two things, and search is offered once', (
@@ -168,13 +170,14 @@ void main() {
     await pumpAt(t, '/');
     // «make sun main hero with less text»: the question and one action.
     expect(find.text('إلى وين؟'), findsOneWidget);
-    expect(find.text('ابدأ'), findsOneWidget);
+    expect(find.text('كلّم شوق'), findsOneWidget);
     expect(find.text('اضغط ودوّر حواليك'), findsNothing);
     expect(find.text('اكتب أو كلّم شوق'), findsNothing);
-    // The tab bar's «بحث» is the way to search; the home no longer draws a
-    // second one under the dial.
+    // The box over the picture is the way to search since the four tabs; there
+    // is no «بحث» tab and no second one under the dial.
     expect(find.text('دوّر باسم المكان'), findsNothing);
-    expect(find.text('بحث'), findsWidgets);
+    expect(find.byKey(const ValueKey('home-search')), findsOneWidget);
+    expect(find.text('بحث'), findsNothing);
   });
 
   // The hero is the owner's picture (2 October) and its sun is the button.
@@ -217,7 +220,7 @@ void main() {
           img.left + kHomeHeroLabel.right * img.width,
           img.top + kHomeHeroLabel.bottom * img.height,
         ).inflate(0.5);
-        for (final text in ['إلى وين؟', 'ابدأ']) {
+        for (final text in ['إلى وين؟', 'كلّم شوق']) {
           final r = t.getRect(find.text(text));
           expect(
             zone.contains(r.topLeft) && zone.contains(r.bottomRight),
@@ -230,13 +233,14 @@ void main() {
     );
   }
 
-  testWidgets('home: tapping the sun opens /find', (t) async {
+  testWidgets('home: tapping the sun opens شوق\'s tab', (t) async {
     await pumpAt(t, '/');
     await t.tap(find.byKey(const ValueKey('home-sun')));
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 80));
     }
     expect(find.byKey(const ValueKey('find-call')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tab-sun-شوق')), findsOneWidget);
   });
 }
 
@@ -286,11 +290,12 @@ void _backSwipeTests() {
     expect(find.byKey(const ValueKey('search-input')), findsOneWidget);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('iOS: and from /find to home', (t) async {
+  // Every place and a search open inside the first tab, over its home.
+  testWidgets('iOS: and from the search to home', (t) async {
     debugTileUrl = '';
     addTearDown(() => debugTileUrl = null);
     await pumpAt(t, '/');
-    await t.tap(find.text('ابدأ'));
+    await t.tap(find.byKey(const ValueKey('home-search')));
     await t.pumpAndSettle(const Duration(milliseconds: 100));
     expect(find.text('إلى وين؟'), findsNothing);
     await swipeBack(t);
@@ -298,8 +303,8 @@ void _backSwipeTests() {
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }
 
-/// The tab bar's own button — the page can carry the same word (Explore's
-/// heading starts with «استكشف»).
+/// The tab bar's own button — the page can carry the same word («سالم» is on
+/// his chat, and on hers).
 Finder tab(String label) => find.descendant(
   of: find.byWidgetPredicate(
     (w) =>
@@ -318,37 +323,6 @@ Future<void> settleSteps(WidgetTester t) async {
 }
 
 void _nativeNavigationTests() {
-  testWidgets('a tab keeps its state: the search survives a trip to Explore', (
-    t,
-  ) async {
-    debugTileUrl = '';
-    addTearDown(() => debugTileUrl = null);
-    await pumpAt(t, '/search');
-    await t.enterText(find.byKey(const ValueKey('search-input')), 'قهوة');
-    await settleSteps(t);
-    await t.tap(tab('استكشف'));
-    await settleSteps(t);
-    expect(find.textContaining('استكشف الكويت'), findsWidgets);
-    await t.tap(tab('بحث'));
-    await settleSteps(t);
-    final field = t.widget<TextField>(
-      find.byKey(const ValueKey('search-input')),
-    );
-    expect(field.controller?.text, 'قهوة');
-  });
-
-  testWidgets('Android back on Explore goes Home instead of closing the app', (
-    t,
-  ) async {
-    await pumpAt(t, '/');
-    await t.tap(tab('استكشف'));
-    await settleSteps(t);
-    expect(find.text('إلى وين؟'), findsNothing);
-    await t.binding.handlePopRoute();
-    await settleSteps(t);
-    expect(find.text('إلى وين؟'), findsOneWidget);
-  });
-
   testWidgets('a place opened from a link has Home behind it', (t) async {
     await pumpAt(t, '/');
     final router = GoRouter.of(t.element(find.byType(HomeScreen)));
@@ -358,25 +332,5 @@ void _nativeNavigationTests() {
     await t.binding.handlePopRoute();
     await settleSteps(t);
     expect(find.text('إلى وين؟'), findsOneWidget);
-  });
-
-  testWidgets('tapping the tab you are on scrolls it back to the top', (
-    t,
-  ) async {
-    await pumpAt(t, '/explore');
-    await t.drag(find.byType(CustomScrollView), const Offset(0, -1500));
-    await settleSteps(t);
-    final scroll = t.state<ScrollableState>(
-      find
-          .descendant(
-            of: find.byType(CustomScrollView),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
-    expect(scroll.position.pixels, greaterThan(500));
-    await t.tap(tab('استكشف'));
-    await settleSteps(t);
-    expect(scroll.position.pixels, 0);
   });
 }

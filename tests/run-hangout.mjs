@@ -9,6 +9,14 @@
  *                   popup and the clipboard each removed in turn. Only one
  *                   link of that fallback chain ever runs on a given device,
  *                   which is what makes the other two worth testing.
+ *   one-app       — the one screen the home page, the list, the search and the
+ *                   map are since 23 December: moving inside it, the box and
+ *                   what it offers, a place that slides up over it, the map
+ *                   under a finger, and «موقعي».
+ *   app-shell     — the ways that screen used to break: × and Back from every
+ *                   road into a place, a slow line, a script that does not
+ *                   arrive, no signal, the search sheet's own step, the reading
+ *                   position, and the still map beside the list.
  *   map-pin       — the pins, on a phone and on a desktop. The two behaviours
  *                   that must not drift back together: one tap on a touch
  *                   device selects, one click on a desktop still opens.
@@ -33,6 +41,9 @@
  *                   archives made for it. No browser.
  *   late-scripts  — each page with one of its script files held back in turn:
  *                   React must take the page over in place, not draw it again.
+ *   icons-in-place — the solid tab, the kinds of place on a white and on a
+ *                   black chip and in the form, and a sign with a colour in it on
+ *                   every fact of all 52 places.
  *   landmarks     — «معالم الكويت»: on a normal build, that none of it shows;
  *                   on a preview build (NEXT_PUBLIC_SHOW_STANDINS=1), the
  *                   slideshow under the hero (bars, jump, swipe, pause, reduced
@@ -52,6 +63,8 @@
  *   salem         — his own page, structure and client-side state only; see
  *                   the file's own header for why a live ElevenLabs
  *                   connection is deliberately not part of what is asserted.
+ *   salem-told    — him asked what is not «where»: hours, a number, which café,
+ *                   what is on in Kuwait.
  */
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -111,6 +124,10 @@ console.log("\n════ الطلعة: the panel, and every way it can fail �
   const env = { ...process.env, WAIN_URL: `http://127.0.0.1:${PORT}` };
   failed += (await run("node", ["tests/hangout-page.test.mjs"], { env })) === 0 ? 0 : 1;
 
+  console.log("\n════ وين كله بشاشة وحدة: the list, the box, a place, the map ════");
+  failed += (await run("node", ["tests/one-app.test.mjs"], { env })) === 0 ? 0 : 1;
+  failed += (await run("node", ["tests/app-shell.test.mjs"], { env })) === 0 ? 0 : 1;
+
   console.log("\n════ الخريطة: the pins, on a phone and on a desktop ════");
   failed += (await run("node", ["tests/map-pin.test.mjs"], { env })) === 0 ? 0 : 1;
 
@@ -139,6 +156,9 @@ console.log("\n════ الطلعة: the panel, and every way it can fail �
   console.log("\n════ اللمس: a finger's press, and the transitions a phone keeps ════");
   failed += (await run("node", ["tests/press.test.mjs"], { env })) === 0 ? 0 : 1;
 
+  console.log("\n════ الأيقونات: each one in its place ════");
+  failed += (await run("node", ["tests/icons-in-place.test.mjs"], { env })) === 0 ? 0 : 1;
+
   console.log("\n════ معالم الكويت: the slideshow under the hero ════");
   failed += (await run("node", ["tests/landmarks.test.mjs"], { env })) === 0 ? 0 : 1;
 
@@ -150,6 +170,7 @@ console.log("\n════ الطلعة: the panel, and every way it can fail �
 
   console.log("\n════ سالم: his own page ════");
   failed += (await run("node", ["tests/salem.test.mjs"], { env })) === 0 ? 0 : 1;
+  failed += (await run("node", ["tests/salem-told.test.mjs"], { env })) === 0 ? 0 : 1;
   failed += (await run("node", ["tests/salem-privacy.test.mjs"], { env })) === 0 ? 0 : 1;
 
   console.log("\n════ مع بعض: سالم, شوق, the hangout and the map as one ════");

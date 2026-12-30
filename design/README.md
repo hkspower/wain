@@ -8,7 +8,8 @@ they show the theme, and his logo on the grounds it lands on.
 The `.dc.html` files are the **source** for the canvas: one artboard each, laid
 out by `canvas.json`.
 
-Hand-drawn, and the study:
+Hand-drawn, and the study (still set in IBM Plex Sans Arabic, the site's font
+until 23 December):
 
 - `Main.dc.html` — primary lockup
 - `AppMark.dc.html` — icon-only mark, shown at the sizes it ships at
@@ -21,7 +22,8 @@ than retyped:
 
 - `Palette.dc.html` — 52 swatches across six ramps, plus the three hairlines
 - `Type.dc.html` — 11 steps with their sizes and leading, set in Arabic
-- `Surfaces.dc.html` — the logo on the place header, on paper and on ink
+- `Surfaces.dc.html` — the logo on the five grounds the site has: a place's
+  header, the one big box, a button's black, the shared link's red, the page
 
 `npm run scan` runs `design:boards:check` and fails if any of the three has
 drifted from the theme. Change a token, re-run the script, re-seed the canvas.

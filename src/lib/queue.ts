@@ -223,7 +223,7 @@ export async function joinQueue(
   if (problems.length) return { ok: false, reason: "invalid", message: problems[0] };
 
   if (!backendEnabled) {
-    return { ok: false, reason: "disabled", message: "الطابور مو متاح حالياً. اتصل بالصالون." };
+    return { ok: false, reason: "disabled", message: "الطابور مو شغّال الحين. اتصل بالصالون." };
   }
   if (!attempt.id || !attempt.token) return { ok: false, reason: "unsupported", message: NO_CRYPTO_AR };
 
@@ -264,7 +264,7 @@ export async function joinQueue(
       return {
         ok: false,
         reason: "closed",
-        message: "الصالون مو مستقبل أدوار حالياً.",
+        message: "الصالون ما ياخذ أدوار الحين.",
       };
     }
     return {

@@ -167,7 +167,7 @@ console.log('\n── changing the chip changes the message ──');
   await p.waitForFunction(() => window.__shared.length > 0, null, { timeout: 6000 });
   const [data] = await p.evaluate(() => window.__shared);
   ok(`picking «${chosen.trim()}» puts it in the message`,
-    data.text.includes(chosen.trim().replace(/^٧ مساءً$/, 'الساعة ٧')) ||
+    data.text.includes(chosen.trim().replace(/^الليلة ٧$/, 'الساعة ٧')) ||
     data.text.includes(chosen.trim()) ||
     /الساعة|باچر|الويكند|الحين|بعد ساعة/.test(data.text), data.text.split('\n')[1]);
   ok('that chip is the pressed one', (await chips.last().getAttribute('aria-pressed')) === 'true');
@@ -252,7 +252,7 @@ console.log('\n── after a send, the plan can go on the calendar ──');
   await p.waitForFunction(() => window.__shared.length > 0, null, { timeout: 6000 });
   const cal = panel(p).locator('[data-calendar]');
   await cal.waitFor({ timeout: 4000 }).catch(() => {});
-  ok('«أضفها للتقويم» appears once the plan has gone out', (await cal.count()) === 1);
+  ok('«حطّها بالتقويم» appears once the plan has gone out', (await cal.count()) === 1);
   const google = await panel(p).locator('[data-calendar-google]').getAttribute('href').catch(() => '');
   ok('beside a Google Calendar link for the same plan', /calendar\.google\.com.*action=TEMPLATE.*dates=\d{8}T\d{6}Z/.test(google ?? ''), google);
   // Catch the file instead of letting the browser save it.
@@ -299,12 +299,12 @@ console.log('\n── backing out of the share sheet is not an error ──');
 console.log('\n── the offer expires while the page is still open ──');
 {
   // The defect this exists for. hangout.ts drops each evening option as it
-  // passes — «offering ٧ مساءً at nine o'clock is offering a plan that already
+  // passes — «offering الليلة ٧ at nine o'clock is offering a plan that already
   // failed» — and the panel honoured that once, on mount, then never looked at
   // the clock again. A place page is exactly what somebody leaves open while
   // the group argues about it.
   //
-  // Opened at 18:55 with «٧ مساءً» chosen, wound forward past seven: the chip
+  // Opened at 18:55 with «الليلة ٧» chosen, wound forward past seven: the chip
   // has to go, and the selection has to move off it, because the message is
   // composed from the selection and not from what is on screen.
   const { ctx, p, errors } = await fresh({ at: [18, 55] });
@@ -313,18 +313,18 @@ console.log('\n── the offer expires while the page is still open ──');
 
   await p.waitForSelector('section:has(h2:text("رسّلها للربع")) fieldset button');
   const before = await chips().allTextContents();
-  ok('at 18:55 «٧ مساءً» is on offer', before.includes('٧ مساءً'), before.join(' / '));
-  await panel(p).locator('button', { hasText: '٧ مساءً' }).click();
-  ok('and can be chosen', (await selected()).trim() === '٧ مساءً', await selected());
+  ok('at 18:55 «الليلة ٧» is on offer', before.includes('الليلة ٧'), before.join(' / '));
+  await panel(p).locator('button', { hasText: 'الليلة ٧' }).click();
+  ok('and can be chosen', (await selected()).trim() === 'الليلة ٧', await selected());
 
   // Past the hour. The panel sleeps until the boundary and no longer.
   await p.clock.fastForward('06:10');
   await p.waitForTimeout(300);
 
   const after = await chips().allTextContents();
-  ok('after seven it is gone from the row', !after.includes('٧ مساءً'), after.join(' / '));
+  ok('after seven it is gone from the row', !after.includes('الليلة ٧'), after.join(' / '));
   ok('and something still ahead is selected instead',
-    (await selected()).trim() !== '٧ مساءً', await selected());
+    (await selected()).trim() !== 'الليلة ٧', await selected());
 
   // The half that actually reaches the group. A chip vanishing from the row
   // while `when` still holds its id would send the failed plan anyway.

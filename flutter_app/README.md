@@ -9,7 +9,7 @@ replayed against the site's own answers.
 ```
 flutter pub get
 flutter analyze
-flutter test            # 340+ tests; the parity suites replay the web's answers
+flutter test            # 3,600 tests; the parity suites replay the web's answers
 flutter run -d chrome   # fastest loop; no Android SDK or Xcode needed
 flutter build web --release --no-web-resources-cdn   # no gstatic fetch
 ```
@@ -19,16 +19,20 @@ pre-installed on `PATH` in the cloud sandbox: `/opt/flutter/bin/flutter`.
 
 ## What is in it
 
-| Route | Notes |
-|---|---|
-| `/` | the picture hero (its sun is the «إلى وين؟» button), featured rail, how it works |
-| `/find` | شوق's call on top, a typed conversation with her below |
-| `/search` | the ranked engine, filters by kind, map, hangout panel, voice toggle |
-| `/explore` | category chips + filter + grid |
-| `/places/:slug` | hero, facts, invitation banner, «رسّلها للربع», map, similar places |
-| `/salem` | the typed chat — each answer is cards, a map, «شوف الكل بالبحث» and the hangout panel; remembers its last answer («أرخص», «غيره», «الثاني», «وين بالضبط؟»); `?q=` is asked as the visitor's own; read-aloud in سالم's voice |
-| `/pick` | a «خلّهم يختارون» shortlist a friend sent: the places numbered, on one map, «أنا معه» as the vote |
-| `/about` `/privacy` `/add` `/404` | copy written for the app (see below) |
+Four tabs, the site's own (23 December), and «طلباتي» as a fifth while the phone
+holds an order. Each keeps its place while another is open.
+
+| Route | Tab | Notes |
+|---|---|---|
+| `/` | الأماكن | the search box over the picture hero (its sun, «إلى وين؟», leads to شوق), the featured places, how it works |
+| `/search` | الأماكن | the ranked engine, filters by kind, map, hangout panel, voice toggle |
+| `/explore` | الأماكن | category chips + filter + grid |
+| `/places/:slug` | الأماكن | the place's drawing and facts, invitation banner, «رسّلها للربع», map, similar places |
+| `/map` | الخريطة | every place on the live map, a category of them (`?category=`) or a question's (`?q=`), and a row of cards: one place is always picked, and each card has its directions |
+| `/callcenter` | شوق | her call on top, a typed conversation with سالم below; `/find` is its older address |
+| `/salem` | سالم | the typed chat — each answer is cards, a map, «شوف الكل» and the hangout panel; remembers its last answer («أرخص», «غيره», «الثاني», «وين بالضبط؟»); `?q=` is asked as the visitor's own; read-aloud in سالم's voice |
+| `/pick` | | a «خلّهم يختارون» shortlist a friend sent: the places numbered, on one map, «أنا معه» as the vote |
+| `/orders` `/about` `/privacy` `/add` `/404` | | copy written for the app (see below) |
 
 شوق's **call** is the official `elevenlabs_agents` SDK (WebRTC/LiveKit) behind
 an `AgentSession` interface; her **typed chat** is the wire protocol as a plain
@@ -44,7 +48,7 @@ route change and a call the page owned would be killed by its own tool.
 | `lib/data/places.g.dart`, `categories.g.dart` | `npm run flutter:catalogue` | `src/lib/places.ts` (every field) |
 | `lib/theme/tokens.g.dart` | `npm run flutter:tokens` | `src/app/theme.css` |
 | `lib/data/search_data.g.dart`, `test/fixtures/search_parity.json` | `npm run flutter:search` | `src/lib/search.ts`, `answer-order.ts`, `salem-followup.ts` |
-| `test/fixtures/kit_parity.json` | `npm run flutter:fixtures` | `place-kit`, `voice-lines`, `hangout` |
+| `test/fixtures/kit_parity.json` | `npm run flutter:fixtures` | `place-kit`, `voice-lines`, `hangout`, `map-marks` |
 | `assets/art/**`, `lib/theme/art_index.g.dart` | `npm run flutter:art` | the React drawings, rendered in Chromium |
 | `assets/img/home-hero.webp`, `lib/data/home_hero.g.dart` | `npm run home-hero` | `brand-source/home-hero.png` (the picture and where its sun is) |
 
@@ -66,7 +70,7 @@ reads that as staleness. Format the rest: `find lib test -name '*.dart' !
   `Array#sort` is stable and Dart's `List#sort` is not, and floating-point sums
   depend on Map iteration order, so nothing here uses a hash-ordered collection.
 * **Hangout planner** (`lib/share/hangout.dart`), count agreement, distances,
-  place variants, speech preparation — `test/kit_parity_test.dart` against 28
+  speech preparation — `test/kit_parity_test.dart` against 28
   instants × 7 places × 8 times. Kuwait is UTC+3 all year; the fixtures are
   generated under a different `TZ` and the suite passes regardless of the
   device's own zone.
@@ -80,6 +84,11 @@ reads that as staleness. Format the rest: `find lib test -name '*.dart' !
   replays the web's own readings of 32 short replies against 14 remembered
   answers (and the narrowed question's answer for every «أرخص»), the chips and
   «غيره»; `test/salem_together_test.dart` drives the chat itself.
+* **The map's marks** (`lib/map/map_marks.dart`) — every place is on the map as
+  the logo's pin where there is room and as a red dot where there is not, a name
+  where it fits, and a finger on a crowd looks closer. `test/map_marks_test.dart`
+  is the site's own test of the rule (`tests/map-marks.test.mjs`) line for line,
+  and replays the site's answers for whole maps of places.
 * **The shortlist** (`shortlistMessage` and friends in `lib/share/hangout.dart`)
   — `test/kit_parity_test.dart`, the same 28 instants × 4 lists × 6 times.
 * **Voice** — `test/voice_service_test.dart`: clips → bridge → device voice; a
@@ -109,10 +118,15 @@ Each suite was confirmed able to go red by breaking the code it guards.
   The typed chat sends `text_only` and no voice override, and there is no
   mid-call voice switch.
 * **Voice is off until switched on**, as on the web.
-* **Always light.** The app follows the site's sand, not the phone's dark mode;
-  the status bar is set per screen instead (`kChromeOnLight`/`kChromeOnDark`).
+* **Always light.** The app follows the site's cream, not the phone's dark mode,
+  and no screen of it is dark; the status bar's dark icons are said by hand
+  (`kChromeOnLight`).
 * **iPhone only** on iOS. Android tablets are told portrait.
-* **Location is never requested.** No permission in either manifest.
+* **Location is never requested.** No permission in either manifest, so the map
+  has no «موقعي» button, which the site's does. Adding it is a new question to
+  every phone, and the owner's to decide.
+* **The map goes one step further out** (`kMinZoom` 6, the site's 7): at 7 a map
+  that holds the far south was closer than its own frame on a 320 phone.
 
 ## Behaving like a phone app
 
@@ -121,15 +135,18 @@ take the back button (Android). A call can be put away to a bar and goes on
 when the phone locks (`ai/keep_alive.dart`, `CallService.kt`). Every control is
 at least 48dp (`HitArea`), the keyboard goes away on a tap outside, a map in a
 page is still until «حرّك الخريطة», no network is said at once (`app/online.dart`),
-«الطريق» hands a place to the phone's maps app, and a long press on a card
-shares it. Shared links are ready to open the app once the owner's two values
+«الاتجاهات» hands a place to the phone's maps app, and a long press on a card
+shares it. A screen reader meets each line and button as a stop of its own
+(`Stops`), and large text gets one card across instead of two
+(`test/stops_test.dart`). Shared links are ready to open the app once the owner's two values
 are published: [`docs/app-links.md`](docs/app-links.md).
 
 ## What was verified here, and what was not
 
 Verified in the authoring sandbox, for real: `flutter analyze` clean, the full
 test suite, and `flutter build web` — served and driven with Chromium at 390px
-(`/`, `/find`, `/explore`, a place, an invitation, `/search?q=قهوة`, `/privacy`).
+(23 December: `/`, `/explore`, a place, `/map`, `/callcenter`, `/salem?q=قهوة`,
+`/search?q=قهوة`, `/privacy`; nothing in the console but the tiles below).
 
 **Not verified by anything here:**
 

@@ -265,6 +265,14 @@ const NO_DIRECTIVE_NEEDED = [
   // literal in the bundle and nothing ever fetches it.
   ["https://leafletjs.com", "string in Leaflet's unused attribution control"],
 ];
+/* The places' own pages, and what is on: links a visitor follows. Read off the
+   data, so a new one needs no line here — and only the two fields that are drawn
+   as links, so the address of a source reaching the bundle is still a fault. */
+for (const [list, field] of [["place-facts", "website"], ["trends", "url"]]) {
+  const data = JSON.parse(readFileSync(join(ROOT, "data", `${list}.json`), "utf8"));
+  for (const row of Object.values(data.places ?? data.trends))
+    if (row[field]) NO_DIRECTIVE_NEEDED.push([new URL(row[field]).origin, "a place's own page, followed as a navigation"]);
+}
 
 /* WHICH directive, not merely somewhere in the policy.
    The first version of this check asked whether the origin appeared anywhere

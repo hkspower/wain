@@ -22,31 +22,33 @@
  * live, and audit:color's palette count is unchanged.
  */
 @theme {
-  /* The ramp splits in two.
-     50-300 are SURFACES — page canvas, panels, borders. They are white and
-     near-neutral (a trace of warmth keeps them from going clinical blue-grey,
-     but there is no beige cast). Cards are white on white, so sand-200 is
-     the border that defines them and has to stay clearly visible.
-     400-900 are BRAND — the coffee category's gradient and warm text
-     accents — and stay warm on purpose. */
-  --color-sand-50: #ffffff;
-  --color-sand-100: #f6f5f3;
-  --color-sand-200: #e6e4e0;
-  --color-sand-300: #d4d1cb;
-  /* Lines have a different job from surfaces, so they get their own tokens.
-     Card borders were sand-200 — the same value as a fill — which measured
-     1.27:1 against white and 1.17:1 against sand-100. At 4× magnification the
-     border did no work at all: cards were defined by their media panel's fill,
-     not by their edge. These are a step darker, enough to draw the shape
-     without turning a hairline into a rule. */
-  /* Three weights of edge, chosen by how much work the edge does.
-     A card border only has to hint at a seam — the fill already draws the
-     shape — so it stays quiet. A form control has nothing else: the border IS
-     the "type here", which is why WCAG 1.4.11 asks for 3:1 on the boundary of
-     a control and not on decorative lines. */
-  --color-line: #dbd8d2; /* 1.42:1 on white, 1.31:1 on sand-100 — cards, dividers */
-  --color-line-strong: #cdc9c2; /* 1.65:1 — dashed empty states, kbd, card hover */
-  --color-line-control: #928d84; /* 3.30:1 on white, 3.03:1 on sand-100 — inputs, bare buttons */
+  /* The colours are the logo's (22 December, the owner's pick «شمس وبحر»):
+     black letters, the pin's red, the cream they stand on, and the sun and the
+     sea of the home picture. Each does one job.
+
+       black   what is written, and what you press
+       sun     what is chosen or pointed at, and the ground behind a drawing
+       sea     water, and the one big box on a page
+       red     the logo, the map pins and what went wrong. Nothing else.
+       green   placing a call
+
+     White on the sea is 2.7:1 and on the sun 1.5:1, so what lies on either is
+     black (7.1:1 and 12:1).
+
+     Sand 50-300 are the surfaces: the page, panels, dividers. White until
+     22 December; the cream is what makes a white card a card. 400-900 are
+     gold, for the warm text accents. */
+  --color-sand-50: #fffcf5;
+  --color-sand-100: #fdf6e6;
+  --color-sand-200: #f4e8cd;
+  --color-sand-300: #e2d3b3;
+  /* Three weights of edge, chosen by how much work the edge does. A card's
+     border only hints at a seam, since the fill already draws the shape. A
+     form control has nothing else: the border IS the «type here», which is why
+     WCAG 1.4.11 asks 3:1 of it and nothing of a decorative line. */
+  --color-line: #ebdfc5; /* 1.32:1 on white — cards, dividers */
+  --color-line-strong: #d9c8a5; /* 1.65:1 — dashed empty states, card hover */
+  --color-line-control: #8d8068; /* 3.87:1 on white, 3.59:1 on sand-100 — inputs, bare buttons */
 
   --color-sand-400: #dcc287;
   --color-sand-500: #c9a55f;
@@ -55,24 +57,24 @@
   --color-sand-800: #6d5230;
   --color-sand-900: #57422a;
 
-  /* Gulf water — the blue "شنو تدوّر؟" band */
+  /* Gulf water. 400 is the logo set's own sea. */
   --color-sea-50: #eff8fd;
   --color-sea-100: #daeefa;
   --color-sea-200: #bce0f5;
   --color-sea-300: #8dccee;
-  --color-sea-400: #57b0e3;
-  --color-sea-500: #3194d1;
+  --color-sea-400: #2ba9e7;
+  --color-sea-500: #1291cf;
   --color-sea-600: #2277b4;
   --color-sea-700: #1e6092;
   --color-sea-800: #1d5179;
   --color-sea-900: #1c4565;
   --color-sea-950: #132c42;
 
-  /* Desert sun — the search dial */
+  /* Desert sun. 300 is the logo set's own sun, and the home picture's. */
   --color-sun-50: #fffaeb;
   --color-sun-100: #fef0c7;
   --color-sun-200: #fde08a;
-  --color-sun-300: #fccb4d;
+  --color-sun-300: #ffc93c;
   --color-sun-400: #fbb724;
   --color-sun-500: #f5960b;
   --color-sun-600: #d97006;
@@ -80,17 +82,18 @@
   --color-sun-800: #923c0e;
   --color-sun-900: #78320f;
 
-  /* Kuwaiti red — accents and the tagline */
-  --color-coral-50: #fef3f2;
-  --color-coral-100: #fee4e2;
-  --color-coral-200: #fecdca;
-  --color-coral-300: #fdaaa4;
-  --color-coral-400: #f97970;
-  --color-coral-500: #ef4d43;
-  --color-coral-600: #dc2f25;
-  --color-coral-700: #b9241b;
-  --color-coral-800: #99221b;
-  --color-coral-900: #7f231d;
+  /* The pin's red. 600 is the logo's red on a light ground, 500 the lighter
+     one it takes on a dark ground. */
+  --color-coral-50: #fdf0f0;
+  --color-coral-100: #fcdfdf;
+  --color-coral-200: #fcc4c3;
+  --color-coral-300: #f89c9b;
+  --color-coral-400: #ed6464;
+  --color-coral-500: #e8192f;
+  --color-coral-600: #d01227;
+  --color-coral-700: #a70b1d;
+  --color-coral-800: #7f0a15;
+  --color-coral-900: #5f0c10;
 
   /* Palm green — flag and foliage */
   --color-palm-400: #4ba368;
@@ -110,16 +113,6 @@
   --color-ink-700: #35302a;
   --color-ink-800: #221f1b;
   --color-ink-900: #14120f;
-
-  /* The place hero: one navy for every place since 22 December, on request
-     («remove rainbow colors»). It had a hue per category — plum, brown, green —
-     as the card tiles had, and a page of cards read as a rainbow. The category
-     is said by its word and its drawing. The three steps keep the lightnesses
-     of ink-700/800/900, so white strokes still measure 12.8:1 on the first.
-     The tiles and marks take sea-100 and sea-700 (place-kit, PLACE_TINT). */
-  --color-hero-1: #023550;
-  --color-hero-2: #002238;
-  --color-hero-3: #001425;
 
   /* One family, two roles. font-display keeps working everywhere it is
      already used — it now selects weight, not a different typeface. */

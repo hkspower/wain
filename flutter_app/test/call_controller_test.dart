@@ -877,7 +877,7 @@ void main() {
     // here and started its own there.
     test('open_place of a place outside the web\'s answer starts a job of its '
         'own', () async {
-      const q = 'بحر الكويت';
+      const q = 'مكيف وبحر'; // more than forty documents: see tools_test.dart
       final sessions = <FakeSession>[];
       final c = testController(sessions: sessions);
       await c.start();

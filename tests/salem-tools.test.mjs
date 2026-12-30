@@ -7,6 +7,10 @@
  * file's own header for why this split exists. Fixture places stand in for
  * `usePlaces()`'s live rows and a minimal hit list stands in for `search()`'s
  * real return, the same narrow shape `SalemSearchHit` names.
+ *
+ * And the other pure part of an answer: which piece of Kuwait the map strip under
+ * it shows (app/salem/strip-frame.ts), over the real guide. That a place is drawn
+ * where that says is tests/salem.test.mjs's.
  */
 import { execSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -24,7 +28,10 @@ writeFileSync(
   entry,
   `export * from ${JSON.stringify(join(ROOT, "src/lib/salem-tools.ts"))};\n` +
     `export { answerOrder } from ${JSON.stringify(join(ROOT, "src/lib/answer-order.ts"))};\n` +
-    `export { buildIndex } from ${JSON.stringify(join(ROOT, "src/lib/search.ts"))};\n`
+    `export { buildIndex, search } from ${JSON.stringify(join(ROOT, "src/lib/search.ts"))};\n` +
+    `export { places as GUIDE } from ${JSON.stringify(join(ROOT, "src/lib/places.ts"))};\n` +
+    `export * as F from ${JSON.stringify(join(ROOT, "src/app/salem/strip-frame.ts"))};\n` +
+    `export { project } from ${JSON.stringify(join(ROOT, "src/lib/map-frame.ts"))};\n`
 );
 const bundle = join(tmp, "entry.mjs");
 execSync(
@@ -32,7 +39,7 @@ execSync(
     `--alias:@=${JSON.stringify(join(ROOT, "src"))} --outfile=${JSON.stringify(bundle)} --log-level=error`,
   { cwd: ROOT, stdio: "pipe" }
 );
-const { formatShowPlaces, formatOpenPlace, answerOrder, buildIndex } = await import(pathToFileURL(bundle).href);
+const { formatShowPlaces, formatOpenPlace, answerOrder, buildIndex, search, GUIDE, F, project } = await import(pathToFileURL(bundle).href);
 rmSync(tmp, { recursive: true, force: true });
 
 const places = [
@@ -180,6 +187,80 @@ console.log("\n── formatOpenPlace: real slug ──");
   ok("slug returned as-is", r.slug === "kuwait-towers");
   ok("names the place in the spoken result", r.spoken.includes("أبراج الكويت"));
   ok("tells him not to go quiet, in his grammar", r.spoken.includes("لا تسكت") && !r.spoken.includes("تسكتين"), r.spoken);
+}
+
+console.log("\n── the map strip under an answer ──");
+{
+  // A name's size is the browser's to say. These are no smaller than any it says:
+  // 101px the widest, 65 in the middle, two lines on five of the 52.
+  const spot = (p, named) => ({
+    x: 0, y: 0, approx: !!p.coordsUnverified,
+    name: named ? { w: Math.min(106, 7 * p.nameAr.length), h: p.nameAr.length > 15 ? 26 : 13 } : undefined,
+  });
+  const strip = (w, h) => ({ w, h, reach: (p, named) => F.reachOf(spot(p, named)), corner: { w: 124, h: 52 } });
+  // A phone, a small one, a computer's column, and a phone on its side.
+  const STRIPS = [[356, 134], [286, 134], [670, 134], [810, 110]];
+  const at = (f, p, s) => { const q = project(f, p); return { x: q.x * s.w, y: q.y * s.h }; };
+  const stands = (f, p, s, named) => { const { x, y } = at(f, p, s); return F.stands(p, x, y, s, named); };
+
+  // What the chat answers to everyday questions, morning and evening, winter and summer.
+  const index = buildIndex(GUIDE);
+  const answers = new Map();
+  for (const month of [1, 7]) for (const hour of [11, 20])
+    for (const q of "قهوة|مطعم|بحر|عشا|غدا|مول|سوق|متحف|حديقة|طلعة مع العيال|شي رخيص|سهرة|قهوة هادية|عشا على البحر|ريوق|تراث|السالمية|مدينة الكويت|مكيف|مشي على البحر|معالم|شاطئ|جزيرة|هادي".split("|")) {
+      const { hits } = answerOrder(q, search(q, index, { limit: 40 }), index, GUIDE, { month, hour });
+      const { slugs } = formatShowPlaces(q, hits, GUIDE);
+      if (slugs.length) answers.set(slugs.join(), { q, of: slugs.map((x) => GUIDE.find((p) => p.slug === x)) });
+    }
+  ok("control: a good many different answers", answers.size >= 40, String(answers.size));
+
+  for (const [w, h] of STRIPS) {
+    const s = strip(w, h);
+    const lost = [], off = [], wide = [];
+    const blind = new Map(); // by question: the same answer at four hours is one of them
+    let on = 0, all = 0;
+    for (const { q, of } of answers.values()) {
+      const f = F.stripFrame(of, s);
+      if (!stands(f, of[0], s, true)) lost.push(q);
+      const seen = of.filter((p) => stands(f, p, s, false)).length;
+      on += seen; all += of.length;
+      if (seen * 2 <= of.length && of.length > 1) blind.set(q, `${q} ${seen}/${of.length}`);
+      // Below step 8 it is the whole Gulf, with Kuwait the size of a pin.
+      if (f.zoom < 8) wide.push(`${q} ${f.zoom}`);
+      // The embed draws whole steps only: a view between two is a pin off its place.
+      if (Math.abs(w / 2 / f.hx - (256 * 2 ** f.zoom) / (2 * Math.PI)) > 0.01 || !Number.isInteger(f.zoom)) off.push(q);
+    }
+    ok(`${w}×${h}: the place he names stands on it in every answer, its name whole, clear of the button`, lost.length === 0, lost.join("، "));
+    // Nine in ten on a strip of 134, and what 110 has room for on a phone's side:
+    // there a first place far south of the rest («مول» in الفحيحيل) has it alone.
+    ok(`${w}×${h}: …with most of the answer's other places`, on / all > (h > 120 ? 0.85 : 0.8) && blind.size <= 2, `${on} of ${all}; ${[...blind.values()].join("، ")}`);
+    ok(`${w}×${h}: no answer is a view of the whole Gulf`, wide.length === 0, wide.join("، "));
+    ok(`${w}×${h}: every view is one of the map's own zoom steps`, off.length === 0, off.join("، "));
+    const lone = GUIDE.filter((p) => { const f = F.stripFrame([p], s); return f.zoom !== F.STREETS || !stands(f, p, s, true); });
+    ok(`${w}×${h}: each of the ${GUIDE.length} places alone, on its own streets`, lone.length === 0, lone.map((p) => p.slug).join(" "));
+  }
+
+  // Three dots under a finger (22px, map-marks) bring the strip closer to them,
+  // round the one it was nearest. Fitted to all of them, a crowd spread from north
+  // to south had no room to come closer, and the press only slid the map.
+  const s = strip(356, 134);
+  const same = [], gone = [];
+  let crowds = 0;
+  for (const { q, of } of answers.values()) {
+    const f = F.stripFrame(of, s);
+    const xy = of.map((p) => at(f, p, s));
+    of.forEach((p, i) => {
+      const crowd = [p, ...of.filter((x, j) => x !== p && Math.hypot(xy[i].x - xy[j].x, xy[i].y - xy[j].y) <= 22)];
+      if (crowd.length < 3) return;
+      crowds++;
+      const closer = F.stripFrame(crowd, s, F.DOORS, [f.zoom + 2, f.zoom + 1]);
+      const name = `${q}: ${crowd.map((x) => x.slug).join(" ")}`;
+      if (closer.zoom <= f.zoom) same.push(name);
+      if (!stands(closer, p, s, true) || crowd.filter((x) => stands(closer, x, s, false)).length * 2 <= crowd.length) gone.push(name);
+    });
+  }
+  ok("dots pressed together: the strip is always a step closer", crowds > 20 && same.length === 0, `${crowds} crowds; ${same.slice(0, 3).join(" | ")}`);
+  ok("…on the one under the finger, with most of the others", crowds > 20 && gone.length === 0, `${gone.length} of ${crowds}; ${gone.slice(0, 3).join(" | ")}`);
 }
 
 console.log(fails.length ? `\n${fails.length} failed` : "\nكل شي تمام");

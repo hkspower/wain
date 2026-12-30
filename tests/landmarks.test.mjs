@@ -97,7 +97,7 @@ const show = (p) => p.evaluate(() => {
   if (!slides.length) return null;
   const box = document.querySelector('[data-landmark-box]').getBoundingClientRect();
   const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-  const segs = [...document.querySelectorAll('[aria-label="اختر معلم"] button')];
+  const segs = [...document.querySelectorAll('[aria-label="اختار معلم"] button')];
   return {
     order: slides.map((s) => s.dataset.landmark),
     on: slides.filter((s) => s.classList.contains('is-on')).map((s) => s.dataset.landmark),
@@ -133,11 +133,11 @@ console.log('\n── the slideshow: six, one at a time ──');
   ok('when its bar fills, the show moves on to the second', JSON.stringify(s?.on) === '["liberation-tower"]' && s?.current === 1, JSON.stringify(s));
   ok('…and a tap now lands on the second, not on the first under it', s?.under === 'liberation-tower', String(s?.under));
 
-  await p.locator('[aria-label="اختر معلم"] button').nth(4).click({ timeout: 3000 }).catch(() => {});
+  await p.locator('[aria-label="اختار معلم"] button').nth(4).click({ timeout: 3000 }).catch(() => {});
   await p.waitForTimeout(150);
   s = await show(p);
   ok('tapping the fifth bar jumps to the fifth', JSON.stringify(s?.on) === '["souq-al-mubarakiya"]' && s?.current === 4, JSON.stringify(s));
-  const label = await one(p, '[aria-label="اختر معلم"] button[aria-current="true"]', (e) => e.getAttribute('aria-label'));
+  const label = await one(p, '[aria-label="اختار معلم"] button[aria-current="true"]', (e) => e.getAttribute('aria-label'));
   ok('…and the bar says where it is, in words', label === '٥ من ٦، سوق المباركية', String(label));
 
   const first = await one(p, '[data-landmark="kuwait-towers"] img', (e) => ({ w: e.naturalWidth, src: e.currentSrc, alt: e.getAttribute('alt') }));
@@ -238,7 +238,7 @@ console.log('\n── reduced motion ──');
   const s = await show(p);
   ok('the first landmark stays on screen — not an empty box, not a spin through all six', JSON.stringify(s?.on) === '["kuwait-towers"]' && s?.under === 'kuwait-towers', JSON.stringify(s));
   ok('nothing in it runs: no bar, no drift', (await p.evaluate(() => document.getAnimations().filter((a) => ['landmark-fill', 'kb-a', 'kb-b'].includes(a.animationName)).length)) === 0);
-  const full = await one(p, '[aria-label="اختر معلم"] button[aria-current="true"] .landmark-seg > span', (e) => getComputedStyle(e).transform);
+  const full = await one(p, '[aria-label="اختار معلم"] button[aria-current="true"] .landmark-seg > span', (e) => getComputedStyle(e).transform);
   ok('its bar stands full, to say which one it is', full === 'none' || /^matrix\(1, 0, 0, 1/.test(String(full)), String(full));
   // A tap, not a click: Playwright's click is a mouse even on a phone, and a
   // mouse resting on the box holds the show — which would hide the very spin
@@ -251,7 +251,7 @@ console.log('\n── reduced motion ──');
     window.__fillEnds = 0;
     document.addEventListener('animationend', (e) => { if (e.animationName === 'landmark-fill') window.__fillEnds++; }, true);
   });
-  await p.locator('[aria-label="اختر معلم"] button').nth(2).tap({ timeout: 3000 }).catch(() => {});
+  await p.locator('[aria-label="اختار معلم"] button').nth(2).tap({ timeout: 3000 }).catch(() => {});
   await p.waitForTimeout(600);
   const after = JSON.stringify((await show(p))?.on);
   const ends = await p.evaluate(() => window.__fillEnds);
@@ -351,8 +351,8 @@ console.log('\n── the cards: the picture in the band the icon sat in ──'
 }
 {
   const { ctx, p } = await open('/places/liberation-tower/');
-  const similar = await p.locator('section:has(h2:text("أماكن مشابهة")) [data-card-band]').evaluateAll((els) => els.map((e) => e.getAttribute('data-card-band')));
-  ok('«أماكن مشابهة» on a landmark\'s page shows the pictures too', similar.length === 4 && similar.every((b) => b === 'picture'), JSON.stringify(similar));
+  const similar = await p.locator('section:has(h2:text("أماكن ثانية")) [data-card-band]').evaluateAll((els) => els.map((e) => e.getAttribute('data-card-band')));
+  ok('«أماكن ثانية» on a landmark\'s page shows the pictures too', similar.length === 4 && similar.every((b) => b === 'picture'), JSON.stringify(similar));
   await ctx.close();
 }
 {

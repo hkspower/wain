@@ -2,10 +2,11 @@ import { chromium } from 'playwright';
 
 /**
  * The back button (BackButton.tsx): a round, fixed button at the top-start
- * corner of every page but the home page, asked for on 3 October.
+ * corner of every page but the app's own screen, asked for on 3 October.
  *
  * What this holds it to:
- *   - every page but `/` has exactly one, and `/` has none;
+ *   - every page has exactly one, but the one screen (`/`, the list, a search
+ *     and the map, since 23 December), whose tabs and × go everywhere it could;
  *   - it is where it says — the top corner on the start side, which is the
  *     right in Arabic — and still there after the page scrolls;
  *   - at rest it covers nothing the page draws: no heading, no breadcrumb,
@@ -20,7 +21,8 @@ const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromi
 import { makeCheck } from './harness/check.mjs';
 const { ok, fails, counts } = makeCheck();
 
-const ROUTES = ['/explore/', '/search/', '/places/kuwait-towers/', '/about/', '/privacy/', '/add/', '/orders/', '/queue/', '/find/', '/salem/'];
+const APP = ['/', '/explore/', '/search/', '/map/'];
+const ROUTES = ['/places/kuwait-towers/', '/about/', '/privacy/', '/add/', '/orders/', '/queue/', '/find/', '/salem/'];
 
 async function open(path, width = 390, height = 844) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: width < 600, hasTouch: width < 600, locale: 'ar-KW' });
@@ -56,11 +58,12 @@ const covered = (p) => p.evaluate(() => {
   return hits;
 });
 
-console.log('\n── on every page but home ──');
+console.log('\n── on every page but the app’s own screen ──');
 for (const width of [390, 320, 1280]) {
-  {
-    const { ctx, p } = await open('/', width);
-    ok(`${width}px /: no back button on the home page`, (await backs(p)).length === 0);
+  for (const view of APP) {
+    const { ctx, p } = await open(view, width);
+    ok(`${width}px ${view}: no back button on the app's screen, and a way to every other part of it`,
+      (await backs(p)).length === 0 && (await p.locator('nav a[href="/"]:visible, nav a[href="/map/"]:visible').count()) === 2);
     await ctx.close();
   }
   for (const route of ROUTES) {
@@ -87,23 +90,24 @@ for (const width of [390, 320, 1280]) {
 
 console.log('\n── it goes back, or somewhere sensible ──');
 {
-  // Through /search, not /explore: a place's fallback IS /explore, so a
-  // button that never went back would pass a check that came from there.
-  const { ctx, p } = await open('/search/?q=' + encodeURIComponent('قهوة'));
-  const first = p.locator('main a[href^="/places/"]').first();
-  await first.click({ timeout: 5000 }).catch(() => {});
-  await p.waitForURL('**/places/**', { timeout: 5000 }).catch(() => {});
+  // Not through the list: a place's fallback IS the list, so a button that
+  // never went back would pass a check that came from there. (From a search a
+  // place slides up over it, with an × of its own: one-app.test.mjs.)
+  const { ctx, p } = await open('/places/kuwait-towers/');
+  await p.locator('main a[href^="/places/"]:not([href*="kuwait-towers"]):has([data-card-band])').first().click({ timeout: 5000 }).catch(() => {});
+  await p.waitForURL((u) => !u.pathname.includes('kuwait-towers'), { timeout: 5000 }).catch(() => {});
+  const other = new URL(p.url()).pathname;
   await p.locator('[data-back-button]').click({ timeout: 5000 }).catch(() => {});
   await p.waitForTimeout(800);
-  const back = new URL(p.url());
-  ok('search → a place → back returns to the search, query and all', back.pathname === '/search/' && back.search.includes('q='), p.url());
+  ok('a place → a similar one → back returns to the first', other !== '/places/kuwait-towers/' && new URL(p.url()).pathname === '/places/kuwait-towers/', `${other} → ${p.url()}`);
   await ctx.close();
 }
 {
   const { ctx, p } = await open('/places/kuwait-towers/');
   await p.locator('[data-back-button]').click({ timeout: 5000 }).catch(() => {});
-  await p.waitForURL('**/explore/', { timeout: 5000 }).catch(() => {});
-  ok('a place opened from a link goes to explore, not out of the site', new URL(p.url()).pathname === '/explore/', p.url());
+  await p.waitForURL((u) => new URL(u).pathname === '/', { timeout: 5000 }).catch(() => {});
+  // «/explore/» until 23 December: the list of places is the app's own screen now.
+  ok('a place opened from a link goes to the list of places, not out of the site', new URL(p.url()).pathname === '/', p.url());
   await ctx.close();
 }
 {

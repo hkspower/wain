@@ -50,7 +50,10 @@ ok('no queue link anywhere with nothing to track',
   (await p.locator('nav[aria-label="طلباتك الحالية"]').count()) === 0);
 
 console.log('\n── holding a number ──');
-await ctx.addInitScript((t) => localStorage.setItem('wain:queue', JSON.stringify([t])), TICKET);
+// `top`: not in the map's frame beside the app's home, for the reason written up
+// in order-tracking.test.mjs.
+const hold = (t) => { if (window === top) localStorage.setItem('wain:queue', JSON.stringify([t])); };
+await ctx.addInitScript(hold, TICKET);
 await p.goto(B + '/queue/', { waitUntil: 'networkidle' });
 await p.waitForTimeout(500);
 body = await p.textContent('body');
@@ -87,20 +90,26 @@ ok('a waiting turn can be given up', (await p.locator('button:has-text("ألغِ
 ok('and there is somewhere to go', (await p.locator('a[href*="google.com/maps/dir"]').count()) >= 1);
 
 console.log('\n── the way back appears once there is a turn ──');
-// Was the QueueLink pill in the navbar, then nothing at all, now LiveTray.
-// `:visible` for the reason written up in order-tracking.test.mjs.
+// A tab in the bar on a phone, the tray on a computer, and `:visible`, for the
+// reasons written up in order-tracking.test.mjs.
 await p.goto(B + '/', { waitUntil: 'networkidle' });
 await p.waitForTimeout(400);
 const link = p.locator('nav[aria-label="طلباتك الحالية"] a[href*="/queue"]:visible');
-ok('a browser gets a visible way back to دوري', (await link.count()) === 1);
-ok('with the count in Arabic digits', (await link.first().textContent()).includes('١'));
+const tab = p.locator('nav[aria-label="تنقّل التطبيق"] a[href*="/queue"]:visible');
+ok('a phone gets a tab back to دوري', (await tab.count()) === 1);
+ok('…and no tray over it', (await link.count()) === 0);
+await p.setViewportSize({ width: 1280, height: 800 });
+await p.waitForTimeout(200);
+ok('a computer gets the tray', (await link.count()) === 1);
+ok('…with the count in Arabic digits', ((await link.first().textContent({ timeout: 3000 }).catch(() => '')) ?? '').includes('١'));
+ok('…and no tab under it', (await tab.count()) === 0);
+await p.setViewportSize({ width: 390, height: 900 });
 
 console.log('\n── yesterday\'s number is not today\'s ──');
 // The salon restarted at one this morning. Showing a stale number on a screen
 // whose whole job is to show the right one would be worse than showing none.
 const ctx2 = await browser.newContext({ locale: 'ar-KW' });
-await ctx2.addInitScript((t) => localStorage.setItem('wain:queue', JSON.stringify([t])),
-  { ...TICKET, day: yesterday });
+await ctx2.addInitScript(hold, { ...TICKET, day: yesterday });
 const p2 = await ctx2.newPage();
 const errors2 = [];
 p2.on('pageerror', (e) => errors2.push(e.message));

@@ -413,11 +413,20 @@ for (const persona of personaIds) {
   // also means a change to forSpeech itself re-records the affected clips,
   // which is the behaviour that keeps the two paths from drifting.
   const lines = buildClipLines(persona, places);
+  // A sentence two places share is recorded once and paid for once.
+  const fileOf = new Map();
   for (const [key, raw] of Object.entries(lines)) {
     const text = forSpeech(raw);
     const id = `${persona}/${key}`;
     const outFile = path.join(outDir, `${key}.mp3`);
     const hash = digest(text, voiceId, settings);
+    if (fileOf.has(text)) {
+      Object.assign(manifest.clips, { [id]: fileOf.get(text) });
+      manifest.hashes[id] = hash;
+      manifest.texts[id] = text;
+      skipped++;
+      continue;
+    }
     // A clip is current only if the file is there AND it was recorded from
     // this exact sentence. A version-1 manifest has no hashes at all, so its
     // clips are all treated as stale once — which is correct, since nothing
@@ -442,6 +451,7 @@ for (const persona of personaIds) {
       await sleep(350); // be gentle with the API
     }
     manifest.clips[id] = `/voice/${persona}/${key}.mp3`;
+    fileOf.set(text, manifest.clips[id]);
     manifest.hashes[id] = hash;
     // The sentence itself, alongside the hash of the whole rendition. Kept so
     // the next run can tell a changed LINE from a changed VOICE — a hash can

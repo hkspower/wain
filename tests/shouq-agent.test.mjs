@@ -160,8 +160,8 @@ async function makeCtx(micError, seen, { userAgent = null } = {}) {
   return c;
 }
 /**
- * Every call is placed from /find — the one call button on the site since
- * 1 October — and the tap carries the caller on to /search, where her tools
+ * Every call here is placed from /find — her call centre, the one place that
+ * calls her — and the tap carries the caller on to /search, where her tools
  * put the answers. Soft: a tap that never lands is a red assertion, not a
  * throw that cancels every section after it.
  */
@@ -546,7 +546,7 @@ await section('the call is warmed before it is placed', async () => {
     await route.fulfill({ status: 200, contentType: 'application/javascript', body: '' });
   });
   const w = await warmCtx.newPage();
-  // /find: the one page with a button to warm from.
+  // /find: her call centre, where the button to warm from is.
   await w.goto(B + '/find/', { waitUntil: 'networkidle' });
 
   const links = () => w.evaluate(() => [...document.querySelectorAll('link[rel=preconnect]')]
@@ -1041,15 +1041,17 @@ await section('a widget that mounts and draws nothing is a line not reached, not
   const drawn = await n.evaluate(() => document.querySelector('#wain-ai-panel elevenlabs-convai')?.shadowRoot?.querySelectorAll('button').length ?? -1).catch(() => -1);
   ok('control: the widget is on the sheet with nothing in it to press', mounted && drawn === 0, `mounted=${mounted} buttons=${drawn}`);
   // For those fifteen seconds the sheet said «جاهزة — اضغط «بدء مكالمة»» and
-  // rang a coral ring round an empty box, pointing at a button the widget never
-  // drew (2 December's call-centre scan, C4). With nothing drawn she is still being
-  // reached, in the words the ring already uses.
+  // put a ring round an empty box, pointing at a button the widget never drew
+  // (2 December's call-centre scan, C4). With nothing drawn she is still being
+  // reached, in the words the ring already uses. The ring was coral and is the
+  // sun's since 23 December: any ring is read, not one colour of it, which
+  // after the change could not have failed.
   const nHeader = ((await n.locator('#wain-ai-panel header').textContent({ timeout: 2000 }).catch(() => '')) ?? '').replace(/\s+/g, ' ');
   const nPanel = (await n.locator('#wain-ai-panel').textContent({ timeout: 2000 }).catch(() => '')) ?? '';
   const nSlot = (await n.locator('#wain-ai-panel .wain-ai-slot').getAttribute('class', { timeout: 2000 }).catch(() => '')) ?? '';
   ok('while nothing is drawn the sheet says she is being reached', nHeader.includes('نوصّلك بشوق'), nHeader);
   ok('and tells the caller to press nothing', !nPanel.includes('اضغط'), nPanel.slice(0, 200));
-  ok('and the empty box carries no ring pointing at it', nSlot !== '' && !nSlot.includes('ring-coral'), nSlot);
+  ok('and the empty box carries no ring pointing at it', nSlot !== '' && !/\bring-/.test(nSlot), nSlot);
   // Whichever comes: the failure, or the nudge at the button. The wait is the
   // sheet's own fifteen seconds.
   await n.waitForFunction(
@@ -1153,6 +1155,63 @@ await section('the last screen recalls what she did, not a tool call that change
   await c.close();
 });
 
+await section('her call centre says whether the tap reaches her, and keeps the call', async () => {
+  /**
+   * The chip on her card says what the tap would find (23 December): «متاحة
+   * الحين» while her agent can be called, and the free call's own words while the
+   * account is known to be out of credits. One that said «available» whatever
+   * the case would be a promise the sheet breaks two seconds later.
+   */
+  const c = await makeCtx(null, []);
+  const q = await c.newPage();
+  const card = q.locator('section[aria-label="اتصال"]');
+  const chip = () => card.textContent({ timeout: 2000 }).catch(() => '');
+  const kept = () => q.evaluate(() => JSON.parse(localStorage.getItem('wain:calls:v1') ?? '[]').map((x) => `${x.who}:${x.q}`).join(' | ')).catch(() => 'unread');
+  /** A call from her card, on the line, with nothing asked on it yet. */
+  const onTheLine = async () => {
+    await q.goto(B + '/callcenter/', { waitUntil: 'networkidle' });
+    await card.locator('[data-shouq-launcher]').click({ timeout: 4000 }).catch(() => {});
+    await startWidget(q);
+    return q.waitForFunction(() => document.querySelector('#wain-ai-panel')?.textContent.includes('كلّمها عادي'), null, { timeout: 8000 }).then(() => true, () => false);
+  };
+  const hangUp = async () => {
+    await q.getByRole('button', { name: 'إنهاء المكالمة' }).first().click({ timeout: 4000 }).catch(() => {});
+    await q.waitForFunction(() => document.querySelector('#wain-ai-panel')?.textContent.includes('انتهت المكالمة'), null, { timeout: 4000 }).catch(() => {});
+  };
+  await q.goto(B + '/callcenter/', { waitUntil: 'networkidle' });
+  ok('with her agent there to be called, her card says «متاحة الحين»',
+    ((await chip()) ?? '').includes('متاحة الحين') && (await card.locator('[data-reachable]').count()) === 1, String(await chip()));
+
+  ok('control: the call is on the line', await onTheLine());
+  await q.evaluate(async () => {
+    await window.__convaiConfig.clientTools.show_places({ query: 'قهوة' });
+    await window.__convaiConfig.clientTools.show_places({ query: 'بحر' });
+  }).catch(() => {});
+  await hangUp();
+  ok('a call is kept by the last thing she searched for on it', (await kept()) === 'shouq:بحر', await kept());
+  await onTheLine();
+  await q.evaluate(() => window.__convaiConfig.clientTools.open_place({ slug: 'kuwait-towers' })).catch(() => {});
+  await hangUp();
+  ok('…or by the place she opened, when she searched for nothing', (await kept()) === 'shouq:أبراج الكويت | shouq:بحر', await kept());
+  await onTheLine();
+  await hangUp();
+  const three = 'shouq:null | shouq:أبراج الكويت | shouq:بحر';
+  ok('…and one that asked for nothing is kept with no question', (await kept()) === three, await kept());
+
+  await q.goto(B + '/callcenter/', { waitUntil: 'networkidle' });
+  await q.evaluate(() => { window.__quota = true; });
+  await card.locator('[data-shouq-launcher]').click({ timeout: 4000 }).catch(() => {});
+  await startWidget(q);
+  ok('control: refused for credits, and the sheet says so', await refusalSaid(q));
+  ok('a call refused at the door was no call: the list is as it was', (await kept()) === three, await kept());
+  await q.keyboard.press('Escape');
+  await q.waitForFunction(() => !document.querySelector('#wain-ai-panel'), null, { timeout: 4000 }).catch(() => {});
+  await q.waitForTimeout(200);
+  ok('and her card, with no reload, says what the next tap gets instead',
+    ((await chip()) ?? '').includes('ترد عليك من دليل وين') && !((await chip()) ?? '').includes('متاحة الحين'), String(await chip()));
+  await c.close();
+});
+
 await section("سالم's call reaches HIS agent, and hers never reaches him", async () => {
   // A fresh page, placed from /salem's own header button — the only call
   // button on that page, persona "salem". The widget's agent-id must be his.
@@ -1184,6 +1243,15 @@ await section("سالم's call reaches HIS agent, and hers never reaches him", a
   const sNone = await sp.evaluate(() => window.__convaiConfig?.clientTools?.show_places?.({ query: 'زقزقة' }));
   ok('his tools answer in his grammar: «لا تسكت», never her «لا تسكتين»',
     /لا تسكت\.?\s*$/.test(String(sNone)) && !/تسكتين|قولي|ورشّحي/.test(String(sNone)), String(sNone));
+  // His tool took the page to /search, so the last screen goes back to the chat
+  // the call came from. A call from his card, below, came from no chat.
+  const wayToHim = async (q) => {
+    await q.getByRole('button', { name: 'إنهاء المكالمة' }).first().click({ timeout: 4000 }).catch(() => {});
+    await q.waitForFunction(() => document.querySelector('#wain-ai-panel')?.textContent.includes('انتهت المكالمة'), null, { timeout: 4000 }).catch(() => {});
+    return JSON.stringify(await q.locator('#wain-ai-panel a[href="/salem/"]').allTextContents().catch(() => []));
+  };
+  const back = await wayToHim(sp);
+  ok('hung up on the page his tool opened, the way on is back to his chat', back === JSON.stringify(['رجوع لسالم']), back);
   ok('no page errors on /salem in agent mode', sErrors.length === 0, sErrors.join(' | '));
   // The same device, the other way round: his line has just failed here, so the
   // device remembers it for HIM only (agent-health, 14 October). Her call, placed
@@ -1197,6 +1265,19 @@ await section("سالم's call reaches HIS agent, and hers never reaches him", a
     () => hp.evaluate(() => window.__convaiAgentId), () => null);
   ok('and her call still goes to her agent', hers === 'agent_test_0123456789', String(hers));
   await sc.close();
+
+  // And from the page that has both buttons: his card's reaches him, not the
+  // first agent on the page.
+  const cc = await makeCtx(null, []);
+  const cp = await cc.newPage();
+  await cp.goto(B + '/callcenter/', { waitUntil: 'networkidle' });
+  await cp.locator('section[aria-label="اكتب"] [data-shouq-launcher]').click({ timeout: 6000 }).catch(() => {});
+  const his = await cp.waitForFunction(() => !!window.__convaiAgentId, null, { timeout: 8000 }).then(
+    () => cp.evaluate(() => window.__convaiAgentId), () => null);
+  ok('on her call centre, his card calls his agent', his === 'agent_test_salem_987654', String(his));
+  const there = await wayToHim(cp);
+  ok('…and that call goes on to his chat, not back to it', there === JSON.stringify(['اكتب لسالم']), there);
+  await cc.close();
 });
 
 ok('no page errors anywhere in agent mode', errors.length === 0, errors.join(' | '));

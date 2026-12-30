@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { IconCheck, IconClock, IconClose } from "@/components/icons";
+import { IconCheck, IconClose, IconTicket } from "@/components/icons";
 import { CollectionDetails } from "@/components/OrderSummary";
 import { haptic } from "@/lib/haptics";
 import { toArabicDigits } from "@/lib/place-kit";
@@ -38,11 +38,11 @@ import {
 const POLL_MS = 20_000;
 
 const TONE: Record<TicketStatus, string> = {
-  waiting: "bg-sun-100 text-sun-900",
-  called: "bg-palm-500/12 text-palm-700",
-  served: "bg-sand-200 text-ink-600",
-  no_show: "bg-sand-200 text-ink-600",
-  left: "bg-sand-200 text-ink-600",
+  waiting: "bg-sun-100 text-ink-900",
+  called: "bg-sun-300 text-ink-900",
+  served: "bg-sand-200 text-ink-700",
+  no_show: "bg-sand-200 text-ink-700",
+  left: "bg-sand-200 text-ink-700",
 };
 
 const LABEL: Record<TicketStatus, string> = {
@@ -89,7 +89,7 @@ function TicketCard({ ticket, onForget }: { ticket: HeldTicket; onForget: () => 
         <div className="min-w-0">
           <Link
             href={`/places/${ticket.placeSlug}/`}
-            className="text-sm font-semibold text-ink-700 transition hover:text-sea-700"
+            className="text-sm font-semibold text-ink-700 transition hover:text-ink-900"
           >
             {ticket.placeNameAr}
           </Link>
@@ -119,13 +119,13 @@ function TicketCard({ ticket, onForget }: { ticket: HeldTicket; onForget: () => 
       </div>
 
       {status === "called" ? (
-        <p className="mt-4 rounded-2xl bg-palm-500/8 p-3 text-sm font-semibold text-palm-700" role="status">
+        <p className="mt-4 rounded-2xl bg-sun-300 p-3 text-sm font-semibold text-ink-900" role="status">
           <IconCheck className="me-1.5 inline size-4" />
           نادوا على رقمك — روح لهم الحين.
         </p>
       ) : status === "waiting" ? (
         <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl bg-sand-100 p-3">
-          <IconClock className="size-4 shrink-0 text-sea-600" />
+          <IconTicket className="size-4 shrink-0 text-ink-900" />
           <span className="text-sm font-semibold text-ink-800">
             {state ? aheadAr(state.ahead) : "نشوف وين وصل الطابور…"}
           </span>
@@ -138,7 +138,7 @@ function TicketCard({ ticket, onForget }: { ticket: HeldTicket; onForget: () => 
       ) : (
         <p className="mt-4 rounded-2xl bg-sand-100 p-3 text-sm text-ink-600">
           {status === "served"
-            ? "خلص دورك. عساك دوم بخير."
+            ? "خلص دورك. نعيماً!"
             : status === "left"
               ? "ألغيت دورك."
               : "ما حضرت وقت ما نادوا عليك. تقدر تاخذ دور جديد."}
@@ -157,7 +157,7 @@ function TicketCard({ ticket, onForget }: { ticket: HeldTicket; onForget: () => 
               type="button"
               onClick={leave}
               disabled={leaving}
-              className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-sea-700 disabled:opacity-50"
+              className="inline-flex min-h-tap items-center gap-1 rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-ink-900 disabled:opacity-50"
             >
               <IconClose className="size-4" />
               {leaving ? "نلغي…" : "ألغِ دوري"}
@@ -166,7 +166,7 @@ function TicketCard({ ticket, onForget }: { ticket: HeldTicket; onForget: () => 
           <button
             type="button"
             onClick={() => { forgetTicket(ticket.id); onForget(); }}
-            className="inline-flex min-h-tap items-center rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-sea-700"
+            className="inline-flex min-h-tap items-center rounded-xl px-3 text-sm font-semibold text-ink-500 transition hover:text-ink-900"
           >
             احذفه من القائمة
           </button>
@@ -174,7 +174,7 @@ function TicketCard({ ticket, onForget }: { ticket: HeldTicket; onForget: () => 
       </div>
 
       {leaveError && (
-        <p className="mt-2 rounded-2xl bg-sun-50 p-3 text-sm font-semibold text-sun-900" role="alert">
+        <p className="mt-2 rounded-2xl bg-coral-50 p-3 text-sm font-semibold text-coral-700" role="alert">
           {leaveError}
         </p>
       )}
@@ -208,16 +208,16 @@ export default function QueueTracker() {
 
   if (tickets.length === 0) {
     return (
-      <div className="rounded-3xl border border-dashed border-line-strong bg-sand-100 py-14 text-center">
+      <div className="rounded-3xl border border-dashed border-line-strong bg-sand-100 px-5 py-14 text-center">
         <p className="font-display text-lg font-semibold text-ink-900">ما عندك دور اليوم</p>
         <p className="mt-1 text-sm text-ink-500">
-          خذ دورك من صفحة الصالون، وانتظر مكان ما تحب بدل ما تقعد بالمحل.
+          خذ دورك من صفحة الصالون، وانطر وين ما تبي بدال ما تقعد بالمحل.
         </p>
         <Link
           href="/explore"
-          className="mt-5 inline-flex min-h-tap items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-800"
+          className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
         >
-          تصفّح الأماكن
+          شوف كل الأماكن
         </Link>
       </div>
     );

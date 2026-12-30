@@ -54,7 +54,7 @@ class _NoPlayer implements ClipPlayer {
   @override
   Future<bool> playBytes(Uint8List mp3) async => true;
   @override
-  Future<bool> playClips(List<Clip> clips) async => true;
+  Future<int> playClips(List<Clip> clips) async => clips.length;
   @override
   Future<void> stop() async {}
 }
@@ -242,7 +242,7 @@ void main() {
   setUpAll(() async {
     final loader = FontLoader(kFontFamily);
     for (final w in const ['Regular', 'SemiBold', 'Bold']) {
-      loader.addFont(rootBundle.load('assets/fonts/IBMPlexSansArabic-$w.ttf'));
+      loader.addFont(rootBundle.load('assets/fonts/Rubik-$w.ttf'));
     }
     await loader.load();
   });
@@ -464,7 +464,7 @@ void main() {
     await _settle(t, 3);
     expect(
       _locations(t).last,
-      '/find',
+      '/callcenter',
       reason: 'nothing under the sheet was pressed',
     );
     expect(c.phase, CallPhase.live);
@@ -888,7 +888,9 @@ void main() {
     // review app-calls-2: the 45 s wait gave up on his reply, but the
     // «يدوّر عن…» his tool set stayed up with it, so the composer stayed
     // locked for the rest of the chat. Giving up clears it too.
-    testWidgets('a reply that never comes lets the next message through', (t) async {
+    testWidgets('a reply that never comes lets the next message through', (
+      t,
+    ) async {
       final (ch, call, sessions) = await agentChat(t);
       ch.say({
         'type': 'client_tool_call',
@@ -900,11 +902,17 @@ void main() {
       });
       await t.pump();
       await t.pump(const Duration(milliseconds: 50));
-      expect(find.byKey(const ValueKey('chat-doing')), findsOneWidget,
-          reason: 'control: the working line is up');
+      expect(
+        find.byKey(const ValueKey('chat-doing')),
+        findsOneWidget,
+        reason: 'control: the working line is up',
+      );
       await t.pump(const Duration(seconds: 46));
-      expect(find.byKey(const ValueKey('chat-doing')), findsNothing,
-          reason: 'given up: the working line goes with the dots');
+      expect(
+        find.byKey(const ValueKey('chat-doing')),
+        findsNothing,
+        reason: 'given up: the working line goes with the dots',
+      );
       await t.enterText(find.byType(TextField).last, 'قهوة');
       await t.testTextInput.receiveAction(TextInputAction.send);
       await t.pump();

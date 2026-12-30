@@ -52,9 +52,9 @@ class ShowPlacesResult {
 /// The search is over EVERY kind (limit 40, so a category or an area takes a
 /// slot the way it does there), then the places: the web's call and chat
 /// `show_places`. It searched places alone until 15 October, which is the
-/// same answer until more than forty documents match — «بحر الكويت» matches
-/// 46, and a call said forty places where the site says 36, and handed the
-/// next agent a job holding places the web's job does not (agent_job.dart).
+/// same answer until more than forty documents match — «مكيف وبحر» matches
+/// 48, and a call said more places than the site and handed the next agent a
+/// job holding places the web's job does not (agent_job.dart).
 List<SearchHit> placeHits(
   String query,
   SearchIndex index,
@@ -217,7 +217,7 @@ OpenPlaceResult openPlaceForCall(
     'قول له إنك فتحتها، واسأله سؤال قصير يرجّع له الدور. لا تسكت.',
   );
   return OpenPlaceResult(
-    'صفحة «${place.nameAr}» ($s) الحين مفتوحة قدام الزائر، فيها الصور وبيانات التواصل. $ask',
+    'صفحة «${place.nameAr}» ($s) الحين مفتوحة قدام الزائر، فيها الوصف وأحسن وقت والخريطة. $ask',
     s,
     place,
   );

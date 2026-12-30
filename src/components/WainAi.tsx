@@ -19,8 +19,9 @@ import type { Phase } from "@/components/WainAiCall";
  *
  * This used to be the button as well, floating over the corner of every page.
  * The button moved into the /search box, then — 1 October, asked for one way
- * to call her — to /find alone, and since 7 October سالم's header carries his
- * (`ShouqCallButton`, `FindChoice.tsx`, `SalemChat.tsx`).
+ * to call her — to a page of its own, her call centre since 23 December, and
+ * since 7 October سالم's header carries his (`ShouqCallButton`,
+ * `ShouqCenter.tsx`, `SalemChat.tsx`).
  *
  * What stays here is only what has to outlive a route change. `open_place` is
  * a route change, and the `<elevenlabs-convai>` element is created
@@ -211,7 +212,7 @@ export default function WainAi() {
         <p
           role="alert"
           data-call-failed=""
-          className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-[60] rounded-2xl border border-coral-200 bg-white px-4 py-3 text-center text-sm font-semibold text-ink-800 shadow-xs standalone:bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
+          className="fixed inset-x-3 bottom-[calc(1rem+var(--tabbar)+var(--foot))] z-[60] rounded-2xl border border-coral-200 bg-white px-4 py-3 text-center text-sm font-semibold text-ink-800 shadow-xs"
         >
           {WAIN_AI_COPY.failed}
         </p>

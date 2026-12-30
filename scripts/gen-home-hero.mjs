@@ -86,7 +86,6 @@ const WIDTHS = [720, 1080];
 const webName = (w, ext) => `hero-${hash}-${w}.${ext}`;
 
 const pct = (v, of) => +((v / of) * 100).toFixed(3);
-const edgeGradient = EDGE.map(([y, c]) => `${c} ${pct(y, SIZE.height)}%`).join(", ");
 
 const ts = `// GENERATED — do not edit by hand.
 // Produced by scripts/gen-home-hero.mjs from brand-source/home-hero.png;
@@ -103,8 +102,6 @@ export const HOME_HERO = {
   sun: { x: ${pct(SUN.cx, SIZE.width)}, y: ${pct(SUN.cy, SIZE.height)}, r: ${pct(SUN.r, SIZE.width)} },
   /** Where the label may sit, in % of the picture's width and height. */
   label: { x0: ${pct(LABEL.x0, SIZE.width)}, y0: ${pct(LABEL.y0, SIZE.height)}, x1: ${pct(LABEL.x1, SIZE.width)}, y1: ${pct(LABEL.y1, SIZE.height)} },
-  /** The picture's edge colours, top to bottom, as a CSS gradient's stops. */
-  edge: "${edgeGradient}",
 } as const;
 
 /** The same numbers in the master's own pixels, for audit:home-hero. */

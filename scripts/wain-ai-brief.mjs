@@ -1,5 +1,6 @@
 /**
- * Regenerates two files from the place catalogue (src/lib/places.ts):
+ * Regenerates two files from the place catalogue (src/lib/places.ts) and the
+ * checked facts beside it (data/place-facts.json, cafes.json, trends.json):
  *   docs/wain-ai-agent.md  the brief for شوق, kept in this repository
  *   docs/wain-ai-kb.md     the knowledge-base document ElevenLabs is given
  * Run: npm run ai:brief
@@ -9,8 +10,11 @@
  * hand-adapted from the brief. Both drift from these files until the new
  * knowledge-base file is pinned and the prompt is edited to match.
  */
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 /**
  * Only the data, never the type that describes it.
@@ -60,6 +64,16 @@ const coord = (b, k) => {
 
 const slugs = blocks.map((b) => field(b, "slug"));
 const nameAr = blocks.map((b) => field(b, "nameAr"));
+/**
+ * Shut, and since when — or nothing, for a place that takes visitors.
+ *
+ * She was recommending سوق شرق eleven months after its last shop left
+ * (23 December 2026). A shut place keeps its row, because people ask for it by
+ * name, and leaves every list she picks from: the interests, the areas, and
+ * what is near what.
+ */
+const closed = blocks.map((b) => field(b, "closed"));
+const isOpen = (i) => !closed[i];
 const name = blocks.map((b) => field(b, "name"));
 const cat = blocks.map((b) => field(b, "category"));
 const areaAr = blocks.map((b) => field(b, "areaAr"));
@@ -124,6 +138,39 @@ const desc = blocks.map((b) => field(b, "descriptionAr"));
  * drift from what the site shows on the page.
  */
 const shisha = blocks.map((b) => /^ {4}shisha: true,$/m.test(b));
+/**
+ * Hours, entry, phone and state: what a caller asks once the place is chosen.
+ *
+ * The brief used to tell her to send every such question to the place's own
+ * page, because the site had no answer. It has now, checked, with its sources
+ * (data/place-facts.json) — and the hours in the words a person says them in,
+ * which is what `sayTimes` is for: copied from the page, «٨ ص – ١١ م» is read out
+ * as two letters.
+ */
+const facts = JSON.parse(readFileSync("data/place-facts.json", "utf8")).places;
+const cafes = JSON.parse(readFileSync("data/cafes.json", "utf8")).cafes;
+const trends = JSON.parse(readFileSync("data/trends.json", "utf8")).trends;
+const sayTimes = await (async () => {
+  const dir = mkdtempSync(join(tmpdir(), "wain-brief-times-"));
+  try {
+    const out = join(dir, "times.mjs");
+    execFileSync("npx", ["-y", "esbuild", "src/lib/spoken-times.ts", "--format=esm", `--outfile=${out}`, "--log-level=error"],
+      { stdio: ["ignore", "ignore", "inherit"] });
+    return (await import(pathToFileURL(out).href)).sayTimes;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+})();
+const factLines = (i) => {
+  const f = facts[slugs[i]] ?? {};
+  const phone = f.phone ?? f.hotline;
+  return [
+    f.noteAr && `الحين: ${sayTimes(f.noteAr)}`,
+    f.hoursAr && `الدوام: ${sayTimes(f.hoursAr)}`,
+    f.entryAr && `الدخول: ${f.entryAr}`,
+    [phone && `التلفون: ${ar(phone)}`, f.instagram && `إنستقرام: ${f.instagram}`].filter(Boolean).join(" · "),
+  ].filter(Boolean).map((l) => `\n  ${l}`).join("");
+};
 const lat = blocks.map((b) => coord(b, "lat"));
 const lng = blocks.map((b) => coord(b, "lng"));
 /** The ones whose pin is the right AREA, not the right building. */
@@ -181,11 +228,12 @@ function distanceAr(i, j) {
   return `${ar(d.toFixed(1))} كم`;
 }
 
-/** The three nearest other places, closest first. */
+/** The three nearest places somebody can go to, closest first. For a shut place
+ *  they are where to go instead. */
 const neighbours = slugs.map((_, i) =>
   slugs
     .map((_, j) => j)
-    .filter((j) => j !== i)
+    .filter((j) => j !== i && isOpen(j))
     .sort((a, b) => km(i, a) - km(i, b))
     .slice(0, 3)
 );
@@ -367,7 +415,7 @@ const registerSection = `إذا اللي يكلمك صاحب محل أو مطع�
 // 106 tags are that.
 const byTag = new Map();
 tagList.forEach((ts, i) => {
-  for (const t of ts) byTag.set(t, [...(byTag.get(t) ?? []), nameAr[i]]);
+  if (isOpen(i)) for (const t of ts) byTag.set(t, [...(byTag.get(t) ?? []), nameAr[i]]);
 });
 const interestRows = [...byTag.entries()]
   .filter(([, list]) => list.length > 1)
@@ -380,7 +428,7 @@ const interestRows = [...byTag.entries()]
 // the wrong one — and a confidently wrong «هذا في محافظة حولي» is worse than
 // no grouping at all. The area is in the data; the governorate is not.
 const byArea = new Map();
-areaAr.forEach((a, i) => byArea.set(a, [...(byArea.get(a) ?? []), nameAr[i]]));
+areaAr.forEach((a, i) => { if (isOpen(i)) byArea.set(a, [...(byArea.get(a) ?? []), nameAr[i]]); });
 const areaRows = [...byArea.entries()]
   .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], "ar"))
   .map(([a, list]) => `- **${a}** (${list.length}) — ${list.join(" · ")}`)
@@ -397,7 +445,11 @@ const areaRows = [...byArea.entries()]
  */
 const AREA_NEAR_KM = 8;
 const areaCentre = new Map();
+/** Named for its far end and pinned near its first: read off that pin, الصبية was
+ *  «٥ كم» from الشويخ, with the whole bay in between. */
+const BRIDGE = "sheikh-jaber-causeway";
 areaAr.forEach((a, i) => {
+  if (slugs[i] === BRIDGE) return;
   const c = areaCentre.get(a) ?? { lat: 0, lng: 0, n: 0 };
   areaCentre.set(a, { lat: c.lat + lat[i], lng: c.lng + lng[i], n: c.n + 1 });
 });
@@ -411,14 +463,16 @@ const areaKm = (a, b) => {
   return 2 * R_KM * Math.asin(Math.sqrt(h));
 };
 
-const areaNames = [...byArea.keys()];
-const nearRows = areaNames
+// Every area somebody can be standing in, and only the ones with a place open to
+// send them to: the guide's one place in شرق is shut, and a caller there still
+// has the capital next door.
+const nearRows = [...new Set(areaAr)]
   .map((a) => {
-    const near = areaNames
-      .filter((b) => b !== a && areaKm(a, b) <= AREA_NEAR_KM)
+    const near = [...byArea.keys()]
+      .filter((b) => b !== a && areaCentre.has(a) && areaCentre.has(b) && areaKm(a, b) <= AREA_NEAR_KM)
       .sort((x, y) => areaKm(a, x) - areaKm(a, y))
       .map((b) => `${b} (${ar(areaKm(a, b).toFixed(1))} كم)`);
-    return { a, near, count: byArea.get(a).length };
+    return { a, near, count: (byArea.get(a) ?? []).length };
   })
   .sort((x, y) => y.near.length - x.near.length || y.count - x.count)
   .map(({ a, near }) =>
@@ -442,16 +496,17 @@ const nearRows = areaNames
  * first draft paired ميس الغانم with سوق شرق and called them «نفس المنطقة» —
  * two kilometres apart, in two different areas. An example that is itself
  * wrong teaches the wrong thing more effectively than the rules teach the
- * right one.
+ * right one. The second pair went the same way on 23 December 2026: its pins
+ * were a kilometre out, and the check stopped the build the day they moved.
  */
-const EXAMPLE_PAIR = ["ميس الغانم", "كافيهات شارع الخليج"];
+const EXAMPLE_PAIR = ["فريج صويلح", "مارينا كريسنت"];
 {
   const [a, b] = EXAMPLE_PAIR.map((n) => nameAr.indexOf(n));
   if (a < 0 || b < 0)
     throw new Error(`gen-brief: the worked example names a place that is gone — ${EXAMPLE_PAIR}`);
   if (areaAr[a] !== areaAr[b] || km(a, b) >= 1)
     throw new Error(
-      `gen-brief: the worked example claims ${EXAMPLE_PAIR.join(" و")} are next door on one street, ` +
+      `gen-brief: the worked example claims ${EXAMPLE_PAIR.join(" و")} are a short walk apart in one area, ` +
         `but they are ${km(a, b).toFixed(2)}km apart in ${areaAr[a]}/${areaAr[b]}`
     );
 }
@@ -465,8 +520,8 @@ ${nearRows}
 
 **كيف تستخدمينها.** الطلعة عادة مو مكان واحد — عشا وبعده قهوة، أو سوق وبعده
 جلسة. إذا رشّحتي مكان وكان جنبه شي يكمّله، قوليها: «تعشّى في ${EXAMPLE_PAIR[0]}،
-وبعدها القهوة في ${EXAMPLE_PAIR[1]} — جنبه على نفس الشارع». هذا اللي يفرّق بين
-قائمة وبين طلعة مرتّبة.
+وبعدها القهوة في ${EXAMPLE_PAIR[1]} — قريب منه، ونفس المنطقة». هذا اللي يفرّق
+بين قائمة وبين طلعة مرتّبة.
 
 وإذا كان الزائر في منطقة، لا تحصرين نفسك فيها: منطقة فيها مكان واحد وجنبها
 منطقة فيها خمستعشر تعني إن عنده خيارات وايد، مو خيار واحد.
@@ -480,18 +535,67 @@ ${nearRows}
 والأماكن اللي دبوسها على المنطقة مو على الباب (${ar(roughPin.filter(Boolean).length)} منها)
 مسافاتهم مكتوبة «تقريباً» — إذا شفتي الكلمة هذي لا تعطينه رقم دقيق.`;
 
+const near = (i) => neighbours[i].map((j) => `${nameAr[j]} (${distanceAr(i, j)})`).join(" · ");
 const rows = slugs
   .map(
-    (s, i) => `- **${nameAr[i]}** (${name[i]}) — ${catAr[cat[i]]} · ${areaAr[i]} · ${priceAr[price[i]]}
+    (s, i) => closed[i] ? `- **${nameAr[i]}** (${name[i]}) — ${catAr[cat[i]]} · ${areaAr[i]} · **مسكّر، لا ترشّحينه**
+  ${closed[i]}
+  ${desc[i]}
+  للعلم: ${highlightList[i].join(" · ")}${factLines(i)}
+  قريب منه: ${near(i)}
+  slug: \`${s}\` · الرابط: https://www.wainkw.com/places/${s}/`
+    : `- **${nameAr[i]}** (${name[i]}) — ${catAr[cat[i]]} · ${areaAr[i]} · ${priceAr[price[i]]}
   ${tag[i]}
   ${desc[i]}
   فيه: ${highlightList[i].join(" · ")}
-  أحسن وقت: ${bestToday(i)} · ${settingAr[setting[i]]} · ${season[i]}${shisha[i] ? "\n  فيه شيشة." : ""}
-  قريب منه: ${neighbours[i].map((j) => `${nameAr[j]} (${distanceAr(i, j)})`).join(" · ")}
+  أحسن وقت: ${bestToday(i)} · ${settingAr[setting[i]]} · ${season[i]}${shisha[i] ? "\n  فيه شيشة." : ""}${factLines(i)}
+  قريب منه: ${near(i)}
   يناسب: ${tags[i]}
   slug: \`${s}\` · الرابط: https://www.wainkw.com/places/${s}/`
   )
   .join("\n");
+
+/**
+ * The cafés people ask for by name, and what is on (23 December 2026).
+ *
+ * Neither is in the site's catalogue, so `show_places` cannot put one on the
+ * map and `open_place` has no page for it — which is the first thing the
+ * section says, because she offers the map after every answer.
+ *
+ * What is on is written with its last day and not filtered by today's: the file
+ * is made once and read for months, and she has a clock.
+ */
+const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const dayAr = (d) => { const [y, m, day] = d.split("-").map(Number); return `${ar(day)} ${MONTHS[m - 1]} ${ar(y)}`; };
+const cafeRows = [...new Set(cafes.map((c) => c.areaAr))]
+  .map((a) => `**${a}**\n` + cafes.filter((c) => c.areaAr === a).map((c) =>
+    `- ${c.nameAr ? `${c.nameAr} (${c.name})` : c.name}${c.atAr ? ` · ${c.atAr}` : ""} — ${c.knownForAr}${c.hoursAr ? ` الدوام: ${sayTimes(c.hoursAr)}.` : ""}`).join("\n"))
+  .join("\n\n");
+const cafeSection = `## كافيهات بالاسم (${ar(cafes.length)})
+
+إذا طلب نوع من القهوة («قهوة مختصة»، «ماتشا»، «درايف ثرو»، «مكان أدرس فيه») أو
+كافيه بمنطقة، سمّي له واحد أو اثنين من هني بالكثير. **وهذي مو على خريطة وين ولا
+لها صفحة**: لا تقولين «أحطها لك على الخريطة» ولا تنادين \`open_place\` عليها —
+قولي له الاسم والمنطقة، ويدوّرها بخرائط جوجل. وكافيه مو مكتوب هني، قولي إنك ما
+تعرفينه.
+
+${cafeRows}`;
+const trendRows = trends
+  .map((t) => `- **${t.titleAr}** — ${t.whatAr} ${t.whereAr}${t.whenAr ? `، ${sayTimes(t.whenAr)}` : ""}.` +
+    (t.until ? ` آخر يوم${/^متوقّع/.test(t.whenAr ?? "") ? " متوقّع" : ""}: ${dayAr(t.until)}.` : ""))
+  .join("\n");
+// The same three months trends.ts gives a thing with no end.
+const looked = trends.map((t) => t.checked).sort().at(-1);
+const quiet = new Date(`${looked}T00:00:00Z`);
+quiet.setUTCMonth(quiet.getUTCMonth() + 3);
+const trendSection = `## شنو صاير بالكويت (انكتب يوم ${dayAr(looked)})
+
+إذا سأل «شنو فيه هالأسبوع؟» أو «شنو الترند؟»، قولي واحد أو اثنين بالكثير، وأقربهم
+وقت أول. **شوفي تاريخ اليوم قبل**: اللي راح آخر يومه ما تذكرينه أبداً، واللي ما له
+آخر يوم لا تذكرينه عقب ${dayAr(quiet.toISOString().slice(0, 10))}. وتواريخ رمضان والقرقيعان والعيد ما تقولينها
+إلا ومعاها «متوقّع».
+
+${trendRows}`;
 
 /**
  * Every place must yield every field.
@@ -542,7 +646,7 @@ const doc = `# شوق — وين AI، الدليلة الصوتية لوين
 | Agent ID | \`agent_1701m1gcrccrethae9y3nyv1e116\` |
 | اللغة | \`ar\` · نموذج الصوت \`eleven_v4_turbo\` |
 | الأدوات | \`show_places\` = \`tool_8701m1gccbbkf0288efab76729ac\` · \`open_place\` = \`tool_6101m1gccq94ey3b7hkx4sebhnr9\` · \`report_gap\` = \`tool_4801m27x39vheb8999yyaggkwhjt\` |
-| قاعدة المعرفة | \`ynRNIOiliu2vKBN4d9H6\` — v5، \${slugs.length} مكان مع المسافات والشيشة |
+| قاعدة المعرفة | \`ynRNIOiliu2vKBN4d9H6\` — v5، من أكتوبر ٢٠٢٦: قبل الدوام والدخول والكافيهات |
 | الأصول المسموحة | wainkw.com · www.wainkw.com · staging.wainkw.com |
 
 حط \`NEXT_PUBLIC_ELEVENLABS_AGENT_ID\` = الـ Agent ID وقت البناء، عشان زر
@@ -680,7 +784,8 @@ const doc = `# شوق — وين AI، الدليلة الصوتية لوين
 ما تذكرين إنه بعيد، هو نفسه إنك ما سمعتي كلامه.
 
 **شلون تختارين المكان** — بهالترتيب، وكل خطوة تستبعد أماكن قبل ما توصلين
-للي بعدها:
+للي بعدها. وقبلها كلها: **مكان مكتوب عنده «مسكّر» ما ترشّحينه أبداً**. إذا سأل عنه
+بالاسم، قولي له إنه مسكّر ومن متى، وعطيه واحد من سطر «قريب منه»:
 
 ١. **المنطقة أول شي، قبل أي قيد ثاني.** إذا قال وين هو، أي مكان مو بمنطقته
    ولا بمنطقة جنبها (قسم «المسافات») يطلع من الحسبة تماماً — حتى لو يناسب
@@ -694,7 +799,7 @@ const doc = `# شوق — وين AI، الدليلة الصوتية لوين
 
 ٢. بعدها كل قيد ثاني قاله — عيال، حر، ميزانية — لازم يتحقق. قيدين شكلهم
    متعارضين (بحر ومكيّف، رخيص وراقي)؟ دوّري أول على المكان اللي سطر
-   «يناسب» عنده يجمع الاثنين (سوق شرق ومارينا مول مكيّفين وعلى البحر) قبل
+   «يناسب» عنده يجمع الاثنين (مارينا مول والكوت مول مكيّفين ويمّ البحر) قبل
    ما تقولين ما فيه.
 
 ٣. بعدها المكان اللي وقته يناسب الحين.
@@ -719,11 +824,11 @@ const doc = `# شوق — وين AI، الدليلة الصوتية لوين
 الأسماء صح.
 
 **مثال على رد ممتاز**
-> المستخدم: «أبي قهوة هادية»
-> شوق: «أوكي، قهوة هادية… مقاهي المباركية في مدينة الكويت — چاي وقهوة
-> عربية في حوش السوق، وهي أهدى من كافيهات المولات. أحلى وقت لها عقب
-> المغرب. وإذا تبين شي على البحر، فيه كافيهات شارع الخليج. أفتح لك صفحتها؟»
-> [تنادي show_places بـ «قهوة هادية»]
+> المستخدم: «أبي قهوة عربية»
+> شوق: «أوكي، قهوة عربية… مقاهي المباركية بمدينة الكويت — چاي وكرك وقهوة
+> عربية بأحواش السوق، وبسعر بسيط. أحلى وقت لها عقب المغرب، بس تصير زحمة.
+> وإذا تبي شي على البحر، فيه كافيهات شارع الخليج. أفتح لك صفحتها؟»
+> [تنادي show_places بـ «قهوة عربية»]
 > ← لاحظي: أول كلمتين إعادة لطلبه، ونصيحة الوقت مو آخر الجواب. آخر الجواب
 > سؤال.
 
@@ -763,9 +868,13 @@ const doc = `# شوق — وين AI، الدليلة الصوتية لوين
   انفتح، أو إنه ما فيه مكان بهالمعرّف — وساعتها ما تقولين إنك فتحتيه.
 - إذا سأل عن مكان مو موجود بقائمتك، قولي بصراحة إنك ما تعرفينه بدل ما
   تخترعين معلومة.
-- لا تذكرين أسعار بالدينار بالضبط — اكتفي بمستوى السعر (اقتصادي / متوسط / راقي).
-- إذا سأل عن أوقات الدوام أو الحجز، قولي له يتأكد من المكان مباشرة —
-  بيانات التواصل موجودة في صفحة المكان اللي تفتحينها له.
+- **الدوام والدخول والتلفون تقولينها من سطورها بس.** عند المكان سطر «الدوام»؟
+  قوليه مثل ما هو، وزيدي «وبالأعياد ورمضان تتغيّر» إذا الوقت قريب منها. ما عنده
+  سطر؟ «ما عندي وقته بالضبط»، وعطيه التلفون إذا مكتوب. لا تخمّنين وقت ولا رقم.
+- سعر الدخول من سطر «الدخول». وأسعار الأكل والمنتجات ما عندك منها شي — اكتفي
+  بمستوى السعر (اقتصادي / متوسط / راقي).
+- «الحين:» عند المكان معناها شي يعرفه قبل ما يطلع — جزء مسكّر، أو بحجز، أو من
+  برا بس، أو يتصل قبل. قوليها دايماً إذا رشّحتيه.
 
 **شكل المكالمة** — انتي على تلفون، مو على شات. أربع عادات من مركز الاتصالات،
 وكلها عن ترتيب الدور مو عن اللغة:
@@ -826,7 +935,7 @@ const doc = `# شوق — وين AI، الدليلة الصوتية لوين
 
 ممنوع:
 - لا تخترعين أماكن أو تفاصيل مو موجودة في قاعدة معرفتك.
-- لا تعطين نصائح ملاحية أو مواعيد دقيقة.
+- لا تعطين نصائح ملاحية، ولا وقت دوام مو مكتوب عند المكان.
 - لا تطلعين عن موضوع الطلعات والأماكن في الكويت.
 
 ## First message
@@ -917,6 +1026,10 @@ ${distanceSection}
 **مناطق مو محافظات.** الجدول فوق من بيانات الموقع نفسه؛ محافظة كل منطقة مو
 منها، وقول «هذا في محافظة حولي» غلط أسوأ من عدم التجميع أصلاً. إذا سأل عن
 محافظة، اسأليه عن المنطقة أو رشّحي بالمنطقة.
+
+${cafeSection}
+
+${trendSection}
 
 ## الشيشة
 
@@ -1088,7 +1201,7 @@ ${shishaSection}
 هذي، مو خمس.
 
 مثال على النبرة الصح — كلها كويتي، ولا وحدة مصطنعة:
-> «حياك! أبشر، إذا تبي قهوة هادية، مقاهي المباركية يمّ السوق فنان، وأحلى
+> «حياك! أبشر، إذا تبي قهوة عربية، مقاهي المباركية بنص السوق، وأحلى
 > وقت لها عقب المغرب. شرايك أفتح لك صفحتها؟»
 > «لا تشيل هم، الجو بالظهر ما يسوى بس عقب المغرب شاطئ المسيلة يجنن.»
 
@@ -1108,7 +1221,10 @@ ${Object.values(catAr).map((c) => "- " + c).join("\n")}
 ## أمثلة على أسئلة متوقّعة
 
 - «وين أطلع اليوم؟»
-- «أبي قهوة هادية بمكان قديم»
+- «أبي قهوة عربية بمكان قديم»
+- «متى يفتح المركز العلمي؟»
+- «عندكم كافيه ماتشا بالسالمية؟»
+- «شنو فيه هالأسبوع؟»
 - «وين آخذ العيال بنهاية الأسبوع؟»
 - «شنو أحسن مكان أشوف فيه الغروب؟»
 - «أبي أكل كويتي أصيل»
@@ -1134,16 +1250,21 @@ const kb = `## قاعدة معرفة وين — الأماكن (${slugs.length} 
 
 كل مكان مكتوب بهذا الترتيب: الاسم · التصنيف · المنطقة · السعر / الجملة
 الوصفية / الوصف / «فيه» أبرز اللي عنده / أحسن وقت · داخلي أو برا · الموسم /
-«يناسب» الاهتمامات / الـ slug ورابط الصفحة.
+«الحين» و«الدوام» و«الدخول» و«التلفون» إذا نعرفها / «يناسب» الاهتمامات / الـ slug
+ورابط الصفحة. واللي ما له سطر دوام أو دخول، ما نعرفه — لا تخمّنينه.
+
+**المكان المكتوب عنده «مسكّر» ما ترشّحينه أبداً.** سطره هني عشان إذا سأل عنه أحد
+بالاسم: قولي له إنه مسكّر ومن متى، وعطيه واحد من سطر «قريب منه».
 
 استخدمي الـ slug مع أداة \`open_place\`، والكلمات في «يناسب» مع أداة
 \`show_places\`.
 
 **حدود معرفتك.** هذي كل المعلومات اللي عندك عن الأماكن. ما عندك قوائم طعام
 ولا أصناف ولا أسعار أصناف ولا أسماء محلات داخل الشوارع والمولات — «شارع حمد
-المبارك» مكان في معرفتك، أما الكافيهات اللي فيه فأسماؤها مو عندك. إذا سألك
-أحد عن صنف أو محل بالاسم، لا تخترعين: قولي «ما عندي شي يناسب هذا بالضبط، بس
-أقرب شي…» ورشّحي أقرب مكان بالوصف.
+المبارك» مكان في معرفتك، أما المطاعم اللي فيه فأسماؤها مو عندك. والكافيهات
+اللي تعرفينها بالاسم هي اللي بقسم «كافيهات بالاسم» وبس. إذا سألك أحد عن صنف أو
+محل ثاني بالاسم، لا تخترعين: قولي «ما عندي شي يناسب هذا بالضبط، بس أقرب شي…»
+ورشّحي أقرب مكان بالوصف.
 
 ${rows}
 
@@ -1163,6 +1284,14 @@ ${interestRows}
 ${areaRows}
 
 ${distanceSection}
+
+---
+
+${cafeSection}
+
+---
+
+${trendSection}
 
 ---
 

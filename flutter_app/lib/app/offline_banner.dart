@@ -10,7 +10,7 @@ import '../theme/app_theme.dart';
 import '../theme/colors.dart';
 import 'online.dart';
 
-const kOfflineLine = 'ما فيه إنترنت — الأماكن والبحث شغّالة';
+const kOfflineLine = 'ما فيه نت — الأماكن والبحث شغّالة';
 
 class OfflineFrame extends StatelessWidget {
   final Widget child;

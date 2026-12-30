@@ -173,7 +173,7 @@ export function validateOrder(
   if (input.customerName.trim().length < 2) errs.push("اكتب اسمك.");
   if (phoneRequired && !normalisePhone(input.customerPhone))
     errs.push("اكتب رقم كويتي صحيح (٨ أرقام).");
-  if (!/^\d{2}:\d{2}$/.test(input.pickupAt)) errs.push("اختر وقت الاستلام.");
+  if (!/^\d{2}:\d{2}$/.test(input.pickupAt)) errs.push("اختار وقت الاستلام.");
   if (input.noteAr.trim().length > MAX_NOTE_CHARS) errs.push("الملاحظة طويلة.");
   return errs;
 }

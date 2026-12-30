@@ -51,24 +51,28 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
-    # One family, weight carries the hierarchy — exactly as on the site
-    # (theme.css: «font-display … now selects weight, not a different
-    # typeface»). Weight 400 is the Regular file; there is no Medium.
-    - family: IBMPlexSansArabic
+    # One family, weight carries the hierarchy, as on the site (layout.tsx).
+    # The site's own three weights: the Arabic and Latin files the web
+    # downloads (@fontsource/rubik 5.3.1), merged into one TTF per weight with
+    # fonttools. Licence in assets/fonts/OFL.txt. There is no Medium.
+    - family: Rubik
       fonts:
-        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
-        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+        - asset: assets/fonts/Rubik-Regular.ttf
+        - asset: assets/fonts/Rubik-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+        - asset: assets/fonts/Rubik-Bold.ttf
           weight: 700
   assets:
     - assets/art/
     - assets/art/drawing/
     - assets/art/mark/
+    - assets/art/pin/
     - assets/art/cat-icon/
     - assets/art/icon/
     - assets/img/
     - assets/img/landmarks/
+    # Her recorded sentences (npm run flutter:voice).
+    - assets/voice/shouq/
 
 # The app icon is the owner's own files, and no tool draws it: Android has his
 # vector (android/app/src/main/res/drawable/ic_launcher_foreground.xml and the
@@ -76,19 +80,19 @@ flutter:
 # (`npm run icon:app`). flutter_launcher_icons is gone on purpose: run again, it
 # writes the vector over with blurred pictures cut from a 1024.
 
-# The launch screen: the logo's pin on the app's own sand, light AND dark, so
+# The launch screen: the logo's pin on the app's own cream, light AND dark, so
 # there is no flash of white (iOS template) or black (Android's night theme)
 # before the first frame. `npm run icon:app` draws the pin at every size the
 # phones ask for; `dart run flutter_native_splash:create` is needed only to
 # change the ground, and it drops the portrait lock on the way.
 flutter_native_splash:
-  color: "#fdfaf3"
+  color: "#fffcf5"
   image: assets/img/splash-mark.png
-  color_dark: "#fdfaf3"
+  color_dark: "#fffcf5"
   image_dark: assets/img/splash-mark.png
   android_12:
-    color: "#fdfaf3"
+    color: "#fffcf5"
     image: assets/img/splash-mark.png
-    color_dark: "#fdfaf3"
+    color_dark: "#fffcf5"
     image_dark: assets/img/splash-mark.png
   web: false

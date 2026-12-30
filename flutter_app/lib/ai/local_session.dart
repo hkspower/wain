@@ -165,7 +165,7 @@ class LocalSession implements AgentSession {
     Recognizer? recognizer,
     this.onHeard,
     this.onAnswered,
-    this.answerDelay = const Duration(milliseconds: 700),
+    this.answerDelay = const Duration(milliseconds: 450),
     this.maxListen = const Duration(seconds: 20),
     this.silenceFor = const Duration(seconds: 8),
   }) : _rec = recognizer ?? DeviceRecognizer();

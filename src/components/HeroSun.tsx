@@ -9,7 +9,7 @@ import { haptic } from "@/lib/haptics";
  * full button with active haptic feel»).
  *
  * The whole disc was always the link, but nothing about it said so: only the
- * small «ابدأ» pill looked pressable, and a press changed a 5% tint nobody
+ * small pill of words looked pressable, and a press changed a 5% tint nobody
  * could see. Now the disc carries a light rim at rest, and on press it sinks —
  * an inner shadow and a shade over the painted sun, the label dipping with it
  * — with a tick under the finger.
@@ -51,10 +51,10 @@ export default function HeroSun({
 
   return (
     <Link
-      href="/find"
+      href="/callcenter/"
       data-hero-sun
       data-pressed={pressed || undefined}
-      aria-label="إلى وين؟ — اكتب أو كلّم شوق"
+      aria-label="إلى وين؟ — كلّم شوق"
       onPointerDown={down}
       onPointerUp={up}
       onPointerLeave={up}
@@ -74,7 +74,7 @@ export default function HeroSun({
       >
         <span className="home-hero-title font-display font-bold text-ink-900">إلى وين؟</span>
         <span className="home-hero-go rounded-full bg-ink-900 font-semibold text-sun-100 shadow-sm transition group-hover:bg-ink-800">
-          ابدأ
+          كلّم شوق
         </span>
       </span>
     </Link>

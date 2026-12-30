@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Arrow keys for a combobox whose results are a listbox.
@@ -45,6 +45,11 @@ export function useListboxKeys({
   optionIdAt?: (index: number) => string;
 }) {
   const [active, setActive] = useState(0);
+  /** The cursor was moved by a key, and not put back to the top by an answer
+   *  arriving: that one is already where the reader is. The first row was
+   *  scrolled to on every answer, unseen while it stood under her card, and the
+   *  page ran down past her words once the cafés stood between (23 December). */
+  const moved = useRef(false);
 
   useEffect(() => {
     setActive(0);
@@ -57,12 +62,14 @@ export function useListboxKeys({
   }, [count]);
 
   useEffect(() => {
-    if (!optionIdAt || count === 0) return;
+    if (!moved.current || !optionIdAt || count === 0) return;
+    moved.current = false;
     document.getElementById(optionIdAt(active))?.scrollIntoView({ block: "nearest" });
   }, [active, count, optionIdAt]);
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
+      moved.current = /^(Arrow(Up|Down)|Home|End)$/.test(e.key);
       if (e.key === "ArrowDown") {
         e.preventDefault();
         setActive((i) => (count === 0 ? 0 : Math.min(i + 1, count - 1)));

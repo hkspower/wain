@@ -11,12 +11,12 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    // Every screen is laid out for a phone held upright — the hero's sky
-    // reserve, the call sheet, /find's two halves — and none for landscape.
+    // Every screen is laid out for a phone held upright — the call sheet, her
+    // call centre, سالم's chat — and none for landscape.
     orientation: "portrait",
     shortcuts: [
       {
-        name: "استكشف الأماكن",
+        name: "كل الأماكن",
         url: "/explore/",
         icons: [{ src: "/brand/app-icon-192.png", sizes: "192x192", type: "image/png" }],
       },
@@ -26,8 +26,8 @@ export default function manifest(): MetadataRoute.Manifest {
         icons: [{ src: "/brand/app-icon-192.png", sizes: "192x192", type: "image/png" }],
       },
     ],
-    background_color: "#ffffff",
-    theme_color: "#ffffff",
+    background_color: "#fffcf5",
+    theme_color: "#fffcf5",
     lang: "ar",
     dir: "rtl",
     icons: [

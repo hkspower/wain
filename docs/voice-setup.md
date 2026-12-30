@@ -14,9 +14,10 @@ truth is `src/lib/voice-lines.ts`).
 
 ## Status, 22 December 2026
 
-**شوق's 127 lines are recorded and in `public/voice/`**, by the second route in
+**شوق's lines are recorded and in `public/voice/`**, by the second route in
 this file (takes from the connector, `npm run voice:import`). `docs/voice.md`
-has how, what it cost and when she starts. سالم's 127 are not recorded.
+has how, what it cost, when she starts and the few still to record. سالم's are
+not recorded.
 
 ## Status, measured 11 September 2026
 
@@ -417,7 +418,9 @@ silence at both ends, brings every take to one level, encodes at the library's
 The connector takes no stability, style or speed, so these takes are at the
 voice's own defaults and the manifest says so (`settings: null`). Nothing can
 remake them from here either, so `audit:voice` fails when a sentence on the
-site no longer matches the one its clip was recorded from.
+site no longer matches the one its clip was recorded from. Record the new one,
+or drop the old clip with `npm run voice:import -- --prune` and the device says
+it until then.
 
 ## 4. The CI route — retired on 7 October
 

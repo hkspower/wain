@@ -83,7 +83,7 @@ for (const text of [
   // Close, but not the sentence: a line that is merely busy is not the account.
   "The AI agent you are trying to reach is busy.",
   "agent not available",
-  "شوق مو متاحة الحين — اتصل مرة ثانية وأدوّر لك من دليل وين.",
+  "الخدمة مو متاحة الحين — اتصل مرة ثانية وأجاوبك من دليل وين.",
 ]) {
   ok(`«${text.slice(0, 48) || "(empty)"}» is not the account`, !isQuotaRefusal(text));
 }

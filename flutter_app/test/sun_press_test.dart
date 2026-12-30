@@ -39,9 +39,18 @@ void main() {
                 .decoration!
             as BoxDecoration;
 
+    /// What is laid over the painted sun, from the top edge down.
+    List<double> shade() => [for (final c in face().gradient!.colors) c.a];
+    double rim() => (face().border! as Border).top.color.a;
+
     expect(scale(), 1, reason: 'at rest the label is not pressed');
-    final restShadow = face().boxShadow!.length;
-    expect(restShadow, greaterThan(0), reason: 'at rest the disc is lifted');
+    expect(shade(), everyElement(0), reason: 'at rest the sun is itself');
+    // A box with nothing in it lets its own shadow through: the lift it had
+    // until 23 December painted the whole disc, and the towers in front of it,
+    // a dull orange.
+    expect(face().boxShadow, isNull);
+    final restRim = rim();
+    expect(restRim, greaterThan(0.5), reason: 'a rim says it is a button');
 
     final g = await t.startGesture(t.getCenter(sun));
     // Past kPressTimeout (100ms): inside a scroll view a tap-down is only
@@ -53,15 +62,17 @@ void main() {
       reason: 'the press is felt, not only seen',
     );
     expect(scale(), 0.95, reason: 'the label presses in');
-    expect(face().boxShadow, isEmpty, reason: 'the lift goes: the disc sinks');
+    expect(shade().first, greaterThan(0.2), reason: 'the disc sinks');
+    expect(rim(), lessThan(restRim));
 
     await g.cancel();
     await t.pump(const Duration(milliseconds: 400));
     expect(scale(), 1, reason: 'and it springs back on release');
-    expect(face().boxShadow!.length, restShadow);
+    expect(shade(), everyElement(0));
+    expect(rim(), restRim);
   });
 
-  testWidgets('a tap on the sun still leads to /find', (t) async {
+  testWidgets('a tap on the sun still leads to شوق', (t) async {
     await pumpAt(t, '/');
     await t.tap(find.byKey(const ValueKey('home-sun')));
     await t.pumpAndSettle(const Duration(milliseconds: 100));

@@ -255,7 +255,7 @@ class OrderStore extends ChangeNotifier {
     final api = this.api;
     if (api == null) {
       return const DbOrderResult._(
-        problem: 'الطلب المسبق مو متاح حالياً. اتصل بالمكان مباشرة.',
+        problem: 'الطلب المسبق مو شغّال الحين. اتصل بالمكان.',
         reason: 'disabled',
       );
     }
@@ -302,7 +302,7 @@ class OrderStore extends ChangeNotifier {
     return DbOrderResult._(
       problem: describeApiFailure(
         r,
-        'ما وصل الطلب. تأكد من الاتصال وجرّب مرة ثانية.',
+        'ما وصل الطلب. تأكد من النت وجرّب مرة ثانية.',
       ),
       reason: 'network',
     );

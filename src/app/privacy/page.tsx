@@ -1,15 +1,15 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { IconCheck, IconGo } from "@/components/icons";
+import { IconBack, IconCheck } from "@/components/icons";
 import { IconLocate } from "@/components/icons-rare";
 import { WAIN_AI_ANY_AGENT_ENABLED, WAIN_AI_COPY } from "@/lib/wain-ai";
 import { TTS_BRIDGE_ON } from "@/lib/tts-bridge";
-import BackButton from "@/components/BackButton";
+import PageTop from "@/components/PageTop";
 
 export const metadata: Metadata = {
   title: "الخصوصية والكوكيز",
   description:
-    "وين ما يستخدم كوكيز تتبّع ولا أدوات تحليلات. هذي التفاصيل الكاملة عن البيانات في الموقع.",
+    "«وين» ما يستخدم كوكيز تتبّع ولا أدوات تحليلات. هذي التفاصيل الكاملة عن البيانات في الموقع.",
   alternates: { canonical: "/privacy/" },
 };
 
@@ -20,13 +20,14 @@ const noCookies = [
   "ما نحط أي كوكيز على جهازك.",
   "ما نستخدم Google Analytics ولا أي أداة تتبّع.",
   "ما فيه بكسل إعلاني ولا أدوات تتبّع من شبكات التواصل.",
-  "الخطوط محمّلة من نفس الموقع، فما تروح أي طلبات لخوادم خارجية.",
+  "الخطوط من موقعنا نفسه، فما نطلبها من أحد.",
 ];
 
 export default function PrivacyPage() {
   return (
+    <>
+    <PageTop />
     <div className="measure mx-auto max-w-3xl gutter py-2 sm:py-3">
-      <BackButton />
       <h1 className="font-display text-3xl font-bold text-ink-900 sm:text-4xl">
         الخصوصية والكوكيز
       </h1>
@@ -42,7 +43,9 @@ export default function PrivacyPage() {
             technical log. It stopped being the only thing on 1 October, when
             the agent's own settings were read: شوق's calls and سالم's typed
             chats are recorded and kept by ElevenLabs on our account, with no
-            expiry. Two things are kept, so the summary names two. The provider
+            expiry. What a visitor sends us by hand is a third (23 December: it
+            said «وبس» after the log line while orders, votes and registrations
+            were rows in our own database), so the summary names it. The provider
             is named once on this page — in «المكالمة والمحادثة المكتوبة
             تنحفظ» below — and called «مزوّد خدمة الصوت» everywhere else, on
             request (2 October): the owner wanted the brand off every visible
@@ -52,43 +55,44 @@ export default function PrivacyPage() {
             TTS_BRIDGE_ON, wain-ai.ts and tts-bridge.ts), so a build with no
             agent id says nothing about a call that it does not have. Which
             build is live is build.json's business, not this comment's. */}
-        باختصار: <strong className="text-ink-900">وين ما يستخدم كوكيز</strong>، وما
+        باختصار: <strong className="text-ink-900">«وين» ما يستخدم كوكيز</strong>، وما
         يتتبّعك، وما عنده حساب لك. الصفحة هذي تشرح الوضع بالتفصيل — بما فيه
-        اللي ينحفظ: سطر تقني بسيط عندنا
+        اللي ينحفظ: سطر تقني بسيط عندنا، واللي ترسله لنا بنفسك — طلب، دور،
+        تصويت، أو تسجيل محل
         {WAIN_AI_ANY_AGENT_ENABLED ? (
           <>
             ، و
-            <a href="#wain-ai" className="font-semibold text-ink-900 underline underline-offset-2">
+            <a href="#wain-ai" className="font-semibold link">
               مكالمات شوق ومحادثات سالم
             </a>{" "}
             عند مزوّد خدمة الصوت.
           </>
         ) : (
           <>
-            ، وبس —{" "}
-            <a href="#wain-ai" className="font-semibold text-ink-900 underline underline-offset-2">
+            . أما{" "}
+            <a href="#wain-ai" className="font-semibold link">
               مكالمات شوق ومحادثات سالم
             </a>{" "}
-            ما تنحفظ بأي مكان.
+            فما تنحفظ عندنا ولا عند أحد ثاني.
           </>
         )}
       </p>
 
-      {/* No cookies */}
-      <section className="mt-10 rounded-3xl border border-palm-500/25 bg-palm-500/8 p-4 sm:p-5">
-        <h2 className="font-display text-xl font-semibold text-ink-900">
+      {/* No cookies: the one big box, since it is the answer people come for. */}
+      <section className="mt-10 rounded-3xl bg-sea-400 p-4 sm:p-5 text-ink-900">
+        <h2 className="font-display text-xl font-semibold">
           ما نستخدم كوكيز — أبداً
         </h2>
         <ul role="list" className="mt-4 space-y-2.5">
           {noCookies.map((item) => (
-            <li key={item} className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-600">
-              <IconCheck className="mt-0.5 size-4 shrink-0 text-palm-600" />
+            <li key={item} className="flex items-start gap-2.5 text-sm leading-relaxed">
+              <IconCheck className="mt-0.5 size-4 shrink-0" />
               {item}
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-sm leading-relaxed text-ink-500">
-          عشان جذي ما بتشوف نافذة «وافق على الكوكيز» في وين — ما فيه شي توافق
+        <p className="mt-4 text-sm leading-relaxed">
+          عشان جذي ما بتشوف نافذة «وافق على الكوكيز» في «وين» — ما فيه شي توافق
           عليه من الأساس.
         </p>
       </section>
@@ -96,26 +100,33 @@ export default function PrivacyPage() {
       {/* Location */}
       <section className="mt-6 rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">
         <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-ink-900">
-          <IconLocate className="size-5 text-sea-600" />
+          <IconLocate className="size-5 text-ink-900" />
           موقعك
         </h2>
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-ink-600">
-          {/* Rewritten: this section used to describe «إلى وين؟» ranking the
-              52 places by live GPS distance. That panel is gone — the dial
-              now opens a page that asks how you want to search, and requests
-              no location at all. The only place left that asks for it is
-              registering a business, to help place its pin — a different
-              purpose, so the paragraph now describes that instead of a
-              feature that no longer exists. */}
+          {/* A button asks, and nothing else does: «موقعي» on the full map
+              (MapView, 23 December) and the two on the registration form. The
+              first keeps the answer in the page's memory and sends it nowhere.
+              What neither can hide is that the streets around it are then asked
+              for from OpenStreetMap: the form's map comes to it the moment it is
+              known, with nothing submitted. Whatever changes there changes this
+              text. */}
           <p>
-            وين ما يطلب موقعك إلا في مكان واحد: وأنت تسجّل مكانك، إذا ضغطت
-            «موقعي» عشان تحدّد بيت مكانك على الخريطة بسرعة. غير جذي، ما فيه
-            صفحة تطلب موقعك.
+            «وين» ما يطلب موقعك إلا إذا ضغطت الزر بنفسك: على الخريطة، أو وأنت
+            تسجّل مكانك.
           </p>
           <p>
-            وحتى هناك، إحداثياتك <strong className="text-ink-900">ما تطلع من جهازك</strong>{" "}
-            إلا لما ترسل نموذج التسجيل نفسه — قبل جذي تظل بس تحرّك دبّوس على
-            خريطة النموذج، وما نخزّنها ولا نرسلها لأي خادم.
+            <strong className="text-ink-900">على الخريطة:</strong> نحطك عليها
+            ونرتّب لك الأماكن من الأقرب. موقعك{" "}
+            <strong className="text-ink-900">يبقى بجهازك</strong>: ما ينرسل لنا
+            ولا ينحفظ، ويروح إذا سكّرت الصفحة. بس صورة الشوارع حولك تجي من
+            OpenStreetMap، فيشوفون أي منطقة قاعد تشوف، وما يدرون إنها مكانك.
+          </p>
+          <p>
+            <strong className="text-ink-900">وأنت تسجّل مكانك:</strong> يحط
+            الدبّوس على مكانك بسرعة، وما ينرسل لنا إلا لما ترسل نموذج التسجيل
+            نفسه. وصورة الشوارع حوله تجي من OpenStreetMap من أول ما يتحدد،
+            فيشوفون المنطقة وما يدرون إنها مكانك.
           </p>
         </div>
       </section>
@@ -145,25 +156,24 @@ export default function PrivacyPage() {
             same commit. */}
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-ink-600">
           <p>
-            الخرائط في وين من{" "}
+            الخرائط في «وين» من{" "}
             <strong className="text-ink-900">OpenStreetMap</strong> — مشروع خرائط
-            مفتوح، مو شركة إعلانات — وتوصلك بطريقتين، وبالحالتين متصفحك يطلبها
-            من خوادمهم، ويشوفون عنوان الـ IP حقك مثل أي طلب على الإنترنت، وتنطبق
-            سياسة الخصوصية الخاصة فيهم.
+            مفتوح، مو شركة إعلانات. متصفحك يطلبها منهم مباشرة، فيشوفون عنوان
+            الـ IP حقك مثل أي موقع تفتحه، وتنطبق سياسة خصوصيتهم. وتوصلك بطريقتين:
           </p>
           <p>
             <strong className="text-ink-900">الخريطة الثابتة</strong> — اللي تطلع
-            بصفحة المكان وفوق نتايج البحث: داخل إطار معزول (sandbox) بدون صلاحية
+            بصفحة المكان ويم القائمة ونتايج البحث: داخل إطار معزول (sandbox) بدون صلاحية
             same-origin، يعني{" "}
             <strong className="text-ink-900">المتصفح نفسه يمنعها</strong> إنها
             تحط كوكيز أو تقرا أي شي من الموقع — مو وعد منهم، قاعدة يفرضها
-            متصفحك عليهم. وما يوصلهم عنوان الصفحة ولا كلمات بحثك ولا موقعك: بس
-            حدود المنطقة اللي تبين — حول المكان اللي فاتحه، أو المنطقة اللي فيها
-            نتايج بحثك.
+            متصفحك عليهم. وما يوصلهم عنوان الصفحة ولا كلمات بحثك: بس حدود
+            المنطقة اللي تبين — حول المكان اللي فاتحه، أو المنطقة اللي فيها نتايج
+            بحثك، أو اللي حول محلك وأنت تسجّله.
           </p>
           <p>
             <strong className="text-ink-900">الخريطة اللي تتحرك</strong> — بس إذا
-            ضغطت «حرّك الخريطة»: متصفحك يطلب صور الخريطة منهم مباشرة، بدون
+            فتحت «الخريطة» من الشريط أو ضغطت «حرّك الخريطة»: متصفحك يطلب صور الخريطة منهم مباشرة، بدون
             الإطار المعزول. فيشوفون أي جزء من الخريطة قاعد تشوف وأنت تحرّكها
             وتقرّبها، وإن الطلب جاي من wainkw.com — اسم الموقع بس، مو الصفحة.
             ولا شي من هذا يوصلنا إحنا.
@@ -171,16 +181,42 @@ export default function PrivacyPage() {
         </div>
       </section>
 
+      {/* lib/recent.ts keeps them, and the box itself empties them. The question
+          is in the address on purpose, and an address is what a host logs. */}
+      <section className="mt-6 rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">
+        <h2 className="font-display text-xl font-semibold text-ink-900">البحث</h2>
+        <div className="mt-3 space-y-3 text-sm leading-relaxed text-ink-600">
+          <p>
+            اللي تكتبه بصندوق البحث ندوّر عليه داخل جهازك، بدليل وين. ويطلع
+            بعنوان الصفحة عشان تقدر ترسل بحثك لغيرك، ومثل أي عنوان تفتحه، إذا
+            انفتحت الصفحة منه يوصل العنوان لخادمنا.
+          </p>
+          <p>
+            وآخر ٦ أشياء دوّرت عليها تنحفظ{" "}
+            <strong className="text-ink-900">بمتصفحك بس</strong> (Local Storage)،
+            عشان ترجع لها بضغطة. وتقدر تمسحها من «امسحها» تحت صندوق البحث.
+          </p>
+        </div>
+      </section>
+
       {/* وين AI */}
       <section id="wain-ai" className="mt-6 scroll-mt-4 rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">
         <h2 className="font-display text-xl font-semibold text-ink-900">
-          وين AI — مكالمة شوق ومحادثة سالم
+          مكالمة شوق ومحادثة سالم
         </h2>
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-ink-600">
           <p>
             {WAIN_AI_COPY.name} ما تشتغل إلا إذا اتصلت فيها أنت — بالضغط على زر
-            «وين AI»، وتقدر تنهي المكالمة في أي وقت. قبل جذي ما يتحمّل شي منها
+            الاتصال، وتقدر تنهي المكالمة في أي وقت. قبل جذي ما يتحمّل شي منها
             ولا يصير أي اتصال خارجي، والمايك ما يشتغل إلا بعد ما تعطي الإذن.
+          </p>
+          {/* The recent calls on her call centre (lib/call-log.ts), in every
+              build: they are the device's, whoever answered the call. */}
+          <p>
+            وآخر خمس مكالمات لك — كلّمت منو، ومتى، وشنو سألت — تنحفظ في{" "}
+            <strong className="text-ink-900">متصفحك أنت بس</strong> (Local
+            Storage) عشان تعيدها بضغطة من صفحة مركز الاتصال، وتمسحها من نفس
+            المكان، وما ينرسل منها شي لأحد.
           </p>
 {WAIN_AI_ANY_AGENT_ENABLED ? (
             <>
@@ -235,7 +271,7 @@ export default function PrivacyPage() {
               notice pointed here (review of 7 October). */}
           <p>
             وإذا كانت خدمة الصوت مو متاحة — مثلاً خلص رصيدنا عندهم — سالم
-            يجاوبك من بحث وين داخل الصفحة نفسها، ومكالمة شوق تشتغل بالتعرف على
+            يجاوبك من دليل وين داخل الصفحة نفسها، ومكالمة شوق تشتغل بالتعرف على
             الصوت في متصفحك مثل اللي فوق، وما ينرسل شي من كلامك لخدمة الصوت.
             وقتها المحادثة المكتوبة تنحفظ في{" "}
             <strong className="text-ink-900">هالتبويب بس</strong> (Session
@@ -255,7 +291,8 @@ export default function PrivacyPage() {
             اللي بعده ما يسألك من جديد. وإذا فتحت مكالمة أو محادثة مع الخدمة،
             ينقال لها هالشي في بدايتها، فيصير جزء من المحادثة المحفوظة.
             وإذا كتبت شي في خانة البحث، ينحفظ بنفس الطريقة ونفس المدة، وما
-            ينرسل لأي خادم ولا لمزوّد الصوت.
+            ينرسل لمزوّد الصوت. وآخر ٦ بحوث تبقى بمتصفحك لين تمسحها (شوف
+            «البحث» فوق).
           </p>
           <p>
             لمّا تفتحها في وضع المحادثة، يتصل متصفحك بمزوّد خدمة الصوت عشان
@@ -269,15 +306,15 @@ export default function PrivacyPage() {
             أو فايرفوكس — يتحمّل وقتها بعد ملف واحد يحوّل الصوت من
             cdn.jsdelivr.net، فعنوانك يوصلهم بعد.
           </p>
-          <p>إذا ما فتحت وين AI، ما يتصل متصفحك بمزوّد خدمة الصوت أبداً.</p>
+          <p>إذا ما كلّمت شوق ولا فتحت محادثة سالم، ما يتصل متصفحك بمزوّد خدمة الصوت أبداً.</p>
             </>
           ) : (
             <>
           <p>
             <strong className="text-ink-900">المكالمة ما تنسجّل ولا تنحفظ.</strong>{" "}
             سؤالك الصوتي يتحوّل لنص عن طريق{" "}
-            <strong className="text-ink-900">التعرف على الصوت في جوالك أو متصفحك</strong>،
-            والبحث نفسه يصير داخل جهازك بين أماكن وين، والجواب ينقرا{" "}
+            <strong className="text-ink-900">التعرف على الصوت في تلفونك أو متصفحك</strong>،
+            والبحث نفسه يصير داخل جهازك بدليل وين، والجواب ينقرا{" "}
             {TTS_BRIDGE_ON
               ? "بصوت شوق أو سالم"
               : CLIPS_SHIPPED
@@ -285,13 +322,13 @@ export default function PrivacyPage() {
                 : "بصوت جهازك"}{" "}
             (شوف «صوت وين»
             تحت) — وكلامك أنت ما ينرسل للنطق. تحويل
-            الصوت لنص يمرّ على خدمة الشركة المطوّرة للمتصفح أو الجوال (قوقل في
+            الصوت لنص يمرّ على خدمة الشركة المطوّرة للمتصفح أو التلفون (قوقل في
             كروم وأندرويد، آبل في سفاري والآيفون) حسب سياساتهم — وما نرسل إحنا
             شي عنك لأي مكان.
           </p>
           <p>
-            ومحادثة سالم المكتوبة نفس الشي: اللي تكتبه يبقى في جهازك، ونبحث فيه
-            بين أماكن وين داخل الصفحة نفسها — ما ينرسل لأي خادم. المحادثة
+            ومحادثة سالم المكتوبة نفس الشي: اللي تكتبه يبقى في جهازك، وندوّر عليه
+            بدليل وين داخل الصفحة نفسها — ما ينرسل لأي خادم. المحادثة
             تنحفظ في{" "}
             <strong className="text-ink-900">هالتبويب بس</strong> (Session
             Storage) عشان لو فتحت مكان ورجعت تلقاها مثل ما خليتها، وتنمسح لما
@@ -381,20 +418,15 @@ export default function PrivacyPage() {
               themselves really are static files, which is the part worth
               keeping; the sentence just claimed more than that. */}
           <p>
-            صفحات وين ملفات ثابتة (static): ما فيه حسابات ولا تسجيل دخول
-            للزوار، وتقدر تتصفّح الموقع كله وتدوّر وتقرا الأماكن بدون ما
-            تعطينا ولا معلومة. الاستثناءات الوحيدة ثلاثة أطراف على خادم وين
-            تحت <code dir="ltr">/api/</code>: واحد للنطق (فوق)، وواحد للنشر ما
-            يمسّه زائر أبداً، وواحد لقاعدة بيانات وين نفسها — الطلبات
-            والطابور وتسجيل المحلات.
+            صفحات «وين» ملفات جاهزة: ما فيه حسابات ولا تسجيل دخول للزوار، وتقدر
+            تتصفّح الموقع كله وتدوّر وتقرا عن الأماكن بدون ما نطلب منك ولا معلومة.
           </p>
           <p>
-            الاستثناء الوحيد بيدك أنت: إذا طلبت طلب أو خذيت دور في الطابور أو
+            اللي عندنا هو اللي ترسله أنت: إذا طلبت طلب أو خذيت دور في الطابور أو
             سجّلت محلك، اللي تكتبه — اسمك ورقمك وطلبك — ينحفظ في قاعدة بيانات{" "}
-            <strong className="text-ink-900">على خادم وين نفسه</strong> (على
-            wainkw.com، مو عند طرف ثاني) عشان المحل يشوف طلبك ويجهّزه. هذي المرة
-            الوحيدة اللي تطلع فيها بيانات منك، وما تصير إلا بضغطة منك، ونسختك
-            من الطلب تبقى محفوظة داخل متصفحك. وسجلّ هالطرف يكتب نوع الطلب
+            <strong className="text-ink-900">على خادمنا نفسه</strong> (على
+            wainkw.com، مو عند طرف ثاني) عشان المحل يشوف طلبك ويجهّزه. وما يصير
+            هذا إلا بضغطة منك، ونسختك من الطلب تبقى محفوظة داخل متصفحك. وسجلّ الطلبات عندنا يكتب نوع الطلب
             ونتيجته بس — لا اسم ولا رقم ولا ملاحظة.
           </p>
           {/* 7 October: a placed order is also emailed to the shop, from
@@ -403,9 +435,15 @@ export default function PrivacyPage() {
               information reaching it by a second road, and saying so is the
               point of this page. */}
           <p>
-            وإذا المحل عطانا إيميل للطلبات، يوصله طلبك بإيميل من وين —
+            وإذا المحل عطانا إيميل للطلبات، يوصله طلبك بإيميل من «وين» —
             اسمك ورقمك والأصناف ووقت الاستلام وملاحظتك إذا كتبت وحدة — نفس
             اللي يشوفه على لوحة الطلبات، عشان ما يفوته.
+          </p>
+          {/* Sent with the form and not before (AddBusinessClient), kept outside
+              the docroot until the owner approves the shop (wain.php). */}
+          <p>
+            وصور محلك اللي ترفعها مع نموذج التسجيل تنحفظ على نفس الخادم، وما
+            تطلع بالموقع إلا إذا راجعناها ووافقنا على المحل.
           </p>
           {/* 7 October: /pick counts a shortlist's votes on the same server. */}
           <p>
@@ -415,16 +453,17 @@ export default function PrivacyPage() {
             تنمسح بعد ٣٠ يوم.
           </p>
           <p>
-            ومزوّد الاستضافة — مثل أي استضافة — يسجّل طلبات الخوادم العادية
-            لأسباب تشغيلية وأمنية، وهذا خارج عن تحكّمنا.
+            وخادم الموقع — مثل أي خادم على النت — يسجّل الصفحات اللي تنطلب
+            منه: عنوانها ووقتها ونوع المتصفح، وممكن معها عنوان الـ IP. هذا
+            للتشغيل والحماية بس.
           </p>
-          {/* The new paragraph, and the reason the whole page needed re-reading
-              before the logging shipped: the sentence above framed logs as
-              somebody else's, which was accurate right up until we kept one.
+          {/* The sentence above said the host's log was «خارج عن تحكّمنا», true of
+              the shared host until October. The site runs on the owner's own
+              server now, so it is ours to describe. This one is the endpoints'.
               What it lists is what the two endpoints actually write — asserted
               line by line in test:tts and test:media, not merely promised. */}
           <p>
-            واللي بيدنا إحنا: الطرفان فوق يكتبون سطر تقني لكل طلب — الوقت، وش
+            أما خدمة الطلبات والتصويت والتسجيل، فتكتب بسجلّها سطر تقني لكل طلب يوصلها — الوقت، وش
             صار (نجح، انرفض، طلع من الذاكرة)، حجم الرد، وكم أخذ. ما ينكتب فيه{" "}
             <strong className="text-ink-900">
               لا نص الجملة، ولا اسم أي ملف ترفعه، ولا عنوان الـ IP حقك
@@ -440,12 +479,13 @@ export default function PrivacyPage() {
       <div className="mt-10 text-center">
         <Link
           href="/explore"
-          className="inline-flex items-center gap-2 rounded-2xl bg-ink-900 px-6 py-3 font-display text-lg font-semibold text-white shadow-md transition hover:bg-ink-800 active:scale-[0.98]"
+          className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink-900 px-6 font-display text-lg font-semibold text-white transition hover:bg-ink-700 active:scale-[0.98]"
         >
-          رجوع للأماكن
-          <IconGo className="size-5" />
+          <IconBack className="size-5" />
+          شوف كل الأماكن
         </Link>
       </div>
     </div>
+    </>
   );
 }

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wain/ai/call_controller.dart';
 import 'package:wain/ai/config.dart';
+import 'package:wain/ai/salem_transcript.dart';
 import 'package:wain/app/app_state.dart';
 import 'package:wain/main.dart';
 import 'package:wain/map/wain_map.dart';
@@ -59,7 +60,7 @@ void main() {
   setUpAll(() async {
     final loader = FontLoader(kFontFamily);
     for (final w in const ['Regular', 'SemiBold', 'Bold']) {
-      loader.addFont(rootBundle.load('assets/fonts/IBMPlexSansArabic-$w.ttf'));
+      loader.addFont(rootBundle.load('assets/fonts/Rubik-$w.ttf'));
     }
     await loader.load();
   });
@@ -450,6 +451,7 @@ void main() {
         // 7 October: switching from her call to his chat used to mean
         // starting over — the last screen offered another call and nothing
         // else, and سالم knew nothing of what she had found.
+        SalemTranscript.instance.clear();
         final sessions = await placeCall(t, FakeKeepAlive());
         await sessions.single.tools['show_places']!({'query': 'بحر'});
         await t.pump(const Duration(milliseconds: 300));
@@ -461,9 +463,24 @@ void main() {
           await t.pump(const Duration(milliseconds: 100));
         }
         expect(find.byKey(const ValueKey('call-sheet')), findsNothing);
-        final salem = t.widget<SalemScreen>(find.byType(SalemScreen));
-        expect(salem.initialQuery, 'بحر');
-        expect(salem.handoffFrom, 'call');
+        // Asked once, as the visitor's own words, and out of his tab's address
+        // the moment it was (23 December).
+        expect(find.byType(SalemScreen), findsOneWidget);
+        final lines = SalemTranscript.instance.lines.whereType<ChatText>();
+        expect(
+          [
+            for (final l in lines)
+              if (l.role == 'user') l.text,
+          ],
+          ['بحر'],
+        );
+        expect(
+          [
+            for (final l in lines)
+              if (l.role == 'system') l.text,
+          ],
+          ['${ChatCopy.fromCall}: «بحر»'],
+        );
         await t.pumpWidget(const SizedBox());
       },
     );
@@ -551,17 +568,27 @@ void main() {
     // review app-calls-3: the minimise button and the call bar wrap their
     // controls in excludeSemantics, which removed the tap they carried, so a
     // screen reader could neither minimise the call nor bring it back.
-    testWidgets('a screen reader can minimise the call and bring it back', (t) async {
+    testWidgets('a screen reader can minimise the call and bring it back', (
+      t,
+    ) async {
       final handle = t.ensureSemantics();
       await placeCall(t, FakeKeepAlive());
       final minimise = t.getSemantics(find.bySemanticsLabel(CallCopy.minimise));
-      expect(minimise.getSemanticsData().hasAction(SemanticsAction.tap), isTrue,
-          reason: 'minimise is announced and can be activated');
+      expect(
+        minimise.getSemanticsData().hasAction(SemanticsAction.tap),
+        isTrue,
+        reason: 'minimise is announced and can be activated',
+      );
       await t.tap(find.byKey(const ValueKey('call-minimise')));
       await t.pump(const Duration(milliseconds: 100));
-      final bar = t.getSemantics(find.bySemanticsLabel(RegExp(CallCopy.backToCall)));
-      expect(bar.getSemanticsData().hasAction(SemanticsAction.tap), isTrue,
-          reason: 'the call bar can be activated to bring the call back');
+      final bar = t.getSemantics(
+        find.bySemanticsLabel(RegExp(CallCopy.backToCall)),
+      );
+      expect(
+        bar.getSemanticsData().hasAction(SemanticsAction.tap),
+        isTrue,
+        reason: 'the call bar can be activated to bring the call back',
+      );
       handle.dispose();
       await t.pumpWidget(const SizedBox());
     });

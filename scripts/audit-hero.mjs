@@ -3,13 +3,17 @@
  * Every place's page opens with the place itself:  npm run audit:hero
  * (needs npm run build; another export can be named: node scripts/audit-hero.mjs <dir>)
  *
- * The header of a place's page is its own drawing beside its name, standing on
- * a line as wide as the box. All 52 pages are read, at three widths:
+ * The header of a place's page is its own drawing beside its name, in front of
+ * the sun, standing on a line as wide as the box with the sea under it (23
+ * December). All 52 pages are read, at three widths:
  *
- *   - the drawing is the one its card shows, not another place's;
- *   - it is whole: no stroke past the edge of the header;
- *   - no words, chip or button lie on it, and none are cut;
- *   - the line it stands on reaches both edges.
+ *   - the drawing is the one its card shows, and nobody else's page has it (one
+ *     that has closed is on no list, so the second is all that holds it);
+ *   - it is whole, and so is the sun: neither runs past the edge of the header;
+ *   - no words, chip or button lie on either, and none are cut (the buttons
+ *     stand on the sea, which is what it is there for);
+ *   - the line it stands on reaches both edges, the sea fills the rest, and it
+ *     comes over a drawing that stands in water.
  *
  * A page that holds a picture instead (a photograph, or a landmark's generated
  * one) is held to the picture's rules: whole at 3:2, loaded, and tagged
@@ -65,9 +69,10 @@ const open = async (width) => {
   return page;
 };
 
-/** A drawing as the set of its shapes, whatever their weight or order. */
+/** A drawing as the set of its shapes, whatever their weight or order. The sun
+ *  behind it, and the header's line and sea, are the scene and not the place. */
 const SHAPES = `(svg) => [...svg.querySelectorAll("path,circle,rect,line,ellipse")]
-  .filter((e) => !e.hasAttribute("data-ground-line"))
+  .filter((e) => !e.matches("[data-ground-line],[data-sea],[data-sun]"))
   .map((e) => e.tagName + ["d","cx","cy","r","x","y","width","height","x1","y1","x2","y2"].map((a) => e.getAttribute(a) ?? "").join(","))`;
 
 /* What each place's card draws. /explore is drawn in the browser. */
@@ -121,20 +126,25 @@ const read = ({ shapes, card, ratio }) => {
 
   const svg = hero.querySelector("svg");
   if (!svg) return { kind: "drawing", bad: ["no drawing"] };
-  // The same drawing as the card's. Its own ground is the one shape the header
-  // takes out, to draw it as wide as the box.
+  // The same drawing as the card's. The header takes out only what it stands
+  // on: its own ground, which it draws as wide as the box, and its waves where
+  // it stands in water, because the sea itself is there.
   const mine = new Function(`return ${shapes}`)()(svg);
+  if (!mine.length) return { kind: "drawing", bad: ["no drawing"] };
+  const stands = (s) => /^pathM\d+ [\d.]+(h(36|40),|c4 0 4 )/.test(s);
   const extra = mine.filter((s) => !card?.includes(s));
-  const missing = (card ?? []).filter((s) => !mine.includes(s));
-  if (!card) bad.push("no card to compare with");
-  else if (extra.length || missing.length > 1) bad.push(`not the drawing on its card (${extra.length} other shapes, ${missing.length} missing)`);
+  const missing = (card ?? []).filter((s) => !mine.includes(s) && !stands(s));
+  if (!card && !document.querySelector("[data-closed]")) bad.push("no card to compare with");
+  if (card && (extra.length || missing.length)) bad.push(`not the drawing on its card (${extra.length} other shapes, ${missing.length} missing)`);
 
   const box = (e) => {
     const g = e.getBBox(), m = e.getScreenCTM(), half = parseFloat(getComputedStyle(e).strokeWidth) / 2 || 0;
     return { left: (g.x - half) * m.a + m.e, right: (g.x + g.width + half) * m.a + m.e, top: (g.y - half) * m.d + m.f, bottom: (g.y + g.height + half) * m.d + m.f };
   };
   const line = svg.querySelector("[data-ground-line]");
-  const all = [...svg.querySelectorAll("path,circle,rect,line,ellipse")].filter((e) => e !== line && e.getAttribute("opacity") !== "0").map(box);
+  const sea = svg.querySelector("[data-sea]");
+  const all = [...svg.querySelectorAll("path,circle,rect,line,ellipse")].filter((e) => e !== line && e !== sea && e.getAttribute("opacity") !== "0").map(box);
+  if (!svg.querySelector("[data-sun]")) bad.push("no sun behind it");
   if (all.some((r) => !inside(r))) bad.push("part of the drawing is cut by the header");
   const d = { left: Math.min(...all.map((r) => r.left)), right: Math.max(...all.map((r) => r.right)), top: Math.min(...all.map((r) => r.top)), bottom: Math.max(...all.map((r) => r.bottom)) };
   const size = svg.getBoundingClientRect().height;
@@ -143,12 +153,20 @@ const read = ({ shapes, card, ratio }) => {
   const l = line && box(line);
   if (!l) bad.push("it stands on nothing");
   else if (l.left > h.left || l.right < h.right) bad.push("the line under it stops short of an edge");
-  return { kind: "drawing", bad };
+  const w = sea && box(sea);
+  if (!w) bad.push("no sea under it");
+  else if (w.left > h.left || w.right < h.right || w.bottom < h.bottom) bad.push("the sea stops short of an edge");
+  // What stands in water has the sea over it. Under it, sand showed in the
+  // hollows of the wave, below a flat wall or hull.
+  const wet = /c4 0 4 /.test(line?.getAttribute("d") ?? "");
+  if (wet && sea && svg.querySelector(":scope > g").compareDocumentPosition(sea) & Node.DOCUMENT_POSITION_PRECEDING)
+    bad.push("the sea is behind what stands in it");
+  return { kind: "drawing", bad, drawing: mine.join(" ") };
 };
 
 const slugs = readdirSync(join(OUT, "places")).filter((s) => existsSync(join(OUT, "places", s, "index.html")));
 const queue = [...slugs];
-const kinds = {}, problems = [];
+const kinds = {}, problems = [], drawn = {};
 await Promise.all([0, 1, 2].map(async () => {
   const page = await open(WIDTHS[0]);
   for (let slug; (slug = queue.shift()); ) {
@@ -158,7 +176,10 @@ await Promise.all([0, 1, 2].map(async () => {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       const r = await page.evaluate(read, { shapes: SHAPES, card: cards[slug] ?? null, ratio: PICTURE_RATIO });
-      if (width === WIDTHS[0]) kinds[r.kind] = (kinds[r.kind] ?? 0) + 1;
+      if (width === WIDTHS[0]) {
+        kinds[r.kind] = (kinds[r.kind] ?? 0) + 1;
+        if (r.drawing) (drawn[r.drawing] ??= []).push(slug);
+      }
       for (const b of r.bad) problems.push(`${width}px ${slug}: ${b}`);
     }
   }
@@ -166,10 +187,11 @@ await Promise.all([0, 1, 2].map(async () => {
 }));
 await browser.close();
 server.close();
+for (const same of Object.values(drawn)) if (same.length > 1) problems.push(`one drawing on ${same.length} pages: ${same.join(", ")}`);
 
 console.log("── the top of a place's page: the place itself ──");
 console.log(`  ${slugs.length} pages at ${WIDTHS.join(", ")}px: ${Object.entries(kinds).map(([k, n]) => `${n} ${k}`).join(", ")}`);
 for (const p of problems.slice(0, 40)) console.log(`  ✗ ${p}`);
 if (problems.length > 40) console.log(`  … and ${problems.length - 40} more`);
-console.log(problems.length ? `\n${problems.length} problem(s)` : "  every one is its own card's drawing, whole, with nothing on it ✓");
+console.log(problems.length ? `\n${problems.length} problem(s)` : "  every one is its own drawing, whole, with nothing on it ✓");
 process.exit(problems.length ? 1 : 0);

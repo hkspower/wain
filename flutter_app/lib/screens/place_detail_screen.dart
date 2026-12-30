@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/catalogue.dart';
+import '../data/facts.dart';
 import '../data/models.dart';
 import '../map/wain_map.dart';
 import '../orders/order_panel.dart';
@@ -11,6 +12,8 @@ import '../share/hangout_panel.dart';
 import '../share/invite_banner.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
+import '../widgets/closed_pill.dart';
+import '../widgets/facts.dart';
 import '../widgets/layout.dart';
 import '../widgets/place_card.dart';
 import '../widgets/place_header.dart';
@@ -18,11 +21,11 @@ import '../widgets/svg.dart';
 
 /// A place: its header (drawing, name, facts, directions and share), the
 /// invitation if a link carried one, the description, when to go and what is
-/// there, contact, share, the map and similar places. The order panel renders only for a place that accepts
-/// orders (docs/content.md counts them). With the back end on that is enough;
-/// in WhatsApp mode the place also needs a WhatsApp number
-/// (`OrderStore.channelFor`). The queue and registration stay out of the app
-/// (order_api.dart).
+/// there, contact, share, the map and similar places. The order panel renders
+/// only for a place that accepts orders (docs/content.md counts them). With the
+/// back end on that is enough; in WhatsApp mode the place also needs a WhatsApp
+/// number (`OrderStore.channelFor`). The queue and registration stay out of the
+/// app (order_api.dart).
 class PlaceDetailScreen extends StatefulWidget {
   final Place place;
 
@@ -53,6 +56,9 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
   /// «اقترح وقت ثاني» (the web's `#share`).
   final _mapKey = GlobalKey();
   final _shareKey = GlobalKey();
+
+  /// The neighbour pointed at on the map; none, and it is this place again.
+  String? _pointed;
 
   void _showMap() => _reveal(_mapKey);
   void _showShare() => _reveal(_shareKey);
@@ -91,10 +97,14 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // No «استكشف / name» breadcrumb: the round back button sits on
+              // No «استكشف / name» breadcrumb: the round back button is over
               // this box and falls back to /explore.
               PlaceHeader(place: place, onShare: _showShare),
-              if (invite != null)
+              // «مسكّر» before everything else the page says, and none of what
+              // sends anybody there: no invitation, no panel, no way (PlaceView).
+              if (place.closed != null)
+                _Closed(place.closed!, note: placeFacts(place.slug)?.noteAr),
+              if (invite != null && place.closed == null)
                 InviteBanner(
                   place: place,
                   when: invite!,
@@ -120,10 +130,19 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              // Is it open, when, what it costs, and who to ring: what anybody
+              // checks before leaving the house (PlaceFacts.tsx).
+              if (PlaceFactsBox.has(place)) ...[
+                const SizedBox(height: 16),
+                PlaceFactsBox(place: place),
+              ],
               // When to go and what is there, before the panels: both decide
               // the outing. Price, setting and shisha are chips in the header.
-              _InfoGrid(place: place),
+              // Nobody plans a visit to one that has closed.
+              if (place.closed == null) ...[
+                SizedBox(height: PlaceFactsBox.has(place) ? 8 : 16),
+                _InfoGrid(place: place),
+              ],
               if (place.bioAr != null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -145,30 +164,43 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                 container: true,
                 child: ShareHangout(place: place),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 20),
+              _Heading('map', 'وينه بالضبط؟', key: _mapKey, size: WainText.xl),
+              const SizedBox(height: 10),
               // 1.25:1, the site's phone shape since 7 October: 240 was a strip
               // with the neighbours squeezed into its middle.
               LayoutBuilder(
                 builder: (context, box) => WainMap(
-                  key: _mapKey,
                   // The three nearest, as before the fourth card: one farther
                   // place would zoom this one's own street away.
                   places: [place, ...related.take(3)],
-                  activeSlug: place.slug,
-                  onActive: null,
-                  onOpen: (p) => p.slug == place.slug
-                      ? null
-                      : context.push('/places/${p.slug}'),
+                  about: place.slug,
+                  activeSlug: _pointed ?? place.slug,
+                  onActive: (s) => setState(() => _pointed = s),
+                  onOpen: (p) => context.push('/places/${p.slug}'),
                   height: (box.maxWidth / 1.25).clamp(240.0, 420.0).toDouble(),
                 ),
               ),
+              // Said where it is acted on: someone reading this page is about to
+              // drive there (PlaceMap.tsx).
+              if (place.coordsUnverified && place.closed == null) ...[
+                const SizedBox(height: 8),
+                Semantics(
+                  container: true,
+                  child: Text(
+                    '$kApproxPin، مو على الباب. زر «الاتجاهات» يوديك '
+                    'للمكان نفسه بالاسم.',
+                    style: wainText(WainText.xs, color: WainColors.ink600),
+                  ),
+                ),
+              ],
               if (related.isNotEmpty) ...[
                 const SizedBox(height: 28),
                 Semantics(
                   container: true,
                   header: true,
                   child: Text(
-                    'أماكن مشابهة',
+                    'أماكن ثانية',
                     style: wainText(
                       WainText.xl,
                       weight: FontWeight.w700,
@@ -181,9 +213,10 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   // Four cards: a full row or two full rows, never a hole.
-                  crossAxisCount: MediaQuery.sizeOf(context).width >= 760
-                      ? 4
-                      : 2,
+                  crossAxisCount: cardsAbreast(
+                    context,
+                    MediaQuery.sizeOf(context).width >= 760 ? 4 : 2,
+                  ),
                   mainAxisSpacing: 8,
                   crossAxisSpacing: 8,
                   mainAxisExtent: placeCardExtent(context),
@@ -203,23 +236,14 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                     color: WainColors.ink700,
                   ),
                   label: Text(
-                    'رجوع للاستكشاف',
+                    'شوف كل الأماكن',
                     style: wainText(
                       WainText.base,
                       weight: FontWeight.w600,
                       color: WainColors.ink700,
                     ),
                   ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
-                    ),
-                    side: const BorderSide(color: WainColors.lineControl),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(WainRadius.xl),
-                    ),
-                  ),
+                  style: secondaryButton(),
                 ),
               ),
               const SizedBox(height: 24),
@@ -249,7 +273,7 @@ class _Contact extends StatelessWidget {
           Uri.parse('https://www.instagram.com/${place.instagram}/'),
         ),
       if (place.website != null && isHttpUrl(place.website!))
-        ('globe', 'الموقع', Uri.parse(place.website!)),
+        ('globe', 'الموقع على النت', Uri.parse(place.website!)),
     ];
     if (items.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -279,6 +303,64 @@ bool isHttpUrl(String v) {
       u.host.isNotEmpty;
 }
 
+/// That a place has closed, since when, and what stands there now.
+class _Closed extends StatelessWidget {
+  final String since;
+  final String? note;
+  const _Closed(this.since, {this.note});
+
+  @override
+  Widget build(BuildContext context) {
+    const pill = ClosedPill(size: WainText.sm);
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          since,
+          style: wainText(
+            WainText.sm,
+            weight: FontWeight.w600,
+            color: WainColors.ink900,
+            height: 1.6,
+          ),
+        ),
+        if (note != null)
+          Text(note!, style: wainText(WainText.sm, height: 1.6)),
+      ],
+    );
+    // In large letters the words beside the pill had no room for a whole word.
+    final large = MediaQuery.textScalerOf(context).scale(10) > 14;
+    return Semantics(
+      container: true,
+      child: Container(
+        key: const ValueKey('place-closed'),
+        width: double.infinity,
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(WainRadius.s3xl),
+          border: Border.all(color: WainColors.line),
+          boxShadow: WainShadows.xs,
+        ),
+        child: large
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [pill, const SizedBox(height: 8), words],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  pill,
+                  const SizedBox(width: 12),
+                  Expanded(child: words),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
 class _InfoGrid extends StatelessWidget {
   final Place place;
   const _InfoGrid({required this.place});
@@ -290,12 +372,7 @@ class _InfoGrid extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Heading(
-            'sparkle',
-            'أبرز ما فيه',
-            WainColors.sea600,
-            size: WainText.lg,
-          ),
+          const _Heading('best', 'شنو فيه؟', size: WainText.lg),
           const SizedBox(height: 8),
           Semantics(
             container: true,
@@ -312,7 +389,7 @@ class _InfoGrid extends StatelessWidget {
                           child: WainSvg.icon(
                             'check',
                             size: 16,
-                            color: WainColors.palm500,
+                            color: WainColors.palm600,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -341,7 +418,7 @@ class _InfoGrid extends StatelessWidget {
         children: [
           _Fact(icon: 'clock', name: 'أحسن وقت', value: place.bestTimeAr),
           const Divider(height: 1, thickness: 1, color: WainColors.line),
-          _Fact(icon: 'sun', name: 'الموسم', value: place.seasonAr),
+          _Fact(icon: 'calendar', name: 'الموسم', value: place.seasonAr),
         ],
       ),
     );
@@ -373,42 +450,55 @@ class _Fact extends StatelessWidget {
   const _Fact({required this.icon, required this.name, required this.value});
 
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          WainSvg.icon(icon, size: 20, color: WainColors.sea600),
-          const SizedBox(width: 8),
-          Text(
-            name,
-            style: wainText(
-              WainText.sm,
-              weight: FontWeight.w600,
-              color: WainColors.ink900,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: wainText(WainText.sm, color: WainColors.ink600),
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    // Under its name in large words: beside it «بعد الخامسة» was a column of its
+    // own, with the last letter on a line by itself.
+    final under = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final what = Text(
+      name,
+      style: wainText(
+        WainText.sm,
+        weight: FontWeight.w600,
+        color: WainColors.ink900,
       ),
-    ),
-  );
+    );
+    final answer = Text(
+      value,
+      textAlign: under ? TextAlign.start : TextAlign.end,
+      style: wainText(WainText.sm, color: WainColors.ink600),
+    );
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            WainSvg.icon(icon, size: 20, color: WainColors.ink900),
+            const SizedBox(width: 8),
+            if (under)
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [what, answer],
+                ),
+              )
+            else ...[
+              what,
+              const SizedBox(width: 12),
+              Expanded(child: answer),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _Heading extends StatelessWidget {
   final String icon;
   final String text;
-  final Color color;
   final double size;
-  const _Heading(this.icon, this.text, this.color, {this.size = WainText.base});
+  const _Heading(this.icon, this.text, {super.key, this.size = WainText.base});
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -416,7 +506,7 @@ class _Heading extends StatelessWidget {
     header: true,
     child: Row(
       children: [
-        WainSvg.icon(icon, size: 20, color: color),
+        WainSvg.icon(icon, size: 20, color: WainColors.ink900),
         const SizedBox(width: 8),
         Flexible(
           child: Text(

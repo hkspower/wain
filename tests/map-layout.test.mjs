@@ -30,7 +30,7 @@ const pinRoom = (p) =>
     const frame = document.querySelector('[data-map-frame]');
     if (!frame) return null;
     const f = frame.getBoundingClientRect();
-    const pins = [...frame.querySelectorAll('a[href^="/places/"], [data-count]')]
+    const pins = [...frame.querySelectorAll('a[href^="/places/"], [data-mark="dot"] > span')]
       .map((el) => el.getBoundingClientRect())
       .filter((r) => r.width > 0);
     if (!pins.length) return null;
@@ -108,7 +108,7 @@ for (const w of [390, 1280]) {
     const sec = document.getElementById('map');
     const card = sec?.querySelector('.rounded-3xl');
     const voice = sec?.querySelector('[data-place-voice]');
-    const speak = [...(sec?.querySelectorAll('button') ?? [])].find((b) => b.textContent.includes('اسمع الاقتراح'));
+    const speak = [...(sec?.querySelectorAll('button') ?? [])].find((b) => b.textContent.includes('اسمع عنه'));
     return {
       voice: !!voice,
       speakInCard: !!(card && speak && card.contains(speak)),

@@ -26,7 +26,8 @@
    system now, and it is the tight one: the compact values were folded into
    the base classes, so the website looks like the app rather than the app
    being a special case of the website. What is left behind this variant is
-   the genuine app chrome — the tab bar that only an installed app has. */
+   the genuine app chrome: the tab bar at every width, where a browser has it
+   on a phone only. */
 @custom-variant standalone {
   @media (display-mode: standalone) {
     @slot;
@@ -51,6 +52,19 @@
   @variant sm {
     padding-left: max(1rem, env(safe-area-inset-left));
     padding-right: max(1rem, env(safe-area-inset-right));
+  }
+}
+
+/* A link inside running text: black words on a line of sun. A coloured word was
+   the only sign before, and it was the colour of everything else on the page. */
+@utility link {
+  color: var(--color-ink-900);
+  text-decoration-line: underline;
+  text-decoration-color: var(--color-sun-300);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  &:hover {
+    text-decoration-color: currentColor;
   }
 }
 
@@ -96,36 +110,67 @@ input[type="search"]::-webkit-search-decoration {
   appearance: none;
 }
 
-/* Clearance for the hardware, and nothing else.
+/* The tab bar's height, once (23 December, the one-screen app). The bar is on
+   every page below `lg`, in a browser as much as installed: the four ways into
+   the app are one tap away wherever you are. From `lg` the app's top bar
+   carries them and there is no bar. Everything that leaves room for it reads
+   this number — the body, سالم's chat, the call bar, a place's sheet, the
+   cards on the map — where it used to be written out nine times, once per
+   mode, and three of those nine had drifted at one time or another.
 
-   This used to reserve `5.5rem + inset` for شوق's launcher, which floated over
-   the end of the page in a browser. The launcher is not there any more: it is
-   `ShouqCallButton`, on /find (it spent a while in the /search box first),
-   and it scrolls with the page like anything else. The allowance outlived it by three route changes and was
-   found by measurement, not by reading — 88px of reserved strip on every route
-   with nothing painted over it, because `AppTabBar` is `hidden` until the site
-   is installed, so in a browser nothing is pinned to the bottom at all.
+   It is 0 while a text box has a finger's keyboard up. The bar steps aside
+   then: Android shrinks the layout for its keyboard, and the bar rode up on
+   top of it, a sixth of the screen the conversation needed (15 October, UX
+   survey M14). Checkboxes, radios, files and buttons bring up no keyboard.
+   Under a mouse it stays, since no keyboard comes up for one.
 
-   Dropping it to zero was checked before it was done. Every page carries its
-   own tail inside <main> — 17-34px on a phone, 44-50px on desktop, in every
-   case MORE than the gap it opens with — so the 5.5rem was additive, not the
-   only thing holding the last line off the edge.
-
-   The inset stays. /add/ ends 17px from the edge of <main>, which is inside
-   the ~34px home-indicator strip, so the hardware clearance is still doing
-   work even though the launcher's is not. */
-body {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+   `--foot` is the home-indicator strip where nothing else covers it: the whole
+   inset with no bar, and nothing above a bar, which pads for it itself. */
+:root {
+  --tabbar: calc(4.25rem + env(safe-area-inset-bottom));
+  --foot: max(0px, calc(env(safe-area-inset-bottom) - var(--tabbar)));
+}
+@media (min-width: 1024px) {
+  :root {
+    --tabbar: 0px;
+  }
+}
+@media (pointer: coarse) {
+  html:has(:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="button"], [type="submit"]), textarea):focus) {
+    --tabbar: 0px;
+  }
+  html:has(:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="button"], [type="submit"]), textarea):focus) nav.app-chrome {
+    visibility: hidden;
+    translate: 0 100%;
+    transition: none;
+  }
+  /* And it comes back a beat late. The tap that leaves the box is the tap on
+     whatever the visitor saw, and a bar that was there at once stood between
+     the finger going down and coming up: a result in the last 68px of the
+     screen did nothing the first time (23 December). */
+  nav.app-chrome {
+    transition:
+      translate 0.18s ease-out 0.15s,
+      visibility 0s 0.15s;
+  }
+}
+/* `nav`, because the back button is `.app-chrome` too and it stays. Its own
+   content measured 64.94px and everything around it left 68, so 3px of page
+   showed between a chat and the bar on every visit (15 October). */
+nav.app-chrome {
+  min-height: var(--tabbar);
 }
 
-/* On a phone the tab bar shows in the browser too (25 November): the page
-   keeps the same space under it that the installed app gives, so the last
-   line of a page is never hidden behind the bar. Below the sm breakpoint only,
-   which is where the bar is drawn. */
-@media (max-width: 639.98px) {
-  body {
-    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
-  }
+/* The app's own top bar (WainApp): the box, and the row of categories under it.
+   3.5rem and 3rem, and the line under them. The full map starts where it ends
+   and the sticky map beside a list stands under it. */
+:root {
+  --app-top: calc(6.5rem + 1px + env(safe-area-inset-top));
+}
+
+/* Room under the last line of a page: the bar's, or the hardware's. */
+body {
+  padding-bottom: calc(var(--tabbar) + var(--foot));
 }
 
 /* The call sheet used to be a floating card and `bottom` for it lived HERE —
@@ -143,24 +188,50 @@ body {
    of `6rem`, so the sheet cleared the tab bar specifically — is gone for
    the same reason: `inset-0` already covers the tab bar, in every mode. */
 
-/* /find ends on سالم's dark half, and an iPhone drew white under it: the
-   body's own bottom padding (the home-indicator inset, ~34px once Safari's
-   toolbar has slid away) and the rubber band past the page are both painted
-   in the body's colour, which is white (8 October). So the body is dark on a
-   page that ends dark, and the root does not bounce there — a bounce at the
-   top would otherwise show that dark above the page's light first half. */
-body:has([data-dark-end]) {
-  background-color: var(--color-sea-950);
-}
-html:has([data-dark-end]) {
-  overscroll-behavior-y: none;
+/* The footer is for pages that scroll through to an end. سالم's chat and the
+   full map are fixed screens, and a light strip would sit behind them. */
+body:has([data-salem-frame], [data-map-view]) .site-footer {
+  display: none;
 }
 
-/* The footer is for pages that scroll through to an end. /find ends on a dark
-   half and /salem is a fixed full-screen chat, so a light strip would sit under
-   one and behind the other. */
-body:has([data-dark-end], [data-salem-frame]) .site-footer {
+/* A shared search («/search/?q=…») is the same HTML as the list, and the words
+   are read once the script has arrived: 52 places flashed in front of the four
+   asked for. layout.tsx marks the page before it paints and WainApp takes the
+   mark off. If the script never comes, the list is what there is to show. */
+@keyframes show-late {
+  to {
+    visibility: visible;
+  }
+}
+html[data-asking] [data-browse] {
+  visibility: hidden;
+  animation: show-late 0s 5s forwards;
+}
+
+/* A place, slid up over the app (components/app/PlaceSheet). What is inside is
+   the place's own page, and its way back, its logo and «كل الأماكن» at its foot
+   are for a page: the sheet's bar is the way out here. */
+[data-place-sheet] :is([data-back-spacer], [data-back-button], [data-all-places]) {
   display: none;
+}
+html:has([data-place-sheet]) {
+  overflow: hidden;
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+.animate-sheet-in {
+  animation: sheet-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes dim-in {
+  from {
+    opacity: 0;
+  }
+}
+.animate-dim-in {
+  animation: dim-in 0.2s ease-out;
 }
 
 /* The live map's tiles, smooth in Safari as they are everywhere else. Leaflet
@@ -172,6 +243,41 @@ body:has([data-dark-end], [data-salem-frame]) .site-footer {
    because its stylesheet arrives with the map and lands after this one. */
 .leaflet-container.leaflet-safari .leaflet-tile {
   image-rendering: auto;
+}
+
+/* The street picture, a step quieter than OpenStreetMap draws it. Its motorways
+   are pink and red, and so are our pins: at full strength a pin on the Fifth
+   Ring was one more piece of road. On the whole map and not on each tile, so a
+   pan costs one pass; the pins are drawn over this, not in it. The ground is
+   the land's own colour while the picture is on its way: Leaflet's is grey. */
+.map-tone {
+  filter: saturate(0.55) contrast(0.94) brightness(1.05);
+}
+.leaflet-container.map-tone {
+  background: var(--color-sand-100);
+}
+
+/* A place's name over that picture: a halo rather than a box, so the street
+   under it still reads. The place being pointed at gets the box. */
+.map-name {
+  text-shadow:
+    0 0 2px var(--color-white),
+    0 0 2px var(--color-white),
+    1px 1px 1px var(--color-white),
+    -1px -1px 1px var(--color-white),
+    1px -1px 1px var(--color-white),
+    -1px 1px 1px var(--color-white);
+}
+.map-name-on {
+  text-shadow: none;
+}
+.map-name-on::before {
+  content: "";
+  position: absolute;
+  inset: -3px -7px;
+  z-index: -1;
+  border-radius: 7px;
+  background: var(--color-ink-900);
 }
 
 /* While a call is on screen the page behind it does not scroll. WainAiCall
@@ -199,136 +305,45 @@ html[data-call-bar] .site-footer {
 /* سالم's chat is a fixed frame, not flow in <main>, so the rule above moved
    nothing there and his bar — the next step after his call is typing — sat on
    the box: a tap on the input landed on the bar, at 320×568 on «اسأل مرة
-   ثانية», which rang again (15 October). 3.8125rem is the bar's own height:
-   its 1px border, pt-2, the 44px row and pb-2. No safe-area term — the form
-   already pads for it, and installed the frame already ends where the bar
-   does — so one rule holds in both modes. */
+   ثانية», which rang again (15 October). 3.8125rem is the bar's own height: its
+   1px border, pt-2, the 44px row and pb-2. */
 html[data-call-bar] [data-salem-frame] {
   padding-bottom: 3.8125rem;
 }
 
-/* Installed, the tab bar steps aside while the chat's box has focus and the
-   frame takes its room (AppTabBar, SalemChat): the chat is then laid out as
-   in a browser tab, and so is the call bar — it sits on the tab bar there, so
-   it comes down with it, or it would land on the form the rule above made
-   room for, and it pads for the home bar the tab bar was padding for. In a
-   browser tab this is what the bar's own classes already say. A touch screen
-   only, as the tab bar's own rule below. */
-@media (pointer: coarse) {
-  html:has(#salem-q:focus) #wain-ai-bar,
-  html:has(:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="button"], [type="submit"]), textarea):focus) #wain-ai-bar {
-    bottom: 0;
-    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
-  }
-}
-
-/* سالم's page has no tab bar (AppTabBar returns null there), in a browser as
-   well as installed (25 November: the bar is drawn on phones elsewhere), so the
-   call bar drops to the bottom edge and keeps the home-indicator room the tab
-   bar's offset used to provide. Only on that page. */
-html:has([data-salem-frame]) #wain-ai-bar {
-  bottom: 0;
-  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
-}
-
-/* The bar at the edge is taller by the home-indicator inset, so the room the
-   frame keeps for it grows by the same amount, or the bar lands on the form. */
-html[data-standalone="true"][data-call-bar] [data-salem-frame] {
-  padding-bottom: calc(3.8125rem + env(safe-area-inset-bottom));
-}
-
-/* The installed app's tab bar (AppTabBar), and two things about it that are
-   rules of the page around it, so they are written here rather than as its
-   classes — where they would also be bytes of script on every route, and
-   /search sits at its budget.
-
-   Exactly 4.25rem plus the inset: what the body (below), سالم's chat frame and
-   the call bar all leave for it. Its own content measured 64.94px, and the 3px
-   between left a strip of white page under the chat on every visit (15
-   October). The extra goes under the labels; the links do not move.
-
-   And out of the way while سالم's box has focus: Android shrinks the layout
-   for its keyboard, and the bar rode up on top of it, a sixth of the screen
-   the conversation needed — 79px of chat at 360×640, against 147 in a browser
-   tab (15 October). It is back the moment the box is left. `nav`, because the
-   back button is `.app-chrome` too, and it stays. On a touch screen only: no
-   keyboard comes up for a mouse, and installed on a computer a click on the
-   box took the navigation away and moved the box 68px from under the
-   pointer. */
-nav.app-chrome {
-  min-height: calc(4.25rem + env(safe-area-inset-bottom));
-}
-@media (pointer: coarse) {
-  html:has(#salem-q:focus) nav.app-chrome,
-  html:has(:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="button"], [type="submit"]), textarea):focus) nav.app-chrome {
-    display: none;
-  }
-}
-
-/* Any text field, not only سالم's box: on /search and /explore the bar rode up
-   on top of the Android keyboard the same way (UX survey M14, 26 November).
-   Checkboxes, radios, files and buttons bring up no keyboard, so they keep it.
-
-   And where a link to a section or keyboard focus lands: under the floating
-   back button at the top (0.5rem + 44px + the inset) and, on a phone, under
-   the tab bar at the bottom (UX survey M7). */
+/* Where a link to a section, or keyboard focus, lands: under the back button
+   or the app's own top bar, and over whatever is fixed at the foot (UX survey
+   M7). While the call bar is up, over that too: focus scrolled a result to the
+   foot of the screen, which was under it — a card 95% hidden, «رسّلها» wholly
+   (2 December's call-centre scan, C15; WCAG 2.4.11). 4.0625rem is that bar and
+   the focus ring's 4px. */
 html {
   scroll-padding-top: calc(3.75rem + env(safe-area-inset-top));
+  scroll-padding-bottom: calc(var(--tabbar) + var(--foot));
 }
-@media (max-width: 639.98px) {
-  html {
-    scroll-padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
-  }
+html:has([data-app]:not([hidden])) {
+  scroll-padding-top: calc(var(--app-top) + 0.75rem);
 }
-
-/* And while the call bar is up, under the bar too (WainAiCall's «answered»).
-   Focus scrolled a result to the foot of the screen, which was under it: a
-   card 95% hidden at 1280×800 and at 390×844, «رسّلها» wholly (2 December's
-   call-centre scan, C15; WCAG 2.4.11). 3.8125rem is the bar, measured, as
-   for سالم's frame above; 0.25rem is the focus ring, which draws 4px outside
-   its target; and where the tab bar is drawn the bar stands on it, 4.25rem
-   more. The room this needs at the page's end is there: main's 5rem above,
-   and the body's own 4.25rem where the tab bar is drawn. */
 html[data-call-bar] {
-  scroll-padding-bottom: calc(4.0625rem + env(safe-area-inset-bottom));
-}
-@media (max-width: 639.98px) {
-  html[data-call-bar] {
-    scroll-padding-bottom: calc(8.3125rem + env(safe-area-inset-bottom));
-  }
-}
-@media (display-mode: standalone) {
-  html[data-call-bar] {
-    scroll-padding-bottom: calc(8.3125rem + env(safe-area-inset-bottom));
-  }
-}
-html[data-standalone="true"][data-call-bar] {
-  scroll-padding-bottom: calc(8.3125rem + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(4.0625rem + var(--tabbar) + var(--foot));
 }
 
-/* App version (installed to the home screen). The bottom tab bar becomes the
-   primary navigation, so content clears it, the call sheet moves up out of the tab bar's way, and the page stops
-   rubber-banding at its edges the way a document does.
+/* App version (installed to the home screen): the page stops rubber-banding at
+   its edges the way a document does. The bar and the room for it are every
+   page's now, above.
 
-   Written twice on purpose, and the two lists must stay identical: the media
-   query applies instantly with no JS (so there is no flash of website layout),
-   while the attribute covers iOS, which reports home-screen launches through
-   navigator.standalone rather than the media query. Overscroll used to sit
-   only on the attribute path, which made it depend on JS. */
+   Written twice on purpose, and the two must stay identical: the media query
+   applies instantly with no JS, while the attribute covers iOS, which reports
+   home-screen launches through navigator.standalone rather than the media
+   query. */
 @media (display-mode: standalone) {
-  html {
-    overscroll-behavior-y: none;
-  }
+  html,
   body {
-    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
     overscroll-behavior-y: none;
   }
 }
-html[data-standalone="true"] {
-  overscroll-behavior-y: none;
-}
+html[data-standalone="true"],
 html[data-standalone="true"] body {
-  padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
   overscroll-behavior-y: none;
 }
 
@@ -399,7 +414,7 @@ html[data-standalone="true"] body {
 
 /* Visible keyboard focus for all interactive elements */
 :where(a, button, input, select, textarea):focus-visible {
-  @apply outline-none ring-2 ring-sea-600 ring-offset-2 ring-offset-sand-50;
+  @apply outline-none ring-2 ring-ink-900 ring-offset-2 ring-offset-sand-50;
 }
 
 /* <main> takes focus only as a fallback: after the call sheet closes on a page
@@ -437,21 +452,25 @@ main[tabindex="-1"]:focus {
 
    A picture with its sun as the button. The box is a size container so that
    what lies on the picture can be sized in `cqw` — a share of the PICTURE,
-   which is the whole screen's width at every size. A type-scale step would
+   whatever the band it shows through measures. A type-scale step would
    put the label on the disc at one size and the disc at another; these grow
    with the drawing they are written on, and stop at the scale's floor (11px
-   for «ابدأ») rather than going under it on a narrow phone.
+   for the words on the button) rather than going under it on a narrow phone.
    --------------------------------------------------------------------------- */
 .home-hero {
   container-type: inline-size;
 }
+/* They grow with the phone's letters as far as the disc has room, and no word
+   goes to a line of its own: at 200% the two were four, down over the sea. */
 .home-hero-title {
-  font-size: max(1.25rem, 6.2cqw);
+  font-size: min(max(1.25rem, 6.2cqw), 8cqw);
   line-height: 1.3;
+  white-space: nowrap;
 }
 .home-hero-go {
-  font-size: max(0.6875rem, 3.4cqw);
+  font-size: min(max(0.6875rem, 3.4cqw), 4.6cqw);
   padding: 1.2cqw 4.8cqw;
+  white-space: nowrap;
 }
 
 /* The sun as one round button (HeroSun.tsx). At rest a light rim inside the
@@ -533,25 +552,6 @@ h1, h2, h3 {
   text-wrap: balance;
 }
 
-/* Reveal-on-mount for /find's شوق/اكتب split. `both` holds the end state, so
-   a paint that lands after the animation has finished (or under the
-   reduced-motion reset above, which zeroes the duration) still shows the
-   settled position rather than the pre-animation opacity:0. */
-@keyframes reveal-up {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-reveal-up {
-  animation: reveal-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
 /* /salem's «يكتب…» dots: a wave that rises through the three, the way a
    phone's chat says someone is typing. It used to be Tailwind's stock
    `animate-pulse` — one 2s fade at half opacity with a 150ms stagger, which
@@ -576,9 +576,11 @@ h1, h2, h3 {
 }
 
 /* A chat line arriving — her reply where the dots were, or the visitor's own.
-   Short, so a quick exchange never queues behind its own animation; `both`
-   for the reason reveal-up gives. Keys are positions in the transcript, so
-   only a line that is new mounts and plays it. */
+   Short, so a quick exchange never queues behind its own animation; `both`, so
+   a paint that lands after it has finished (or under the reduced-motion reset,
+   which zeroes the duration) shows the line where it settled and not the
+   opacity:0 it started from. Keys are positions in the transcript, so only a
+   line that is new mounts and plays it. */
 @keyframes bubble-in {
   from {
     opacity: 0;
@@ -594,10 +596,7 @@ h1, h2, h3 {
   animation: bubble-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* Slow Ken Burns pan/zoom. /find's typed half drifts on `kb-b`; its call half
-   lost its photo to the phone in 512c1f1b, and `.animate-kb-a` went with it.
-   The `kb-a` keyframes stay because the landmarks slideshow drifts on them
-   (below). */
+/* Slow Ken Burns pan/zoom: the landmarks slideshow drifts on these (below). */
 @keyframes kb-a {
   from {
     transform: scale(1) translate(0, 0);
@@ -614,9 +613,6 @@ h1, h2, h3 {
     transform: scale(1) translate(0, 0);
   }
 }
-.animate-kb-b {
-  animation: kb-b 21s cubic-bezier(0.35, 0, 0.65, 0.95) infinite alternate;
-}
 
 /* «معالم الكويت» under the home hero (LandmarksShow.tsx), direction A «القصة»
    from the 3 October canvas.
@@ -630,7 +626,7 @@ h1, h2, h3 {
    `.is-held` (paused, a mouse resting on it, a tab in the background) pauses
    that one animation and the drift with it, and the bar shows what is left.
 
-   The drift is /find's `kb-a`/`kb-b`, once, on the slide on screen only. */
+   The drift is `kb-a`/`kb-b`, once, on the slide on screen only. */
 @keyframes landmark-fill {
   from {
     transform: scaleX(0);
@@ -691,50 +687,6 @@ h1, h2, h3 {
     transition: none !important;
   }
 }
-}
-
-/* Text laid straight on /find's photographs. The scrims under it were
-   lightened on request, so the letters carry their own separation: a tight
-   dark edge for the outline and a wide soft one for the busy parts of the
-   picture. A shadow on the glyphs, not a layer over the photo. The ink is
-   ink-900, the site's own darkest, not a cool near-black of its own. */
-.text-on-photo {
-  text-shadow:
-    0 1px 2px color-mix(in srgb, var(--color-ink-900) 55%, transparent),
-    0 0 14px color-mix(in srgb, var(--color-ink-900) 35%, transparent);
-}
-
-/* The seam pill between the two halves: pops in once reveal-up's stagger
-   reaches it, then floats gently forever after — the one element on the
-   page that keeps moving once everything has landed, since it is the thing
-   naming what both halves are answering. */
-@keyframes badge-pop {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-@keyframes badge-float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
-}
-/* Delays are baked into the rule rather than set as a utility on the
-   element: two animations share one `animation-delay` list, so a single
-   external delay would apply to both and overwrite the gap this needs
-   between the pop finishing (~980ms) and the float starting after it. */
-.animate-badge-pop {
-  animation:
-    badge-pop 0.5s cubic-bezier(0.2, 0.9, 0.2, 1.2) 480ms both,
-    badge-float 4.5s ease-in-out 1s infinite;
 }
 
 @keyframes pulse-ring {
@@ -923,6 +875,13 @@ h1, h2, h3 {
   animation: shouq-speak 1.5s ease-in-out infinite;
 }
 
+/* A place's drawing in colour (PlaceIcon's `colour`): white shapes on the sun.
+   Its lighter lines are drawn at part opacity for the one-colour version, and
+   over a fill they would show the fill through. */
+[data-colour] * {
+  opacity: 1;
+}
+
 /* The call widget draws its own UI with `position: fixed` inside its shadow
    root, so it ignored the box it was mounted in and floated over the whole
    sheet: its «بدء مكالمة» card sat on our hang-up button, and once started
@@ -934,5 +893,12 @@ h1, h2, h3 {
 .wain-ai-slot {
   transform: translateZ(0);
   overflow: hidden;
+}
+
+/* Its cards stand 32px in from every edge, which suits a page. On a 320 phone
+   this box is 288px wide: the 264px card ran past its edge, and the consent
+   card lost its top. A rule out here wins over the widget's own `:host`. */
+.wain-ai-slot elevenlabs-convai {
+  --el-overlay-padding: 1rem;
 }
 }

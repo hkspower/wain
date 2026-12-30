@@ -53,6 +53,9 @@ const Map<String, String> kGenericLines = {
   'social-bye': 'مع السلامة! تلاقيني هني إذا احتجت شي.',
   'social-ok': 'تمام!',
   'social-no': 'ماشي! إذا غيّرت رايك، قول لي.',
+  // Said to somebody who says they want to die: no place, and no «قول لي وش
+  // تبي» after it. ١١٢ is Kuwait's emergency number.
+  'social-care': 'سلامتك أهم من كل شي. كلّم أحد تثق فيه الحين، وإذا الوضع خطر اتصل على ١١٢.',
   'ask-what': 'قول لي وش تبي — قهوة، بحر، مطعم، ولا طلعة عيال.',
   'ask-area': 'ما أدري وين أنت بالضبط. قول لي المنطقة — السالمية، حولي، مدينة الكويت — وأدوّر لك.',
 };
@@ -162,15 +165,27 @@ String summerKey(Place p) {
   return p.setting == 'mixed' ? 'summer-mixed' : 'summer-outdoor';
 }
 
+/// Recorded for a sentence that carries the visitor's own word, and said in its
+/// place ([SpeechPart.clip]): no file can exist for «ما عندي «ياباني» بالضبط…»,
+/// and one sentence with no file gave the whole answer to the phone's voice.
+const Map<String, String> _saidFor = {
+  'any-missed': 'ما عندي اللي طلبته بالضبط، بس هذا أقرب شي.',
+  'any-elsewhere':
+      'ما عندي أماكن بهالمنطقة الحين. قول لي منطقة ثانية، أو وش تبي وأدوّر لك.',
+  'any-closest': 'هذا أقرب شي لطلبك.',
+};
+
 /// Everything one persona needs recorded (greeting, the fixed lines, and two
-/// lines per place), keyed the way the clip manifest is.
+/// lines per place), keyed the way the recordings are.
 Map<String, String> buildClipLines(PersonaId persona, List<Place> list) {
   final lines = <String, String>{
     'hello': helloLine(kPersonas[persona]!.nameAr),
     ...kGenericLines,
     ...personaLines(persona),
+    ..._saidFor,
   };
   for (final p in list) {
+    if (p.closed != null) continue; // «جرّب» is never said of it.
     lines['try-${p.slug}'] = placeTryLine(p);
     lines['best-${p.slug}'] = placeBestTimeLine(p);
   }
@@ -188,11 +203,22 @@ class SpeechPart {
   /// back, «ما عندي «ياباني» بالضبط», «قول لي وش تبي» — shown beside the lead
   /// and said in its place, never folded away (`note` on the web).
   final bool note;
+
+  /// The recording that stands in for a sentence carrying the visitor's own
+  /// word (`_saidFor`). The text is what is on screen, and what the phone's
+  /// voice says.
+  final String? clip;
+
+  /// How it is said, where that is not how it is written: «٨ ص – ١١ م» is
+  /// «من ٨ الصبح لين ١١ بالليل», and a phone number is read digit by digit.
+  final String? say;
   const SpeechPart({
     this.key,
     required this.text,
     this.optional = false,
     this.note = false,
+    this.clip,
+    this.say,
   });
 }
 
@@ -254,7 +280,11 @@ List<SpeechPart> answerParts(
     case NearSpecial():
       return [...echo, ...open, _keyed('ask-area', PersonaId.shouq)];
     case ElsewhereSpecial(:final name):
-      return [...echo, ...open, SpeechPart(text: elsewhereLine(name))];
+      return [
+        ...echo,
+        ...open,
+        SpeechPart(text: elsewhereLine(name), clip: 'any-elsewhere'),
+      ];
     case null:
       break;
   }
@@ -272,19 +302,44 @@ List<SpeechPart> answerParts(
     return [
       ...echo,
       ...open,
-      SpeechPart(text: 'أقرب شي لطلبك: ${hitTitles.first}.'),
+      SpeechPart(
+        text: 'أقرب شي لطلبك: ${hitTitles.first}.',
+        clip: 'any-closest',
+      ),
     ];
   }
   final top = places.first;
+  // Asked for by its name, and there is nothing to go to: that first, and then
+  // somewhere that is open (23 December, `answerParts` on the web).
+  if (top.closed != null) {
+    final next = places.where((p) => p.closed == null).firstOrNull;
+    return [
+      ...echo,
+      ...open,
+      SpeechPart(text: _closedLine(top), note: next != null),
+      if (next != null)
+        SpeechPart(key: 'try-${next.slug}', text: placeTryLine(next)),
+    ];
+  }
   return [
     ...echo,
     ...open,
     if (missed != null && missed.isNotEmpty)
-      SpeechPart(text: missedLine(missed), note: true),
-    SpeechPart(key: 'try-${top.slug}', text: placeTryLine(top)),
-    ...whenParts(top, month, hour),
+      SpeechPart(text: missedLine(missed), note: true, clip: 'any-missed'),
+    ...placeParts(top, month, hour),
   ];
 }
+
+String _closedLine(Place p) => '${p.nameAr}: ${p.closed}';
+
+/// One place, found or pointed at: where it is and when to go, or that it has
+/// closed (`placeParts` on the web).
+List<SpeechPart> placeParts(Place p, int? month, int? hour) => p.closed != null
+    ? [SpeechPart(text: _closedLine(p))]
+    : [
+        SpeechPart(key: 'try-${p.slug}', text: placeTryLine(p)),
+        ...whenParts(p, month, hour),
+      ];
 
 /// What to say on a place page — the same two lines, with no season.
 List<SpeechPart> placeSuggestParts(Place place) => [
