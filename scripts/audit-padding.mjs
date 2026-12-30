@@ -175,11 +175,8 @@ const PAGES = ["/", "/explore/", "/search/", "/places/kuwait-towers/", "/orders/
  * Named, with the reason, rather than silently tolerated — an exception list
  * that does not say why is how a real defect gets added to it later.
  */
-const APP = "the one-page app: a bar that stays, and what it finds 12px under it";
 const RHYTHM_EXEMPT = new Map([
-  ["/", APP],
-  ["/explore/", APP],
-  ["/search/", APP],
+  ["/", "a full-bleed hero; the sections inside it carry their own spacing"],
   ["/404/", "a centred, near-empty page — it wants the extra air"],
 ]);
 

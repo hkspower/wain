@@ -24,6 +24,7 @@ Map<String, Object?> _wire(FollowUp f) => {
   if (f.slug != null) 'slug': f.slug,
   if (f.price) 'price': true,
   if (f.facts) 'about': 'facts',
+  if (f.fact != null) 'what': f.fact,
   if (f.all) 'all': true,
   if (f.at != null) 'at': f.at,
   if (f.act != null) 'act': f.act!.name,
@@ -138,7 +139,7 @@ void main() {
           shown: shown,
         );
         final shownPlaces = [for (final s in shown) getPlace(s)!];
-        final screen = onScreenIndex(shownPlaces);
+        final screen = screenOf(ctx, getPlace);
         expect(
           followUpChips(ctx, shownPlaces, month: clock.month, hour: clock.hour),
           c['chips'],

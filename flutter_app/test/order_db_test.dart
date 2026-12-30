@@ -355,7 +355,7 @@ void main() {
     expect(find.text('أرسلته عبر واتساب'), findsOneWidget);
     expect(find.text('بانتظار التجهيز'), findsOneWidget);
     expect(server.requests.where((r) => r.action == 'order_status').length, 1, reason: 'only the db order is asked about');
-    await t.tap(tab('الرئيسية'));
+    await t.tap(tab('الأماكن'));
     await settleSteps(t);
     expect(tab('طلباتي'), findsOneWidget);
   });

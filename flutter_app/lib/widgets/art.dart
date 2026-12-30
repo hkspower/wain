@@ -1,35 +1,23 @@
-/// The site's drawings as widgets: a place's own, large at the top of its page
-/// and as a mark on a blue tile. Which places have one is generated
-/// (`art_index.g.dart`), so a place without falls through to its category's
-/// icon instead of failing to load.
+/// The site's drawings as widgets: a place's own, large at the top of its page,
+/// as a mark on a tile, and in white in the head of a map pin. Which places
+/// have one is generated (`art_index.g.dart`), so a place without falls through
+/// to its category's icon instead of failing to load.
 library;
 
 import 'package:flutter/material.dart';
 
 import '../data/categories.g.dart';
 import '../data/models.dart';
-import '../data/text_kit.dart';
 import '../theme/art_index.g.dart';
 import '../theme/colors.dart';
 import 'svg.dart';
 
-/// `placeGradient`: a direction chosen by the slug's variant over the one
-/// ground.
-({AlignmentGeometry begin, AlignmentGeometry end}) _direction(int variant) =>
-    switch (variant) {
-      0 => (begin: Alignment.topLeft, end: Alignment.bottomRight),
-      1 => (begin: Alignment.bottomLeft, end: Alignment.topRight),
-      2 => (begin: Alignment.topCenter, end: Alignment.bottomCenter),
-      _ => (begin: Alignment.topRight, end: Alignment.bottomLeft),
-    };
+String _categoryIcon(Place p) =>
+    'assets/art/cat-icon/${kCategories.firstWhere((c) => c.id == p.category).icon}.svg';
 
-LinearGradient placeGradient(Place p) {
-  final d = _direction(placeVariant(p.slug));
-  return LinearGradient(begin: d.begin, end: d.end, colors: kHeroGround);
-}
-
-/// The place's own drawing at the top of its page, the one its card shows,
-/// standing on a line as wide as whatever clips it (`PlaceDrawing.tsx`).
+/// The place's own drawing at the top of its page, the one its card shows, in
+/// front of the sun and at the sea's edge (`PlaceDrawing.tsx`): the line it
+/// stands on and the water under it run as wide as whatever clips them.
 ///
 /// The page used to draw something else: thirteen places had a scene of their
 /// own and the other thirty-nine borrowed their category's, cut at the top and
@@ -46,14 +34,13 @@ class PlaceDrawing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!kPlaceMarkSlugs.contains(place.slug)) {
-      final icon = kCategories.firstWhere((c) => c.id == place.category).icon;
       return SizedBox.square(
         dimension: size,
         child: Center(
           child: WainSvg(
-            'assets/art/cat-icon/$icon.svg',
+            _categoryIcon(place),
             size: size * 0.66,
-            color: Colors.white,
+            color: kPlaceInk,
           ),
         ),
       );
@@ -70,15 +57,15 @@ class PlaceDrawing extends StatelessWidget {
           'assets/art/drawing/${place.slug}.svg',
           width: width,
           height: size,
-          color: Colors.white,
+          color: kPlaceInk,
         ),
       ),
     );
   }
 }
 
-/// The mark on its blue tile: the place's own 48-grid drawing when it has one,
-/// else its category's icon.
+/// The drawing on its tile, in colour: black lines in front of the sun, on the
+/// one ground every place has.
 class PlaceMark extends StatelessWidget {
   final Place place;
   final double tile;
@@ -97,20 +84,35 @@ class PlaceMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final own = kPlaceMarkSlugs.contains(place.slug);
-    final icon = kCategories.firstWhere((c) => c.id == place.category).icon;
     return Container(
       width: stretch ? double.infinity : tile,
       height: tile,
       alignment: Alignment.center,
       color: kPlaceTint,
       child: WainSvg(
-        own
+        kPlaceMarkSlugs.contains(place.slug)
             ? 'assets/art/mark/${place.slug}.svg'
-            : 'assets/art/cat-icon/$icon.svg',
+            : _categoryIcon(place),
         size: mark,
         color: kPlaceInk,
       ),
     );
   }
+}
+
+/// The same drawing as lines and nothing else, in white: what a map pin has
+/// where the logo's pin has its eye.
+class PlacePinMark extends StatelessWidget {
+  final Place place;
+  final double size;
+  const PlacePinMark({super.key, required this.place, required this.size});
+
+  @override
+  Widget build(BuildContext context) => WainSvg(
+    kPlaceMarkSlugs.contains(place.slug)
+        ? 'assets/art/pin/${place.slug}.svg'
+        : _categoryIcon(place),
+    size: size,
+    color: Colors.white,
+  );
 }

@@ -193,22 +193,13 @@ for (const vp of [
         return [sorted[0], sorted[sorted.length - 1]];
       };
 
-      /** A box painted behind the words by ::before, and at least as big as they
-       *  are: the picked pin's name stands on one (.map-name-on), and read as
-       *  white on the page's own sand without it. */
-      const plate = (n) => {
-        const cs = getComputedStyle(n, "::before");
-        const under = cs.content !== "none" && cs.position === "absolute" && Number(cs.zIndex) < 0;
-        return under && ["top", "right", "bottom", "left"].every((s) => parseFloat(cs[s]) <= 0) ? layersOf(cs).layers : [];
-      };
-
       /** Everything the text could be sitting on. */
       const backdrop = (el) => {
         let cands = [{ r: 0, g: 0, b: 0, a: 0 }];
         for (let n = el; n; n = n.parentElement) {
           const { unknown, layers } = layersOf(getComputedStyle(n));
           if (unknown) return { colours: [], unknown: true };
-          for (const layer of [...plate(n), ...layers]) {
+          for (const layer of layers) {
             const next = [];
             for (const acc of cands) for (const c of layer) next.push(under(acc, c));
             cands = prune(next);

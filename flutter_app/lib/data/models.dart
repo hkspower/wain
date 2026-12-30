@@ -52,9 +52,15 @@ class Place {
   final double lat;
   final double lng;
 
-  /// True when the coordinates were drafted from general knowledge and never
-  /// checked against a map. The pin is still drawn.
+  /// True when the pin is the right area and not a door (places.ts). The pin
+  /// is still drawn.
   final bool coordsUnverified;
+
+  /// Nobody can go there: pulled down, or shut with no opening day. One
+  /// sentence that says so and since when. Such a place is never offered — not
+  /// in a list, a pick or an answer — and is still found by its name, with this
+  /// sentence as the answer (places.ts has the whole rule).
+  final String? closed;
 
   /// Absent means «we do not have one yet», never zero.
   final double? rating;
@@ -111,6 +117,7 @@ class Place {
     required this.lat,
     required this.lng,
     this.coordsUnverified = false,
+    this.closed,
     this.rating,
     required this.priceLevel,
     required this.emoji,

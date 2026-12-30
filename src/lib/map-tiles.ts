@@ -11,9 +11,9 @@
  *   1. **Attribution on screen.** `ATTRIBUTION_AR` is rendered by every map
  *      that uses these tiles, not buried in a credits page.
  *   2. **Modest use.** The live map is opt-in — nothing fetches a tile until
- *      a visitor asks to move the map — so tiles cost a fraction of page
- *      views rather than one full basemap per view. That is the main reason
- *      the interactive map is a second mode instead of the only mode.
+ *      a visitor asks to move a map or opens «الخريطة» — so tiles cost a
+ *      fraction of page views rather than one full basemap per view. That is the
+ *      main reason a map in a page is a still one until then.
  *
  * **If this site ever gets real traffic, move off these tiles.** That is what
  * `NEXT_PUBLIC_WAIN_TILES` is for: point it at a provider with a plan and the

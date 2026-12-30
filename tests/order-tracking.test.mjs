@@ -48,11 +48,8 @@ ok('no tray at all when there is nothing to track',
   (await p.locator('nav[aria-label="طلباتك الحالية"]').count()) === 0);
 
 console.log('\n── with one order on the device ──');
-// In the page and not in the map beside it: on a computer the app's home has
-// one in a sandboxed frame, where even reading `localStorage` throws, and this
-// file's own script was then the page error it reports.
 await ctx.addInitScript((seed) => {
-  if (window === top) localStorage.setItem('wain:orders', JSON.stringify(seed));
+  localStorage.setItem('wain:orders', JSON.stringify(seed));
 }, SEED);
 await p.goto(B + '/orders/', { waitUntil: 'networkidle' });
 await p.waitForTimeout(600);

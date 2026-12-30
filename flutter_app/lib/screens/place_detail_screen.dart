@@ -18,11 +18,11 @@ import '../widgets/svg.dart';
 
 /// A place: its header (drawing, name, facts, directions and share), the
 /// invitation if a link carried one, the description, when to go and what is
-/// there, contact, share, the map and similar places. The order panel renders only for a place that accepts
-/// orders (docs/content.md counts them). With the back end on that is enough;
-/// in WhatsApp mode the place also needs a WhatsApp number
-/// (`OrderStore.channelFor`). The queue and registration stay out of the app
-/// (order_api.dart).
+/// there, contact, share, the map and similar places. The order panel renders
+/// only for a place that accepts orders (docs/content.md counts them). With the
+/// back end on that is enough; in WhatsApp mode the place also needs a WhatsApp
+/// number (`OrderStore.channelFor`). The queue and registration stay out of the
+/// app (order_api.dart).
 class PlaceDetailScreen extends StatefulWidget {
   final Place place;
 
@@ -53,6 +53,9 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
   /// «اقترح وقت ثاني» (the web's `#share`).
   final _mapKey = GlobalKey();
   final _shareKey = GlobalKey();
+
+  /// The neighbour pointed at on the map; none, and it is this place again.
+  String? _pointed;
 
   void _showMap() => _reveal(_mapKey);
   void _showShare() => _reveal(_shareKey);
@@ -91,7 +94,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // No «استكشف / name» breadcrumb: the round back button sits on
+              // No «استكشف / name» breadcrumb: the round back button is over
               // this box and falls back to /explore.
               PlaceHeader(place: place, onShare: _showShare),
               if (invite != null)
@@ -145,23 +148,36 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                 container: true,
                 child: ShareHangout(place: place),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 20),
+              _Heading('map', 'وينه بالضبط؟', key: _mapKey, size: WainText.xl),
+              const SizedBox(height: 10),
               // 1.25:1, the site's phone shape since 7 October: 240 was a strip
               // with the neighbours squeezed into its middle.
               LayoutBuilder(
                 builder: (context, box) => WainMap(
-                  key: _mapKey,
                   // The three nearest, as before the fourth card: one farther
                   // place would zoom this one's own street away.
                   places: [place, ...related.take(3)],
-                  activeSlug: place.slug,
-                  onActive: null,
-                  onOpen: (p) => p.slug == place.slug
-                      ? null
-                      : context.push('/places/${p.slug}'),
+                  about: place.slug,
+                  activeSlug: _pointed ?? place.slug,
+                  onActive: (s) => setState(() => _pointed = s),
+                  onOpen: (p) => context.push('/places/${p.slug}'),
                   height: (box.maxWidth / 1.25).clamp(240.0, 420.0).toDouble(),
                 ),
               ),
+              // Said where it is acted on: someone reading this page is about to
+              // drive there (PlaceMap.tsx).
+              if (place.coordsUnverified) ...[
+                const SizedBox(height: 8),
+                Semantics(
+                  container: true,
+                  child: Text(
+                    '$kApproxPin، مو على الباب بالضبط — «الاتجاهات» يوديك '
+                    'للمكان نفسه بالاسم.',
+                    style: wainText(WainText.xs, color: WainColors.ink600),
+                  ),
+                ),
+              ],
               if (related.isNotEmpty) ...[
                 const SizedBox(height: 28),
                 Semantics(
@@ -210,16 +226,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                       color: WainColors.ink700,
                     ),
                   ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
-                    ),
-                    side: const BorderSide(color: WainColors.lineControl),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(WainRadius.xl),
-                    ),
-                  ),
+                  style: secondaryButton(),
                 ),
               ),
               const SizedBox(height: 24),
@@ -290,12 +297,7 @@ class _InfoGrid extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Heading(
-            'sparkle',
-            'أبرز ما فيه',
-            WainColors.sea600,
-            size: WainText.lg,
-          ),
+          const _Heading('sparkle', 'أبرز ما فيه', size: WainText.lg),
           const SizedBox(height: 8),
           Semantics(
             container: true,
@@ -312,7 +314,7 @@ class _InfoGrid extends StatelessWidget {
                           child: WainSvg.icon(
                             'check',
                             size: 16,
-                            color: WainColors.palm500,
+                            color: WainColors.palm600,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -379,7 +381,7 @@ class _Fact extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          WainSvg.icon(icon, size: 20, color: WainColors.sea600),
+          WainSvg.icon(icon, size: 20, color: WainColors.ink900),
           const SizedBox(width: 8),
           Text(
             name,
@@ -406,9 +408,8 @@ class _Fact extends StatelessWidget {
 class _Heading extends StatelessWidget {
   final String icon;
   final String text;
-  final Color color;
   final double size;
-  const _Heading(this.icon, this.text, this.color, {this.size = WainText.base});
+  const _Heading(this.icon, this.text, {super.key, this.size = WainText.base});
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -416,7 +417,7 @@ class _Heading extends StatelessWidget {
     header: true,
     child: Row(
       children: [
-        WainSvg.icon(icon, size: 20, color: color),
+        WainSvg.icon(icon, size: 20, color: WainColors.ink900),
         const SizedBox(width: 8),
         Flexible(
           child: Text(

@@ -249,7 +249,7 @@ class _ShareHangoutState extends State<ShareHangout> {
         children: [
           Row(
             children: [
-              WainSvg.icon('send', size: 20, color: WainColors.sea700),
+              WainSvg.icon('send', size: 20, color: WainColors.ink900),
               const SizedBox(width: 8),
               Text(
                 'رسّلها للربع',
@@ -335,7 +335,6 @@ class _ShareHangoutState extends State<ShareHangout> {
                     active: listMode
                         ? _picked.contains(c.slug)
                         : c.slug == widget.place.slug,
-                    activeColor: WainColors.ink900,
                     // A fourth place is not offered: the list is full at three.
                     onTap:
                         listMode &&
@@ -382,7 +381,6 @@ class _ShareHangoutState extends State<ShareHangout> {
                     key: ValueKey('when-${o.id.wire}'),
                     label: o.labelAr,
                     active: o.id == selected,
-                    activeColor: WainColors.sea700,
                     onTap: () => setState(() {
                       _when = o.id;
                       _touched = true;
@@ -418,14 +416,7 @@ class _ShareHangoutState extends State<ShareHangout> {
                         _when = selected;
                         _send();
                       },
-                style: FilledButton.styleFrom(
-                  backgroundColor: WainColors.sea700,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(0, 44),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(WainRadius.xl),
-                  ),
-                ),
+                style: primaryButton(),
                 icon: WainSvg.icon('send', size: 16, color: Colors.white),
                 label: Text(
                   _busy
@@ -502,22 +493,9 @@ class _ShareHangoutState extends State<ShareHangout> {
                 HapticFeedback.lightImpact();
                 if (mounted) setState(() => _outcome = ShareOutcome.copied);
               },
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 44),
-                side: const BorderSide(color: WainColors.lineControl),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(WainRadius.xl),
-                ),
-              ),
-              icon: WainSvg.icon('copy', size: 16, color: WainColors.ink700),
-              label: Text(
-                'انسخ',
-                style: wainText(
-                  WainText.sm,
-                  weight: FontWeight.w600,
-                  color: WainColors.ink700,
-                ),
-              ),
+              style: secondaryButton(),
+              icon: WainSvg.icon('copy', size: 16, color: WainColors.ink900),
+              label: const Text('انسخ'),
             ),
           ],
           // The sender's own copy of the plan, once it has gone out. Not for
@@ -570,8 +548,6 @@ class _PlanLine extends StatelessWidget {
       key: const ValueKey('hangout-plan-line'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        // sand-100, not sand-50: sand-50 is #ffffff, the panel's own white,
-        // so the line showed only by its border (the web had it too).
         color: WainColors.sand100,
         borderRadius: BorderRadius.circular(WainRadius.s2xl),
       ),
@@ -619,7 +595,7 @@ class _PlanLine extends StatelessWidget {
                   style: wainText(
                     WainText.sm,
                     weight: FontWeight.w600,
-                    color: WainColors.sea700,
+                    color: WainColors.ink900,
                   ),
                 ),
               ),
@@ -634,7 +610,6 @@ class _PlanLine extends StatelessWidget {
 class _Chip extends StatelessWidget {
   final String label;
   final bool active;
-  final Color activeColor;
 
   /// Null draws it disabled, faded (a full shortlist).
   final VoidCallback? onTap;
@@ -642,7 +617,6 @@ class _Chip extends StatelessWidget {
     super.key,
     required this.label,
     required this.active,
-    required this.activeColor,
     required this.onTap,
   });
 
@@ -657,7 +631,7 @@ class _Chip extends StatelessWidget {
         child: HitArea(
           onTap: onTap,
           child: Material(
-            color: active ? activeColor : WainColors.sand100,
+            color: active ? WainColors.ink900 : WainColors.sand100,
             shape: StadiumBorder(
               side: active
                   ? BorderSide.none
@@ -766,7 +740,7 @@ class _Note extends StatelessWidget {
                 style: wainText(
                   WainText.sm,
                   weight: FontWeight.w600,
-                  color: icon ? WainColors.palm600 : WainColors.ink600,
+                  color: icon ? WainColors.palm700 : WainColors.ink600,
                 ),
               ),
             ),

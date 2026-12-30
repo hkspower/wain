@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import LogoPin, { PinRing } from "@/components/LogoPin";
+import LogoPin from "@/components/LogoPin";
 import PlaceIcon from "@/components/PlaceIcon";
 import { IconGo, IconStar } from "@/components/icons";
 import { toArabicNumber } from "@/lib/place-kit";
@@ -35,17 +35,14 @@ import { pinTip } from "@/lib/map-marks";
  * It is the pin in the logo, the و of «وين», in the logo's red (23 December,
  * the owner's pick). The place's drawing sits where the logo has its eye.
  * Every pin is the one colour: a colour per category made the map a rainbow.
- * What says «this one» is the ring it stands on (PinRing), not its colour.
  */
-export { PIN_EDGE_PX, pinHeadroom, pinSide, pinTip } from "@/lib/map-marks";
 
 /**
  * What a pin looks like, for a box `size` px across: the logo's pin, or for an
  * approximate coordinate what it is, a round head over the area, dashed, with
- * no tip. A pointed pin claims a door, and sixteen of the catalogue's
- * coordinates are only «the right area, not the right building» in its own
- * words. Shape and not a ring around it: a ring would need a radius, and no
- * place has one.
+ * no tip. A pointed pin claims a door, and some of the catalogue's coordinates
+ * are only «the right area, not the right building» in its own words. Shape and
+ * not a ring around it: a ring would need a radius, and no place has one.
  */
 export function PinShape({ slug, size, approx = false }: { slug: string; size: number; approx?: boolean }) {
   const icon = <PlaceIcon slug={slug} className={`relative ${size >= 40 ? "size-6" : size >= 32 ? "size-5" : "size-4"}`} />;
@@ -119,9 +116,7 @@ export default function MapPin({
   onActive: (slug: string | null) => void;
   /** Diameter in px. Kept in step with the spreading, which reserves this. */
   size?: number;
-  /** A neighbour rather than the subject of the page: painted under the rest.
-   *  It was washed to 85% as well, which turned the red pink on a light map;
-   *  its size already says which is which. */
+  /** A neighbour rather than the subject of the page: present, not competing. */
   dim?: boolean;
   /**
    * Which way the callout opens. The frame clips its overflow so the map's
@@ -173,25 +168,29 @@ export default function MapPin({
   const approx = !!place.coordsUnverified;
   const tip = approx ? { x: size / 2, y: size / 2 } : pinTip(size);
 
-  /**
-   * Where the callout's nose points: at the head from above, and from below at
-   * the point itself, which is 11px to the head's left. The box hangs off that
-   * same line, so an edge pin's callout keeps its nose on the pin.
-   */
-  const nose = below ? tip.x : size / 2;
-  const NOSE_IN = 16; // from the box's own corner to the nose's middle
-  const at: React.CSSProperties =
-    align === "start" ? { left: nose - NOSE_IN } : align === "end" ? { right: size - nose - NOSE_IN } : { left: nose };
-  // Clear of the ring underneath; above, clear of a head drawn a tenth larger.
-  if (below) at.top = tip.y + (approx ? size + 12 : Math.round(size * 0.75)) / 2 + 8;
-
   return (
     <span
-      style={{ ...style, zIndex: active ? 1000 : (dim ? 100 : 200) + stack, translate: `${-tip.x}px ${-tip.y}px` }}
+      style={{
+        ...style,
+        zIndex: active ? 1000 : (dim ? 100 : 200) + stack,
+        translate: `${-tip.x}px ${-tip.y}px`,
+        // The drawing takes a tap where this pin does (LogoPin).
+        ["--pin-hit" as string]: style?.pointerEvents ?? "auto",
+      }}
       data-approx={approx ? "" : undefined}
       className="absolute"
     >
-      {active && <PinRing size={size} approx={approx} pulse />}
+      {/* The halo sits behind and is the thing that makes the active pin
+          findable at a glance on a busy frame. It never intercepts a tap.
+          Centred on the TIP rather than the head: it marks the ground, which
+          is the thing the pin is pointing at. */}
+      {active && (
+        <span
+          aria-hidden="true"
+          style={{ width: size * 2, height: size * 2, left: tip.x - size, top: tip.y - size }}
+          className="pointer-events-none absolute animate-ping rounded-full bg-coral-600/30 motion-reduce:animate-none"
+        />
+      )}
 
       <Link
         href={`/places/${place.slug}`}
@@ -234,9 +233,8 @@ export default function MapPin({
           // the place itself twitching.
           transformOrigin: `${tip.x}px ${tip.y}px`,
         }}
-        // The shadow is ClusterPin's too: the two stand on one map.
-        className={`relative grid place-items-center rounded-full text-white transition duration-200 hover:scale-110 focus-visible:scale-110 active:scale-95 ${
-          active ? "scale-110 drop-shadow-md" : "drop-shadow-sm"
+        className={`relative grid place-items-center rounded-full text-white transition duration-200 hover:scale-110 focus-visible:scale-110 active:scale-95 in-data-held:scale-95 ${
+          active ? "scale-110 drop-shadow-lg" : dim ? "opacity-85" : ""
         }`}
       >
         <PinShape slug={place.slug} size={size} approx={approx} />
@@ -255,10 +253,13 @@ export default function MapPin({
       {active && (
       <span
         aria-hidden="true"
-        style={at}
-        className={`pointer-events-none absolute ${below ? "" : "bottom-full mb-3"} ${align === "center" ? "-translate-x-1/2" : ""}`}
+        // Under the tip when it opens downwards, not under the head.
+        style={below ? { top: Math.max(tip.y, size) + 8 } : undefined}
+        className={`pointer-events-none absolute ${below ? "" : "bottom-full mb-2"} ${
+          align === "start" ? "left-0" : align === "end" ? "right-0" : "left-1/2 -translate-x-1/2"
+        }`}
       >
-        <span className="flex items-center gap-2 whitespace-nowrap rounded-xl bg-ink-900 px-2.5 py-1.5 text-white shadow-lg">
+        <span className="flex items-center gap-2 whitespace-nowrap rounded-xl bg-ink-900/95 px-2.5 py-1.5 text-white shadow-lg">
           <span className="flex flex-col items-start leading-tight">
             <span className="text-2xs font-semibold">{place.nameAr}</span>
             <span className="text-2xs text-sand-300">
@@ -280,7 +281,7 @@ export default function MapPin({
         {/* The little nose that ties the callout to its pin. */}
         <span
           aria-hidden="true"
-          className={`absolute size-2 rotate-45 rounded-[2px] bg-ink-900 ${
+          className={`absolute size-2 rotate-45 rounded-[2px] bg-ink-900/95 ${
             below ? "bottom-full translate-y-1/2" : "top-full -translate-y-1/2"
           } ${
             align === "start" ? "left-3" : align === "end" ? "right-3" : "left-1/2 -translate-x-1/2"

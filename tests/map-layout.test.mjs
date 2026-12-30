@@ -30,7 +30,7 @@ const pinRoom = (p) =>
     const frame = document.querySelector('[data-map-frame]');
     if (!frame) return null;
     const f = frame.getBoundingClientRect();
-    const pins = [...frame.querySelectorAll('a[href^="/places/"], [data-count]')]
+    const pins = [...frame.querySelectorAll('a[href^="/places/"], [data-mark="dot"] > span')]
       .map((el) => el.getBoundingClientRect())
       .filter((r) => r.width > 0);
     if (!pins.length) return null;

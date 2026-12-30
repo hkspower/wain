@@ -8,7 +8,8 @@
  * where it is. The ones with room are the logo's pin, with the name under it
  * when that has room too; the rest are a red dot, which becomes a pin as the
  * map comes closer. Who gets the room is the caller's order: the place being
- * pointed at, then the first answer, then the next.
+ * pointed at, then the first answer, then the next. And a pin takes no room
+ * that is another place's dot: only the one being pointed at may cover one.
  *
  * Pure, and in container PIXELS: what collides is a drawing, not the ground.
  * Moving the map moves every point by the same amount, so nothing changes
@@ -96,6 +97,21 @@ export function nameBox(s: Spot, k = 1): { x: number; y: number; w: number; h: n
   return { x: (s.x + head.x) / 2 - w / 2, y: s.y + (s.approx ? head.r : 0) + NAME_GAP, w, h };
 }
 
+/** The tail as it is drawn, two circles up from the tip, in head radii: it
+ *  comes straight down from the head and swings left to its point. */
+const TAIL = [[0.69, -1, 0.75], [0.38, -0.41, 0.44]] as const;
+
+/**
+ * Whether the pin at `s` would hide the dot at `q`: under its head, with room
+ * for the whole dot, or under its tail.
+ *
+ * Heads were kept off each other and off the tips, and laid over the dots: on
+ * the map a phone opens, 13 of 28 stood under a pin, سوق المباركية among them.
+ */
+const hides = (h: { x: number; y: number; r: number }, s: Spot, q: Spot) =>
+  Math.hypot(q.x - h.x, q.y - h.y) < h.r + DOT_PX / 2 ||
+  (!s.approx && TAIL.some(([x, y, r]) => Math.hypot(q.x - s.x - x * h.r, q.y - s.y - y * h.r) < r * h.r));
+
 type Box = ReturnType<typeof nameBox>;
 const boxesMeet = (a: Box, b: Box) => a.x < b.x + b.w + 2 && b.x < a.x + a.w + 2 && a.y < b.y + b.h && b.y < a.y + a.h;
 const boxMeets = (b: Box, x: number, y: number, r: number) =>
@@ -122,16 +138,15 @@ export function layMarks(spots: Spot[], active = -1, grown = 1, frame?: { w: num
   for (const i of turn) {
     const s = spots[i];
     const h = headOf(s, size(i));
-    if (said && i !== active && boxMeets(said, h.x, h.y, h.r + NAME_PAD)) continue;
-    // Two heads that touch, or a head over the other one's tip: the tip is the
-    // place, and a pin whose tip is covered points at nothing.
-    const clear = heads.every(
-      (o) =>
-        Math.hypot(h.x - o.x, h.y - o.y) >= h.r + o.r + 2 &&
-        Math.hypot(h.x - spots[o.i].x, h.y - spots[o.i].y) >= h.r + 1 &&
-        Math.hypot(o.x - s.x, o.y - s.y) >= o.r + 1
-    );
-    if (!clear) continue;
+    if (i !== active) {
+      if (said && boxMeets(said, h.x, h.y, h.r + NAME_PAD)) continue;
+      // Two heads that touch, or this one's tip under another's head: the tip is
+      // the place, and a pin whose tip is covered points at nothing.
+      const clear = heads.every(
+        (o) => Math.hypot(h.x - o.x, h.y - o.y) >= h.r + o.r + 2 && Math.hypot(o.x - s.x, o.y - s.y) >= o.r + 1
+      );
+      if (!clear || spots.some((q, j) => j !== i && hides(h, s, q))) continue;
+    }
     marks[i].pin = true;
     heads.push({ i, ...h });
   }
@@ -153,13 +168,17 @@ export function layMarks(spots: Spot[], active = -1, grown = 1, frame?: { w: num
   return marks;
 }
 
-/** How far from a dot a finger may land and still mean it. */
+/** How far from a place's point a finger may land and still mean it. */
 const REACH = 22;
 
 /**
  * What a finger, or a pointer, at (x, y) means: the pin under it, the name, or
- * the nearest dot. `crowd` is every dot within reach, because three dots under
- * one finger are not a choice: the caller brings the map closer instead.
+ * the place whose point is nearest. `crowd` is every place within reach, because
+ * three under one finger are not a choice: the caller brings the map closer.
+ *
+ * A pin's point counts like a dot's. The dot under a finger becomes a pin once
+ * it is picked, and its head stands 30px higher: the second tap on the same spot
+ * then opened a neighbour or nothing, and a resting mouse lit two places in turn.
  */
 export function markAt(
   spots: Spot[],
@@ -193,11 +212,11 @@ export function markAt(
   if (best >= 0) return { i: best, crowd: [] };
   const crowd: number[] = [];
   spots.forEach((s, i) => {
-    if (marks[i]?.pin) return;
     const d = Math.hypot(x - s.x, y - s.y);
     if (d > reach) return;
     crowd.push(i);
     meet(i, d);
   });
-  return best < 0 ? null : { i: best, crowd };
+  // The one already pointed at has been chosen, whoever stands beside it.
+  return best < 0 ? null : { i: best, crowd: best === active ? [] : crowd };
 }

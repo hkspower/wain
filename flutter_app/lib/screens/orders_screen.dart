@@ -74,12 +74,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'طلباتي',
-                  style: wainText(
-                    WainText.s4xl,
-                    weight: FontWeight.w700,
-                    color: WainColors.ink900,
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'طلباتي',
+                    style: wainText(
+                      WainText.s4xl,
+                      weight: FontWeight.w700,
+                      color: WainColors.ink900,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -101,22 +104,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     action: FilledButton(
                       key: const ValueKey('orders-explore'),
                       onPressed: () => context.go('/explore'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: WainColors.ink900,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 48),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(WainRadius.xl),
-                        ),
-                      ),
-                      child: Text(
-                        'تصفّح الأماكن',
-                        style: wainText(
-                          WainText.sm,
-                          weight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
+                      style: primaryButton(),
+                      child: const Text('تصفّح الأماكن'),
                     ),
                   )
                 else
@@ -218,13 +207,13 @@ class _DbOrderCard extends StatelessWidget {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: cancelled
-                                ? WainColors.sand200
-                                : status == 'ready'
-                                ? WainColors.sea50
-                                : status == 'collected'
-                                ? WainColors.palm600.withValues(alpha: 0.12)
-                                : WainColors.sun100,
+                            // Sun is what wants looking at, and full sun is
+                            // the one to act on.
+                            color: status == 'ready'
+                                ? WainColors.sun300
+                                : status == 'placed'
+                                ? WainColors.sun100
+                                : WainColors.sand200,
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: Text(
@@ -239,13 +228,9 @@ class _DbOrderCard extends StatelessWidget {
                             style: wainText(
                               WainText.xs,
                               weight: FontWeight.w600,
-                              color: cancelled
-                                  ? WainColors.ink600
-                                  : status == 'ready'
-                                  ? WainColors.sea700
-                                  : status == 'collected'
-                                  ? WainColors.palm700
-                                  : WainColors.sun900,
+                              color: status == 'ready' || status == 'placed'
+                                  ? WainColors.ink900
+                                  : WainColors.ink700,
                             ),
                           ),
                         ),
@@ -296,7 +281,7 @@ class _DbOrderCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    WainSvg.icon('clock', size: 16, color: WainColors.sea600),
+                    WainSvg.icon('clock', size: 16, color: WainColors.ink900),
                     const SizedBox(width: 6),
                     Text(
                       timeAr(order.pickupAt),
@@ -338,7 +323,7 @@ class _DbOrderCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: status == 'ready' ? WainColors.sea50 : WainColors.sand100,
+              color: status == 'ready' ? WainColors.sun100 : WainColors.sand100,
               borderRadius: BorderRadius.circular(WainRadius.s2xl),
             ),
             child: Text(
@@ -357,7 +342,9 @@ class _DbOrderCard extends StatelessWidget {
               style: wainText(
                 WainText.sm,
                 weight: FontWeight.w600,
-                color: WainColors.ink600,
+                color: status == 'ready'
+                    ? WainColors.ink900
+                    : WainColors.ink600,
                 height: 1.6,
               ),
             ),
@@ -532,7 +519,7 @@ class _OrderCard extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: cancelled
                                 ? WainColors.sand200
-                                : WainColors.palm600.withValues(alpha: 0.12),
+                                : WainColors.sun100,
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: Text(
@@ -541,8 +528,8 @@ class _OrderCard extends StatelessWidget {
                               WainText.xs,
                               weight: FontWeight.w600,
                               color: cancelled
-                                  ? WainColors.ink600
-                                  : WainColors.palm700,
+                                  ? WainColors.ink700
+                                  : WainColors.ink900,
                             ),
                           ),
                         ),
@@ -595,7 +582,7 @@ class _OrderCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    WainSvg.icon('clock', size: 16, color: WainColors.sea600),
+                    WainSvg.icon('clock', size: 16, color: WainColors.ink900),
                     const SizedBox(width: 6),
                     Text(
                       timeAr(order.pickupAt),
@@ -668,17 +655,17 @@ class _OrderCard extends StatelessWidget {
                 onPressed: () => shareBackend.openUrl(thread),
                 style: action.copyWith(
                   foregroundColor: const WidgetStatePropertyAll(
-                    WainColors.palm700,
+                    WainColors.ink900,
                   ),
                 ),
                 icon: WainSvg.icon(
                   'whatsapp',
                   size: 16,
-                  color: WainColors.palm700,
+                  color: WainColors.ink900,
                 ),
                 label: Text(
                   'افتح المحادثة',
-                  style: actionText.copyWith(color: WainColors.palm700),
+                  style: actionText.copyWith(color: WainColors.ink900),
                 ),
               ),
               if (!cancelled)

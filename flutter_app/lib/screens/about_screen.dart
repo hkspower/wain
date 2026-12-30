@@ -56,10 +56,7 @@ class AboutScreen extends StatelessWidget {
                     const TextSpan(
                       text: ' كلمة نقولها كل يوم — في جروب العايلة، في جروب الربع، كل خميس من زمان: ',
                     ),
-                    TextSpan(
-                      text: 'وين الطلعة اليوم؟',
-                      style: strong.copyWith(color: WainColors.coral700),
-                    ),
+                    TextSpan(text: 'وين الطلعة اليوم؟', style: strong),
                   ],
                 ),
               ),
@@ -84,22 +81,11 @@ class AboutScreen extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: WainColors.sea100,
-                            borderRadius: BorderRadius.circular(
-                              WainRadius.s2xl,
-                            ),
-                          ),
-                          child: Center(
-                            child: WainSvg.icon(
-                              icon,
-                              size: 20,
-                              color: WainColors.sea700,
-                            ),
-                          ),
+                        IconTile(
+                          icon,
+                          size: 40,
+                          iconSize: 20,
+                          ground: WainColors.sun100,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -135,7 +121,7 @@ class AboutScreen extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: WainColors.sea700,
+                  color: WainColors.sea400,
                   borderRadius: BorderRadius.circular(WainRadius.s3xl),
                   boxShadow: WainShadows.xs,
                 ),
@@ -147,13 +133,14 @@ class AboutScreen extends StatelessWidget {
                       style: wainText(
                         WainText.s2xl,
                         weight: FontWeight.w700,
-                        color: Colors.white,
+                        color: WainColors.ink900,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'من أبراج الكويت لين مقاهي المباركية.',
-                      style: wainText(WainText.sm, color: WainColors.sea100),
+                      textAlign: TextAlign.center,
+                      style: wainText(WainText.sm, color: WainColors.ink900),
                     ),
                   ],
                 ),
@@ -162,14 +149,10 @@ class AboutScreen extends StatelessWidget {
               Center(
                 child: FilledButton(
                   onPressed: () => context.go('/explore'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: WainColors.ink900,
+                  style: primaryButton(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 24,
                       vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(WainRadius.s2xl),
                     ),
                   ),
                   child: Row(

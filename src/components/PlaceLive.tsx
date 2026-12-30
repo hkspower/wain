@@ -30,6 +30,7 @@ export default function PlaceLive({
   heroKind,
   art,
   credit,
+  facts,
   related,
   relatedPlaces,
 }: {
@@ -38,6 +39,7 @@ export default function PlaceLive({
   heroKind: "picture" | "drawing";
   art: ReactNode;
   credit: ReactNode;
+  facts: ReactNode;
   related: ReactNode;
   relatedPlaces: Place[];
 }) {
@@ -54,6 +56,7 @@ export default function PlaceLive({
       heroKind={heroKind}
       art={art}
       credit={credit}
+      facts={facts}
       related={related}
       relatedPlaces={relatedPlaces}
     />

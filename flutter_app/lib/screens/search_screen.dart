@@ -18,6 +18,7 @@ import '../data/search.dart';
 import '../data/social_act.dart';
 import '../data/text_kit.dart';
 import '../data/voice_lines.dart';
+import '../app/shell.dart' show openTab;
 import '../map/wain_map.dart';
 import '../share/hangout.dart' show kChoiceMax;
 import '../share/hangout_panel.dart';
@@ -25,7 +26,9 @@ import '../theme/app_theme.dart';
 import '../theme/colors.dart';
 import '../voice/voice_service.dart';
 import '../widgets/art.dart';
+import '../widgets/category_chip.dart';
 import '../widgets/layout.dart';
+import '../widgets/marked.dart';
 import '../widgets/place_card.dart';
 import '../widgets/svg.dart';
 
@@ -45,12 +48,20 @@ const _suggestions = [
   'السالمية',
 ];
 
+/// Handed to /search (`extra`) by the home's box: someone who tapped a search
+/// box is about to type. Any other way in — a call she answers here, a link —
+/// keeps the keyboard down.
+const kFocusSearch = 'type';
+
 /// Search: one box, three ways in — type, call شوق, or look at the map.
 /// The ranked engine is the web's own (ported, and proved by replaying its
 /// answers); results, map and the hangout panel all point at the same place.
 class SearchScreen extends StatefulWidget {
   final String initialQuery;
-  const SearchScreen({super.key, this.initialQuery = ''});
+
+  /// Open with the box ready to type in ([kFocusSearch]).
+  final bool focus;
+  const SearchScreen({super.key, this.initialQuery = '', this.focus = false});
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -298,12 +309,15 @@ class _SearchScreenState extends State<SearchScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'دوّر في وين',
-                      style: wainText(
-                        WainText.s4xl,
-                        weight: FontWeight.w700,
-                        color: WainColors.ink900,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'دوّر في وين',
+                        style: wainText(
+                          WainText.s4xl,
+                          weight: FontWeight.w700,
+                          color: WainColors.ink900,
+                        ),
                       ),
                     ),
                   ),
@@ -316,6 +330,7 @@ class _SearchScreenState extends State<SearchScreen> {
               const SizedBox(height: 10),
               _QueryBox(
                 controller: _controller,
+                autofocus: widget.focus,
                 onChanged: () {
                   // A question typed over the call's is typed, not «من
                   // مكالمتك»: the web's /search forgets `asked` on the first
@@ -474,46 +489,50 @@ class _MapBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(WainRadius.s2xl),
-        side: const BorderSide(color: WainColors.lineControl),
-      ),
-      child: InkWell(
-        key: const ValueKey('search-map-bar'),
-        borderRadius: BorderRadius.circular(WainRadius.s2xl),
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onOpen();
-        },
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            child: Row(
-              children: [
-                WainSvg.icon('map', size: 16, color: WainColors.sea600),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    '${toArabicDigits(count)} على الخريطة',
-                    style: wainText(
-                      WainText.sm,
-                      weight: FontWeight.w600,
-                      color: WainColors.ink800,
+    return Semantics(
+      container: true,
+      button: true,
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(WainRadius.s2xl),
+          side: const BorderSide(color: WainColors.lineControl),
+        ),
+        child: InkWell(
+          key: const ValueKey('search-map-bar'),
+          borderRadius: BorderRadius.circular(WainRadius.s2xl),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onOpen();
+          },
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                children: [
+                  WainSvg.icon('map', size: 18, color: WainColors.ink900),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      '${toArabicDigits(count)} على الخريطة',
+                      style: wainText(
+                        WainText.sm,
+                        weight: FontWeight.w600,
+                        color: WainColors.ink900,
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  'اعرض الخريطة',
-                  style: wainText(
-                    WainText.xs,
-                    weight: FontWeight.w600,
-                    color: WainColors.sea700,
+                  Text(
+                    'اعرض الخريطة',
+                    style: wainText(
+                      WainText.xs,
+                      weight: FontWeight.w600,
+                      color: WainColors.ink700,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -532,7 +551,7 @@ class _MapHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        WainSvg.icon('map', size: 16, color: WainColors.sea600),
+        WainSvg.icon('map', size: 18, color: WainColors.ink900),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -549,7 +568,9 @@ class _MapHeader extends StatelessWidget {
           onPressed: onHide,
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(48, 48),
-            foregroundColor: WainColors.ink700,
+            backgroundColor: Colors.white,
+            foregroundColor: WainColors.ink900,
+            side: const BorderSide(color: WainColors.lineControl),
             shape: const StadiumBorder(),
           ),
           child: const Text('إخفاء'),
@@ -561,6 +582,7 @@ class _MapHeader extends StatelessWidget {
 
 class _QueryBox extends StatelessWidget {
   final TextEditingController controller;
+  final bool autofocus;
   final VoidCallback onChanged;
 
   /// The keyboard's search key: the question is finished.
@@ -568,6 +590,7 @@ class _QueryBox extends StatelessWidget {
   final VoidCallback onClear;
   const _QueryBox({
     required this.controller,
+    required this.autofocus,
     required this.onChanged,
     required this.onEntered,
     required this.onClear,
@@ -582,6 +605,7 @@ class _QueryBox extends StatelessWidget {
           onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
           key: const ValueKey('search-input'),
           controller: controller,
+          autofocus: autofocus,
           onChanged: (_) => onChanged(),
           onSubmitted: (_) => onEntered(),
           textInputAction: TextInputAction.search,
@@ -639,31 +663,35 @@ class _VoiceControls extends StatelessWidget {
     final state = context.watch<AppState>();
     final voice = context.read<VoiceService>();
     final on = state.voiceEnabled;
+    void turn() {
+      state.setVoiceEnabled(!on);
+      if (!on) {
+        voice.speak(helloParts(state.persona));
+      } else {
+        voice.stop();
+      }
+    }
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         // The IconButton draws its own unnamed semantics node, which the
         // label here did not reach (labeledTapTargetGuideline found it), so
-        // this node stands for it.
+        // this node stands for it, tap and all.
         Semantics(
+          container: true,
           button: true,
           toggled: on,
           label: on ? 'إيقاف الصوت' : 'تشغيل الصوت',
           excludeSemantics: true,
+          onTap: turn,
           child: IconButton(
             key: const ValueKey('voice-toggle'),
-            onPressed: () {
-              state.setVoiceEnabled(!on);
-              if (!on) {
-                voice.speak(helloParts(state.persona));
-              } else {
-                voice.stop();
-              }
-            },
+            onPressed: turn,
             icon: WainSvg.icon(
               on ? 'speaker' : 'speakeroff',
               size: 22,
-              color: on ? WainColors.sea700 : WainColors.ink500,
+              color: on ? WainColors.ink900 : WainColors.ink500,
             ),
           ),
         ),
@@ -715,7 +743,7 @@ class _Suggestions extends StatelessWidget {
   }
 }
 
-/// The empty box's other ways on, as on the web: call شوق (a way to /find's
+/// The empty box's other ways on, as on the web: call شوق (a way to her tab's
 /// button, not a second one), browse by category, or start from the featured.
 class _EmptyWaysOn extends StatelessWidget {
   const _EmptyWaysOn();
@@ -737,9 +765,9 @@ class _EmptyWaysOn extends StatelessWidget {
             ),
             FilledButton.icon(
               key: const ValueKey('search-call-link'),
-              onPressed: () => context.push('/find'),
+              onPressed: () => context.go('/callcenter'),
               style: FilledButton.styleFrom(
-                backgroundColor: WainColors.sea600,
+                backgroundColor: WainColors.ink900,
                 foregroundColor: Colors.white,
                 shape: const StadiumBorder(),
                 minimumSize: const Size(48, 48),
@@ -759,7 +787,6 @@ class _EmptyWaysOn extends StatelessWidget {
                 key: ValueKey('search-category-${c.id}'),
                 label: c.ar,
                 active: false,
-                // The Explore TAB, switched to — as a category result row does.
                 onTap: () => context.go('/explore?category=${c.id}'),
               ),
           ],
@@ -809,12 +836,12 @@ class _AnswerLine extends StatelessWidget {
     key: const ValueKey('search-answer'),
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.all(16),
-    // White in her coral border, the web's ShouqAnswer: one box system, the
-    // outer corner and the xs shadow, no tint of its own.
+    // The site's one box (ShouqAnswer.tsx): white, its line, the outer corner
+    // and the xs shadow. Her face on the sun says whose it is.
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(WainRadius.s3xl),
-      border: Border.all(color: WainColors.coral200),
+      border: Border.all(color: WainColors.line),
       boxShadow: WainShadows.xs,
     ),
     child: Column(
@@ -823,16 +850,41 @@ class _AnswerLine extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            WainSvg.icon('shouq', size: 20, color: WainColors.coral700),
-            const SizedBox(width: 8),
+            Container(
+              width: 32,
+              height: 32,
+              margin: const EdgeInsets.only(top: 2),
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: WainColors.sun300,
+                shape: BoxShape.circle,
+              ),
+              child: WainSvg.icon('shouq', size: 20, color: WainColors.ink900),
+            ),
+            const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                text,
-                style: wainText(
-                  WainText.sm,
-                  color: WainColors.ink700,
-                  height: 1.6,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    CallCopy.name,
+                    style: wainText(
+                      WainText.xs,
+                      weight: FontWeight.w600,
+                      color: WainColors.ink500,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    text,
+                    style: wainText(
+                      WainText.sm,
+                      weight: FontWeight.w600,
+                      color: WainColors.ink900,
+                      height: 1.6,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -841,7 +893,7 @@ class _AnswerLine extends StatelessWidget {
         // place she named to the group — the share panel is a screen further
         // down, unmentioned — or carry on with سالم, the same question typed,
         // with his memory of it.
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -850,23 +902,11 @@ class _AnswerLine extends StatelessWidget {
               FilledButton.icon(
                 key: const ValueKey('answer-share'),
                 onPressed: onShare,
-                style: FilledButton.styleFrom(
-                  backgroundColor: WainColors.coral700,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(0, 48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(WainRadius.xl),
-                  ),
+                style: primaryButton(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                 ),
                 icon: WainSvg.icon('send', size: 16, color: Colors.white),
-                label: Text(
-                  'رسّلها للربع',
-                  style: wainText(
-                    WainText.sm,
-                    weight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
+                label: const Text('رسّلها للربع'),
               ),
             OutlinedButton(
               key: const ValueKey('answer-salem'),
@@ -884,26 +924,15 @@ class _AnswerLine extends StatelessWidget {
                     call.lastQuery == query &&
                     call.persona == CallPersona.shouq;
                 onToSalem(fromCall);
-                context.push(
+                openTab(
+                  GoRouter.of(context),
                   salemHandoff(query, from: fromCall ? 'call' : 'shouq'),
                 );
               },
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 48),
-                backgroundColor: Colors.white,
-                side: const BorderSide(color: WainColors.coral200),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(WainRadius.xl),
-                ),
+              style: secondaryButton(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
               ),
-              child: Text(
-                CallCopy.toSalem,
-                style: wainText(
-                  WainText.sm,
-                  weight: FontWeight.w600,
-                  color: WainColors.coral800,
-                ),
-              ),
+              child: const Text(CallCopy.toSalem),
             ),
           ],
         ),
@@ -940,66 +969,136 @@ class _ResultRow extends StatelessWidget {
       // simulator suite taps this one (integration_test/app_test.dart).
       key: ValueKey('result-${doc.id}'),
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: active ? WainColors.sea50 : Colors.white,
-        borderRadius: BorderRadius.circular(WainRadius.s2xl),
-        child: InkWell(
+      child: Semantics(
+        container: true,
+        button: true,
+        child: Material(
+          // The place the map and the share panel are on, too: a black line and a
+          // touch of the sun, as on the web.
+          color: active ? WainColors.sun100 : Colors.white,
           borderRadius: BorderRadius.circular(WainRadius.s2xl),
-          onTap: () => _route.startsWith('/places/')
-              ? context.push(_route)
-              // A category row is the Explore TAB, switched to, not pushed.
-              : context.go(_route),
-          child: Ink(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(WainRadius.s2xl),
-              border: Border.all(
-                color: active ? WainColors.sea300 : WainColors.line,
-              ),
-            ),
-            padding: const EdgeInsets.all(10),
-            child: Row(
-              children: [
-                if (place != null)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(WainRadius.xl),
-                    child: PlaceMark(place: place, tile: 44, mark: 26),
-                  )
-                else
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: WainColors.sand100,
-                      borderRadius: BorderRadius.circular(WainRadius.xl),
-                    ),
-                    child: const Icon(Icons.tag, color: WainColors.sand600),
-                  ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        doc.title,
-                        style: wainText(
-                          WainText.base,
-                          weight: FontWeight.w600,
-                          color: WainColors.ink900,
-                        ),
-                      ),
-                      Text(
-                        doc.subtitle,
-                        style: wainText(WainText.xs, color: WainColors.ink500),
-                      ),
-                    ],
-                  ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(WainRadius.s2xl),
+            onTap: () => _route.startsWith('/places/')
+                ? context.push(_route)
+                // A category row is another list, not a page over this one.
+                : context.go(_route),
+            child: Ink(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(WainRadius.s2xl),
+                border: Border.all(
+                  color: active ? WainColors.ink900 : WainColors.line,
                 ),
-                WainSvg.icon('go', size: 16, color: WainColors.sand400),
-              ],
+              ),
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                children: [
+                  _Thumb(doc: doc, place: place),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Marked(
+                                doc.title,
+                                matched: hit.matched,
+                                style: wainText(
+                                  WainText.base,
+                                  weight: FontWeight.w600,
+                                  color: WainColors.ink900,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: WainColors.sand100,
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Text(
+                                _kindLabel[doc.kind] ?? '',
+                                style: wainText(
+                                  WainText.xs,
+                                  weight: FontWeight.w600,
+                                  color: WainColors.ink600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Marked(
+                          doc.subtitle,
+                          matched: hit.matched,
+                          style: wainText(
+                            WainText.xs,
+                            color: WainColors.ink500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  WainSvg.icon('go', size: 16, color: WainColors.ink400),
+                ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+const _kindLabel = {
+  'place': 'مكان',
+  'category': 'تصنيف',
+  'area': 'منطقة',
+  'page': 'صفحة',
+};
+
+/// What the result is, on the one ground every tile has: the place's drawing,
+/// its category's icon, a pin for an area.
+class _Thumb extends StatelessWidget {
+  final SearchDoc doc;
+  final Place? place;
+  const _Thumb({required this.doc, required this.place});
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(WainRadius.xl);
+    if (place != null) {
+      return ClipRRect(
+        borderRadius: radius,
+        child: PlaceMark(place: place!, tile: 44, mark: 32),
+      );
+    }
+    final category = doc.kind == 'category'
+        ? kCategories.where((c) => c.id == doc.category).firstOrNull
+        : null;
+    return Container(
+      width: 44,
+      height: 44,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: kPlaceTint, borderRadius: radius),
+      child: category != null
+          ? WainSvg(
+              'assets/art/cat-icon/${category.icon}.svg',
+              size: 24,
+              color: kPlaceInk,
+            )
+          : WainSvg.icon(
+              doc.kind == 'area' ? 'pinsolid' : 'compass',
+              size: 20,
+              color: kPlaceInk,
+            ),
     );
   }
 }
@@ -1040,26 +1139,19 @@ class _DeadEnd extends StatelessWidget {
             runSpacing: 8,
             children: [
               for (final c in kCategories)
-                ActionChip(
-                  label: Text(c.ar),
-                  avatar: WainSvg(
-                    'assets/art/cat-icon/${c.icon}.svg',
-                    size: 16,
-                    color: WainColors.ink500,
-                  ),
-                  onPressed: () => context.go('/explore?category=${c.id}'),
+                CategoryChip(
+                  category: c,
+                  active: false,
+                  onTap: () => context.go('/explore?category=${c.id}'),
                 ),
             ],
           ),
           const SizedBox(height: 16),
-          // A way to /find's call button, not a second one (1 October).
+          // A way to her tab's call button, not a second one (1 October).
           FilledButton.icon(
             key: const ValueKey('dead-end-call-link'),
-            onPressed: () => context.push('/find'),
-            style: FilledButton.styleFrom(
-              backgroundColor: WainColors.sea600,
-              minimumSize: const Size(48, 48),
-            ),
+            onPressed: () => context.go('/callcenter'),
+            style: primaryButton(),
             icon: WainSvg.icon('call', size: 18, color: Colors.white),
             label: const Text('اضغط عشان تكلّم شوق'),
           ),

@@ -1,5 +1,4 @@
 import type { CSSProperties, SVGProps } from "react";
-import CategoryIcon from "@/components/CategoryIcon";
 
 /**
  * One bespoke drawing per place.
@@ -38,12 +37,15 @@ const S = {
  * not a light touch. In a search result row that put a starved mark next to a
  * normal one.
  *
- * So the weight follows the size instead of being constant. Small marks match
- * the UI family exactly; the weight eases off as the mark grows, which is what
- * optical sizing means and keeps the 80px hero at the 2.4 it was drawn for.
+ * So the weight follows the size instead of being constant: it eases off as the
+ * mark grows, which is what optical sizing means. Both ends came down by the
+ * same 1.5/1.8 on 2 October, with the UI set: 3.0 at 16px and 2.0 at the hero.
  *
- * Both ends came down by the same 1.5/1.8 on 2 October, when the UI set went
- * to 1.5: 3.0 at 16px (0.0625, the UI ratio again) and 2.0 at the hero.
+ * The UI set went to 2 on its 24 on 23 December and these did not follow. At
+ * that ratio (4.0) a drawing with twice the detail closes up at 16px: the
+ * towers' legs become one block, the Grand Mosque's door fills in. The two meet
+ * where they stand side by side instead: a mark at 32px and an icon at 20 or 24
+ * are both lines of 1.7 to 2 pixels.
  */
 const HERO_PX = 80;
 const SMALL_PX = 16;
@@ -56,7 +58,6 @@ function renderedPx(className: string): number {
 
 function strokeFor(px: number): number {
   const t = Math.min(1, Math.max(0, (px - SMALL_PX) / (HERO_PX - SMALL_PX)));
-  // 3.0 == 0.0625 × 48, the UI family's ratio. 2.0 is the hero's weight.
   return +(3.0 - t * 1.0).toFixed(3);
 }
 
@@ -93,7 +94,9 @@ export function Art({ slug }: { slug: string }) {
         <>
           <circle cx="20" cy="17" r="7" style={SEA} />
           <circle cx="20" cy="7.5" r="3" style={SEA} />
-          <path d="M20 10.5V10M17.6 23.6 16 40M22.4 23.6 24 40" />
+          {/* The two spheres touch, so nothing joins them: a neck was drawn
+              here too, and at the top of the page it was a black dot. */}
+          <path d="M17.6 23.6 16 40M22.4 23.6 24 40" />
           <circle cx="32" cy="27" r="4.4" style={SEA} />
           <path d="M32 22.6V19M30.5 31.2 29.5 40M33.5 31.2 34.5 40" />
           <path d="M10 40l1.5-13M14.5 40 13 27M12.25 27v-4" />
@@ -754,7 +757,7 @@ export function Art({ slug }: { slug: string }) {
           <path d="M23 28v-6l6-4.5L35 22v6" style={WHITE} />
           <path d="M10 28v-4h4v4M27 28v-3.5h4V28" style={DETAIL_SEA} opacity={0.6} />
           <path d="M4 28h40" />
-          <path d="M9 28v8M24 28v8M39 28v8" style={DETAIL} opacity={0.6} />
+          <path d="M9 28v6M24 28v6M39 28v6" style={DETAIL} opacity={0.6} />
           <path d="M4 34c4 0 4 2.5 8 2.5s4-2.5 8-2.5 4 2.5 8 2.5 4-2.5 8-2.5 4 2.5 8 2.5" opacity={0.5} style={WATER} />
           <path d="M4 40c4 0 4 2.5 8 2.5s4-2.5 8-2.5 4 2.5 8 2.5 4-2.5 8-2.5 4 2.5 8 2.5" opacity={0.32} style={WATER} />
         </>
@@ -858,7 +861,7 @@ export function Art({ slug }: { slug: string }) {
           <path d="M4 31h40" style={DETAIL} opacity={0.55} />
           <path d="M29 28Q26.5 14 32 4l4 24" style={WHITE} />
           <path d="M29.8 9.3 5 28M28.7 13.8 12 28M28.2 20 19 28" style={DETAIL} opacity={0.6} />
-          <path d="M8 31v10M20 31v10M32.5 31v10" style={DETAIL} opacity={0.6} />
+          <path d="M8 31v8M20 31v8M32.5 31v8" style={DETAIL} opacity={0.6} />
           <path d="M4 40c4 0 4 2.5 8 2.5s4-2.5 8-2.5 4 2.5 8 2.5 4-2.5 8-2.5 4 2.5 8 2.5" opacity={0.45} style={WATER} />
         </>
       );
@@ -924,12 +927,20 @@ export default function PlaceIcon({ slug, className = "size-10", colour, style, 
   // used to look the place up to draw its category, and that one lookup is
   // what imported all 52 records into every page with a pin or a card on it.
   // The general mark is the price of not shipping the catalogue for a case
-  // the build cannot know about.
-  if (Art({ slug }) === null) {
-    return <CategoryIcon name="all" className={className} />;
-  }
-
+  // the build cannot know about. It was CategoryIcon's «الكل», which is a sign
+  // for all of them, and brought the nine category drawings to every page with a
+  // card on it; it is a pin now, before the sun like the rest. On the 24 grid,
+  // which is how the scripts tell it from a drawing.
   const w = strokeFor(renderedPx(className));
+  if (Art({ slug }) === null) {
+    return (
+      <svg {...S} viewBox="0 0 24 24" className={className} strokeWidth={w / 2} style={colour ? (IN_COLOUR as CSSProperties) : undefined} aria-hidden="true" focusable="false">
+        {colour && <Sun cx={12} cy={12} r={9.5} />}
+        <path d="M12 4a5.6 5.6 0 0 0-5.6 5.6c0 4.2 5.6 10.4 5.6 10.4s5.6-6.2 5.6-10.4A5.6 5.6 0 0 0 12 4Z" style={WHITE} />
+        <circle cx="12" cy="9.6" r="2" style={SEA} />
+      </svg>
+    );
+  }
   return (
     <svg
       {...S}

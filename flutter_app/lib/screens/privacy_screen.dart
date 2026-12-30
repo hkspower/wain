@@ -248,8 +248,7 @@ class PrivacyScreen extends StatelessWidget {
               Center(
                 child: FilledButton(
                   onPressed: () => context.go('/explore'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: WainColors.ink900,
+                  style: primaryButton(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 24,
                       vertical: 12,

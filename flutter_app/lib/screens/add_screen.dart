@@ -35,7 +35,7 @@ class AddScreen extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: WainColors.palm500.withValues(alpha: 0.12),
+                  color: WainColors.sun300,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
@@ -43,7 +43,7 @@ class AddScreen extends StatelessWidget {
                   style: wainText(
                     WainText.xs,
                     weight: FontWeight.w600,
-                    color: WainColors.palm700,
+                    color: WainColors.ink900,
                   ),
                 ),
               ),
@@ -105,16 +105,15 @@ class AddScreen extends StatelessWidget {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: WainColors.sun50,
+                  color: WainColors.sun100,
                   borderRadius: BorderRadius.circular(WainRadius.s2xl),
-                  border: Border.all(color: WainColors.sun300),
                 ),
                 child: Text(
                   'التسجيل مو موصول بقاعدة البيانات بعد، فما نقدر نستقبل طلبك من التطبيق الحين.',
                   style: wainText(
                     WainText.sm,
                     weight: FontWeight.w600,
-                    color: WainColors.sun900,
+                    color: WainColors.ink900,
                   ),
                 ),
               ),
@@ -124,6 +123,7 @@ class AddScreen extends StatelessWidget {
                   Uri.parse('https://www.wainkw.com/add/'),
                   mode: LaunchMode.externalApplication,
                 ),
+                style: secondaryButton(),
                 child: const Text('افتح صفحة التسجيل في الموقع'),
               ),
             ],

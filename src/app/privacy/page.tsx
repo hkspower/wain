@@ -70,7 +70,7 @@ export default function PrivacyPage() {
             <a href="#wain-ai" className="font-semibold link">
               مكالمات شوق ومحادثات سالم
             </a>{" "}
-            ما تنحفظ بأي مكان.
+            ما تنحفظ عندنا ولا عند أحد ثاني.
           </>
         )}
       </p>
@@ -101,22 +101,26 @@ export default function PrivacyPage() {
           موقعك
         </h2>
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-ink-600">
-          {/* Rewritten: this section used to describe «إلى وين؟» ranking the
-              52 places by live GPS distance. That panel is gone — the dial
-              now opens a page that asks how you want to search, and requests
-              no location at all. The only place left that asks for it is
-              registering a business, to help place its pin — a different
-              purpose, so the paragraph now describes that instead of a
-              feature that no longer exists. */}
+          {/* Two buttons ask, and nothing else does: «موقعي» on the full map
+              (MapView, 23 December) and the one on the registration form. The
+              first keeps the answer in the page's memory and sends it nowhere;
+              what it cannot hide is that the streets around it are then asked
+              for from OpenStreetMap, which the map's own section says of any
+              area looked at. Whatever changes there changes this text. */}
           <p>
-            وين ما يطلب موقعك إلا في مكان واحد: وأنت تسجّل مكانك، إذا ضغطت
-            «موقعي» عشان تحدّد بيت مكانك على الخريطة بسرعة. غير جذي، ما فيه
-            صفحة تطلب موقعك.
+            وين ما يطلب موقعك إلا إذا ضغطت زر «موقعي» بنفسك، وهالزر بمكانين.
           </p>
           <p>
-            وحتى هناك، إحداثياتك <strong className="text-ink-900">ما تطلع من جهازك</strong>{" "}
-            إلا لما ترسل نموذج التسجيل نفسه — قبل جذي تظل بس تحرّك دبّوس على
-            خريطة النموذج، وما نخزّنها ولا نرسلها لأي خادم.
+            <strong className="text-ink-900">على الخريطة:</strong> نحطك عليها
+            ونرتّب لك الأماكن من الأقرب. موقعك{" "}
+            <strong className="text-ink-900">يبقى بجهازك</strong>: ما ينرسل لنا
+            ولا ينحفظ، ويروح إذا سكّرت الصفحة. بس صورة الشوارع حولك تجي من
+            OpenStreetMap، فيشوفون أي منطقة قاعد تشوف، وما يدرون إنها مكانك.
+          </p>
+          <p>
+            <strong className="text-ink-900">وأنت تسجّل مكانك:</strong> يحط
+            الدبّوس على مكانك بسرعة. وإحداثياته ما تطلع من جهازك إلا لما ترسل
+            نموذج التسجيل نفسه.
           </p>
         </div>
       </section>
@@ -154,7 +158,7 @@ export default function PrivacyPage() {
           </p>
           <p>
             <strong className="text-ink-900">الخريطة الثابتة</strong> — اللي تطلع
-            بصفحة المكان وفوق نتايج البحث: داخل إطار معزول (sandbox) بدون صلاحية
+            بصفحة المكان ويم القائمة ونتايج البحث: داخل إطار معزول (sandbox) بدون صلاحية
             same-origin، يعني{" "}
             <strong className="text-ink-900">المتصفح نفسه يمنعها</strong> إنها
             تحط كوكيز أو تقرا أي شي من الموقع — مو وعد منهم، قاعدة يفرضها
@@ -164,10 +168,27 @@ export default function PrivacyPage() {
           </p>
           <p>
             <strong className="text-ink-900">الخريطة اللي تتحرك</strong> — بس إذا
-            ضغطت «حرّك الخريطة»: متصفحك يطلب صور الخريطة منهم مباشرة، بدون
+            فتحت «الخريطة» من الشريط أو ضغطت «حرّك الخريطة»: متصفحك يطلب صور الخريطة منهم مباشرة، بدون
             الإطار المعزول. فيشوفون أي جزء من الخريطة قاعد تشوف وأنت تحرّكها
             وتقرّبها، وإن الطلب جاي من wainkw.com — اسم الموقع بس، مو الصفحة.
             ولا شي من هذا يوصلنا إحنا.
+          </p>
+        </div>
+      </section>
+
+      {/* lib/recent.ts keeps them, and the box itself empties them. The question
+          is in the address on purpose, and an address is what a host logs. */}
+      <section className="mt-6 rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">
+        <h2 className="font-display text-xl font-semibold text-ink-900">البحث</h2>
+        <div className="mt-3 space-y-3 text-sm leading-relaxed text-ink-600">
+          <p>
+            اللي تكتبه بصندوق البحث ندوّر عليه داخل جهازك، بين أماكن وين. ويطلع
+            بعنوان الصفحة عشان تقدر ترسل بحثك لغيرك.
+          </p>
+          <p>
+            وآخر ٦ أشياء دوّرت عليها تنحفظ{" "}
+            <strong className="text-ink-900">بمتصفحك بس</strong> (Local Storage)،
+            عشان ترجع لها بضغطة. وتقدر تمسحها من «امسحها» تحت صندوق البحث.
           </p>
         </div>
       </section>
@@ -182,6 +203,14 @@ export default function PrivacyPage() {
             {WAIN_AI_COPY.name} ما تشتغل إلا إذا اتصلت فيها أنت — بالضغط على زر
             «وين AI»، وتقدر تنهي المكالمة في أي وقت. قبل جذي ما يتحمّل شي منها
             ولا يصير أي اتصال خارجي، والمايك ما يشتغل إلا بعد ما تعطي الإذن.
+          </p>
+          {/* The recent calls on her call centre (lib/call-log.ts), in every
+              build: they are the device's, whoever answered the call. */}
+          <p>
+            وآخر خمس مكالمات لك — كلّمت منو، ومتى، وشنو سألت — تنحفظ في{" "}
+            <strong className="text-ink-900">متصفحك أنت بس</strong> (Local
+            Storage) عشان تعيدها بضغطة من صفحة مركز الاتصال، وتمسحها من نفس
+            المكان، وما ينرسل منها شي لأحد.
           </p>
 {WAIN_AI_ANY_AGENT_ENABLED ? (
             <>

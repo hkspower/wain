@@ -17,6 +17,7 @@ import 'app/deep_link.dart';
 import 'app/offline_banner.dart';
 import 'app/online.dart';
 import 'app/router.dart';
+import 'app/shell.dart';
 import 'orders/order_store.dart';
 import 'voice/platform_voice.dart';
 import 'voice/voice_service.dart';
@@ -103,20 +104,14 @@ class _WainAppState extends State<WainApp> {
     places: kPlaces,
     indexOf: () => searchIndex,
     // A place opens ON TOP of whatever she was showing, so back returns
-    // there, and so does سالم's chat from the call's last screen; a search is
-    // the Search tab, switched to with its query.
+    // there. /privacy is pushed too: from the call sheet it opens over the
+    // page, and `go` would have dropped that page. سالم is his own tab, and the
+    // one chat there is; a search is the first tab's, with its query.
     navigate: (location) {
-      // His chat is already in the stack: «اكتب لسالم» from a call placed in
-      // it, or his free call's question, goes back to that chat. A second
-      // chat over it kept its own copy of the lines and saved over the
-      // other's, so the first conversation was lost (app-salem#4).
-      if (location == '/salem' && _toSalemChat()) return;
-      // /privacy is pushed too: from the call sheet it opens over the page,
-      // so back returns there, and `go` would have dropped that page.
-      if (location.startsWith('/places/') ||
-          location.startsWith('/salem') ||
-          location == '/privacy') {
+      if (location.startsWith('/places/') || location == '/privacy') {
         _router.push(location);
+      } else if (location.startsWith('/salem')) {
+        openTab(_router, location);
       } else {
         _router.go(location);
       }
@@ -128,24 +123,6 @@ class _WainAppState extends State<WainApp> {
       .createChildBackButtonDispatcher();
 
   StreamSubscription<Uri>? _links;
-
-  /// Brings his chat back to the top when it is in the stack, and says
-  /// whether it was (see the `navigate` above). What was opened over it
-  /// during his call is popped down to the chat's own page, found by its key
-  /// rather than counted: a count of the router's pages left a dialog or a
-  /// sheet over them uncounted, so the last pop took the dialog and the chat
-  /// stayed covered. `isFirst` stops it whatever happens.
-  bool _toSalemChat() {
-    final matches = _router.routerDelegate.currentConfiguration.matches;
-    final at = matches.lastIndexWhere((m) => m.matchedLocation == '/salem');
-    if (at < 0) return false;
-    final chat = matches[at].pageKey;
-    _router.routerDelegate.navigatorKey.currentState?.popUntil(
-      (r) =>
-          r.isFirst || (r.settings is Page && (r.settings as Page).key == chat),
-    );
-    return true;
-  }
 
   @override
   void initState() {
@@ -251,8 +228,7 @@ class _WainAppState extends State<WainApp> {
         theme: buildWainTheme(),
         routerConfig: _router,
         onNavigationNotification: _onNavigation,
-        // The default chrome for every screen; the dark ones override it
-        // with their own region, which wins because it is painted later.
+        // The status bar's icons, dark on the cream of every screen.
         builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
           value: kChromeOnLight,
           child: Stack(
@@ -268,7 +244,9 @@ class _WainAppState extends State<WainApp> {
                   selector: (_, c) => c.sheetOpen,
                   builder: (_, open, frame) =>
                       ExcludeFocus(excluding: open, child: frame!),
-                  child: OfflineFrame(child: child ?? const SizedBox.shrink()),
+                  child: OfflineFrame(
+                    child: CallBarFrame(child: child ?? const SizedBox.shrink()),
+                  ),
                 ),
               ),
               const CallOverlay(),

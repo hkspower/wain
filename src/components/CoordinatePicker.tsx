@@ -154,6 +154,8 @@ export default function CoordinatePicker({
       >
         {online && frameW > 0 && (
           <iframe
+            // A new frame for each press of + and −: see SearchMap.
+            key={embedUrl(frame)}
             src={embedUrl(frame)}
             title="اختر الموقع"
             loading="lazy"

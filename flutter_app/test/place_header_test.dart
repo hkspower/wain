@@ -2,6 +2,8 @@
 // drawing beside its name, the facts in words, directions and share. And the
 // faults found on the same page: a hole in «أماكن مشابهة», and an area cut
 // short beside a distance. In real type, as the other layout tests.
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -10,12 +12,14 @@ import 'package:wain/data/catalogue.dart';
 import 'package:wain/data/places.g.dart';
 import 'package:wain/map/wain_map.dart';
 import 'package:wain/theme/app_theme.dart';
+import 'package:wain/theme/colors.dart';
 import 'package:wain/widgets/art.dart';
 import 'package:wain/widgets/place_card.dart';
 import 'package:wain/widgets/place_header.dart';
 import 'package:wain/widgets/svg.dart';
 
 import 'app_smoke_test.dart' show pumpAt;
+import 'support.dart' show swallowers;
 
 /// The longest names, the most chips, and a drawing that stands in the sea.
 const _hard = [
@@ -25,46 +29,15 @@ const _hard = [
   'marina-crescent',
 ];
 
-/// Headings and buttons that hold other stops. Flutter joins text with no stop
-/// of its own to whatever is around it, so «أبرز ما فيه» made a heading of the
-/// whole page, and «حرّك الخريطة» one switch of it.
-List<String> _swallowers() {
-  final found = <String>[];
-  void walk(SemanticsNode node, List<(String, List<String>)> over) {
-    final data = node.getSemanticsData();
-    final flags = data.flagsCollection;
-    for (final (label, inside) in over) {
-      if (data.label.isNotEmpty && data.label != label) inside.add(data.label);
-    }
-    final mine = (data.label, <String>[]);
-    final counts = data.label.isNotEmpty && (flags.isHeader || flags.isButton);
-    node.visitChildren((child) {
-      walk(child, [...over, if (counts) mine]);
-      return true;
-    });
-    if (mine.$2.isNotEmpty) {
-      found.add('«${mine.$1}» holds ${mine.$2.length} other stops');
-    }
-  }
-
-  walk(
-    RendererBinding
-        .instance
-        .renderViews
-        .first
-        .owner!
-        .semanticsOwner!
-        .rootSemanticsNode!,
-    const [],
-  );
-  return found;
-}
+/// #rrggbb, as a drawing writes it.
+String _hex(Color c) =>
+    '#${(c.toARGB32() & 0xffffff).toRadixString(16).padLeft(6, '0')}';
 
 void main() {
   setUpAll(() async {
     final loader = FontLoader(kFontFamily);
     for (final w in const ['Regular', 'SemiBold', 'Bold']) {
-      loader.addFont(rootBundle.load('assets/fonts/IBMPlexSansArabic-$w.ttf'));
+      loader.addFont(rootBundle.load('assets/fonts/Rubik-$w.ttf'));
     }
     await loader.load();
   });
@@ -91,11 +64,19 @@ void main() {
           final place = getPlace(slug)!;
           final box = t.getRect(find.byType(PlaceHeader));
           final drawing = t.getRect(find.byType(PlaceDrawing));
-          expect(drawing.height, greaterThanOrEqualTo(112), reason: slug);
+          // The site's: clamp(6.5rem, 34vw, 8.25rem), and 13rem from a tablet.
+          expect(
+            drawing.height,
+            size.width < 600
+                ? closeTo((size.width * 0.34).clamp(104, 132), 3)
+                : 208,
+            reason: slug,
+          );
           expect(box.contains(drawing.topLeft), isTrue, reason: slug);
           expect(box.contains(drawing.bottomRight), isTrue, reason: slug);
+          // The way back is in the row over the box since 23 December.
           final back = t.getRect(find.byKey(const ValueKey('back-fab')));
-          expect(back.overlaps(drawing), isFalse, reason: slug);
+          expect(back.bottom, lessThanOrEqualTo(box.top), reason: slug);
           for (final f in [
             inHeader(find.text(place.nameAr)),
             inHeader(find.text(place.name)),
@@ -105,7 +86,6 @@ void main() {
           ]) {
             final r = t.getRect(f);
             expect(r.overlaps(drawing), isFalse, reason: '$slug $f');
-            expect(r.overlaps(back), isFalse, reason: '$slug $f, back');
             expect(box.contains(r.topLeft), isTrue, reason: '$slug $f');
             expect(box.contains(r.bottomRight), isTrue, reason: '$slug $f');
           }
@@ -154,7 +134,11 @@ void main() {
         ),
       );
       expect(svg.asset, 'assets/art/drawing/${p.slug}.svg');
-      expect(svg.color, Colors.white);
+      expect(svg.color, WainColors.ink900, reason: 'its lines are black');
+      // The sun and the sea are the drawing's own, not a wash over it.
+      final drawn = File(svg.asset).readAsStringSync().toLowerCase();
+      expect(drawn, contains(_hex(WainColors.sun300)), reason: p.slug);
+      expect(drawn, contains(_hex(WainColors.sea400)), reason: p.slug);
     }
   });
 
@@ -202,10 +186,10 @@ void main() {
     expect(heading.label, contains(place.areaAr));
     expect(heading.label, isNot(contains('اقتصادي')));
     // An exact label is a stop with nothing joined to it.
-    for (final alone in [place.descriptionAr, 'أبرز ما فيه', 'الطريق']) {
+    for (final alone in [place.descriptionAr, 'أبرز ما فيه', 'الاتجاهات']) {
       expect(find.bySemanticsLabel(alone), findsOneWidget, reason: alone);
     }
-    expect(_swallowers(), isEmpty);
+    expect(swallowers(), isEmpty);
     await t.scrollUntilVisible(
       find.byKey(const ValueKey('map-move')),
       300,
@@ -213,7 +197,7 @@ void main() {
     );
     await t.pump();
     expect(find.bySemanticsLabel('حرّك الخريطة'), findsOneWidget);
-    expect(_swallowers(), isEmpty);
+    expect(swallowers(), isEmpty);
   });
 
   testWidgets('«رسّلها للربع» brings the share panel up', (t) async {

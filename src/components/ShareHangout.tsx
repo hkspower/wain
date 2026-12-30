@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import AddToCalendar from "@/components/AddToCalendar";
-import { IconCheck, IconCopy, IconSend } from "@/components/icons";
+import { IconCheck, IconClock, IconCopy, IconPeople, IconPinSolid, IconSend } from "@/components/icons";
 import { backendEnabled } from "@/lib/backend";
 import { haptic } from "@/lib/haptics";
 import type { Place } from "@/lib/places";
@@ -250,11 +250,17 @@ export default function ShareHangout({
           says it was chosen through aria-pressed. */}
       <div className="mt-3 flex items-start justify-between gap-3 rounded-2xl bg-sand-100 p-3" data-plan-line="">
         <div className="min-w-0">
-          <p className="truncate font-semibold text-ink-900" data-plan-what="">
-            {listMode ? listed.map((c) => c.nameAr).join("، ") : place.nameAr}
+          <p className="flex items-center gap-1.5 font-semibold text-ink-900">
+            <IconPinSolid className="size-4 shrink-0 text-coral-600" />
+            <span className="truncate" data-plan-what="">
+              {listMode ? listed.map((c) => c.nameAr).join("، ") : place.nameAr}
+            </span>
           </p>
-          <p className="mt-0.5 text-sm text-ink-600" data-plan-when="">
-            {ready && when ? planPhrase(when, now ? kuwaitDay(now) : null, now ?? undefined) : "…"}
+          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-ink-600">
+            <IconClock className="size-4 shrink-0 text-ink-900" />
+            <span data-plan-when="">
+              {ready && when ? planPhrase(when, now ? kuwaitDay(now) : null, now ?? undefined) : "…"}
+            </span>
           </p>
         </div>
         <button
@@ -381,6 +387,7 @@ export default function ShareHangout({
             onClick={() => { haptic("select"); setMode(listMode ? "one" : "list"); }}
             className="inline-flex min-h-tap items-center text-sm font-semibold link"
           >
+            {!listMode && <IconPeople className="me-1.5 size-4" />}
             {listMode ? "مكان واحد بس" : "خلّهم يختارون"}
           </button>
         )}

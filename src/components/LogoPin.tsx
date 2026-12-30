@@ -14,9 +14,12 @@ const SHAPE =
 /**
  * `eye`: the logo's white eye, for a spot with no drawing to put there.
  *
- * Only the painted shape takes a tap. A browser hit-tests an `svg` over its whole
- * box, and this one's is half empty: beside the tail it covered a neighbour's
- * middle, so on «قهوة» a tap on سوق الصفافير picked the coffee house above it.
+ * It takes a tap only inside a pin that is a link, which says so (`--pin-hit`,
+ * MapPin), and then only on the painted shape. A browser hit-tests an `svg` over
+ * its whole box, and this one's is half empty: beside the tail it covered a
+ * neighbour's middle, so on «قهوة» a tap on سوق الصفافير picked the coffee house
+ * above it. Everywhere else the map underneath reads the finger: taking it always,
+ * the shape left every pin of the big map deaf.
  */
 export default function LogoPin({ size, eye = false }: { size: number; eye?: boolean }) {
   const k = size / PIN_HEAD;
@@ -29,7 +32,7 @@ export default function LogoPin({ size, eye = false }: { size: number; eye?: boo
       className="pointer-events-none absolute"
       style={{ left: -14 * k, top: -14 * k, width: 332 * k, height: 471 * k }}
     >
-      <path d={SHAPE} strokeWidth={22} strokeLinejoin="round" className="pointer-events-auto fill-coral-600 stroke-white" style={{ paintOrder: "stroke" }} />
+      <path d={SHAPE} strokeWidth={22} strokeLinejoin="round" className="[pointer-events:var(--pin-hit,none)] fill-coral-600 stroke-white" style={{ paintOrder: "stroke" }} />
       {eye && <circle cx={152} cy={152} r={57} className="fill-white" />}
     </svg>
   );

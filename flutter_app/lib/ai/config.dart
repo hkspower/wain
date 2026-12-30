@@ -380,6 +380,11 @@ abstract final class ChatCopy {
   static const socialOkFresh = 'تمام! قول لي وش تبي وأدوّر لك.';
   static const socialNo = 'أوكي! إذا احتجت شي قول لي.';
 
+  /// Somebody in distress (`wholeAct`, social_reader.dart). The same words as
+  /// شوق's line for it, and no places under them.
+  static const socialCare =
+      'سلامتك أهم من كل شي. كلّم أحد تثق فيه الحين، وإذا الوضع خطر اتصل على ١١٢.';
+
   /// A follow-up with nothing to follow («غيره» as the first thing said), and
   /// «قريب مني» on a screen that never asks where you are.
   static const askSubject =
@@ -395,8 +400,11 @@ abstract final class ChatCopy {
   /// An area named after an answer, with none of that answer's places in it.
   static String areaNone(String area) =>
       'ما عندي منها شي ب$area — هذي اللي عندي قبل.';
-  static const directions = 'الطريق';
-  static const openPlace = 'صفحته';
+
+  /// Under a place he was asked about: the way there, in the word the place's
+  /// own page uses for it, and that page.
+  static const directions = 'الاتجاهات';
+  static const openPlace = 'افتح الصفحة';
   static const followLabel = 'تبي';
   static const noResults = 'ما لقينا شي لـ';
 
@@ -415,7 +423,7 @@ abstract final class ChatCopy {
   /// After it, the place picked with the agent before, when the job it came
   /// with has one (agent_job.dart): «— واخترت «X»».
   static String fromPicked(String name) => ' — واخترت «$name»';
-  static const seeAll = 'شوف الكل بالبحث';
+  static const seeAll = 'شوف الكل';
   static const readAloud = 'اقرا لي الردود';
 }
 

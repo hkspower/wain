@@ -10,8 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/models.dart';
-import '../theme/app_theme.dart';
 import '../theme/colors.dart';
+import '../widgets/layout.dart';
 import '../widgets/svg.dart';
 import 'hangout_calendar.dart';
 import 'plan_date.dart';
@@ -65,22 +65,9 @@ class AddToCalendar extends StatelessWidget {
             HapticFeedback.selectionClick();
             shareCalendar(entry: _entry(), title: 'طلعة — ${place.nameAr}');
           },
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(0, 48),
-            side: const BorderSide(color: WainColors.lineControl),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(WainRadius.s2xl),
-            ),
-          ),
-          icon: WainSvg.icon('calendar', size: 16, color: WainColors.ink700),
-          label: Text(
-            'أضفها للتقويم',
-            style: wainText(
-              WainText.sm,
-              weight: FontWeight.w600,
-              color: WainColors.ink700,
-            ),
-          ),
+          style: secondaryButton(),
+          icon: WainSvg.icon('calendar', size: 16, color: WainColors.ink900),
+          label: const Text('أضفها للتقويم'),
         ),
         Semantics(
           link: true,
@@ -94,14 +81,7 @@ class AddToCalendar extends StatelessWidget {
               minimumSize: const Size(0, 48),
               padding: const EdgeInsets.symmetric(horizontal: 4),
             ),
-            child: Text(
-              'قوقل كالندر',
-              style: wainText(
-                WainText.xs,
-                weight: FontWeight.w600,
-                color: WainColors.sea700,
-              ),
-            ),
+            child: Text('قوقل كالندر', style: linkText(WainText.xs)),
           ),
         ),
       ],

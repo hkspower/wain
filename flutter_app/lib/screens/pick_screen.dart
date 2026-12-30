@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../app/shell.dart';
 import '../data/catalogue.dart';
 import '../data/models.dart';
 import '../data/text_kit.dart' show countAr, kVotesCount;
@@ -264,22 +265,13 @@ class _PickScreenState extends State<PickScreen> {
                   ),
                   OutlinedButton(
                     key: const ValueKey('pick-ask-salem'),
-                    onPressed: () => context.push(
+                    // His tab; back from him is this list again.
+                    onPressed: () => openTab(
+                      GoRouter.of(context),
                       '/salem?q=${Uri.encodeQueryComponent(ask)}',
                     ),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                      shape: const StadiumBorder(),
-                      side: const BorderSide(color: WainColors.lineControl),
-                    ),
-                    child: Text(
-                      'اسأل سالم عن غيرها',
-                      style: wainText(
-                        WainText.sm,
-                        weight: FontWeight.w600,
-                        color: WainColors.ink700,
-                      ),
-                    ),
+                    style: secondaryButton(),
+                    child: const Text('اسأل سالم عن غيرها'),
                   ),
                 ],
               ),
@@ -318,15 +310,18 @@ class _Choice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vote = Semantics(
+      container: true,
       button: true,
       enabled: enabled,
       label: 'أنا مع $number: ${place.nameAr}',
       excludeSemantics: true,
+      // The name replaces the button's own, and its tap went with it.
+      onTap: enabled ? onVote : null,
       child: FilledButton.icon(
         key: ValueKey('pick-vote-${place.slug}'),
         onPressed: enabled ? onVote : null,
         style: FilledButton.styleFrom(
-          backgroundColor: mine ? WainColors.palm700 : WainColors.sea700,
+          backgroundColor: mine ? WainColors.palm600 : WainColors.ink900,
           foregroundColor: Colors.white,
           minimumSize: const Size(0, 48),
           shape: RoundedRectangleBorder(
@@ -361,7 +356,7 @@ class _Choice extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(WainRadius.s3xl),
           border: Border.all(
-            color: active ? WainColors.sea300 : WainColors.line,
+            color: active ? WainColors.ink900 : WainColors.line,
           ),
           boxShadow: WainShadows.xs,
         ),
@@ -371,7 +366,8 @@ class _Choice extends StatelessWidget {
               width: 36,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: WainColors.sand100,
+                // Sun for the one they picked, or the one being pointed at.
+                color: active || mine ? WainColors.sun300 : WainColors.sand100,
                 borderRadius: BorderRadius.circular(WainRadius.s2xl),
               ),
               child: ExcludeSemantics(
@@ -385,8 +381,10 @@ class _Choice extends StatelessWidget {
                 ),
               ),
             );
-            // 36 for the number, two gaps, and the vote's ~110.
-            final beside = c.maxWidth - 36 - 12 - 12 - 110 >= 160;
+            // 36 for the number, two gaps, and the vote's ~110, which grows with
+            // the phone's text.
+            final voteWidth = MediaQuery.textScalerOf(context).scale(110);
+            final beside = c.maxWidth - 36 - 12 - 12 - voteWidth >= 160;
             final extent = placeCardExtent(context);
             return SizedBox(
               height: beside ? extent : extent + 8 + 48,
@@ -450,7 +448,7 @@ class _TallyRow extends StatelessWidget {
               value: total == 0 ? 0 : count / total,
               minHeight: 6,
               backgroundColor: WainColors.sand200,
-              color: lead ? WainColors.palm600 : WainColors.sand500,
+              color: lead ? WainColors.ink900 : WainColors.sand500,
             ),
           ),
         ),
@@ -506,21 +504,15 @@ class _NotAShortlist extends StatelessWidget {
                 children: [
                   FilledButton(
                     key: const ValueKey('pick-search'),
-                    // The search TAB, switched to, as a link to /search is.
+                    // The search, switched to, as a link to /search is.
                     onPressed: () => context.go('/search'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: WainColors.sea600,
-                      minimumSize: const Size(0, 48),
-                    ),
+                    style: primaryButton(),
                     child: const Text('دوّر'),
                   ),
                   OutlinedButton(
                     key: const ValueKey('pick-salem'),
-                    onPressed: () => context.push('/salem'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                      side: const BorderSide(color: WainColors.lineControl),
-                    ),
+                    onPressed: () => openTab(GoRouter.of(context), '/salem'),
+                    style: secondaryButton(),
                     child: const Text('اسأل سالم'),
                   ),
                 ],

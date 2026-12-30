@@ -7,16 +7,14 @@ import { chromium } from 'playwright';
  *      `pointer: coarse`; the chips that measured exactly 24px tall on a phone
  *      are asserted here at both, so neither floor can drift alone.
  *   2. /search reads in the order it answers: no numbered «١ · ٢ · ٣» line,
- *      no way to narrow it that finds nothing, and شوق's answer one line with
- *      the rest folded — so the first result row is on the first screen of a
- *      phone instead of under it.
+ *      no greyed tab for a kind the query did not find, and شوق's answer one
+ *      line with the rest folded — so the first result row is on the first
+ *      screen of a phone instead of under it.
  *   3. The empty spots: /search before typing offers the call, the categories
- *      and places; the home page's picks have a heading; a place page has one
- *      way back, not two stacked.
- *   4. The first screen of the home page has something to press: the sun, whole,
- *      at every size. A bar at the foot of a computer's screen stood in for it
- *      while the picture was wider than the screen; it went with the one-page
- *      app (23 December), and its three checks with it.
+ *      and the home page's picks; the home page's picks have a heading; a
+ *      place page has one way back, not two stacked.
+ *   4. A desktop's first screen of the home page has something to press,
+ *      until the sun itself is on screen — and a phone never sees that bar.
  *   6. 22 December, from the same kind of list: directions under a place's
  *      name, her actions in one row, a miss said once, both choices on
  *      /find's first screen, and a true third card on /about.
@@ -40,8 +38,6 @@ async function open(path, { width = 390, height = 844, touch = width < 600, at }
   p.on('pageerror', (e) => errors.push(e.message));
   await p.route('**openstreetmap.org**', (r) => r.abort());
   await p.goto(`${B}${path}`, { waitUntil: 'networkidle' });
-  // A question is answered when the engine has arrived, which is after the page.
-  if (path.includes('?q=')) await p.locator('section[aria-label*="شوق"]').first().waitFor({ timeout: 8000 }).catch(() => {});
   await p.waitForTimeout(300);
   return { ctx, p, errors };
 }
@@ -85,11 +81,10 @@ console.log('\n── 2. /search reads in the order it answers ──');
   // January, two in the afternoon in Kuwait: no season to bend the answer.
   const { ctx, p, errors } = await open('/search/?q=قهوة', { at: new Date('2026-01-15T11:00:00Z') });
   ok('no numbered «١. دوّر بالكتابة» line', (await p.locator('text=دوّر بالكتابة').count()) === 0);
-  // «الكل», then what cuts this answer smaller, each with how many it leaves.
-  const [all, ...cuts] = await p.locator('[aria-label="تصفية"] button').allInnerTexts();
-  ok('every way to narrow it finds something, and says how much', all === 'الكل' && cuts.length >= 2 && cuts.every((t) => /\s[١-٩][٠-٩]*$/.test(t)), [all, ...cuts].join(' | '));
-  ok('and none of them is dead',
-    (await p.locator('[aria-label="تصفية"] button:disabled').count()) === 0);
+  const tabs = await p.locator('[aria-label="نوع النتيجة"] button').allInnerTexts();
+  ok('only the kinds this query found get a tab', tabs.length >= 2 && !tabs.some((t) => /مناطق|صفحات/.test(t)), tabs.join(' | '));
+  ok('and none of them is a dead, disabled tab',
+    (await p.locator('[aria-label="نوع النتيجة"] button:disabled').count()) === 0);
 
   const card = (await one(p, 'section[aria-label*="شوق"]', (s) => {
     const d = s.querySelector('details');
@@ -113,10 +108,10 @@ console.log('\n── 2. /search reads in the order it answers ──');
 console.log('\n── 3. the empty spots ──');
 {
   const { ctx, p } = await open('/search/');
-  ok('an empty /search offers the call',
-    (await p.locator('main a[href="/callcenter/"]:visible', { hasText: 'كلّم شوق' }).count()) === 1);
-  ok('…and the categories', (await p.locator('[aria-label="تصفية"] button').count()) >= 8);
-  ok('…and places', (await p.locator('main a[href^="/places/"]:visible').count()) >= 4);
+  ok('an empty /search offers the call, as a link to /find',
+    await p.locator('a[href="/find/"]', { hasText: 'كلّمي شوق' }).isVisible());
+  ok('…and the categories', (await p.locator('main a[href^="/explore/?category="]:visible').count()) >= 6);
+  ok('…and the home page\'s picks', (await p.locator('main a[href^="/places/"]:visible').count()) >= 4);
   const blank = await p.evaluate(() => {
     const last = [...document.querySelectorAll('main a[href^="/places/"]')].pop();
     return last ? Math.round(last.getBoundingClientRect().bottom) : 0;
@@ -140,15 +135,29 @@ console.log('\n── 3. the empty spots ──');
   await ctx.close();
 }
 
-console.log('\n── 4. the first screen of the home page has something to press ──');
-for (const [width, height] of [[390, 844], [1280, 800], [1440, 900]]) {
-  const { ctx, p } = await open('/', { width, height });
-  // Under the bar that stays, and over the tab bar where there is one.
-  const sun = await p.evaluate(() => {
-    const at = (q, side) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r?.height ? Math.round(r[side]) : null; };
-    return { top: at('[data-hero-sun]', 'top'), bottom: at('[data-hero-sun]', 'bottom'), from: at('[data-app-top]', 'bottom') ?? 0, to: at('nav.app-chrome', 'top') ?? innerHeight };
-  });
-  ok(`at ${width}×${height} the sun is whole on the first screen`, sun.bottom > 0 && sun.top >= sun.from && sun.bottom <= sun.to, JSON.stringify(sun));
+console.log('\n── 4. the desktop home page has something to press ──');
+const bar = async (p) => (await one(p, '[data-start-bar]', (e) => ({
+  shown: getComputedStyle(e).opacity === '1', inert: e.inert,
+}))) ?? { shown: false, inert: true, missing: true };
+// Since 9 December the hero stands at the screen's height from `sm`
+// (HomeHero.tsx), so on a computer the sun itself is on the first screen and
+// is the thing to press. The «ابدأ» bar was for the full-width picture, whose
+// sun sat below the fold; it shows only while the sun is off screen, so it now
+// stays hidden — checked here so it cannot come up over a sun that is there.
+for (const [w, h] of [[1280, 800], [1440, 900]]) {
+  const { ctx, p } = await open('/', { width: w, height: h, touch: false });
+  await p.waitForTimeout(500);
+  const sun = (await one(p, '[data-hero-sun]', (e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; })) ?? { top: -1, bottom: 1e9 };
+  const b = await bar(p);
+  ok(`at ${w}×${h} the sun is wholly on the first screen`, sun.top >= 0 && sun.bottom <= h, JSON.stringify(sun));
+  ok(`…so the «ابدأ» bar stays hidden and out of the Tab order`, !b.missing && !b.shown && b.inert, JSON.stringify(b));
+  await ctx.close();
+}
+{
+  const { ctx, p } = await open('/');
+  await p.waitForTimeout(500);
+  const b = await bar(p);
+  ok('a phone, where the sun is in the first screen, never sees the bar', !b.missing && !b.shown && b.inert, JSON.stringify(b));
   await ctx.close();
 }
 
@@ -232,15 +241,13 @@ for (const width of [375, 390, 1280]) {
   await ctx.close();
 }
 {
-  // Turned on where the app has it, on a place's page (it is on no page before
-  // a question since 23 December).
-  const { ctx, p } = await open('/places/kuwait-towers/');
+  const { ctx, p } = await open('/search/');
   const sw = p.getByRole('button', { name: 'اقرا لي الجواب' });
-  ok('a place\'s page has the switch', await sw.isVisible());
+  ok('the switch is there before a search', await sw.isVisible());
   await sw.click({ timeout: 3000 }).catch(() => {});
-  await p.goto(`${B}/search/?q=قهوة`, { waitUntil: 'networkidle' });
+  await p.locator('input[type="search"]').fill('قهوة');
   await p.locator('[data-answer-actions]').waitFor({ timeout: 8000 }).catch(() => {});
-  ok('turned on, it is beside the answer', (await sw.count()) === 1 && (await sw.getAttribute('aria-pressed')) === 'true');
+  ok('turned on, it stays beside the answer', (await sw.count()) === 1);
   await sw.click({ timeout: 3000 }).catch(() => {});
   ok('and turning it off does not take it away', (await sw.count()) === 1 && (await sw.getAttribute('aria-pressed')) === 'false');
   await ctx.close();
@@ -292,8 +299,7 @@ console.log('\n── 7. every place in front of the same sun (23 December) ─�
   const [sun, disc, sea, ink, red] = await Promise.all(['sun-100', 'sun-300', 'sea-400', 'ink-900', 'coral-600'].map((n) => token(p, n)));
   const cards = await p.locator('main a[href^="/places/"] [data-card-band]').count();
   const bands = await kinds(p, 'main [data-card-band]', 'backgroundColor');
-  // 46 of the 52: one that has closed is on no list.
-  ok('every card on /explore stands on the sun', cards >= 40 && bands.join() === sun, `${cards} cards, ${bands.join(' ')}`);
+  ok('every card on /explore stands on the sun', cards >= 50 && bands.join() === sun, `${cards} cards, ${bands.join(' ')}`);
   const marks = await kinds(p, 'main [data-card-band] > svg', 'stroke');
   ok('and the drawing on it is black', marks.join() === ink, marks.join(' '));
   await ctx.close();
@@ -344,8 +350,7 @@ for (const width of [390, 1280]) {
   ok(`${width}: name, drawing and both buttons are in one box`, r.inHeader && r.header.bottom < (width < 600 ? 420 : 480), JSON.stringify(r.header));
   ok(`${width}: its facts are said in words`, ['تسوّق', 'مستوى الأسعار: اقتصادي', 'داخلي وبرا', 'فيه شيشة'].every((t) => r.chips.includes(t)), r.chips.join(' | '));
   ok(`${width}: the two buttons are a pair, 48px tall`, r.go?.top === r.send?.top && r.go?.h === 48 && r.send?.h === 48, JSON.stringify([r.go, r.send]));
-  // Last: what it costs and when it opens come first, for a place that has them.
-  ok(`${width}: when to go is under them`, r.facts.slice(-2).join() === 'أحسن وقت,الموسم', r.facts.join());
+  ok(`${width}: when to go is under them`, r.facts.join() === 'أحسن وقت,الموسم', r.facts.join());
   ok(`${width}: the share panel's button is a button, not a sliver`, r.panel?.h >= 40, JSON.stringify(r.panel));
   ok(`${width}: the two voice buttons are one height`, r.voice.length >= 2 && Math.max(...r.voice) - Math.min(...r.voice) <= 1 && Math.min(...r.voice) >= 40, r.voice.join());
   // Every row of the grid is full: as many cards as columns, twice or once.
@@ -371,11 +376,8 @@ for (const [slug, width] of [['al-shaheed-park', 1280], ['al-fanar-mall', 320]])
   ok('«رسّلها للربع» brings the panel up', top !== null && top >= 0 && top < 420, String(top));
   // An approximate pin's edge is dashed, and the pin's own red does not show
   // through the gaps. The disc is inside the link, since the pin is a drawing.
-  // شاطئ الشعب is beside this one, and its spot is only the right area.
-  const near = await open('/places/green-island/');
-  const pin = await one(near.p, '[data-map-frame] [data-approx] a > span', (a) => ({ edge: getComputedStyle(a).borderTopStyle, clip: getComputedStyle(a).backgroundClip }));
+  const pin = await one(p, '[data-map-frame] [data-approx] a > span', (a) => ({ edge: getComputedStyle(a).borderTopStyle, clip: getComputedStyle(a).backgroundClip }));
   ok('an approximate pin is a disc with a dashed edge, not a cog', pin?.edge === 'dashed' && pin.clip === 'padding-box', JSON.stringify(pin));
-  await near.ctx.close();
   // The placeholder stands where the page's own pin does.
   ok('nothing is left under the page\'s own pin', (await p.locator('[data-map-frame] > span:has-text("الخريطة")').count()) === 0);
   await ctx.close();

@@ -197,18 +197,9 @@ for (const vp of WIDTHS) {
       out.targets = targets.length;
       out.hidden = 0;
       const boxes = [];
-      // A card's link is its name with an ::after spread over the whole card, so
-      // the card is what a finger hits (the map's cards, 23 December).
-      const hit = (el) => {
-        const cs = getComputedStyle(el, "::after");
-        const spread = cs.content !== "none" && cs.position === "absolute" && ["top", "right", "bottom", "left"].every((s) => parseFloat(cs[s]) === 0);
-        let box = el;
-        if (spread) while (box.parentElement && getComputedStyle(box).position === "static") box = box.parentElement;
-        return box.getBoundingClientRect();
-      };
       for (const el of targets) {
         if (hiddenUntilFocused(el)) { out.hidden++; continue; }
-        const r = hit(el);
+        const r = el.getBoundingClientRect();
         const inMap = el.closest("[data-map-frame]") !== null;
         // A fixed control floats over the page by definition — the call sheet
         // is *meant* to sit above whatever is scrolled under it. Measuring its

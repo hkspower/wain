@@ -103,7 +103,6 @@ const siteCard = (round) => `
   <div style="position:absolute;right:620px;top:470px;font-size:31px;font-weight:600;line-height:1.3;">wainkw.com</div>
   <img alt="" src="data:image/png;base64,${round}" style="position:absolute;left:638px;top:51px;width:528px;height:528px;border-radius:50%;">
 </div>`;
-
 /**
  * Kuwait's landmarks on one line, with the flag. It had line art of its own
  * (scripts/og-compose.html, until 23 December) beside the site's drawings of
@@ -143,7 +142,6 @@ const mixCard = (bare) => `
   </div>
   <div style="position:absolute;left:0;right:0;top:${GROUND_Y + 34}px;text-align:center;font-size:48px;font-weight:700;line-height:1.3;">www.wainkw.com</div>
 </div>`;
-
 const homePicture = () =>
   sharp("brand-source/home-hero.png").extract({ left: 356, top: 658, width: 622, height: 622 }).resize(1056, 1056).png().toBuffer();
 

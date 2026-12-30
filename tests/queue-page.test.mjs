@@ -50,10 +50,7 @@ ok('no queue link anywhere with nothing to track',
   (await p.locator('nav[aria-label="طلباتك الحالية"]').count()) === 0);
 
 console.log('\n── holding a number ──');
-// `top`: not in the map's frame beside the app's home, for the reason written up
-// in order-tracking.test.mjs.
-const hold = (t) => { if (window === top) localStorage.setItem('wain:queue', JSON.stringify([t])); };
-await ctx.addInitScript(hold, TICKET);
+await ctx.addInitScript((t) => localStorage.setItem('wain:queue', JSON.stringify([t])), TICKET);
 await p.goto(B + '/queue/', { waitUntil: 'networkidle' });
 await p.waitForTimeout(500);
 body = await p.textContent('body');
@@ -109,7 +106,8 @@ console.log('\n── yesterday\'s number is not today\'s ──');
 // The salon restarted at one this morning. Showing a stale number on a screen
 // whose whole job is to show the right one would be worse than showing none.
 const ctx2 = await browser.newContext({ locale: 'ar-KW' });
-await ctx2.addInitScript(hold, { ...TICKET, day: yesterday });
+await ctx2.addInitScript((t) => localStorage.setItem('wain:queue', JSON.stringify([t])),
+  { ...TICKET, day: yesterday });
 const p2 = await ctx2.newPage();
 const errors2 = [];
 p2.on('pageerror', (e) => errors2.push(e.message));

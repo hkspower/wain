@@ -99,8 +99,7 @@ void main() {
       await pumpAt(t, '/places/kuwait-towers', size: size);
       expect(t.takeException(), isNull);
       expect(find.text('أبراج الكويت'), findsWidgets);
-      // The exact breadcrumb word; the tab bar's «استكشف» sits outside the
-      // page, so only widgets under the place page's own list count.
+      // The exact breadcrumb word, on the place page's own list.
       final page = find.byType(ListView).first;
       expect(
         find.descendant(of: page, matching: find.text('استكشف')),

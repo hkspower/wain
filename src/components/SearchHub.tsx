@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import CategoryIcon from "@/components/CategoryIcon";
-import { IconCall, IconCompass, IconPinSolid } from "@/components/icons";
+import { IconCall, IconPinSolid } from "@/components/icons";
 import { categories } from "@/lib/place-kit";
 import { CALL_ACTION, ROUTE_ACTIONS } from "@/lib/wain-hub";
 
@@ -48,7 +48,7 @@ export default function SearchHub({
               onClick={onNavigate}
               className="flex min-h-tap items-center gap-2 rounded-full border border-line-control bg-white px-3.5 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
             >
-              <CategoryIcon name={cat.icon} className="size-4 text-ink-500" />
+              <CategoryIcon name={cat.icon} className="size-5 text-ink-900" />
               {cat.ar}
             </Link>
           </li>
@@ -64,8 +64,8 @@ export default function SearchHub({
         <span className="h-px flex-1 bg-line-strong" />
       </div>
 
-      {/* A link to /find, not a call button. The call has one button on the
-          site — /find's — and this row is the way to it. It used to be a
+      {/* A link to her call centre, not a call button. Her call has one button
+          on the site, there, and this row is the way to it. It used to be a
           second ShouqCallButton, and before that the /search box held a third;
           one offer drawn three times, until the owner asked for one. */}
       <div className="mt-4 flex justify-center">
@@ -87,10 +87,12 @@ export default function SearchHub({
               onClick={onNavigate}
               className="inline-flex min-h-tap items-center gap-2 text-sm font-semibold text-ink-500 underline underline-offset-4 transition hover:text-ink-700"
             >
+              {/* «كل الأماكن» carries the sign «الكل» has on the chips: one
+                  thing, one sign. */}
               {action.icon === "compass" ? (
-                <IconCompass className="size-4" aria-hidden="true" />
+                <CategoryIcon name="all" className="size-4 text-ink-900" />
               ) : (
-                <IconPinSolid className="size-4" aria-hidden="true" />
+                <IconPinSolid className="size-4 text-coral-600" aria-hidden="true" />
               )}
               {action.ar}
             </Link>

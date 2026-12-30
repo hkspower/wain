@@ -9,9 +9,9 @@
  * It is the set where the failure is likelier, for two reasons. Forty-eight
  * units of room invites detail, and detail is the first thing to die at the
  * 16px a result row gives it. And a place with no mark of its own silently
- * falls back to its category icon, so every restaurant renders identically and
- * nothing anywhere says so — which is exactly the state this found: 17 of 36
- * drawn, 19 falling back.
+ * falls back to a plain pin (its category's icon, until 23 December), so all of
+ * them render alike and nothing anywhere says so — which is exactly the state
+ * this found: 17 of 36 drawn, 19 falling back.
  *
  * Writes a contact sheet to docs/place-icons.png.
  */
@@ -77,9 +77,9 @@ const fallback = rows.filter((r) => !r.bespoke);
 console.log(`audit-place-icons: ${rows.length} places — ${bespoke.length} with their own mark, ${fallback.length} falling back\n`);
 
 if (fallback.length) {
-  console.log("── falling back to the category icon ──");
-  console.log("   These places are indistinguishable from every other place in");
-  console.log("   their category, wherever an icon is shown.");
+  console.log("── falling back to the plain pin ──");
+  console.log("   These places are indistinguishable from each other, wherever an");
+  console.log("   icon is shown.");
   for (const r of fallback) console.log(`   · ${r.slug.padEnd(34)} ${r.category.padEnd(12)} ${r.nameAr}`);
   console.log("");
 }

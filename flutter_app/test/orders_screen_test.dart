@@ -76,10 +76,10 @@ void main() {
         findsOneWidget,
         reason: 'the branch on screen always has its tab',
       );
-      await t.tap(tab('الرئيسية'));
+      await t.tap(tab('الأماكن'));
       await settleSteps(t);
       expect(tab('طلباتي'), findsNothing);
-      expect(tab('بحث'), findsOneWidget);
+      expect(tab('سالم'), findsOneWidget);
     },
   );
 
@@ -196,7 +196,7 @@ void main() {
       expect(find.text('ما عندك طلبات'), findsOneWidget);
       // Still on the page, so its tab is still there; leave, and it is gone.
       expect(tab('طلباتي'), findsOneWidget);
-      await t.tap(tab('الرئيسية'));
+      await t.tap(tab('الأماكن'));
       await settleSteps(t);
       expect(tab('طلباتي'), findsNothing);
       expect(find.text('إلى وين؟'), findsWidgets);

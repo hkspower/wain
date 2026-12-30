@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { IconCall, IconClose, IconPhone, IconSend } from "@/components/icons";
@@ -27,6 +27,8 @@ import {
 import { isQuotaRefusal, markAgentUnavailable } from "@/lib/agent-health";
 import { jobToTell, pickInJob, readJob, writeJob, type JobAgent } from "@/lib/agent-job";
 import { jobContext } from "@/lib/agent-job-context";
+import { askShouq } from "@/lib/call-keys";
+import { logCall } from "@/lib/call-log";
 import { randomUuid } from "@/lib/random-ids";
 
 /**
@@ -151,6 +153,8 @@ const CONSENT_READY: Record<CallPersona, string> = {
   salem: "جاهز — اضغط «قبول»",
 };
 const PRESS_ACCEPT = "اضغط «قبول» تحت عشان تبدأ المكالمة";
+/** Over the six keys, on a phone that cannot listen. Hers and his alike. */
+const PRESS_A_KEY = "أو اختار رقم وأجاوبك:";
 const ACCEPT_NUDGE = "للحين ما بدأت المكالمة — اضغط «قبول» تحت.";
 /**
  * How long a إنهاء gone before the line opened has to stay gone, with an error
@@ -236,6 +240,24 @@ function errorCopy(code: string, failed: string, micLostMidCall = false): string
   return failed;
 }
 
+/**
+ * The failures another call meets again: a phone or a browser that is not going
+ * to listen, or a microphone it was not given. The error screen offers the six
+ * keys of her call centre for these (CallKeys), so the call still ends with an
+ * answer. Not a line that dropped, and not «ما سمعناك»: there the next call can
+ * come good, and it is the button to press.
+ */
+const CANNOT_LISTEN: ReadonlySet<string> = new Set([
+  WAIN_AI_COPY.unsupported,
+  WAIN_AI_COPY.speechOff,
+  SPEECH_OFF_APPLE,
+  WAIN_AI_COPY.micDenied,
+  WAIN_AI_COPY.noMic,
+  WAIN_AI_COPY.micBusy,
+  // The free call that rang out: the microphone's own prompt, never answered.
+  WAIN_AI_COPY.noAnswer,
+]);
+
 /* The detection, the typings and the locale live in lib/speech, because the
    launcher's tap starts the engine too (wain-ai-bus) and a second copy of ar-KW
    is a second copy that can lose it. The orchestration below — ring-back,
@@ -279,6 +301,34 @@ type WidgetConversation = { endSession?: () => unknown };
 function widgetError(root: ShadowRoot): { blocks: string[]; quota: boolean } {
   const blocks = Array.from(root.querySelectorAll(".text-base-error"), (n) => n.textContent ?? "");
   return { blocks, quota: isQuotaRefusal(blocks.join(" ")) || /\[quota_exceeded\]/i.test(root.textContent ?? "") };
+}
+
+/**
+ * Whoever the call is with, in front of the sun, the way every place stands
+ * (23 December). On every screen of the sheet: the last two had no face, so a
+ * call that ended or failed left a sentence alone in the middle of an empty
+ * page.
+ */
+function Portrait({ persona, small = false, breathing = false, children }: { persona: CallPersona; small?: boolean; breathing?: boolean; children?: ReactNode }) {
+  return (
+    <span className={`relative mx-auto grid shrink-0 place-items-center ${small ? "size-20" : "size-28 sm:size-32"}`}>
+      {/* The halo breathes in place (`animate-pulse`) instead of `animate-ping`,
+          which scaled it to 2× and laid it over the headline under the face. */}
+      {breathing && <span className="absolute -inset-9 animate-pulse rounded-full bg-sun-200 motion-reduce:animate-none" />}
+      <span className={`absolute rounded-full bg-sun-300 ${small ? "-inset-3.5" : "-inset-5"}`} />
+      {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
+      <img
+        src={persona === "salem" ? "/find/salem-face.jpg" : "/find/shouq-face.jpg"}
+        alt=""
+        aria-hidden="true"
+        width={320}
+        height={320}
+        decoding="async"
+        className="relative size-full rounded-full object-cover ring-4 ring-white"
+      />
+      {children}
+    </span>
+  );
 }
 
 /** End a session without letting its own refusal reach the page. */
@@ -466,6 +516,11 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
   /** What she last searched for, for «كمّل مع سالم» on the last screen: the
    * same question, typed, with him — switching used to mean starting over. */
   const [lastQuery, setLastQuery] = useState<string | null>(null);
+  /** What was asked on the line that is up, for the list of recent calls. Not
+   *  `lastQuery`, which outlives a line the caller redials from the widget. */
+  const askedRef = useRef<string | null>(null);
+  /** The six keys (CallKeys), once their file is here. */
+  const [Keys, setKeys] = useState<typeof import("@/components/CallKeys").default | null>(null);
   /**
    * Whose call this is: her agent or his. The tap that asked for the call says
    * which (takeRequestedPersona in startCall); a redial from the sheet keeps it.
@@ -701,60 +756,41 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
     return () => window.clearInterval(id);
   }, [clockRunning]);
 
-  /* ---- local mode: listen, then answer ------------------------------------ */
-  const finishWith = useCallback(
-    (spoken: string) => {
-      const q = spoken.trim();
-      recRef.current = null;
-      silenceRing();
-      if (!q) {
-        setErrorText(WAIN_AI_COPY.noSpeech);
-        setPhase("error");
-        return;
-      }
-      haptic("success");
-      setPhase("answering");
-      // The visitor asked out loud, so the answer speaks too: turn the voice
-      // on (quietly — the page's own summary is the reply) and let the page
-      // show the matching places. The page speaks, which is why the sheet
-      // stepping aside here is not her stopping.
-      setVoiceEnabled(true, { greet: false });
-      // Whose call this is decides where the answer lands. Hers: /search, her
-      // answer card and the map. His: HIS chat, which answers the question in
-      // his name — until 14 October his free call ended on her card too, so a
-      // caller who had asked سالم was answered by شوق.
+  /**
+   * «مكالماتك الأخيرة» on her call centre (lib/call-log.ts): one line as the line
+   * goes down, whoever put it down — the red button, the widget, or the free
+   * call's own answer. The free call's words count from the moment they were
+   * heard, so a hang-up before the answer still leaves the question to ask
+   * again. A call that failed before anything was asked on it is not kept: there
+   * was no call to go back to.
+   *
+   * «Answering» counts as up, not the clock alone: a caller who is quick is heard
+   * while the sheet is still ringing out its first moments (RING_MIN_MS), and
+   * that call goes from ringing straight to its answer.
+   */
+  const lineUp = clockRunning || phase === "answering";
+  const lineWasUp = useRef(false);
+  useEffect(() => {
+    const was = lineWasUp.current;
+    lineWasUp.current = lineUp;
+    if (!was || lineUp) return;
+    const asked = askedRef.current ?? (agentModeRef.current ? null : heardRef.current.trim() || null);
+    if (phaseRef.current === "error" && !asked) return;
+    logCall(personaRef.current, asked);
+  }, [lineUp]);
+
+  /**
+   * A question on its way to where it is answered, from this sheet.
+   *
+   * Hers: /search, her answer card and the map. His: HIS chat, which answers the
+   * question in his name — until 14 October his free call ended on her card too,
+   * so a caller who had asked سالم was answered by شوق.
+   */
+  const sendToAnswer = useCallback(
+    (q: string) => {
       const his = personaRef.current === "salem";
-      // His chat is the page this answer goes to when he is called from its
-      // header. One value for both the job write below and the hand-over, so the
-      // two cannot disagree about where the answer goes.
-      //
-      // Not only on /salem: /callcenter holds his chat inline on its «سالم» tab,
-      // and his call is placed from its header there too. Read off the path
-      // alone, that chat counted as absent, so the answer was pushed to /salem:
-      // the inline chat was unmounted with the words not yet sent in its box,
-      // and Back came home to the شوق tab (2 December's call-centre scan, C21). #salem-q
-      // is the chat's own box, in both of its modes, and nowhere else; read
-      // here, at the answer, because the tab can change between calls.
-      // A chat kept in a tab that is not showing counts as closed: the answer
-      // would land where nobody can see it (review, call-sheet-2).
-      const salemBox = document.getElementById("salem-q");
-      const salemShowing = !!salemBox && salemBox.closest("[hidden]") === null;
-      const toOpenChat = his && (pathnameRef.current.startsWith("/salem") || salemShowing);
-      // Hand the question across so she can repeat what she heard and answer
-      // without the typing debounce. Session storage rather than a query
-      // parameter: ?q= is shared and bookmarked, and this is about one spoken
-      // moment, not part of the search. His chat echoes the question as the
-      // visitor's own line, so it needs no handover.
-      if (!his) {
-        try {
-          sessionStorage.setItem("wain:asked", q);
-        } catch {
-          /* private mode — she just answers without the echo */
-        }
-      }
-      setLastQuery(q);
-      setLastAction(`${WAIN_AI_COPY.didSearch} «${q}»`);
-      setLastDone(`${WAIN_AI_COPY.didSearch} «${q}»`);
+      // His chat is the page already when he is called from its header.
+      const toOpenChat = his && pathnameRef.current.startsWith("/salem");
       // What was asked, for whichever agent the visitor turns to next; the
       // page the answer lands on writes the places it shows. Marked local: the
       // words were answered on this device and sent nowhere, so no agent is
@@ -783,12 +819,9 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
       } else {
         writeJob(jobAgentOf(personaRef.current), { asked: q, shown: [], local: true });
       }
-      // Where the push below leaves from, for the bar to wait out (barFrom).
-      barFrom.current = pathnameRef.current;
-      // His chat is already the page when he is called from its header, and
-      // a push to the same page remounts nothing: the chat reads `?q=` once,
-      // at mount, so the question was never asked (14 October). It is handed
-      // to the open chat instead.
+      // A push to the page the caller is on remounts nothing, and his chat reads
+      // `?q=` once, at mount, so the question was never asked (14 October). It is
+      // handed to the open chat instead.
       if (toOpenChat) {
         window.dispatchEvent(new CustomEvent(SALEM_ASK_EVENT, { detail: { q } }));
       } else {
@@ -796,16 +829,58 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
         // there and does not send it to his agent (the privacy page says so).
         router.push(his ? salemHandoff(q, undefined, true) : `/search?q=${encodeURIComponent(q)}`);
       }
+    },
+    [router]
+  );
+
+  /* ---- local mode: listen, then answer ------------------------------------ */
+  const finishWith = useCallback(
+    (spoken: string) => {
+      const q = spoken.trim();
+      recRef.current = null;
+      silenceRing();
+      if (!q) {
+        setErrorText(WAIN_AI_COPY.noSpeech);
+        setPhase("error");
+        return;
+      }
+      haptic("success");
+      setPhase("answering");
+      // The visitor asked out loud, so the answer speaks too: turn the voice
+      // on (quietly — the page's own summary is the reply) and let the page
+      // show the matching places. The page speaks, which is why the sheet
+      // stepping aside here is not her stopping.
+      setVoiceEnabled(true, { greet: false });
+      // Hand the question across so she can repeat what she heard and answer
+      // without the typing debounce. Session storage rather than a query
+      // parameter: ?q= is shared and bookmarked, and this is about one spoken
+      // moment, not part of the search. His chat echoes the question as the
+      // visitor's own line, so it needs no handover.
+      if (personaRef.current !== "salem") {
+        try {
+          sessionStorage.setItem("wain:asked", q);
+        } catch {
+          /* private mode — she just answers without the echo */
+        }
+      }
+      askedRef.current = q;
+      setLastQuery(q);
+      setLastAction(`${WAIN_AI_COPY.didSearch} «${q}»`);
+      setLastDone(`${WAIN_AI_COPY.didSearch} «${q}»`);
+      // Where the push below leaves from, for the bar to wait out (barFrom).
+      barFrom.current = pathnameRef.current;
+      sendToAnswer(q);
       answerTimer.current = window.setTimeout(() => {
         answerTimer.current = null;
         // Not idle: the call waits for the next question as a bar over the
         // results (see Phase). The full sheet would hide the answer it just
-        // found, and closing outright meant a walk back to /find per question.
+        // found, and closing outright meant a walk back to the call button per
+        // question.
         setPhase("answered");
         setTranscript("");
       }, ANSWER_MS);
     },
-    [router, silenceRing]
+    [sendToAnswer, silenceRing]
   );
 
   const startListening = useCallback(() => {
@@ -1015,6 +1090,24 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
     });
   }, [agentMode, dialling]);
 
+  // And the six keys, for the call that finds out it cannot listen: a refusal
+  // comes within moments of the tap, and the pad would otherwise arrive after
+  // the words that point at it, and move them.
+  const deaf = phase === "error" && CANNOT_LISTEN.has(errorText);
+  useEffect(() => {
+    if (Keys || (!dialling && !deaf)) return;
+    let alive = true;
+    import("@/components/CallKeys").then(
+      (m) => alive && setKeys(() => m.default),
+      () => {
+        /* the screen keeps its other ways on, and the next one asks again */
+      }
+    );
+    return () => {
+      alive = false;
+    };
+  }, [Keys, dialling, deaf]);
+
   useEffect(() => {
     if (!agentMode || !dialling) return;
     void loadIndex().catch(() => {
@@ -1204,6 +1297,8 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
         theirs?.(props);
         if (token === sessionToken.current) {
           sessionOpenRef.current = true;
+          // A line redialled from the widget's own Start is a new call.
+          askedRef.current = null;
           // The line is open: the sheet may say «متصل» now, and sound it.
           setLineOpen(true);
           connected();
@@ -1234,6 +1329,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
           // and the sheet used to say nothing until it was over.
           setLastAction(`${WAIN_AI_COPY.searching} «${q}»…`);
           setLastQuery(q);
+          askedRef.current = q;
           router.push(`/search?q=${encodeURIComponent(q)}`);
           let names: string[] = [];
           let total = -1;
@@ -1320,6 +1416,8 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
           setLastAction(`${WAIN_AI_COPY.didOpen} «${place.nameAr}»`);
           setLastDone(`${WAIN_AI_COPY.didOpen} «${place.nameAr}»`);
           setLastSlug(s);
+          // The place is what the call was about, when no search was.
+          askedRef.current ??= place.nameAr;
           pickInJob(agent, s, place.nameAr);
           return (
             `صفحة «${place.nameAr}» (${s}) الحين مفتوحة قدام الزائر، فيها الصور وبيانات التواصل. ` +
@@ -1408,6 +1506,10 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
       // the same switch draws both. A dashboard switch to text_only would bring
       // the box back, and with it the 16px floor below.
       el.setAttribute("text-input", "false");
+      // In the middle of our box, not in the corner of a page: the agent's own
+      // setting is bottom-right, and in this box its card stood against one
+      // side with the other half empty. The attribute outranks the config.
+      el.setAttribute("placement", "bottom");
       // Deliberately NOT `default-expanded`. Rendered for real (the published
       // 0.18.1 bundle, this agent's own widget config, 390px): collapsed, it
       // is a compact card at the bottom with a big labelled «بدء مكالمة»
@@ -1809,6 +1911,9 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
     const continuing = phaseRef.current === "answered";
     const agent = !continuing && agentEnabledFor(who) && (asked ? asked === "agent" : !refusedRef.current && callAgentAvailable());
     refusedRef.current = false;
+    // Nothing has been asked, or heard, on the line this dial opens.
+    askedRef.current = null;
+    heardRef.current = "";
     // An agent call leaves no recogniser behind: one started by an earlier tap
     // would hold the microphone, and a later redial would adopt it, dead.
     if (agent) takeLocalRecognition()?.rec.abort();
@@ -1934,7 +2039,8 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
    * and the next Tab left the page (UX survey M15, 26 November). Only on that
    * transition, never on a page's first render: a page that took focus on
    * load would move a screen reader for no reason. The bar's first button when
-   * there is a bar, else the launcher the call came from, else the page.
+   * there is a bar, else the launcher the call came from (the one of whoever was
+   * called, where a page has both), else the page.
    *
    * The bar going counts too, when its own × took it: the × goes with it, and
    * focus fell to the body there as well (2 December's call-centre scan, C36).
@@ -1955,12 +2061,13 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
     if (held && held !== document.body) return;
     const target =
       (phase === "answered" ? document.querySelector<HTMLElement>("#wain-ai-bar button") : null) ??
+      document.querySelector<HTMLElement>(`[data-shouq-launcher="${persona}"]`) ??
       document.querySelector<HTMLElement>("[data-shouq-launcher]") ??
       document.querySelector<HTMLElement>("main");
     if (!target) return;
     if (target.tagName === "MAIN" && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
     target.focus({ preventScroll: true });
-  }, [phase]);
+  }, [phase, persona]);
 
   /**
    * The bar belongs to the page the answer landed on. A caller who taps a
@@ -2048,6 +2155,15 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
     return () => root.removeAttribute("data-call-bar");
   }, [asBar]);
 
+  /** A key on the error screen. The sheet goes first, so the answer it asks for
+   *  is what is seen. Hers is said aloud, that one answer; his goes to his chat,
+   *  which reads aloud or not as its own switch says. */
+  const askByKey = (q: string) => {
+    closeSheet();
+    if (personaRef.current === "salem") sendToAnswer(q);
+    else askShouq(q, router.push);
+  };
+
   // Where a caller carries on: the place she opened, and her last search with
   // سالم. On the error screen as well as the ended one — a refusal for credits
   // in the middle of a call used to drop both (review of 7 October), and
@@ -2099,10 +2215,11 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
   );
   const againAndBack = (
     <>
+      {/* Green, as everything that places a call is. */}
       <button
         type="button"
         onClick={startCall}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-800"
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-palm-600 px-5 text-sm font-semibold text-white transition hover:bg-palm-700"
       >
         <IconPhone className="size-4" />
         {WAIN_AI_COPY.callAgain}
@@ -2195,7 +2312,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
             width={320}
             height={320}
             decoding="async"
-            className="size-9 shrink-0 rounded-full object-cover ring-2 ring-white"
+            className="size-9 shrink-0 rounded-full object-cover ring-2 ring-sun-300"
           />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-ink-900">{copy.name}</span>
@@ -2252,13 +2369,13 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
           // page underneath is fully covered either way, which is what
           // `tests/shouq-agent.test.mjs`'s "mostly behind it" note above
           // this component now reads as "entirely behind it".
-          className="wain-ai-panel fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain bg-sand-50"
+          className="wain-ai-panel fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain bg-sun-100"
         >
-          {/* The place pages' picture (23 December): a cream sky, whoever is on
-              the line in front of the sun, and the buttons on the sea. It was
-              a red bar over white, and red is the logo's, the pins' and what
-              went wrong. pt- carries the safe-area inset itself: full screen
-              means this header IS the top edge. */}
+          {/* Her card on the call centre, opened to the whole screen (23
+              December): its sky, whoever is on the line in front of the sun, and
+              the buttons on the sea. It was a red bar over white, and red is the
+              logo's, the pins' and what went wrong. pt- carries the safe-area
+              inset itself: full screen means this header IS the top edge. */}
           <header className="flex shrink-0 items-center gap-3 p-4 pt-[calc(1rem+env(safe-area-inset-top))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] text-ink-900">
             <span className="min-w-0 flex-1">
               {/* Her call is the centre's call, not hers by name: a call can
@@ -2353,216 +2470,229 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
               and the foot leave the body 157px, and the widget draws its mute
               and «إنهاء» 160px above the foot of its box, so sideways those
               two are a scroll away (under nothing; the red hang-up below is on
-              the screen throughout). */}
-          <div className="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+              the screen throughout).
+
+              The error screen is laid out from its top: what comes first there
+              is what went wrong, and on a phone on its side it was a scroll
+              above the six keys (23 December). */}
+          <div className={`flex min-h-0 flex-1 overflow-y-auto overscroll-contain pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] ${phase === "error" ? "flex-col" : "flex-col-reverse"}`}>
            <div className="mx-auto flex w-full max-w-xl shrink-0 grow flex-col pt-4">
             {(phase === "ringing" || phase === "live" || phase === "answering") && (
-              <div className="flex flex-1 flex-col text-center">
-                {/* Her photo, as on /find, with the drawn face as a small
-                    badge: the badge is what moves its mouth while she
-                    answers (`shouq--talking`), the photo is who she is.
-                    The halo breathes in place (`animate-pulse`) instead of
-                    `animate-ping`, which scaled it to 2× and laid it over
-                    the headline under the face. */}
-                <span className="relative mx-auto mt-6 grid size-24 shrink-0 place-items-center sm:size-28">
-                  {phase !== "answering" && (
-                    <span className="absolute -inset-8 animate-pulse rounded-full bg-sun-100 motion-reduce:animate-none" />
-                  )}
-                  {/* The sun she stands in front of, as every place does. */}
-                  <span className="absolute -inset-5 rounded-full bg-sun-300" />
-                  {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
-                  <img
-                    src={persona === "salem" ? "/find/salem-face.jpg" : "/find/shouq-face.jpg"}
-                    alt=""
-                    aria-hidden="true"
-                    width={320}
-                    height={320}
-                    decoding="async"
-                    className="relative size-24 rounded-full object-cover shadow-md ring-4 ring-white sm:size-28"
-                  />
-                  {/* Her drawn face is hers: his badge is a handset, sounding
-                      while he answers. The glyph was drawn on his photo too
-                      until 14 October. */}
-                  <span className="absolute -bottom-1 -end-1 grid size-9 place-items-center rounded-full bg-ink-900 text-white ring-2 ring-white">
-                    {persona === "salem" ? (
-                      <IconCall className={`size-5 ${talking ? "call--live" : ""}`} />
-                    ) : (
-                      <IconShouq className={`size-5 shouq ${talking ? "shouq--talking" : ""}`} />
-                    )}
-                  </span>
+              /* The free call has nothing under these words, so they stand in the
+                 middle of the sky; the agent's has the widget's box there. */
+              <div className={`flex flex-1 flex-col text-center ${agentMode ? "pb-4 pt-6" : "justify-center pb-6"}`}>
+                {/* The photo is who they are; the badge is what moves while they
+                    answer. Her drawn face moves its mouth (`shouq--talking`). It
+                    is hers, so his badge is a handset, sounding; the glyph was
+                    drawn on his photo too until 14 October. */}
+                {/* On an agent call the widget's box needs the room more: on a
+                    short screen the header cut the face in half, so it goes. */}
+                <span className={`mb-10 block ${agentMode ? "[@media(max-height:40rem)]:hidden" : ""}`}>
+                  <Portrait persona={persona} breathing={phase !== "answering"}>
+                    <span className="absolute -bottom-1 -end-1 grid size-9 place-items-center rounded-full bg-ink-900 text-white ring-2 ring-white">
+                      {persona === "salem" ? (
+                        <IconCall className={`size-5 ${talking ? "call--live" : ""}`} />
+                      ) : (
+                        <IconShouq className={`size-5 shouq ${talking ? "shouq--talking" : ""}`} />
+                      )}
+                    </span>
+                  </Portrait>
                 </span>
 
-                {/* No `aria-live` — the header owns the announcement.
+                {/* The free call's words, at one height whatever they are: the
+                    face is centred with them, and moved each time a line came or
+                    went under it (12px as the line opened, 14 as she heard the
+                    question). The agent's screen hangs from its top, so for it
+                    this is no box at all. */}
+                <div className={agentMode ? "contents" : "min-h-32"}>
+                  {/* No `aria-live` — the header owns the announcement.
 
-                    «على الخط — كلّمها عادي» is true of an open line only. It
-                    stayed up after the widget had ended the call, under a
-                    header that said «انتهت المكالمة» (endedByWidget changed
-                    the header, the examples and the clock, and not this), and
-                    it came up at Start, before the line had opened (lineOpen).
-                    Each of those says what the header says, in words the sheet
-                    already has. */}
-                <p className="mt-9 text-balance font-display text-xl font-semibold leading-snug text-ink-900">
-                  {phase === "ringing"
-                    ? copy.connectingLine
-                    : phase === "answering"
-                      ? copy.answering
-                      : agentMode && !started
-                        ? view === "none"
-                          ? copy.connectingLine
-                          : view === "consent"
-                            ? PRESS_ACCEPT
-                            : WAIN_AI_COPY.pressStart
-                        : agentMode && endedByWidget
-                          ? WAIN_AI_COPY.ended
-                          : agentMode && !lineOpen
+                      «على الخط — كلّمها عادي» is true of an open line only. It
+                      stayed up after the widget had ended the call, under a
+                      header that said «انتهت المكالمة» (endedByWidget changed
+                      the header, the examples and the clock, and not this), and
+                      it came up at Start, before the line had opened (lineOpen).
+                      Each of those says what the header says, in words the sheet
+                      already has. */}
+                  <p className="text-balance font-display text-2xl font-semibold leading-snug text-ink-900">
+                    {phase === "ringing"
+                      ? copy.connectingLine
+                      : phase === "answering"
+                        ? copy.answering
+                        : agentMode && !started
+                          ? view === "none"
                             ? copy.connectingLine
-                            : transcript ||
-                              (agentMode ? copy.onTheLine : WAIN_AI_COPY.listening)}
-                </p>
-                {startHint && (
-                  <p className="mt-2 text-sm font-semibold text-ink-900">
-                    {view === "consent" ? ACCEPT_NUDGE : WAIN_AI_COPY.startNudge}
+                            : view === "consent"
+                              ? PRESS_ACCEPT
+                              : WAIN_AI_COPY.pressStart
+                          : agentMode && endedByWidget
+                            ? WAIN_AI_COPY.ended
+                            : agentMode && !lineOpen
+                              ? copy.connectingLine
+                              : transcript ||
+                                (agentMode ? copy.onTheLine : WAIN_AI_COPY.listening)}
                   </p>
-                )}
-                {/* Ringing is the one moment with nothing to hear and nothing
-                    to do, so it carries what she is for; once she is on the
-                    line, the short examples are enough. */}
-                {phase === "ringing" && (
-                  <p className="mt-1 text-xs leading-relaxed text-ink-500">
-                    {copy.greeting}
-                  </p>
-                )}
-                {phase === "live" && !transcript && (!agentMode || (lineOpen && !endedByWidget)) && (
-                  <p className="mt-1 text-xs text-ink-500">{WAIN_AI_COPY.listeningExamples}</p>
-                )}
+                  {startHint && (
+                    <p className="mt-2 text-sm font-semibold text-ink-900">
+                      {view === "consent" ? ACCEPT_NUDGE : WAIN_AI_COPY.startNudge}
+                    </p>
+                  )}
+                  {/* Ringing is the one moment with nothing to hear and nothing
+                      to do, so it carries what she is for; once she is on the
+                      line, the short examples are enough. */}
+                  {phase === "ringing" && (
+                    <p className="mt-1.5 text-balance text-sm leading-relaxed text-ink-600">
+                      {copy.greeting}
+                    </p>
+                  )}
+                  {phase === "live" && !transcript && (!agentMode || (lineOpen && !endedByWidget)) && (
+                    <p className="mt-1.5 text-sm text-ink-600">{WAIN_AI_COPY.listeningExamples}</p>
+                  )}
 
-                {/* Agent mode puts the conversation itself here. */}
-                {/* Once she is on the line the slot takes the spare height
-                    (`flex-1`) for the conversation. Before that it holds one
-                    button, so it is centred in the free space (`my-auto`) and
-                    carries a ring: «بدء مكالمة» is inside it and is the
-                    one thing to press, so the box is what gets pointed at
-                    rather than the page around it. Not while the widget has
-                    drawn nothing: the ring pointed at an empty box (2 December's scan, C4).
-                    Each class whole in its own string: Tailwind reads class
-                    names out of the source as text, and «h-44» glued to a `${`
-                    was not one, so no height was written for it, the box
-                    shrank to its padding and the widget's Start was clipped out
-                    of it (review of the C4 fix, measured on the agent build). */}
-                {agentMode && (
-                  <div
-                    onClickCapture={() => setReached(true)}
-                    className={`wain-ai-slot flex flex-col justify-center rounded-3xl bg-sand-100 p-3 ${
-                      phase === "live" && !started && !reached
-                        ? view === "none"
-                          ? "my-auto h-44"
-                          : "my-auto h-44 ring-2 ring-sun-400"
-                        : "mt-4 min-h-[19rem] flex-1"
-                    }`}
-                  >
-                    {agentReady ? (
-                      <div ref={slotRef} />
-                    ) : (
-                      <p className="py-4 text-center text-sm font-semibold text-ink-500">
-                        {copy.loading}
-                      </p>
-                    )}
-                  </div>
-                )}
+                  {/* The gap under the words is its own, not the box's margin: a
+                      short screen has no free height for `my-auto` to share,
+                      and the box touched the words. */}
+                  {agentMode && <span aria-hidden="true" className="h-4 shrink-0" />}
+                  {/* Agent mode puts the conversation itself here. */}
+                  {/* Once she is on the line the slot takes the spare height
+                      (`flex-1`) for the conversation. Before that it holds one
+                      button, so it is centred in the free space (`my-auto`) and
+                      carries a ring: «بدء مكالمة» is inside it and is the
+                      one thing to press, so the box is what gets pointed at
+                      rather than the page around it. Not while the widget has
+                      drawn nothing: the ring pointed at an empty box (2 December's scan, C4).
+                      Each class whole in its own string: Tailwind reads class
+                      names out of the source as text, and a height glued to a `${`
+                      was not one, so no height was written for it, the box
+                      shrank to its padding and the widget's Start was clipped out
+                      of it (review of the C4 fix, measured on the agent build).
+                      The consent sheet is the tallest thing the widget draws
+                      here, so the box gives some height back once it is gone. */}
+                  {agentMode && (
+                    <div
+                      onClickCapture={() => setReached(true)}
+                      className={`wain-ai-slot flex flex-col justify-center rounded-3xl bg-white p-3 ${
+                        phase === "live" && !started && !reached
+                          ? view === "none"
+                            ? "my-auto h-36"
+                            : "my-auto h-36 ring-2 ring-sun-400"
+                          : lineOpen
+                            ? "min-h-[17rem] flex-1"
+                            : "min-h-[19rem] flex-1"
+                      }`}
+                    >
+                      {agentReady ? (
+                        <div ref={slotRef} />
+                      ) : (
+                        <p className="py-4 text-center text-sm font-semibold text-ink-500">
+                          {copy.loading}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
-                {/* What she changed on the page under this sheet. Its own
-                    live region rather than the header's: it is different news
-                    from «the call is connected», and the two never fire at
-                    the same moment — a tool only runs on a call that has
-                    already announced itself live.
+                  {/* What she changed on the page under this sheet. Its own
+                      live region rather than the header's: it is different news
+                      from «the call is connected», and the two never fire at
+                      the same moment — a tool only runs on a call that has
+                      already announced itself live.
 
-                    On an agent call the region is there from the start and
-                    the line arrives inside it. It used to be created already
-                    holding its text, and a region that is born full is an
-                    insertion, not a change: the first thing she did on a call
-                    (open_place's line, or the «أدوّر لك…» before a search)
-                    was commonly not read out. The wrapper has no class and
-                    the column has no gap, so empty it takes no room. The free
-                    call keeps the old shape on purpose: its one line comes
-                    with «شوق ترد…» in the header, and it is the bar's and the
-                    page's turn to speak after that. */}
-                {agentMode ? (
-                  <div aria-live="polite" data-last-action="">
-                    {lastAction && (
-                      <p className="mt-3 rounded-xl bg-sun-50 px-3 py-2 text-xs font-semibold leading-relaxed text-ink-900">
+                      On an agent call the region is there from the start and
+                      the line arrives inside it. It used to be created already
+                      holding its text, and a region that is born full is an
+                      insertion, not a change: the first thing she did on a call
+                      (open_place's line, or the «أدوّر لك…» before a search)
+                      was commonly not read out. The wrapper has no class and
+                      the column has no gap, so empty it takes no room. The free
+                      call keeps the old shape on purpose: its one line comes
+                      with «شوق ترد…» in the header, and it is the bar's and the
+                      page's turn to speak after that. */}
+                  {agentMode ? (
+                    <div aria-live="polite" data-last-action="">
+                      {lastAction && (
+                        <p className="mt-3 rounded-xl bg-white px-3 py-2 text-xs font-semibold leading-relaxed text-ink-900">
+                          {lastAction}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    lastAction && (
+                      <p
+                        aria-live="polite"
+                        className="mt-3 rounded-xl bg-white px-3 py-2 text-xs font-semibold leading-relaxed text-ink-900"
+                      >
                         {lastAction}
                       </p>
-                    )}
-                  </div>
-                ) : (
-                  lastAction && (
-                    <p
-                      aria-live="polite"
-                      className="mt-3 rounded-xl bg-sun-50 px-3 py-2 text-xs font-semibold leading-relaxed text-ink-900"
-                    >
-                      {lastAction}
-                    </p>
-                  )
-                )}
+                    )
+                  )}
+                </div>
 
                 {/* The free space the buttons' `mt-auto` used to share with
                     the slot's `my-auto`: they moved to the foot below, and
                     this keeps the waiting slot where it sat. */}
-                <span aria-hidden="true" className="mt-auto" />
+                {agentMode && <span aria-hidden="true" className="mt-auto" />}
               </div>
             )}
 
             {phase === "ended" && (
-              <div className="my-auto text-center">
-                <p className="py-2 font-display text-lg font-semibold text-ink-900">
+              <div className="my-auto pb-6 pt-2 text-center">
+                <Portrait persona={persona} small />
+                <p className="mt-7 font-display text-2xl font-semibold text-ink-900">
                   {WAIN_AI_COPY.ended}
                 </p>
-                <p className="text-sm text-ink-500" dir="ltr">
+                <p className="mt-0.5 text-sm text-ink-600" dir="ltr">
                   {callDuration(seconds)}
                 </p>
                 {/* What she last DID to the page behind this sheet — the one
                     thing a caller who hangs up wants to find again (lastDone). */}
                 {lastDone && (
-                  <p className="mx-auto mt-3 max-w-xs rounded-xl bg-sun-50 px-3 py-2 text-xs font-semibold leading-relaxed text-ink-900">
+                  <p className="mx-auto mt-3 max-w-xs rounded-xl bg-white px-3 py-2 text-xs font-semibold leading-relaxed text-ink-900">
                     {lastDone}
                   </p>
                 )}
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  {carryOn}
-                  {againAndBack}
-                </div>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">{carryOn}</div>
               </div>
             )}
 
             {phase === "error" && (
-              <div className="my-auto text-center">
-                <p className="py-2 text-sm font-semibold text-ink-600" role="alert">
+              <div className="my-auto pb-4 pt-2 text-center">
+                {/* The face goes first where the screen is short (320×568, or a
+                    phone on its side): the six keys are the way on, and it is
+                    not. */}
+                <span className={`mb-6 block ${deaf ? "[@media(max-height:40rem)]:hidden" : ""}`}>
+                  <Portrait persona={persona} small />
+                </span>
+                <p className="text-balance text-base font-semibold leading-snug text-ink-900" role="alert">
                   {errorText}
                 </p>
-                {/* When the browser cannot listen at all, another call fails the
-                    same way. Typing to سالم answers the same question. That
-                    case is `unsupported`, and the condition left it out, so
-                    the one way on offered was the redial (2 December's call-centre
-                    scan, C7). Not on his own call: his box is the page. */}
-                {(errorText === WAIN_AI_COPY.speechOff ||
-                  errorText === SPEECH_OFF_APPLE ||
-                  errorText === copy.callFailed ||
-                  (errorText === WAIN_AI_COPY.unsupported && persona !== "salem")) && (
-                  <Link
-                    href="/salem"
-                    onClick={closeSheet}
-                    className="mb-2 inline-flex min-h-11 items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
-                  >
-                    {WAIN_AI_COPY.typeToSalem}
-                  </Link>
+                {/* She cannot hear this caller, so the call goes on without a
+                    voice: the pad of her call centre, and the answer it gives. */}
+                {deaf && Keys && (
+                  <div className="mx-auto mt-4 max-w-sm">
+                    <p className="mb-2 text-sm text-ink-600">{PRESS_A_KEY}</p>
+                    <Keys onKey={askByKey} />
+                  </div>
                 )}
-                <div className="mt-2 flex flex-wrap justify-center gap-2">
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  {/* When the browser cannot listen at all, another call fails the
+                      same way. Typing to سالم answers the same question. That
+                      case is `unsupported`, and the condition left it out, so
+                      the one way on offered was the redial (2 December's call-centre
+                      scan, C7). Not on his page, where his box is already; his
+                      call from his card on the call centre is not on it. */}
+                  {(errorText === WAIN_AI_COPY.speechOff ||
+                    errorText === SPEECH_OFF_APPLE ||
+                    errorText === copy.callFailed ||
+                    (errorText === WAIN_AI_COPY.unsupported && !pathname.startsWith("/salem"))) && (
+                    <Link
+                      href="/salem"
+                      onClick={closeSheet}
+                      className="inline-flex min-h-11 items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+                    >
+                      {WAIN_AI_COPY.typeToSalem}
+                    </Link>
+                  )}
                   {carryOn}
-                  {/* A browser that cannot listen fails the free call the same
-                      way every time, so its redial is not offered — unless
-                      this persona has an agent, which needs no recogniser and
-                      a redial can reach once a refusal's quarter hour is up. */}
-                  {errorText === WAIN_AI_COPY.unsupported && !agentEnabledFor(persona) ? backButton : againAndBack}
                 </div>
               </div>
             )}
@@ -2576,6 +2706,18 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
               out of sight (2 December's call-centre scan, C31). */}
           <div className="shrink-0 border-t-[3px] border-ink-900 bg-sea-400 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <div className="mx-auto w-full max-w-xl">
+              {/* The last two screens' buttons, where every other screen of the
+                  sheet has its own. They stood in the middle of the page, over a
+                  strip of sea with nothing on it. A browser that cannot listen
+                  fails the free call the same way every time, so its redial is
+                  not offered — unless this persona has an agent, which needs no
+                  recogniser and a redial can reach once a refusal's quarter hour
+                  is up. */}
+              {(phase === "ended" || phase === "error") && (
+                <div className="flex flex-wrap justify-center gap-2 pt-4">
+                  {phase === "error" && errorText === WAIN_AI_COPY.unsupported && !agentEnabledFor(persona) ? backButton : againAndBack}
+                </div>
+              )}
               {(phase === "ringing" || phase === "live" || phase === "answering") && (
                 /* The buttons, full width, one column: two 44px targets with a
                    gap between them, not two small pills side by side that can

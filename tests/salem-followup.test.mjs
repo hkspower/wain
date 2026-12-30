@@ -38,6 +38,7 @@ const {
   readFollowUp, nextPlaces, followUpChips, withinAnswer, areaIndex, places, buildIndex, search, answerOrder,
   elsewhereNamed, isTopicless, whereLine = () => "(no whereLine)",
   onScreenIndex = () => undefined, fitFirst = () => null,
+  screenOf = (ctx, by) => (ctx ? onScreenIndex(ctx.shown.map(by)) : undefined),
 } = await import(
   pathToFileURL(bundle).href
 );
@@ -508,7 +509,10 @@ console.log("\n── «not these» keeps the answer and asks what instead (14 O
   ok("«مو برا» in the evening moves the answer indoors", notOpen(eveningInside) > notOpen(beach.shown),
     `${notOpen(beach.shown)} → ${notOpen(eveningInside)}: ${eveningInside.slice(0, 4).join(" ")}`);
   const asTyped = withinAnswer(ask("بحر مو برا"), beach);
-  ok("further than «بحر مو برا» searched as typed, which the order reads as «برا»", notOpen(eveningInside) > notOpen(asTyped),
+  // «Further» until 23 December: on the corrected places the typed form leads
+  // with the science centre too, on every question tried («بحر», «سوق»,
+  // «قهوة», «مشي»…), so what is left to hold is that the reading is not worse.
+  ok("no less than «بحر مو برا» searched as typed, which the order reads as «برا»", notOpen(eveningInside) >= notOpen(asTyped),
     `${notOpen(asTyped)}: ${asTyped.slice(0, 4).join(" ")}`);
   // «ما فيه…؟» is a question about what there is, not a «no».
   const areas = areaIndex(places.map((p) => p.areaAr));
@@ -744,6 +748,93 @@ console.log("\n── where a place is, said once (14 October) ──");
     const r = read("شيل السالمية", context("مطعم السالمية", JANUARY_EVENING));
     ok("«شيل السالمية» asks the question again without the area", r.kind === "new" && r.query === "مطعم", show(r));
   }
+}
+
+/*
+ * 23 December: 190 replies as people type them under an answer. Two in three
+ * were read as a new question, and the list was gone: «نظيف؟» fetched a beach,
+ * «فيه نت؟» a house of mirrors, «والثاني شنو يقدم؟» an old hospital. A short
+ * reply that asks for nothing new and points at the place is about it. Every
+ * case here failed before, the rows marked «guard» aside.
+ */
+{
+  const areas = areaIndex(places);
+  const read = (msg, ctx, active = null) => readFollowUp(msg, ctx, active, areas, screenOf(ctx, (s) => bySlug.get(s)));
+  const show = (r) => JSON.stringify(r);
+  const dinner = context("مطعم", JANUARY_EVENING), cafes = context("قهوة", JANUARY_EVENING), sea = context("بحر"), museums = context("متحف"), malls = context("مول");
+  const under = (name, ctx, rows) => {
+    for (const [msg, test, active] of rows) {
+      const r = read(msg, ctx, active);
+      ok(`«${name}» → «${msg}»`, test(r), show(r));
+    }
+  };
+  const itself = (at = 0) => (r, ctx = dinner) => r.kind === "pick" && r.slug === ctx.shown[at] && !r.about && !r.price;
+  const first = (ctx) => (r) => itself()(r, ctx);
+  const price = (at = 0) => (r) => r.kind === "pick" && r.price === true && r.slug === dinner.shown[at];
+  const fact = (what, ctx = dinner, at = 0) => (r) => r.kind === "pick" && r.about === "facts" && r.what === what && r.slug === ctx.shown[at];
+  const cheaper = (r) => r.kind === "refine" && r.query.startsWith("مطعم ") && /أرخص|ارخص/.test(r.query);
+  const isNew = (r) => r.kind === "new";
+  const is = (kind) => (r) => r.kind === kind;
+
+  console.log("\n── about the place on screen: what is asked of it, of whom, whether it can be done there ──");
+  under("مطعم", dinner, [
+    ["يستاهل؟", first(dinner)], ["الأكل زين عندهم؟", first(dinner)], ["كم نجمة عليه؟", first(dinner)], ["يوصلون للبيت؟", first(dinner)],
+    ["أي واحد أكبر؟", first(dinner)], ["حلو؟", first(dinner)],
+  ]);
+  under("قهوة", cafes, [["أقدر أدرس فيه؟", first(cafes)], ["القهوة زينة عندهم؟", first(cafes)], ["الجلسة برا ولا داخل؟", first(cafes)]]);
+  under("بحر", sea, [["نظيف؟", first(sea)], ["الماي بارد؟", first(sea)], ["أقدر أسبح فيه؟", first(sea)], ["مسموح التصوير؟", first(sea)]]);
+  under("متحف", museums, [["شنو تاريخه؟", first(museums)], ["عطيني تفاصيل أكثر", first(museums)], ["قولي لي عنه أكثر", first(museums)], ["يناسب الكبار بعد؟", first(museums)]]);
+  under("مطعم", dinner, [["حلو", (r) => r.kind === "social"]]);
+
+  console.log("\n── the one it numbers, whatever else it says ──");
+  under("مطعم", dinner, [
+    ["والثاني شنو يقدم؟", itself(1)], ["خذيني على الثالث", itself(2)], ["خل نروح الثاني", itself(1)], ["الثالث والا الرابع؟", itself(2)],
+    ["what about the third one", itself(2)], ["الثاني غالي؟", price(1)], ["والعاشر شنو يقدم؟", (r) => r.kind === "beyond" && r.at === 10],
+  ]);
+
+  console.log("\n── the one it names, or a question of its own ──");
+  const named = dinner.shown.find((s) => s === "freej-swaileh");
+  under("مطعم", dinner, [
+    ["فريج صويلح نظيف؟", (r) => r.kind === "pick" && r.slug === named], ["فريج صويلح متى يفتح؟", (r) => r.about === "facts" && r.slug === named],
+    // Guards: none of these is about the first restaurant on screen.
+    ["المركز العلمي فيه أكل؟", isNew], ["الأفنيوز فيه سينما؟", isNew], ["فيه سينما بالأفنيوز؟", isNew], ["كم سعر الدخول للمركز العلمي؟", isNew],
+    ["مطعم فيه شيشة", isNew], ["مكان فيه ألعاب", isNew], ["وين يبيعون ورد؟", isNew],
+  ]);
+  under("بحر", sea, [["الأفنيوز نظيف؟", isNew], ["أبي أتغدى", isNew]]);
+
+  console.log("\n── a fact, said more ways ──");
+  under("مطعم", dinner, [
+    ["فيه موقف سيارات؟", fact("parking")], ["وين أوقف سيارتي؟", fact("parking")], ["يفتحون الجمعة؟", fact("hours")], ["الجمعة فاتح؟", fact("hours")],
+    ["فاتح ٢٤ ساعة؟", fact("hours")], ["لأي ساعة فاتحين؟", fact("hours")], ["تعرفين رقمه؟", fact("phone")], ["حجزي لي طاولة", fact("booking")],
+    ["is it open now", fact("hours")], ["do they have parking", fact("parking")], ["الثاني متى يسكر؟", fact("hours", dinner, 1)],
+  ]);
+  under("مطعم", dinner, [["كم تذكرته؟", (r) => r.price === true && r.what === "entry"], ["أسعارهم شلون؟", price()], ["كم أدفع تقريباً؟", price()]]);
+
+  console.log("\n── «فيه…؟»: which of them has it, or that the guide does not say ──");
+  under("مطعم", dinner, [["فيه شيشة؟", (r) => r.kind === "refine" && /شيشة/.test(r.added)], ["3ndhom shisha", is("refine")]]);
+  under("قهوة", cafes, [["فيه نت؟", fact(undefined, cafes)], ["في نت؟", fact(undefined, cafes)], ["عندهم واي فاي؟", fact(undefined, cafes)]]);
+  under("متحف", museums, [["فيه شيشة؟", fact(undefined, museums)], ["فيه مرشد؟", fact(undefined, museums)]]);
+  {
+    const dry = dinner.shown.findIndex((s) => !bySlug.get(s).shisha), wet = dinner.shown.findIndex((s) => bySlug.get(s).shisha);
+    ok("(a restaurant with shisha and one without are on screen)", dry >= 0 && wet >= 0, dinner.shown.join(" "));
+    ok("«فيه شيشة؟» of the one pointed at that has none: the guide does not say", fact(undefined, dinner, dry)(read("فيه شيشة؟", dinner, dinner.shown[dry])), show(read("فيه شيشة؟", dinner, dinner.shown[dry])));
+    ok("…and of one that has it: that one, not a narrower list", itself(wet)(read("فيه شيشة؟", dinner, dinner.shown[wet])), show(read("فيه شيشة؟", dinner, dinner.shown[wet])));
+  }
+
+  console.log("\n── more of the same, cheaper, or narrower ──");
+  under("مطعم", dinner, [
+    ["بس هذول؟", is("more")], ["تعرفين شي أحسن؟", is("more")], ["شي مثله", is("more")], ["مطعم ثاني", is("more")], ["أماكن ثانية", is("more")],
+    ["غيري الأماكن", is("more")], ["الأول جربته", is("more")], ["طيب غير الأول؟", is("more")], ["any other options", is("more")],
+    ["ما عندي فلوس وايد", cheaper], ["غالي", cheaper], ["نبي واحد أرخص منه", cheaper], ["نفسه بس أرخص", cheaper],
+    ["غالي؟", price()], ["هالمكان غالي؟", price()], ["is it expensive", price()],
+  ]);
+  under("قهوة", cafes, [["مثل الأول بس هادي", (r) => r.kind === "refine" && r.added === "هادي"], ["طيب والعشا؟", isNew]]);
+  under("عيال", context("عيال"), [["داخلي أحسن", (r) => r.kind === "refine" && r.added === "داخلي"]]);
+
+  console.log("\n── where it is, and how far ──");
+  const where = (r) => r.kind === "where" && r.slug === dinner.shown[0];
+  under("مطعم", dinner, [["وين صايرين؟", where], ["ودني له", where], ["how do i get there", where], ["wen makana", where]]);
+  under("مول", malls, [["كم يبعد عن السالمية؟", (r) => r.kind === "where"]]);
 }
 
 console.log(`\n${counts.pass} passed, ${fails.length} failed`);

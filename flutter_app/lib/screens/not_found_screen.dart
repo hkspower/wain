@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
 import '../widgets/layout.dart';
+import '../widgets/page_top.dart';
 
 /// The site's 404 — «وين رايح؟» — for an unknown route or place.
 class NotFoundScreen extends StatelessWidget {
@@ -13,17 +14,22 @@ class NotFoundScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: PageColumn(
+        child: PageTop(
           child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'وين رايح؟',
-                  style: wainText(
-                    WainText.s5xl,
-                    weight: FontWeight.w700,
-                    color: WainColors.ink900,
+                const IconTile('compass', size: 72, iconSize: 36),
+                const SizedBox(height: 20),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'وين رايح؟',
+                    style: wainText(
+                      WainText.s5xl,
+                      weight: FontWeight.w700,
+                      color: WainColors.ink900,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -34,9 +40,7 @@ class NotFoundScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 FilledButton(
                   onPressed: () => context.go('/'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: WainColors.ink900,
-                  ),
+                  style: primaryButton(),
                   child: const Text('الرئيسية'),
                 ),
                 TextButton(

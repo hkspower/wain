@@ -1,7 +1,6 @@
 /**
  * The built site, open in Chromium, for the scripts that draw pictures in its
- * own letters and colours: the share cards (gen-og), the social ones and the
- * preview deck.
+ * own letters and colours: the share cards (gen-og) and the social ones.
  *
  * Chromium lays the picture out because it has the site's own Rubik and shapes
  * Arabic correctly: rasterising an SVG directly would need the font installed
@@ -25,17 +24,6 @@ const MIME = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
 export const FONT = "var(--font-arabic),system-ui,sans-serif";
 /** theme.css's colours, by name: the page a picture is laid out in carries them. */
 export const C = (name) => `var(--color-${name})`;
-
-/** How many records the list `name` holds, in the file it is written in. */
-export const count = (file, name, key) => {
-  const src = readFileSync(join(process.cwd(), file), "utf8");
-  const list = src.slice(src.indexOf(`export const ${name}`));
-  return (list.slice(0, list.indexOf("\n];")).match(new RegExp(`^ {4}${key}: "`, "gm")) || []).length;
-};
-/** The places there are to go to. One that has closed is on no list, and /about
- *  does not count it either. */
-export const openPlaces = () => count("src/lib/places.ts", "places", "slug") - count("src/lib/places.ts", "places", "closed");
-export const arabicDigits = (n) => String(n).replace(".", "٫").replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
 
 /**
  * `base` is a server that is already running; without one, out/ is served here.
@@ -76,11 +64,10 @@ export async function openSite({ name, port, base }) {
     base,
     /** A page on the site, `scale` device pixels to a CSS one. A picture is a
      *  still, so nothing under it animates, and what the pages embed from other
-     *  sites (a map, on a place's) is not asked for unless `reach` says so. The
-     *  rest are the browser's own options, for a phone. */
-    async open(scale = 1, { reach = () => false, ...more } = {}) {
-      const ctx = await browser.newContext({ deviceScaleFactor: scale, reducedMotion: "reduce", ...more });
-      await ctx.route((url) => url.protocol.startsWith("http") && !url.href.startsWith(base) && !reach(url), (r) => r.abort());
+     *  sites (a map, on a place's) is not asked for. */
+    async open(scale = 1) {
+      const ctx = await browser.newContext({ deviceScaleFactor: scale, reducedMotion: "reduce" });
+      await ctx.route((url) => url.protocol.startsWith("http") && !url.href.startsWith(base), (r) => r.abort());
       return ctx.newPage();
     },
     async close() {

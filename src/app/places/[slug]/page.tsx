@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import GeneratedPicture from "@/components/GeneratedPicture";
 import IllustrativeTag from "@/components/IllustrativeTag";
 import PlaceDrawing from "@/components/PlaceDrawing";
+import PlaceFacts, { ClosedNotice } from "@/components/PlaceFacts";
 import PlacePhoto, { PhotoCredit } from "@/components/PlacePhoto";
 import PlaceCard from "@/components/PlaceCard";
 import PlaceLive from "@/components/PlaceLive";
@@ -13,6 +14,7 @@ import {
 } from "@/lib/places";
 import { getCategory } from "@/lib/place-kit";
 import { photoOf } from "@/lib/photos";
+import { placeFacts } from "@/lib/place-facts";
 import { LANDMARKS, PLACE_SLOTS } from "@/lib/landmarks.g";
 import { shown } from "@/lib/landmark-gate";
 import { OG_BASE } from "@/lib/site-meta";
@@ -79,10 +81,10 @@ export default async function PlacePage({
   // far each one is now, and «١٫٦ · ٣٫٣ · ٢٫٠» in that order reads as a list
   // somebody forgot to sort — which it was; the number was simply never shown.
   const sameCategory = places
-    .filter((p) => p.category === place.category && p.slug !== place.slug)
+    .filter((p) => p.category === place.category && p.slug !== place.slug && !p.closed)
     .sort((a, b) => distanceKm(place, a) - distanceKm(place, b));
   const nearest = places
-    .filter((p) => p.slug !== place.slug && p.category !== place.category)
+    .filter((p) => p.slug !== place.slug && p.category !== place.category && !p.closed)
     .sort((a, b) => distanceKm(place, a) - distanceKm(place, b));
   // Four: two rows of two on a phone, one row on a computer. Three left a hole
   // in the grid at both.
@@ -142,6 +144,15 @@ export default async function PlacePage({
     </section>
   );
 
+  // What is true about going there now, from the server: the records stay off
+  // the page's script. A place that has closed says that instead.
+  const known = placeFacts(place.slug);
+  const facts = place.closed ? (
+    <ClosedNotice closed={place.closed} noteAr={known?.noteAr} />
+  ) : (
+    known && <PlaceFacts facts={known} name={place.nameAr} />
+  );
+
   return (
     <>
       <PageTop />
@@ -152,6 +163,7 @@ export default async function PlacePage({
         art={art}
         /* Renders nothing unless the photograph's licence needs it named. */
         credit={<PhotoCredit slug={place.slug} />}
+        facts={facts}
         related={relatedNode}
         relatedPlaces={related}
       />

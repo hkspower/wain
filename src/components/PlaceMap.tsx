@@ -1,6 +1,7 @@
 import PlaceMapFrame from "@/components/PlaceMapFrame";
 import VoiceControls, { SpeakButton } from "@/components/VoiceControls";
 import { IconMap, IconOpen } from "@/components/icons";
+import { IconRoute } from "@/components/icons-rare";
 import type { Place } from "@/lib/places";
 import { osmLink } from "@/lib/map-frame";
 import { directionsLink, whereInEnglish } from "@/lib/directions";
@@ -45,7 +46,7 @@ export default function PlaceMap({
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
           >
-            <IconMap className="size-4" />
+            <IconOpen className="size-4" />
             افتح في خرائط جوجل
           </a>
           <a
@@ -54,7 +55,7 @@ export default function PlaceMap({
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
           >
-            <IconOpen className="size-4" />
+            <IconRoute className="size-4" />
             الاتجاهات
           </a>
           <a

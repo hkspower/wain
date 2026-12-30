@@ -34,7 +34,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { logoWord } from "./lib/logo.mjs";
-import { arabicDigits, C, draw, FONT, openPlaces, openSite } from "./lib/site-page.mjs";
+import { C, draw, FONT, openSite } from "./lib/site-page.mjs";
 
 const OUT = "social";
 
@@ -61,7 +61,7 @@ const CARDS = [
   {
     id: "talaa",
     lead: "وين الطلعة اليوم؟",
-    foot: `${arabicDigits(openPlaces())} مكان بالكويت — معالم، مطاعم، قهوة، بحر وأسواق`,
+    foot: "٥٢ مكان بالكويت — معالم، مطاعم، قهوة، بحر وأسواق",
     place: "kuwait-towers",
   },
   {

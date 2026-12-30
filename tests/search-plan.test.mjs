@@ -63,6 +63,14 @@ const placeChips = (p) => placeField(p).locator('button');
 const chosenPlace = (p) => placeField(p).locator('button[aria-pressed="true"]');
 const otherPlace = (p) => placeField(p).locator('button[aria-pressed="false"]');
 
+/** A finger on a pin, by where it is drawn: on a touch screen the map reads the
+ *  finger itself and the link under it takes none (SearchMap's `pressed`). */
+const tapPin = async (p, pin) => {
+  await pin.scrollIntoViewIfNeeded();
+  const b = await pin.boundingBox();
+  await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+};
+
 console.log('\n── a search you can act on without leaving it ──');
 {
   const { ctx, p, errors } = await fresh('قهوة');
@@ -152,7 +160,7 @@ console.log('\n── the map and the panel share one target: tapping a pin reta
     // A single tap on a touch context selects rather than navigates — see
     // map-pin.test.mjs. That selection is `activeSlug`, the same state
     // SearchPlan's own `target` reads.
-    await target.loc.click();
+    await tapPin(p, target.loc);
     await p.waitForFunction(
       (w) => [...document.querySelectorAll('button[aria-pressed="true"]')].some((b) => b.textContent.trim() === w),
       target.name,
@@ -192,7 +200,8 @@ console.log('\n── a finger on a row does not move the map under it (iPhone) 
   const row = await p.evaluate((cur) => {
     const rows = [...document.querySelectorAll('a[data-result-index][href^="/places/"]')];
     const name = (cur ?? '').split(' — ')[0];
-    const i = rows.findIndex((r) => !r.textContent.includes(name));
+    // Nothing is picked on a phone until a finger picks it, so any row will do.
+    const i = name ? rows.findIndex((r) => !r.textContent.includes(name)) : 0;
     return i < 0 ? -1 : Number(rows[i].dataset.resultIndex);
   }, before);
   ok('there is a row for another place to touch', row >= 0, String(row));
@@ -238,7 +247,7 @@ console.log('\n── the LIVE map, once opened, shares the same target ──')
   }
   ok('a pin is reachable on the live map too', !!target, `${n} pins, panel on ${before}`);
   if (target) {
-    await target.loc.click();
+    await tapPin(p, target.loc);
     await p.waitForFunction(
       (w) => [...document.querySelectorAll('button[aria-pressed="true"]')].some((b) => b.textContent.trim() === w),
       target.name,

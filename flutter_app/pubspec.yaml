@@ -51,20 +51,22 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
-    # One family, weight carries the hierarchy — exactly as on the site
-    # (theme.css: «font-display … now selects weight, not a different
-    # typeface»). Weight 400 is the Regular file; there is no Medium.
-    - family: IBMPlexSansArabic
+    # One family, weight carries the hierarchy, as on the site (layout.tsx).
+    # The site's own three weights: the Arabic and Latin files the web
+    # downloads (@fontsource/rubik 5.3.1), merged into one TTF per weight with
+    # fonttools. Licence in assets/fonts/OFL.txt. There is no Medium.
+    - family: Rubik
       fonts:
-        - asset: assets/fonts/IBMPlexSansArabic-Regular.ttf
-        - asset: assets/fonts/IBMPlexSansArabic-SemiBold.ttf
+        - asset: assets/fonts/Rubik-Regular.ttf
+        - asset: assets/fonts/Rubik-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
+        - asset: assets/fonts/Rubik-Bold.ttf
           weight: 700
   assets:
     - assets/art/
     - assets/art/drawing/
     - assets/art/mark/
+    - assets/art/pin/
     - assets/art/cat-icon/
     - assets/art/icon/
     - assets/img/

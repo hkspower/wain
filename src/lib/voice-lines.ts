@@ -26,8 +26,10 @@ import type { Opener, SocialAct } from "@/lib/social";
  * `clip`: the recording that stands in for a sentence carrying the visitor's
  * own word, which no file can hold (SAID_FOR). The text is what is on screen,
  * and what the device's voice says.
+ * `say`: how it is said where that is not how it is written — «٨ ص – ١١ م» is
+ * «من ٨ الصبح لين ١١ بالليل» (spoken-times.ts).
  */
-export type SpeechPart = { key?: string; text: string; optional?: boolean; note?: boolean; clip?: string };
+export type SpeechPart = { key?: string; text: string; say?: string; optional?: boolean; note?: boolean; clip?: string };
 
 /**
  * The same sentence, prepared for a voice rather than an eye.
@@ -140,6 +142,9 @@ export const GENERIC_LINES = {
   "social-bye": "مع السلامة! تلاقيني هني إذا احتجت شي.",
   "social-ok": "تمام!",
   "social-no": "ماشي! إذا غيّرت رايك، قول لي.",
+  // Said to somebody who says they want to die (social.ts, wholeAct): no
+  // place, and no «قول لي وش تبي» after it. ١١٢ is Kuwait's emergency number.
+  "social-care": "سلامتك أهم من كل شي. كلّم أحد تثق فيه الحين، وإذا الوضع خطر اتصل على ١١٢.",
   "ask-what": "قول لي وش تبي — قهوة، بحر، مطعم، ولا طلعة عيال.",
   "ask-area": "ما أدري وين أنت بالضبط. قول لي المنطقة — السالمية، حولي، مدينة الكويت — وأدوّر لك.",
 } as const;
@@ -170,6 +175,7 @@ const SOCIAL_KEY: Record<SocialAct, keyof typeof GENERIC_LINES | "social-who" | 
   bye: "social-bye",
   ok: "social-ok",
   no: "social-no",
+  care: "social-care",
 };
 
 function keyed(key: string, persona: PersonaId, note?: boolean): SpeechPart {
@@ -210,6 +216,7 @@ type PlaceLite = {
   bestTimeAr: string;
   setting: "indoor" | "outdoor" | "mixed";
   summerOk?: boolean;
+  closed?: string;
 };
 
 // In kuwait-time.ts with the rest of the clock; re-exported so callers keep
@@ -405,6 +412,15 @@ export function answerParts(
     // Categories, areas or pages only — there is nothing to recommend, so say
     // what was matched rather than inventing a recommendation.
     return [...echo, ...open, { text: `أقرب شي لطلبك: ${hits[0].doc.title}.`, clip: "any-closest" }];
+  }
+
+  /* Asked for by its name, and there is nothing to go to: that first, and then
+     somewhere that is open. «جرّب» in front of a place shut for eleven months
+     was the worst thing she could say (23 December). */
+  if (top.closed) {
+    const next = places.find((p) => !p.closed);
+    const news: SpeechPart = { text: `${top.nameAr}: ${top.closed}`, note: !!next };
+    return [...echo, ...open, news, ...(next ? [{ key: `try-${next.slug}`, text: placeTryLine(next) }] : [])];
   }
 
   const missed: SpeechPart[] = opts.missed?.length ? [{ text: missedLine(opts.missed), note: true, clip: "any-missed" }] : [];

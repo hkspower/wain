@@ -9,6 +9,8 @@ import 'package:wain/app/app_state.dart';
 import 'package:wain/main.dart';
 import 'package:wain/map/wain_map.dart';
 
+import 'support.dart' show MapSeen;
+
 void main() {
   setUp(() => debugTileUrl = '');
   tearDown(() => debugTileUrl = null);
@@ -21,14 +23,21 @@ void main() {
     '/about',
     '/privacy',
     '/add',
-    '/find',
+    '/callcenter',
+    '/salem',
+    '/map',
+    '/map?q=ياباني',
+    '/orders',
+    '/pick?p=kuwait-towers,souq-al-mubarakiya,marina-beach',
     '/places/kuwait-towers',
     '/places/marina-beach?when=tonight-8',
   ];
-  // A map clips its pins at its own edge the way every map does, so a pin
-  // near the border reads as a short target to the guideline. The pins are
-  // held here instead: every one is a 48×48 target.
-  testWidgets('every map pin is a 48×48 target', (t) async {
+  // A pin is 32 across on purpose: where it is, is what it says. The finger is
+  // answered by the ground round it instead (map_marks.dart), and a screen
+  // reader's own by a box a finger's size; the guideline cannot measure either
+  // where the map's edge clips one.
+  testWidgets('every pin answers a finger that lands beside its head, and is a '
+      'finger\'s size to a screen reader', (t) async {
     t.view.physicalSize = const Size(390 * 3, 844 * 3);
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
@@ -38,14 +47,28 @@ void main() {
     await t.pump(const Duration(milliseconds: 500));
     await t.tap(find.byKey(const ValueKey('search-map-bar')));
     await t.pump(const Duration(milliseconds: 300));
-    final pins = find.byWidgetPredicate(
-      (w) =>
-          w.key is ValueKey<String> &&
-          (w.key! as ValueKey<String>).value.startsWith('map-pin-'),
-    );
-    expect(pins, findsWidgets);
-    for (final e in pins.evaluate()) {
-      expect(t.getSize(find.byWidget(e.widget)), const Size(48, 48));
+    Scrollable.ensureVisible(t.element(find.byType(WainMap)), alignment: 0.5);
+    await t.pump();
+    final pins = MapSeen(t).pins;
+    expect(pins.length, greaterThan(1));
+    for (final slug in pins) {
+      final size = t.getSize(find.byKey(ValueKey('map-pin-$slug')));
+      // Worked out from where the place is, so 48 to a rounding.
+      expect(size.width, closeTo(48, 0.01));
+      expect(size.height, greaterThan(47.99));
+    }
+    // On the side away from the callout of the one chosen before it: 20 from
+    // the middle of a head that is 16 across to its edge.
+    for (var i = 0; i < 2; i++) {
+      final seen = MapSeen(t);
+      final callout = t.getRect(find.byKey(const ValueKey('map-callout')));
+      final slug = pins.firstWhere(
+        (s) =>
+            s != seen.chosen && !callout.inflate(24).contains(seen.middle(s)),
+      );
+      await t.tapAt(seen.middle(slug) + const Offset(14, -14));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(MapSeen(t).chosen, slug);
     }
   });
 
