@@ -64,21 +64,25 @@ if (!existsSync(OUT)) {
 
 const rules = denyPatterns(readFileSync(HTACCESS, "utf8"));
 
-/* ── the apex redirect ─────────────────────────────────────────────────────
-   The one rewrite this file may hold (restored 14 October). Its two conditions
-   are the whole risk, so both are asserted: the bare apex host, anchored, so
-   staging and hub never match; and /api/ exempt, because a redirect answers a
-   POST by dropping its body. A second RewriteRule anywhere is refused — the header
-   forbids a catch-all, and this file is where one would go. */
+/* ── the rewrites ──────────────────────────────────────────────────────────
+   Two, and only two. The first is the apex redirect (restored 14 October): its
+   two conditions are the whole risk, so both are asserted — the bare apex host,
+   anchored, so staging and hub never match; and /api/ exempt, because a redirect
+   answers a POST by dropping its body. The second (30 December) sends a directory
+   asked for without its slash to the https www address; mod_dir's own redirect is
+   built as http behind the proxy. It matches only an EXISTING directory, GET and
+   HEAD, never /api and never a dot-path, so it is not a catch-all. A third
+   RewriteRule anywhere is refused — the header forbids a catch-all, and this file
+   is where one would go. */
 {
   const src = readFileSync(HTACCESS, "utf8");
   const allRules = [...src.matchAll(/^[ \t]*RewriteRule\b.*$/gm)].length;
   const blocks = [...src.matchAll(/<IfModule mod_rewrite\.c>([\s\S]*?)<\/IfModule>/g)].map((m) => m[1]);
   if (allRules === 0) {
     errors.push("no apex redirect in public/.htaccess — the bare wainkw.com serves a second full copy of the site");
-  } else if (allRules !== 1 || blocks.length !== 1) {
+  } else if (allRules !== 2 || blocks.length !== 1) {
     errors.push(
-      `public/.htaccess holds ${allRules} RewriteRule line(s) in ${blocks.length} mod_rewrite block(s) — the apex redirect is the only rewrite allowed`
+      `public/.htaccess holds ${allRules} RewriteRule line(s) in ${blocks.length} mod_rewrite block(s) — the apex redirect and the directory redirect are the only rewrites allowed`
     );
   } else {
     const b = blocks[0];
@@ -89,9 +93,41 @@ const rules = denyPatterns(readFileSync(HTACCESS, "utf8"));
     if (!/^[ \t]*RewriteCond\s+%\{REQUEST_URI\}\s+!\^\/api\/\s*$/m.test(b)) missing.push("the /api/ exemption");
     if (!/^[ \t]*RewriteRule\s+\^\(\.\*\)\$\s+https:\/\/www\.wainkw\.com\/\$1\s+\[L,R=308\]\s*$/m.test(b))
       missing.push("the 308 to https://www.wainkw.com/$1 (the status Traefik answers on the VPS)");
-    if (missing.length) errors.push(`the apex redirect has lost ${missing.join("; ")}`);
-    else notes.push("allowed: the one rewrite is the apex redirect — Host-keyed to wainkw.com, exempts /api/");
+    // The directory redirect (30 December). Each condition closes one way the
+    // rule could become the catch-all the header forbids, or a redirect that
+    // answers a POST or a dot-path: the www host, GET and HEAD only, /api and
+    // dot-paths excluded, and an existing directory only.
+    if (!/^[ \t]*RewriteCond\s+%\{HTTP_HOST\}\s+\^www\\\.wainkw\\\.com\$\s+\[NC\]\s*$/m.test(b))
+      missing.push("the www host condition ^www\\.wainkw\\.com$ [NC]");
+    if (!/^[ \t]*RewriteCond\s+%\{REQUEST_METHOD\}\s+\^\(GET\|HEAD\)\$\s*$/m.test(b))
+      missing.push("the GET/HEAD guard (a redirect answers a POST by dropping its body)");
+    if (!/^[ \t]*RewriteCond\s+%\{REQUEST_URI\}\s+!\^\/api\$\s*$/m.test(b))
+      missing.push("the /api exemption for the directory redirect");
+    if (!/^[ \t]*RewriteCond\s+%\{REQUEST_URI\}\s+!\^\/\\\.\s*$/m.test(b)) missing.push("the dot-path exemption");
+    if (!/^[ \t]*RewriteCond\s+%\{REQUEST_FILENAME\}\s+-d\s*$/m.test(b))
+      missing.push("the existing-directory test -d (without it the rule is a catch-all)");
+    if (!/^[ \t]*RewriteRule\s+\^\(\.\*\[\^\/\]\)\$\s+https:\/\/www\.wainkw\.com\/\$1\/\s+\[R=301,L\]\s*$/m.test(b))
+      missing.push("the 301 to https://www.wainkw.com/$1/ for a path asked for without its slash");
+    if (missing.length) errors.push(`the rewrites have lost ${missing.join("; ")}`);
+    else
+      notes.push(
+        "allowed: two rewrites — the apex redirect (Host-keyed to wainkw.com, exempts /api/) and the www directory redirect to https (existing directories only, GET and HEAD, never /api or a dot-path)"
+      );
   }
+}
+
+/* ── /shoug ──────────────────────────────────────────────────────────────────
+   The proxy answers /shoug on the VPS, but this line is what Apache answers
+   wherever the proxy does not, and an Apache-built Location is http behind it.
+   So the target is absolute https, and an edit that makes it relative again fails
+   here. */
+{
+  const src = readFileSync(HTACCESS, "utf8");
+  if (!/^RedirectMatch 301 \^\/shoug\(\/\.\*\)\?\$ https:\/\/www\.wainkw\.com\/find\/\s*$/m.test(src))
+    errors.push(
+      "the /shoug redirect is not an absolute https://www.wainkw.com/find/ — Apache builds a relative Location as http behind the proxy"
+    );
+  else notes.push("allowed: /shoug goes to https://www.wainkw.com/find/ (absolute, so never http)");
 }
 
 /** Every file the export ships, as repo-relative paths. */

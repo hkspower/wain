@@ -6954,3 +6954,15 @@ Asked as «re arrange website strecters», answered «css and htaccess and sitem
 - **The sitemap.** `src/app/sitemap.ts` is one ordered table of the pages and their priorities, then the places. The generated sitemap.xml is byte-identical.
 - **Gates.** `npm run build` (free) and `npm run scan` both exit 0, including `audit:css` (no errors) and `audit:htaccess` (no problems). The 68 built pages are identical once their scripts are removed and the build id is replaced. One place page differs only in the serialised data its scripts carry (the order of references in Next's flight payload), not in what is drawn.
 - **Not changed.** The scan rewrites `docs/icons.png` and `docs/place-icons.png`; they were restored with `git checkout --`, as before.
+
+## The directory redirect on www, and the .htaccess fix — 30 December (in the repository; not deployed)
+
+Asked as «fix htaccess add www». The live site sent a visitor who asked for a directory without its slash to the wrong scheme: `https://www.wainkw.com/explore` answered 301 to `http://www.wainkw.com/explore/`, and only then did Traefik move the visitor to https, a second hop, the first over plain http. The cause is mod_dir's own redirect. Apache builds that Location from the connection, and behind the proxy the connection is plain http. Measured today on the live site through the edge, and reproduced under Apache 2.4.58 with the file as it stood, before any change.
+
+`public/.htaccess` now sends a directory asked for without its slash straight to `https://www.wainkw.com/<path>/`. It matches only an existing directory (`-d`), so a missing page is still a 404 and the rule is not a catch-all. It applies to GET and HEAD only, because a redirect drops a POST body. `/api` is excluded, as it is for the apex, and a dot-path is left to the 404 rule. The apex 308 is unchanged: a rewrite whose substitution has no `?` keeps the original query string, so it needs no flag. The `/shoug` redirect's target is absolute for the same reason.
+
+`scripts/audit-htaccess.mjs` allows exactly these two rewrites, asserts each condition, refuses a third, and asserts the absolute `/shoug` target. Red first: the file as it stood failed both new checks (exit 1, 2 problems). The edited file passes (0 problems).
+
+Apache 2.4.58, the old file against the new, 23 probes each, diffed. The only lines that change are the directory redirects on www (`/explore` for GET, HEAD and `?q=`, `/search`, `/places/…`, `/_next/static`) and `/shoug`, which now go to https. Unchanged: POST to `/explore`, `/api`, a missing `/nope` (still 404), `/.git/config` (403), the apex 308s with the query kept, and `/api/wain.php` on both hosts.
+
+Not live. The VPS serves the owner's copy of the docroot. The next deploy carries this file, and the zip's `.htaccess` replaces the one on the server. Until then the site still answers `Location: http://…`. The «Low, not changed» note under «The .htaccess check — 30 December» is out of date: the rule it said the audit did not allow is now allowed, and written.

@@ -67,13 +67,33 @@ DirectoryIndex index.html
 #     (measured: 308 to https://www.wainkw.com/404.html). Harmless while the
 #     endpoints exist.
 #
-# `audit:htaccess` holds this block to that shape: it must be the file's only
-# rewrite, and both conditions must be present.
+# `audit:htaccess` holds the two rewrites to those shapes and refuses a third.
+#
+# The directory redirect. A directory asked for without its slash — /explore,
+# not /explore/ — is the other redirect a visitor meets on this site, and
+# mod_dir answers it with its own 301. Apache builds that Location from the
+# connection, which behind the proxy is plain http. Measured on 30 December 2026
+# against this file under Apache 2.4.58: https://www.wainkw.com/explore answered
+# 301 to http://www.wainkw.com/explore/, so the visitor took a second hop, over
+# plain http, to reach the page. The rule below sends it straight to
+# https://www.wainkw.com/explore/. What makes it safe to have is the -d test:
+# only an EXISTING directory is redirected, so a missing page is still a 404 and
+# this is not a catch-all. GET and HEAD only, because a redirect answers a POST
+# by dropping its body; /api is excluded for the same reason as the apex; a
+# dot-path is left to the 404 rule further down.
 <IfModule mod_rewrite.c>
   RewriteEngine On
+
   RewriteCond %{HTTP_HOST} ^wainkw\.com$ [NC]
   RewriteCond %{REQUEST_URI} !^/api/
   RewriteRule ^(.*)$ https://www.wainkw.com/$1 [L,R=308]
+
+  RewriteCond %{HTTP_HOST} ^www\.wainkw\.com$ [NC]
+  RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+  RewriteCond %{REQUEST_URI} !^/api$
+  RewriteCond %{REQUEST_URI} !^/\.
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^(.*[^/])$ https://www.wainkw.com/$1/ [R=301,L]
 </IfModule>
 
 # ---- /shoug/ is closed -----------------------------------------------------
@@ -86,7 +106,9 @@ DirectoryIndex index.html
 # <domain>/storage/, and this sends anything still pointing at /shoug/ — the
 # hub's own «كلّم شوق» links, a search engine's copy of the indexed page — to
 # her real page, /find/, rather than to a 404. 301 because it is permanent.
-RedirectMatch 301 ^/shoug(/.*)?$ /find/
+# The target is absolute: Apache builds a relative Location as http behind the
+# proxy, and this line is what answers wherever the proxy does not.
+RedirectMatch 301 ^/shoug(/.*)?$ https://www.wainkw.com/find/
 
 # Never serve this file itself.
 <Files ".htaccess">
