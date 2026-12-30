@@ -2455,3 +2455,18 @@ Read-only, 06:22 UTC: every live file fingerprinted and matched against every co
 - Not reviewed as a whole: the independent review of the final version had not run before this deploy. The order-page suite was at 2064/1 (the one failure: a mutation check of the invoice placeholder, not the page).
 - Rendered live check afterwards (Playwright on the VPS, read-only, `ops/live-release-check-1223.mjs`): 449 checks, 0 failures.
 - Hero commit `20f8916e4` is on the working branch; the earlier commit `950284de0` is included.
+
+## Session record (2026-12-30: invoice API, backfill, KNET checks) — saved by user request
+
+- **Invoice API DEPLOYED IN PLACE 2026-12-30 16:15 UTC** (no release, no snapshot: the live API is a mix of files that match no commit).
+  `scripts/invoice-api-inplace.mjs` patched six live files (`store.php`, `api.php`, `admin.php`, `knet/knet.php`, `pay/callback.php`,
+  `api/.htaccess`) and added `api/invoice-number.php`. Backup `/docker/sporta/backups/invoice-api-20261230T161521Z`. `PATCH_APPLY_OK`;
+  products 32, invoice route answers, the include is denied directly. Undo: `node scripts/invoice-api-inplace.mjs undo --live /sporta/site --backup <that folder>`.
+- **Invoice backfill DONE 2026-12-30 16:23 UTC:** `scripts/invoice-backfill.php` numbered the 81 paid orders that had none (`INV-000001`..`INV-000081`,
+  in payment order). Backup `/docker/sporta/backups/invoice-backfill-20261230T162339Z/before.json` (contains order dates; keep private).
+  Checks: none shared, none missing, counter 81. Orders, prices and stock untouched.
+- **KNET:** `npm run test:knet` 174 checks ok, 0 FAIL (sandbox, fake bank; no live transaction). Live resource key checked READ-ONLY with
+  `scripts/knet-key-check.php`: 16 bytes, printable ASCII, not the placeholder. Its correctness against the bank is NOT proven: that needs a live
+  bank request, owner's yes first.
+- Rule: compose files must not contain `$` (a `$F` shell variable was interpolated and the job failed).
+- Rule: the in-place patch script refuses to write unless each anchor occurs exactly once in the live file; a failed run restores the backup and removes temp files.
