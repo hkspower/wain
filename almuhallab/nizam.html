@@ -445,6 +445,16 @@
       .entry > .btn, .entry > .acts { justify-self: stretch; }
       .entry > .acts .primary { flex: 1; }
     }
+
+    /* the smallest phone: a ticker of nine letters does not fit a third of a row beside two
+       costs, so the ticker takes a row and the two costs share the next; the quantity has its
+       own line and the gain keeps its figure whole */
+    @media screen and (max-width: 374px) {
+      #safi-list td[data-label="الرمز"], #safi-list td[data-label="الكمية"] { grid-column: 1 / -1; }
+      #safi-list td:is([data-label="التكلفة (فلس)"], [data-label="السعر (فلس)"]) { grid-column: span 6; }
+      #safi-list td[data-label="الربح/الخسارة (د.ك)"] { grid-column: span 8; }
+      #safi-list td[data-label="%"] { grid-column: span 4; }
+    }
     /* a company's name is longer than a figure, and six tracks then fill the row */
     @media (min-width: 641px) { label.long { grid-column: span 2; } }
     /* an address and a number written with its country need more: three to a row, not six */
@@ -525,7 +535,7 @@
        and its amount stood half a screen apart */
     .orders { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 12px; margin-top: 20px; }
     .order { display: grid; gap: 6px 16px; align-content: start; grid-template-columns: minmax(0, 1fr) auto; }
-    .order .who { display: contents; }                       /* the name beside the amount, and the facts across the card */
+    .order .who { display: contents; overflow-wrap: anywhere; }   /* the name beside the amount, and the facts across the card; a long address breaks where it must */
     .order .amount { grid-area: 1 / 2; }
     .order .who > span, .order .at, .order > .status, .order .todo { grid-column: 1 / -1; }
     .order .at, .order > .status, .order .todo { margin-top: 6px; }

@@ -38,7 +38,7 @@ body { font: 400 13px/1.6 A; color: TEXT; print-color-adjust: exact; }
 section { width: 297mm; height: 210mm; padding: 12mm 16mm; break-after: page; overflow: hidden; }
 h2 { font-size: 24px; font-weight: 800; line-height: 1.5; margin-bottom: 5mm; }
 small { font-size: 13px; font-weight: 400; color: MUTED; margin-right: 3mm; }   /* it reads the other way: its start is its left */
-.dark { background: BLACK; color: WHITE; display: grid; place-content: center; justify-items: center; text-align: center; }
+.dark { background: BLACK; color: WHITE; display: grid; place-content: center; justify-items: center; text-align: center; box-shadow: 4px 0 0 BLACK; }   /* a printed page is a fraction wider than its body: the shadow reaches the edge, and the page clips the rest */
 .dark small { color: SOFT; margin: 0; }
 .dark b { font-size: 24px; font-weight: 800; }
 .dark hr { width: 150mm; border: 0; border-top: .3mm solid #ffffff33; margin: 9mm 0; }

@@ -93,12 +93,16 @@ OWN = """
     html[dir="ltr"] .chev.go { transform: scaleX(-1); }
     html[dir="ltr"] .work .dom { margin: 0 var(--in) 0 0; }      /* its own end is the other side */
     @media (max-width: 374px), (min-width: 641px) and (max-width: 760px) { html[dir="ltr"] .work .dom { margin: 0 var(--in); } }
-    /* a project alone: its picture beside its words */
+    /* a project alone: its picture beside its words, which stand in one column in the order a phone
+       shows them: the name, the address, the line about it. Spacer rows of 1fr centre the words on the
+       picture, which sets the height */
     @media (min-width: 641px) {
-      .work:only-child { grid-column: 1 / -1; grid-template: 1fr 1fr / 1fr 1fr auto; padding: 0; }
-      .work:only-child img { grid-area: 1 / 1 / 3 / 2; margin: 0; }
-      .work:only-child h3, .work:only-child .dom { align-self: end; }
-      .work:only-child p { grid-column: 2 / -1; }
+      .work:only-child { grid-column: 1 / -1; grid-template: 1fr auto auto auto 1fr / 1fr 1fr; padding: 0; }
+      .work:only-child img { grid-area: 1 / 1 / -1 / 2; margin: 0; }
+      .work:only-child h3 { grid-area: 2 / 2; }
+      .work:only-child .dom { grid-area: 3 / 2; }
+      .work:only-child p { grid-area: 4 / 2; }
+      html .work:only-child .dom { margin: 0 var(--in); justify-self: start; }   /* level with the name and the line */
     }
     /* a conversation, as the agent would have it */
     .chat { margin: 0; padding: var(--in); display: flex; flex-direction: column; gap: 8px; }

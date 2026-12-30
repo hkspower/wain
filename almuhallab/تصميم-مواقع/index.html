@@ -450,10 +450,12 @@
       html[dir="ltr"] .work .dom { margin: 0 var(--in); }
     }
     @media (min-width: 641px) {
-      .work:only-child { grid-column: 1 / -1; grid-template: 1fr 1fr / 1fr 1fr auto; padding: 0; }
-      .work:only-child img { grid-area: 1 / 1 / 3 / 2; margin: 0; }
-      .work:only-child h3, .work:only-child .dom { align-self: end; }
-      .work:only-child p { grid-column: 2 / -1; }
+      .work:only-child { grid-column: 1 / -1; grid-template: 1fr auto auto auto 1fr / 1fr 1fr; padding: 0; }
+      .work:only-child img { grid-area: 1 / 1 / -1 / 2; margin: 0; }
+      .work:only-child h3 { grid-area: 2 / 2; }
+      .work:only-child .dom { grid-area: 3 / 2; }
+      .work:only-child p { grid-area: 4 / 2; }
+      html .work:only-child .dom { margin: 0 var(--in); justify-self: start; }
     }
   </style>
   <noscript><style>[data-lang-swap] { display: none; }</style></noscript>
