@@ -8,7 +8,7 @@
 // rowFit: a page that shows ONE row of products (the home page) passes it. The grid then draws exactly as many cards as it has
 // columns at each width, so a row is never left half full. The rule is in index.css (PRODUCT GRID 1222).
 const COLS = {
-  compact: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6',
+  compact: 'grid-cols-2 min-[600px]:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 min-[112.5rem]:grid-cols-6',
   large: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4',
 }
 

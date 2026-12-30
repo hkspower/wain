@@ -418,7 +418,7 @@ article p.card-desc { display: none; }
    cards as there are columns at each width, 2 / 3 / 4 / 5 / 6. Cumulative: each wider breakpoint shows more. */
 .universal-grid[data-row-fit] > * { display: none; }
 .universal-grid[data-row-fit] > :nth-child(-n+2) { display: flex; }
-@media (min-width: 48rem) { .universal-grid[data-row-fit] > :nth-child(-n+3) { display: flex; } }
+@media (min-width: 600px) { .universal-grid[data-row-fit] > :nth-child(-n+3) { display: flex; } }
 @media (min-width: 64rem) { .universal-grid[data-row-fit] > :nth-child(-n+4) { display: flex; } }
 @media (min-width: 96rem) { .universal-grid[data-row-fit] > :nth-child(-n+5) { display: flex; } }
 @media (min-width: 112.5rem) { .universal-grid[data-row-fit] > :nth-child(-n+6) { display: flex; } }
