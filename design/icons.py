@@ -91,13 +91,13 @@ ICONS = {
     # ── the company's own mark, from its logo: square ends, never rounded ──
     "prompt": '<path stroke-linecap="square" stroke-linejoin="miter" d="M4 6l6 6-6 6M13 18h7"/>',
     # ── where to reach us ──
-    "whatsapp": path(bubble(12.3, 11.7, 8.7, (3.6, 20.4), 158, 112)) + receiver(12.2, 11.8, .58),
+    "whatsapp": path(bubble(12.3, 11.7, 9, (3.3, 20.7), 158, 112)) + receiver(12.3, 11.8, .68),
     "instagram": box(3, 3, 18, 18, 5.5) + ring(12, 12, 4) + dot(17, 7, 1.25),
     "mail": box(3, 5, 18, 14, 3) + path("M4 7.6l6.3 5a2.7 2.7 0 0 0 3.4 0l6.3-5"),
     "handset": receiver(11.6, 12.4, 1.12),
     # ── what we make ──
     "globe": ring(12, 12, 9) + path("M3 12h18") + path("M12 3c2.7 2.6 4 5.6 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.6-4-9s1.3-6.4 4-9Z"),
-    "phone": box(6, 2.5, 12, 19, 3) + path("M11 18.2h2"),
+    "phone": box(6, 2.5, 12, 19, 3) + path("M10.5 5.6h3") + path("M11 18.2h2"),
     "bot": box(4, 8, 16, 12, 4) + path("M12 8V5") + dot(12, 3.7, 1.5) + dot(9, 14, 1.3) + dot(15, 14, 1.3),
     "pen": path("M4.2 19.8l1-4.3L16 4.7a2.35 2.35 0 0 1 3.3 3.3L8.5 18.8Z") + path("M13.6 7.1l3.3 3.3"),
     "code": path("M7.5 7l-5 5 5 5") + path("M16.5 7l5 5-5 5") + path("M13.7 4.5l-3.4 15"),
@@ -135,7 +135,7 @@ ICONS = {
     "warning": path(corners([(12, 2.6), (22.4, 20.4), (1.6, 20.4)], 2.2)) + path("M12 9.5v4") + dot(12, 17, 1.25),
     # ── read by the pictures and the films, not by a page ──
     "report": path("M13.5 2.5h-6A2.5 2.5 0 0 0 5 5v14a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 19V8Z") + path("M13.5 2.5V8H19") + path("M9 13h6") + path("M9 17h6"),
-    "chart": "".join(f'<rect x="{x}" y="{y}" width="4.5" height="{20.5 - y}" rx="1.6" fill="currentColor" stroke="none"/>' for x, y in ((3, 14), (9.75, 8.5), (16.5, 3.5))),
+    "chart": path("M3.5 4v14a2.5 2.5 0 0 0 2.5 2.5h14.5") + path("M7.5 15l3.8-4.4 3.3 2.8 5.4-6.4") + path("M15.9 6.8H20v4.1"),
     "lock": box(4.5, 10.5, 15, 11, 3) + path("M8 10.5V7a4 4 0 0 1 8 0v3.5") + dot(12, 16, 1.5),
     "shield": path("M12 2.8l7.5 2.6v6c0 4.6-2.8 8-7.5 9.8-4.7-1.8-7.5-5.2-7.5-9.8v-6Z") + path("M8.6 12l2.5 2.5 4.4-4.7"),
     "bolt": path("M13 2.5L5 13.5h6L10 21.5l8.5-11.5h-6.5Z"),
