@@ -362,7 +362,7 @@ APP = """
     .check.ok { --edge: var(--good); color: var(--good); }
     .check.bad { --edge: var(--danger); color: var(--danger); }
     .demo-banner { display: flex; gap: 12px; align-items: flex-start; --line: 1.5px; --edge: var(--amber); }
-    .demo-banner .ic, .offline-banner .ic { --s: 20; margin-top: 4px; }
+    .demo-banner .ic, .offline-banner .ic { margin-top: 4px; }
     .status, .pill, .plan-badge { padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
     /* its edge is for the page's end: black on black, «تراجع» read as one more link there */
     #toast { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: 50%; z-index: 80; width: max-content; max-width: calc(100% - 2 * var(--side));
