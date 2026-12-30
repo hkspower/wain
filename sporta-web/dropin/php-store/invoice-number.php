@@ -54,3 +54,29 @@ function store_invoice_number_issue(PDO $db, int $orderId): int
        ->execute([$orderId, $n, gmdate('Y-m-d H:i:s')]);
     return $n;
 }
+
+// NUMBER THE PAID ORDERS THAT PREDATE THE RULE. Run once, after the migration, by an owner-approved job; never by a
+// request. Orders are numbered in the order they were paid (paid_at, then id), one transaction per order, so an
+// interrupted run leaves a clean prefix and a second run continues where the first stopped. A dry run (the default)
+// only counts. An order that already holds a number is never renumbered.
+function store_invoice_backfill(PDO $db, bool $apply): array
+{
+    $pending = $db->query(
+        'select id from orders where paid_at is not null and id not in (select order_id from invoice_numbers)
+          order by paid_at, id'
+    )->fetchAll(PDO::FETCH_COLUMN);
+    if (!$apply) return ['dry_run' => true, 'would_number' => count($pending)];
+    $numbered = 0;
+    foreach ($pending as $orderId) {
+        $db->beginTransaction();
+        try {
+            store_invoice_number_issue($db, (int) $orderId);
+            $db->commit();
+            $numbered++;
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) $db->rollBack();
+            throw $e;
+        }
+    }
+    return ['dry_run' => false, 'numbered' => $numbered];
+}

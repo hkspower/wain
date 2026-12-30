@@ -2914,11 +2914,11 @@
       "needs": "rig",
       "parallelSafe": false,
       "timeoutSec": 600,
-      "minOk": 9,
+      "minOk": 13,
       "parse": "auto",
       "measuredSec": 60,
       "quick": false,
-      "note": "INVOICE NUMBERS (2026-12-30): dropin/php-store/invoice-number.php on a private MariaDB built from the install file: the sequence, one number per order, no gap after a rolled-back payment, refused outside a transaction; mutant (refusal removed) red. 9 checks, 0 FAIL.",
+      "note": "INVOICE NUMBERS (2026-12-30): dropin/php-store/invoice-number.php on a private MariaDB built from the install file: the sequence, one number per order, no gap after a rolled-back payment, refused outside a transaction; mutant (refusal removed) red. 13 checks (incl. the backfill), 0 FAIL.",
       "triggers": [
         "dropin/php-store/invoice-number.php",
         "dropin/php-store/invoice.mysql.sql",

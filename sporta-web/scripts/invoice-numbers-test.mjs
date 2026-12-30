@@ -91,6 +91,29 @@ try {
   ok(r.counter === 2 && r.max_issued === 2, `the counter (${r.counter}) equals the highest number issued (${r.max_issued})`)
   ok(r.holders === 2, `two orders hold a number, and only those (got ${r.holders})`)
 
+  // BACKFILL: the paid orders that predate the rule are numbered in the order they were paid; an unpaid one is not.
+  for (const [t, paid] of [['INVE0001', "'2026-12-29 10:00:00'"], ['INVF0001', "'2026-12-29 09:00:00'"], ['INVG0001', 'null']]) {
+    await rig.sql(`insert into orders (track_id, amount, subtotal, payment_status, payment_method, fulfilment_status, customer_name, customer_phone, customer_governorate, customer_area, created_at, paid_at) values ('${t}', 1.000, 1.000, '${paid === 'null' ? 'pending' : 'paid'}', 'cod', 'unfulfilled', 'Test', '99001122', 'capital', 'Kaifan', '2026-12-29 08:00:00', ${paid})`)
+  }
+  const bfFile = join(dir, 'backfill.php')
+  writeFileSync(bfFile, `<?php
+declare(strict_types=1);
+require ${JSON.stringify(LIB)};
+$db = new PDO('mysql:unix_socket=${rig.SOCK};dbname=race;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$num = fn(string $t) => $db->query("select n.number from invoice_numbers n join orders o on o.id = n.order_id where o.track_id = '" . $t . "'")->fetchColumn();
+$out = [];
+$out['dry'] = store_invoice_backfill($db, false);
+$out['holders_after_dry'] = (int) $db->query('select count(*) from invoice_numbers')->fetchColumn();
+$out['apply'] = store_invoice_backfill($db, true);
+$out['F'] = $num('INVF0001'); $out['E'] = $num('INVE0001'); $out['G'] = $num('INVG0001');
+$out['again'] = store_invoice_backfill($db, true);
+echo json_encode($out);
+`)
+  const bf = JSON.parse(execFileSync('php', [bfFile], { encoding: 'utf8' }).trim())
+  ok(bf.dry.would_number === 2 && bf.holders_after_dry === 2, `backfill dry run counts the two paid orders without a number and writes nothing (got ${bf.dry.would_number}, holders ${bf.holders_after_dry})`)
+  ok(bf.apply.numbered === 2 && Number(bf.F) === 3 && Number(bf.E) === 4, `backfill numbers them in the order they were paid: the earlier payment (INVF) gets 3, the later (INVE) 4 (got F=${bf.F}, E=${bf.E})`)
+  ok(bf.G === null || bf.G === false, `an unpaid order is not numbered (got ${JSON.stringify(bf.G)})`)
+  ok(bf.again.numbered === 0, `a second backfill numbers nothing (got ${bf.again.numbered})`)
   // A mutant: the transaction refusal removed. The same driver must then report "issued" outside a transaction.
   const mut = readFileSync(LIB, 'utf8').replace("if (!$db->inTransaction()) {", 'if (false) {')
   const mutFile = join(dir, 'mutant.php')
