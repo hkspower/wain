@@ -752,6 +752,13 @@ const QUICK_CHAT_GAP_MS = 2000;
 const MENU_TITLE_AT = 60;
 const MENU_ROWS_AT = 120;
 const MENU_ROW_STEP = 38;
+// A menu row that keeps focus after it opens a screen keeps it under that
+// screen, and a later A or Enter inside the screen would press the row again.
+// So the row lets go of focus before it runs.
+function blurMenuRow(): void {
+  const a = typeof document !== "undefined" ? document.activeElement : null;
+  if (a instanceof HTMLElement && a.closest("nav[aria-label='Main menu']")) a.blur();
+}
 
 export default function RaceClient() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -1113,6 +1120,22 @@ function raceCut(): { w: number; h: number } | null {
   const [creditsOpen, setCreditsOpen] = useState(false);
   // Main menu: which item the keyboard is on, and the turntable behind it
   const [menuSel, setMenuSel] = useState(0);
+  // The same index for the key and pad handlers, which read it outside a
+  // render and may read it twice before the next one.
+  const menuSelRef = useRef(0);
+  menuSelRef.current = menuSel;
+  // Move the menu selection by one step, wrapping at both ends, and bring
+  // the row into view. On a short screen the list runs past the fold, and
+  // an arrow key that moves the selection somewhere off screen does nothing
+  // a player can see.
+  const moveMenu = useCallback((from: number, step: number, count: number) => {
+    const next = (from + step + count) % count;
+    menuSelRef.current = next;
+    setMenuSel(next);
+    document
+      .querySelector<HTMLElement>(`nav[aria-label='Main menu'] [data-row='${next}']`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, []);
   const attractRef = useRef<HTMLCanvasElement>(null);
   // The rolling-car scene behind the menu is off for players (the menu is a
   // plain dark screen). Capture tools and tests that need it switch it on
@@ -2643,11 +2666,22 @@ function raceCut(): { w: number; h: number } | null {
         phase === "menu" && !garageOpen && !settingsOpen && !onboarding && !creditsOpen;
       if (menuLive && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
         e.preventDefault();
-        const n = menuItemsRef.current.length;
-        setMenuSel((s) => (s + (e.key === "ArrowDown" ? 1 : n - 1)) % n);
+        moveMenu(menuSelRef.current, e.key === "ArrowDown" ? 1 : -1, menuItemsRef.current.length);
       }
       if (menuLive && e.key === "Enter" && !e.repeat) {
-        menuItemsRef.current[menuSel]?.run();
+        // A control outside the list has focus (the gear, the hub link):
+        // Enter is that control's key, not the menu's. Left alone, it would
+        // both open that control and start the selected race.
+        const t = e.target instanceof Element ? e.target : null;
+        const elsewhere =
+          !!t && !!t.closest("button, a[href], input, select, textarea") && !t.closest("nav[aria-label='Main menu']");
+        if (!elsewhere) {
+          // The row is a button, and its own Enter activation would run the
+          // item a second time. Stop it here, where the item is run.
+          e.preventDefault();
+          blurMenuRow();
+          menuItemsRef.current[menuSelRef.current]?.run();
+        }
       }
       // Escape closes the credits the same way it closes everything else
       if (creditsOpen && e.key === "Escape") setCreditsOpen(false);
@@ -2663,7 +2697,7 @@ function raceCut(): { w: number; h: number } | null {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, startGame, result, garageOpen, painterOpen, canPaint, pauseOpen, settingsOpen, onboarding, cine, challenge, creditsOpen, menuSel, updateSetting, showMessage, dossier, quickChat, sendQuickChat]);
+  }, [phase, startGame, result, garageOpen, painterOpen, canPaint, pauseOpen, settingsOpen, onboarding, cine, challenge, creditsOpen, menuSel, moveMenu, updateSetting, showMessage, dossier, quickChat, sendQuickChat]);
 
   // The main menu proper: one list, navigable by keyboard or thumb.
   // The first item keeps the wording the whole game is introduced by —
@@ -2673,7 +2707,9 @@ function raceCut(): { w: number; h: number } | null {
       {
         key: "start",
         label: beaten > 0 ? "CONTINUE" : "START ENGINE",
-        ar: "يلا",
+        // Gulf Arabic for each. يلا is "let's go", the right word for a
+        // first start; a career in progress is كمّل, "keep going".
+        ar: beaten > 0 ? "كمّل" : "يلا",
         icon: "flag" as IconName,
         hint: "Take the Gulf Road at midnight",
         run: () => startGame(),
@@ -2737,7 +2773,7 @@ function raceCut(): { w: number; h: number } | null {
         label: "HOW TO PLAY",
         ar: "كيف تلعب",
         icon: "pad" as IconName,
-        hint: "The flash, the battle, the SP bar",
+        hint: "Driving, drift, flashing rivals and SP",
         run: () => setOnboarding(true),
       },
       {
@@ -2754,6 +2790,42 @@ function raceCut(): { w: number; h: number } | null {
   );
   const menuItemsRef = useRef(menuItems);
   menuItemsRef.current = menuItems;
+
+  // The main menu on a controller, the same way it works on a keyboard: the
+  // D-pad and the left stick move the selection, and the bottom face button
+  // runs the selected row, as Enter does. Polled only while the menu is the
+  // live screen, with edge detection so a held button is one press. The
+  // Garage runs its own loop while it is open, which is why this one stops.
+  useEffect(() => {
+    if (phase !== "menu" || garageOpen || settingsOpen || onboarding || creditsOpen) return;
+    let raf = 0;
+    const prev: Record<"up" | "down" | "select", boolean> = { up: false, down: false, select: false };
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const p = Array.from(pads ?? []).find((g) => g && g.connected);
+      if (!p) return;
+      const b = (i: number) => !!p.buttons[i]?.pressed;
+      const ay = p.axes[1] ?? 0;
+      const now = {
+        up: b(12) || ay < -0.6,
+        down: b(13) || ay > 0.6,
+        select: b(0),
+      };
+      for (const k of ["up", "down", "select"] as const) {
+        if (now[k] && !prev[k]) {
+          if (k === "select") {
+            blurMenuRow();
+            menuItemsRef.current[menuSelRef.current]?.run();
+          }
+          else moveMenu(menuSelRef.current, k === "down" ? 1 : -1, menuItemsRef.current.length);
+        }
+        prev[k] = now[k];
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [phase, garageOpen, settingsOpen, onboarding, creditsOpen, moveMenu]);
 
   // The corner's keyboard reference retires twelve seconds into the
   // first race, not twelve seconds after the page loaded.
@@ -3831,6 +3903,7 @@ function raceCut(): { w: number; h: number } | null {
             >
               <div
                 className="grid size-11 shrink-0 place-items-center rounded-xl border border-sodium-500/50 bg-sodium-500/15"
+                role="img"
                 aria-label="Driver"
               >
                 <IconDriver size={24} className="text-sodium-400" />
@@ -4085,6 +4158,7 @@ function raceCut(): { w: number; h: number } | null {
               {menuItems.map((it, i) => (
                 <button
                   key={it.key}
+                  data-row={i}
                   onClick={it.run}
                   onMouseEnter={() => setMenuSel(i)}
                   onFocus={() => setMenuSel(i)}
@@ -4092,7 +4166,9 @@ function raceCut(): { w: number; h: number } | null {
                   style={{ ["--d" as string]: `${MENU_ROWS_AT + i * MENU_ROW_STEP}ms` }}
                   className={`menu-item reveal tap ${i === menuSel ? "is-sel" : ""} ${
                     i === 0 ? "is-primary" : ""
-                  } ${it.minor ? "is-minor" : ""}`}
+                  } ${it.minor ? "is-minor" : ""} ${
+                    it.minor && !menuItems[i - 1]?.minor ? "is-break" : ""
+                  }`}
                 >
                   <span className="menu-item-caret" aria-hidden>
                     ▸
@@ -4104,21 +4180,27 @@ function raceCut(): { w: number; h: number } | null {
                     })()}
                   </span>
                   <span className="min-w-0 flex-1 text-left">
-                    <span className="menu-item-label">{it.label}</span>{" "}
-                    <span className="grn-ar text-white/74" lang="ar">{it.ar}</span>
-                    {!it.minor && <span className="menu-item-hint">{it.hint}</span>}
+                    <span className="menu-item-title">
+                      <span className="menu-item-label">{it.label}</span>{" "}
+                      <span className="grn-ar menu-item-ar text-white/74" lang="ar">{it.ar}</span>
+                    </span>
+                    {/* Every row says what it does, minor ones too: on a phone
+                        there is no hover to find out by. */}
+                    <span className="menu-item-hint">{it.hint}</span>
                   </span>
                 </button>
               ))}
             </nav>
-            {!isTouch && (
+            {(!isTouch || pad !== null) && (
               <div
                 className="grn-label reveal mt-2 text-center text-2xs text-white/62"
                 style={{
                   ["--d" as string]: `${MENU_ROWS_AT + menuItems.length * MENU_ROW_STEP}ms`,
                 }}
               >
-                ↑ ↓ to choose · Enter to select
+                {pad !== null
+                  ? `D-pad or stick to choose · ${padLabel("nos", pad)} to select`
+                  : "↑ ↓ to choose · Enter to select"}
               </div>
             )}
 
@@ -4143,7 +4225,7 @@ function raceCut(): { w: number; h: number } | null {
                 )}
                 <a
                   href="/hub"
-                  className="grn-label text-2xs text-gulf-300 underline-offset-4 hover:underline"
+                  className="grn-label inline-flex min-h-11 items-center text-2xs text-gulf-300 underline-offset-4 hover:underline"
                 >
                   Online hub →
                 </a>

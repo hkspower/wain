@@ -1228,6 +1228,7 @@ html[data-cluster-theme="neon"] .tach-cluster {
    The caret and the rule are what make a list of buttons read as a
    console menu rather than a web form. */
 .menu-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.65rem;
@@ -1245,6 +1246,30 @@ html[data-cluster-theme="neon"] .tach-cluster {
 }
 .menu-item:hover {
   color: #fff;
+}
+/* Keyboard and pad focus, drawn as a ring the way the rest of the site draws
+ * it. The selected row already moves with the focus, but a ring says which
+ * row a Tab press has landed on even when the amber and cyan tints are
+ * ambiguous. Mouse clicks do not show it. */
+.menu-item:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* The rule between the things you play and the things you set once. The
+ * minor rows are a different tier, and a single line says so where the
+ * list changes voice, without a heading that would add a line of copy. */
+.menu-item.is-break {
+  margin-top: 0.7rem;
+}
+.menu-item.is-break::before {
+  content: "";
+  position: absolute;
+  left: 0.9rem;
+  right: 0.9rem;
+  top: -0.4rem;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.03));
+  pointer-events: none;
 }
 
 /* The primary action, whether or not the cursor happens to be on it.
@@ -1347,12 +1372,30 @@ html[data-cluster-theme="neon"] .tach-cluster {
   line-height: 1.35;
   color: rgba(255, 255, 255, 0.72);
 }
+/* The label and its Arabic stay on one line, so a row never reads as two
+ * unrelated words when it wraps. Only the hint is allowed to wrap. */
+.menu-item-title {
+  display: block;
+  white-space: nowrap;
+  min-width: 0;
+}
+.menu-item-ar {
+  white-space: nowrap;
+}
+/* The minor rows keep their hint, a step quieter than the rows above. */
+.menu-item.is-minor .menu-item-hint {
+  color: rgba(255, 255, 255, 0.58);
+}
+/* A landscape phone is short, not a different screen: the hint stays, and
+ * only the padding comes down. Hiding it here left the rows on a 390px
+ * screen with no line saying what they do. */
 @media (max-height: 620px) {
   .menu-item {
     padding: 0.4rem 0.8rem;
   }
   .menu-item-hint {
-    display: none;
+    line-height: 1.25;
+    margin-top: 0.05rem;
   }
 }
 
@@ -1867,6 +1910,15 @@ html[data-comfort="light"] .comfort-scope .menu-item-hint {
 html[data-comfort="light"] .comfort-scope .menu-item.is-sel {
   border-color: rgba(23, 103, 125, 0.55);
   background: linear-gradient(90deg, rgba(23, 103, 125, 0.14), rgba(23, 103, 125, 0.02));
+}
+html[data-comfort="light"] .comfort-scope .menu-item:focus-visible {
+  outline-color: #15151a;
+}
+html[data-comfort="light"] .comfort-scope .menu-item.is-break::before {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.02));
+}
+html[data-comfort="light"] .comfort-scope .menu-item.is-minor .menu-item-hint {
+  color: rgba(21, 21, 26, 0.6);
 }
 /* The small caps labels (grn-label) carry white in several places: the stats
  * over the menu, the hints under it. The light set inks them. Labels that
