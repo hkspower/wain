@@ -802,7 +802,7 @@ def english_checks(br):
         check(S, f"{f}: each language names the other to a search",
               all(f'hreflang="{l}" href="{BASE_}{u}"' in h for l, u in (("ar", "/"), ("en", "/en/"), ("x-default", "/"))))
     c = br.new_context(viewport={"width": 390, "height": 844}, locale="en-GB", service_workers="block", reduced_motion="reduce")
-    p = c.new_page(); lost = []
+    p = c.new_page(); lost, bad_sheet = [], []
     p.on("response", lambda r: lost.append(r.url) if r.status >= 400 else None)
     p.goto(f"{BASE}/en/", wait_until="networkidle"); p.wait_for_timeout(200)
     kept = p.evaluate("""() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), out = []; let t;
@@ -816,13 +816,22 @@ def english_checks(br):
         p.locator(".chip").nth(i).click()
     p.wait_for_timeout(250)
     said = unquote(p.get_attribute("#order .send", "href"))
-    check(S, "the order it writes is an English sentence", said.endswith("and an AI employee.") or (" and " in said and not re.search("[\u0600-\u06ff]", said)), said)
+    check(S, "the order it writes is an English sentence", said.endswith("I need a website and a custom system.") and not re.search("[\u0600-\u06ff]", said), said)
     same = p.evaluate("[...document.querySelectorAll('.svc, .work, .stat, .drop, .channel, .chip')].length")
+    p.evaluate("scrollTo({top: 0, behavior: 'instant'})"); p.wait_for_timeout(300)
     p.click(".bar-actions .lang"); p.wait_for_load_state("networkidle")
     check(S, "its language button leads to the Arabic page, which has the same parts",
           p.get_attribute("html", "lang") == "ar" and p.evaluate("[...document.querySelectorAll('.svc, .work, .stat, .drop, .channel, .chip')].length") == same, p.url)
     p.click(".bar-actions .lang"); p.wait_for_load_state("networkidle")
     check(S, "and the Arabic page's leads back", p.get_attribute("html", "lang") == "en", p.url)
+    # a rule cut in half swallows all that follow it, and the words are all still there: the
+    # stylesheet a browser keeps is counted against the one that was written
+    for u in ["index.html", "en/"] + [f"{quote(s)}/" for s in SERVICES]:
+        p.goto(f"{BASE}/{u}", wait_until="networkidle")
+        kept, wrote = p.evaluate("""() => { const deep = r => [...r].reduce((n, x) => n + 1 + (x.cssRules && x.type === 4 ? deep(x.cssRules) : 0), 0), s = document.querySelector('style');
+          return [deep(s.sheet.cssRules), s.textContent.replace(/\\/\\*[^]*?\\*\\//g, '').replace(/@keyframes[^{]*\\{(?:[^{}]*\\{[^{}]*\\})*[^{}]*\\}/g, 'k{').split('{').length - 1]; }""")
+        if kept != wrote: bad_sheet.append(f"{unquote(u)}: {kept} of {wrote}")
+    check(S, "a browser keeps every rule the company's pages write", not bad_sheet, " | ".join(bad_sheet))
     # what the phone shows: the language never touches the logo, and nothing runs off the side
     bad = []
     for u in ("index.html", "en/"):

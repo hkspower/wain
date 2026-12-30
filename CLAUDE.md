@@ -394,7 +394,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   because otherwise it is the next thing to go quietly blind.
 - Verify in a real browser (Playwright, with `design/_browser.py` to find the preinstalled
   Chromium: its build number changes with the container).
-- `python3 design/test_suite.py` is the full system test — 941 checks (the last one fails if the page's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 942 checks (the last one fails if the page's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it

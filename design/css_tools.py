@@ -26,7 +26,16 @@ def rules(css):
 
 
 def split(selectors):
-    return [s.strip() for s in re.split(r",\s*(?![^(]*\))", selectors)]
+    """At the commas of the list itself, never at one inside brackets, however deep: half of a
+    «:not(…)» leaves its bracket open, and the browser drops every rule after it."""
+    out, deep = [""], 0
+    for ch in selectors:
+        deep += (ch == "(") - (ch == ")")
+        if ch == "," and not deep:
+            out.append("")
+        else:
+            out[-1] += ch
+    return [s.strip() for s in out]
 
 
 def vocabulary(markup):
@@ -62,7 +71,14 @@ def usable(selector, classes, ids, tags):
     one = re.search(r":(?:is|where)\(((?:[^()]|\([^()]*\))*)\)", selector)
     if one:
         return any(usable(selector[:one.start()] + s + selector[one.end():], classes, ids, tags) for s in split(one[1]))
-    core = re.sub(r":not\([^()]*(?:\([^()]*\)[^()]*)*\)|::?[\w-]+", " ", selector)
+    core = selector
+    while (n := core.find(":not(")) >= 0:      # what it must not be says nothing of the page
+        end, deep = n + 5, 1
+        while deep:
+            deep += (core[end] == "(") - (core[end] == ")")
+            end += 1
+        core = core[:n] + " " + core[end:]
+    core = re.sub(r"::?[\w-]+", " ", core)
     if any(f"type={t}" not in tags for t in re.findall(r'\[type="([\w-]+)"\]', core)):
         return False
     core = re.sub(r"\[[^\]]*\]", " ", core)
