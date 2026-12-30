@@ -6923,3 +6923,9 @@ Asked as «fix htacess». Measured, not read from source: `public/.htaccess` run
   - (C) Everything else reaches www only through a deploy, which the owner starts by uploading `wain.zip` to `/srv/deploy/inbox`.
 - **Low, not changed.** `/explore` (no slash) answers `Location: http://www.wainkw.com/explore/`, because Apache builds the scheme from the connection, which is plain http behind Traefik. HSTS covers returning visitors; a first visit takes one extra hop (not measured). A fix needs a rewrite rule that `audit:htaccess` does not allow today.
 - **Not re-measured today.** The apex on the proxy's own edge: the sandbox refuses `wainkw.com:443`, so the 31 October reading (308) stands. `/api/wain.php?a=ping` answers `admin: "unset"`, so `/admin` stays locked until the owner creates `storage/admin.secret` (32 characters or more).
+
+## The full scan — 30 December (every step run; test:shouq fixed)
+
+- `npm run scan` passed 56 of 56 steps: lint, the audits, and the suites inside the chain. The other suites passed too: journey, hangout (96), backend (27), wain-api (251), media (88), tts (74), db (38), ios (27), and net, orders, register, mcp and app-links. `test:widget-csp` passed 177. Flutter analyze is clean, and Flutter test passed 4,928.
+- `test:shouq` exited 1 on its second build. `tests/run-shouq.mjs` builds three times without clearing `.next`, and webpack's hashing crashed (`TypeError: reading 'length'`), so the agent half never ran. `build()` now clears `.next` before every build. The rerun passes all 12 suites, 2,028 assertions: the local half 1,659, `shouq-agent` 172, `salem-agent` 197.
+- Not run here: `test:ios-sim`, which needs Xcode.
