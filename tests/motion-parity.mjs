@@ -14,9 +14,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { stepAttitude, ATTITUDE } from "../src/game/attitude.ts";
+import { shellShift, stepAttitude } from "../src/game/attitude.ts";
 import { hubHeight, solveSuspension, steerAngles } from "../src/game/suspension.ts";
-import { rollMaxFor } from "../src/game/mods.ts";
+import { rollSpecFor } from "../src/game/chassis.ts";
 
 const fail = [];
 const check = (c, m) => { if (!c) fail.push(m); return c ? "ok" : "FAIL"; };
@@ -38,28 +38,29 @@ const worst = { att: 0, hub: 0, cam: 0, ack: 0 };
 const n = { att: 0, hub: 0, cam: 0, ack: 0 };
 
 // The springs, hubs and steering: the C++ script's stream, replayed.
-// The constants must be the web's, or the match below is vacuous.
-check(ATTITUDE.rollK === 95 && ATTITUDE.pitchK === 120, "attitude.ts constants moved; update GRNMotion.h");
+// The header's default car is the street sedan, written out as numbers, so a
+// car retuned in chassis.ts goes red here until the header is given it too.
+const SEDAN = rollSpecFor();
 {
   let s = 20261007n;
   const U = () => { s = (1103515245n * s + 12345n) & 0xffffffffn; return Number(s) / 4294967296; };
   const R = (lo, hi) => lo + U() * (hi - lo);
-  const a = { roll: 0, pitch: 0, rollVel: 0, pitchVel: 0 };
+  const a = { roll: 0, pitch: 0, rollVel: 0, pitchVel: 0, sway: 0 };
   const att = rows.filter((r) => r.k === "att");
   let row = 0;
   for (let i = 0; i < 3000; i++) {
     const lat = Math.sin(i * 0.013) * 22 + R(-2, 2);
     const lng = Math.cos(i * 0.021) * 14 + R(-1, 1);
-    stepAttitude(a, lat, lng, rollMaxFor("gtr"), 1 / 120);
+    stepAttitude(a, lat, lng, SEDAN, 1 / 120);
     if (i % 10 === 0) {
-      const [, , roll, pitch, rv, pv] = att[row++].v;
-      for (const [x, y] of [[a.roll, roll], [a.pitch, pitch], [a.rollVel, rv], [a.pitchVel, pv]]) {
+      const [shift, , roll, pitch, rv, pv] = att[row++].v;
+      for (const [x, y] of [[a.roll, roll], [a.pitch, pitch], [a.rollVel, rv], [a.pitchVel, pv], [shellShift(a, SEDAN), shift]]) {
         worst.att = Math.max(worst.att, Math.abs(x - y)); n.att++;
       }
     }
   }
-  // The dropped frame: a half-second step must be clamped to 1/30.
-  stepAttitude(a, 9, -6, rollMaxFor("sedan"), 0.5);
+  // The dropped frame: a half-second step is taken as a quarter.
+  stepAttitude(a, 9, -6, SEDAN, 0.5);
   const [, , roll, pitch] = att[row].v;
   worst.att = Math.max(worst.att, Math.abs(a.roll - roll), Math.abs(a.pitch - pitch));
   // U and R above consumed the stream in the C++ order, so the hubs and the
@@ -91,8 +92,8 @@ for (const k of Object.keys(worst)) {
 // negative), braking dives the nose (pitch positive), and a level car does
 // not move its hubs.
 {
-  const a = { roll: 0, pitch: 0, rollVel: 0, pitchVel: 0 };
-  for (let i = 0; i < 240; i++) stepAttitude(a, 12, -20, 0.1, 1 / 120);
+  const a = { roll: 0, pitch: 0, rollVel: 0, pitchVel: 0, sway: 0 };
+  for (let i = 0; i < 240; i++) stepAttitude(a, 12, -20, SEDAN, 1 / 120);
   check(a.roll < 0, `a right-hand corner (lateral +) rolled the body to ${a.roll}, not left`);
   check(a.pitch > 0, `braking pitched the body to ${a.pitch}, not nose down`);
   console.log(`  signs    right turn roll ${a.roll.toFixed(4)}, hard braking pitch ${a.pitch.toFixed(4)}  ok`);

@@ -119,6 +119,7 @@
     "test:stripes": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/stripes.mjs",
     "test:bulbs": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/bulbs.mjs",
     "test:body": "node tests/body.mjs",
+    "test:bodyroll": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/bodyroll.mjs",
     "test:bridges": "node tests/bridges.mjs",
     "test:buildings": "node tests/buildings.mjs",
     "test:carsedit": "node tests/carsedit.mjs",

@@ -10,7 +10,7 @@
 // reason that had nothing to do with what they were testing.
 import { getEngine } from "./engines";
 import { launchThrustFor } from "./accel";
-import { ATTITUDE } from "./attitude";
+import { rollSpecFor, type RollSpec } from "./chassis";
 import type { EngineId, EngineSpec } from "./engines";
 import { loadCrew, type Crew } from "./teams";
 import { driveShareFor, type Drivetrain } from "./grip";
@@ -427,86 +427,10 @@ export const EXHAUSTS: Record<string, ExhaustSpec> = {
   "exhaust-ti": { id: "titanium", tips: 4, perSide: 1, bore: 0.058, shape: "round", finish: "titanium", pitch: 0.86, rasp: 2.3, loud: 1.75, pop: 2.4, power: 0.14, tone: { low: 0.6, mid: 1.25, high: 2.4 } },
 };
 
-/**
- * How far a body leans, in degrees per g of cornering force.
- *
- * Body roll used to be one static constant in engine.ts, so a Jahra
- * Pickup leaned exactly as far as a race-kitted Zeta 300 GTR: 3.15
- * degrees at 1.43 g, every car in the fleet, which is about 2.2 deg/g.
- * That is a well-sorted sports car's figure handed to a pickup.
- *
- * Real roll gradients run from about 1 deg/g on a stiff track car to 6
- * or more on something tall on soft springs, and the physics is no
- * mystery: roll goes as the centre of gravity's height over the roll
- * stiffness. The two things this build knows that stand in for those are
- * the silhouette and what has been bolted to it.
- *
- * Known limit, stated rather than hidden: the Jahra Pickup is built on
- * the `sedan` silhouette, so it takes the saloon's 4.2 rather than the 6
- * or 7 a real pickup would lean. Fixing that properly means the pickup
- * getting a body style of its own, which is a bigger change than this.
- */
-const ROLL_DEG_PER_G: Record<"sedan" | "zx" | "gtr" | "rx7" | "hatch" | "pony" | "pickup" | "super" | "suv", number> = {
-  // The low, wide coupes. Stiff by construction.
-  zx: 2.4,
-  rx7: 2.4,
-  gtr: 2.6,
-  // A long-nosed pony coupe sits higher and softer than a mid-engined car.
-  pony: 3.0,
-  // Road cars, and the ones that should visibly take a set in a corner.
-  hatch: 4.0,
-  sedan: 4.2,
-  // The softest thing on the road, and by some way. A half-tonne truck
-  // carries its mass high on springs sized for a load it is not
-  // carrying, so it leans harder than anything else here — which is a
-  // handling fact and not a decoration: this number is what the body
-  // roll solver reads, so the pickup now visibly takes a set the way it
-  // should have been doing since it was drawn as a saloon.
-  pickup: 5.4,
-  // Tall and heavy, but sprung for its own weight rather than a load, so
-  // it sits between the saloon and the truck.
-  suv: 4.8,
-  // The stiffest thing here, and by construction rather than by tune:
-  // a mid-engined car carries its mass low and between the axles.
-  super: 2.2,
-};
-
-/** What a wide-body kit does to that: arches come with the springs and
- *  bars to match. */
-const ROLL_KIT_MULT: Record<KitLevel, number> = {
-  street: 1,
-  sport: 0.85,
-  attack: 0.72,
-};
-
-/** Coilovers. Less lean is the single most VISIBLE thing stiffer springs
- *  do, and until now the part changed understeer and grip while the body
- *  went on leaning exactly as far as it had before. */
-const ROLL_COILOVER_MULT = 0.65;
-
-/** Degrees per g to the radians the renderer wants, at the 1.43 g the
- *  roll target saturates against (attitude.ts, read rather than copied:
- *  this was a second 14 that could drift from the engine's). */
-const ROLL_REF_G = ATTITUDE.rollRefAccel / 9.81;
-const rollMaxRad = (degPerG: number) => (degPerG * ROLL_REF_G * Math.PI) / 180;
-
-export type RollStyle = keyof typeof ROLL_DEG_PER_G;
-
-/** The roll gradient, degrees per g, of a silhouette with a kit and
- *  optionally coilovers on it. One law for the player's tune and for
- *  every AI car: a rival in a race-kitted coupe leans as that coupe
- *  does, and traffic — built on the street sedan — as a sedan does. */
-export function rollGradientFor(style: RollStyle = "sedan", kit: KitLevel = "street", coilovers = false): number {
-  // Every style leans a fifth further than its table figure: the bodies read as
-  // stiff, and the lean is what sells a corner.
-  return ROLL_DEG_PER_G[style] * 1.2 * ROLL_KIT_MULT[kit] * (coilovers ? ROLL_COILOVER_MULT : 1);
-}
-
-/** That gradient as the radians the renderer leans the shell at the
- *  14 m/s² the roll target saturates against (engine.ts). */
-export function rollMaxFor(style: RollStyle = "sedan", kit: KitLevel = "street", coilovers = false): number {
-  return rollMaxRad(rollGradientFor(style, kit, coilovers));
-}
+/** How far, how fast and about what a body leans: chassis.ts, which owns the
+ *  numbers. Named here because everything that builds a car asks this file. */
+export { rollMaxFor, rollSpecFor } from "./chassis";
+export type { RollStyle } from "./chassis";
 
 /**
  * How far a car's nose may dive, radians, where that is not the fleet's
@@ -2056,11 +1980,13 @@ export interface TuneEffects {
   driftAngleMult: number;
   /** Steering smoothing rate — higher is a faster-answering rack. */
   steerRate: number;
-  /** Body lean at full cornering force, radians — see ROLL_DEG_PER_G. */
+  /** How this car's body moves on its springs (chassis.ts). */
+  roll: RollSpec;
+  /** The most it can lean, radians: roll.max. */
   rollMax: number;
   /** How far the nose may dive, radians; undefined is the fleet's limit. */
   diveMax?: number;
-  /** The same thing before conversion, for tools that want to read it. */
+  /** Its lean per g in degrees, for tools that want to read it. */
   rollDegPerG: number;
   /** Fraction of impact damage a cage absorbs (0 = none, 1 = all). */
   crashResist: number;
@@ -2290,7 +2216,7 @@ export function computeEffects(
   // this still said 7, so nothing in the game would have felt the change.
   let steerRate: number = HANDLING.steerSmoothRate;
   let crashResist = 0;
-  const rollDegPerG = rollGradientFor(car.style ?? "sedan", car.kit ?? "street", has("coilovers"));
+  const roll = rollSpecFor(car, has("coilovers"));
   if (has("coilovers")) { understeerMult = 0.55; gripAccel += 0.4; }
   // The diff, read from the SLOT and applied after the coilovers, so the
   // two compose instead of overwriting each other. Coilovers assign
@@ -2427,9 +2353,10 @@ export function computeEffects(
     understeerMult,
     driftAngleMult,
     steerRate,
-    rollMax: rollMaxRad(rollDegPerG),
+    roll,
+    rollMax: roll.max,
     diveMax: diveMaxFor(car.trike),
-    rollDegPerG,
+    rollDegPerG: (roll.perG * 180) / Math.PI,
     crashResist,
     engine,
     ownEngine: getEngine(car.engine),

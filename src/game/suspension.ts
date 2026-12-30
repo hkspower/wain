@@ -100,6 +100,10 @@ export interface SuspensionInput {
   /** Body pitch, radians, as written to the shell's rotation.x. */
   pitch: number;
   wheels: WheelPose[];
+  /** How far the shell has been moved sideways, metres along its own +x
+   *  (attitude.ts shellShift). Given, the wheels are held on the road
+   *  sideways as well as up and down, and the solve answers with an x. */
+  shift?: number;
   /** Travel available each way, metres. Past it the wheel really does
    *  leave the road — a car at the limit lifts a wheel, and pretending
    *  otherwise would be a different lie from the one this replaces. */
@@ -112,6 +116,9 @@ export interface SuspensionInput {
 }
 
 export interface WheelSolve {
+  /** Where the hub goes across the body's frame. The rest place unless the
+   *  solve was given a `shift`. */
+  x: number;
   /** Where the hub goes in the body's frame, so the contact patch stays
    *  on the road. */
   y: number;
@@ -173,14 +180,31 @@ export function hubHeight(restY: number, x: number, z: number, roll: number, pit
   return (restY - cp * Math.sin(roll) * x + Math.sin(pitch) * z) / denom;
 }
 
+/**
+ * Where across the body a hub must sit for its tyre to stay where it was
+ * on the road. A shell that turned about the tarmac dragged its hubs out
+ * with it, 54 mm on the pickup; the tyres slid under it. The hub still goes
+ * out by the lean the wheel keeps (`gain`), because a leaning wheel stands
+ * on the same patch with its middle further over.
+ *
+ * From the same Rx·Rz as hubHeight: across is cos(r)·x − sin(r)·y.
+ */
+export function hubAcross(w: WheelPose, roll: number, pitch: number, shift: number, gain: number): number {
+  const sr = Math.sin(roll);
+  const up = (w.restY + Math.sin(pitch) * w.z) / Math.cos(pitch);
+  return Math.cos(roll) * (w.x - w.restY * gain * sr - shift) + sr * up;
+}
+
 export function solveSuspension(i: SuspensionInput): WheelSolve[] {
   const stroke = i.stroke ?? H.suspStrokeM;
   const gain = i.camberGain ?? H.suspCamberGain;
   return i.wheels.map((w) => {
-    const want = hubHeight(w.restY, w.x, w.z, i.roll, i.pitch);
+    const x = i.shift === undefined ? w.x : hubAcross(w, i.roll, i.pitch, i.shift, gain);
+    const want = hubHeight(w.restY, x, w.z, i.roll, i.pitch);
     const travel = want - w.restY;
     const capped = Math.max(-stroke, Math.min(stroke, travel));
     return {
+      x,
       y: w.restY + capped,
       // Cancel the body's roll, less whatever camber the geometry gains.
       // Pitch is deliberately absent: see the note at the top.

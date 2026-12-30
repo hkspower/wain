@@ -27,7 +27,8 @@ import { ParticleSystem, radialSprite, billowAtlas, smokeLight } from "./vfx";
 import { BLOOM, BRIGHT_PASS_FRAG, HEAD_FLARE, SPARK, setFlareBack, sparkShower } from "./flare";
 import { solveTwoBone } from "./ik";
 import { solveSuspension, steerAngles } from "./suspension";
-import { lateralAccel, stepAttitude, type Attitude } from "./attitude";
+import { lateralAccel, shellShift, stepAttitude, type Attitude } from "./attitude";
+import type { RollSpec } from "./chassis";
 import { solveWing } from "./aero";
 import { newWeatherState, solveWeather, type WeatherState, type WeatherResult } from "./weather";
 import { BULBS, bulbColor, highBeamOf, kelvinColor, warmupOf } from "./bulbs";
@@ -49,7 +50,7 @@ import { lagK } from "./spring";
 // The camera's laws. Pure, and tested without a browser in tests/camera.mjs.
 import {
   chaseArm, decay, easeAspect, filmExit, filmFov, filmTimeScale, fovTarget, lagTo, lensFov,
-  rollTarget as camRollTarget, seedFollow, stepFollow, trailing,
+  MOUNT_ROLL, rollTarget as camRollTarget, seedFollow, stepFollow, trailing,
   FOV_RATE, RACE_FRAME_RATE, ROLL_RATE, type Follow,
 } from "./camera";
 import { FLAGS, FLAG_IDS, flagTexture } from "./flags";
@@ -118,7 +119,7 @@ import {
   PUMP_MAX_KMH,
   rpmAt,
 } from "./engines";
-import { loadGarage, saveGarage, computeEffects, showroomTune, addKd, fuelOf, setFuel, TuneEffects, CARS, rivalsBeaten, saveRivalsBeaten, EXHAUSTS, FINISHES, rollMaxFor, diveMaxFor, doorNumberFor, WAGERS } from "./mods";
+import { loadGarage, saveGarage, computeEffects, showroomTune, addKd, fuelOf, setFuel, TuneEffects, CARS, rivalsBeaten, saveRivalsBeaten, EXHAUSTS, FINISHES, rollSpecFor, diveMaxFor, doorNumberFor, WAGERS } from "./mods";
 import { levelInfo, recordRace, recordLap, loadProfileStats, LevelInfo } from "./profile";
 import { reportRace } from "./cloud";
 import { num } from "./format";
@@ -710,22 +711,26 @@ export interface EngineEvents {
 /**
  * What every car that is not the player carries so its shell can move
  * on springs: the player's own attitude state (attitude.ts), the slip
- * angle last frame for the lateral-g derivative, and how far this
- * particular car leans at the limit — from its silhouette and kit
- * through the same law the player's tune goes through (mods.ts
- * rollMaxFor). latAccel is kept so the driver in the seat leans on the
+ * angle for the lateral-g derivative, and how this particular car leans
+ * (chassis.ts), through the same law the player's tune goes through.
+ * latAccel is kept so the driver in the seat leans on the
  * same g the body was just settled with, not on a second estimate.
  */
 interface AiBody extends Attitude {
   prevBeta: number;
+  spec: RollSpec;
+  /** The most it can lean, radians. */
   rollMax: number;
   /** How far its nose may dive; undefined is the fleet's limit (diveMaxFor). */
   diveMax?: number;
   latAccel: number;
 }
-const newAiBody = (rollMax: number, diveMax?: number): AiBody => ({
-  roll: 0, pitch: 0, rollVel: 0, pitchVel: 0, prevBeta: 0, rollMax, diveMax, latAccel: 0,
+const newAiBody = (spec: RollSpec, diveMax?: number): AiBody => ({
+  roll: 0, pitch: 0, rollVel: 0, pitchVel: 0, sway: 0, prevBeta: 0, spec, rollMax: spec.max, diveMax, latAccel: 0,
 });
+/** Seconds a computer-driven car takes to turn into a lane change. It goes
+ *  sideways the frame it decides to; its body must not. */
+const AI_TURN_IN = 0.3;
 
 interface RemotePlayer {
   body: AiBody;
@@ -1522,21 +1527,23 @@ export class GameEngine {
    * answer has to be divided back out again. Doing it in raw local units
    * would be right only for the cars whose widthFix happens to be 1.
    *
-   * The rest height is captured the first time a wheel is seen, because
-   * from the second frame onwards position.y is whatever this method
-   * last wrote and no longer says where the wheel belongs.
+   * The rest place is captured the first time a wheel is seen, because
+   * from the second frame onwards position is whatever this method last
+   * wrote and no longer says where the wheel belongs.
    */
-  private applySuspension(body: THREE.Object3D, roll: number, pitch: number): void {
+  private applySuspension(body: THREE.Object3D, roll: number, pitch: number, shift: number): void {
     const wheels = body.userData.wheels as THREE.Group[] | undefined;
     if (!wheels?.length) return;
     const sc = body.scale;
     const poses = wheels.map((w) => {
-      const ud = w.userData as { restY?: number };
+      const ud = w.userData as { restX?: number; restY?: number };
+      ud.restX ??= w.position.x;
       ud.restY ??= w.position.y;
-      return { x: w.position.x * sc.x, z: w.position.z * sc.z, restY: ud.restY * sc.y };
+      return { x: ud.restX * sc.x, z: w.position.z * sc.z, restY: ud.restY * sc.y };
     });
-    const solved = solveSuspension({ roll, pitch, wheels: poses });
+    const solved = solveSuspension({ roll, pitch, shift, wheels: poses });
     for (let i = 0; i < wheels.length; i++) {
+      wheels[i].position.x = solved[i].x / (sc.x || 1);
       wheels[i].position.y = solved[i].y / (sc.y || 1);
       // rotation.x is the wheel turning and rotation.y is the steering,
       // both written by spinWheels; camber is the third slot. The three
@@ -1745,6 +1752,8 @@ export class GameEngine {
   /** Body roll, radians. Leans out of the corner. */
   roll = 0;
   rollVel = 0;
+  /** Sideways give of the tyres and bushes, metres. */
+  sway = 0;
   /** Slip angle last frame, for the lateral-acceleration derivative. */
   private prevBeta = 0;
   private prevSpeed = 0;
@@ -4069,7 +4078,7 @@ export class GameEngine {
     this.remotes.set(id, {
       // A remote car is built on the default silhouette with no kit; it
       // leans as that car does.
-      body: newAiBody(rollMaxFor()),
+      body: newAiBody(rollSpecFor()),
       name,
       mesh,
       s: 0,
@@ -4476,7 +4485,7 @@ export class GameEngine {
         // Civilians are the street sedan with nothing bolted on — the
         // softest car the game builds, and the one that should visibly
         // take a set through the corners you thread them at.
-        body: newAiBody(rollMaxFor(style)),
+        body: newAiBody(rollSpecFor({ style })),
         mesh,
         s: this.track.wrap(120 + (i / count) * this.track.length),
         lat: LANES[i % LANES.length],
@@ -4547,7 +4556,7 @@ export class GameEngine {
       // The rival leans as the car they brought does: a race-kitted
       // coupe stiff, the saloon soft. Not the player's build — a rival
       // does not inherit your coilovers because you own the same model.
-      body: newAiBody(rollMaxFor(rivalCar?.style, rivalCar?.kit), diveMaxFor(rivalCar?.trike)),
+      body: newAiBody(rollSpecFor(rivalCar), diveMaxFor(rivalCar?.trike)),
       def,
       mesh,
       s: this.track.wrap(this.player.s + 260),
@@ -6123,7 +6132,7 @@ export class GameEngine {
     const REV_RISE = 2.2;
     const REV_FALL = 1.4;
     const freeRev = IDLE_FRAC + this.throttle * (1 - IDLE_FRAC);
-    const flyTarget = freeRev + (gearRev - freeRev) * clutch;
+    const flyTarget = freeRev + (gearRev - freeRev) * (1 - clutch);
     if (shifting) {
       this.flyRev = gearRev;
     } else {
@@ -6666,12 +6675,9 @@ export class GameEngine {
     //
     // Leaning OUT of the corner, which is what a car on soft springs
     // does; the sign is asserted in tests/body.mjs rather than trusted.
-    // Per car, not one number for the fleet. This was a static, so a
-    // pickup leaned exactly as far as a race-kitted supercar — 3.15
-    // degrees at 1.43 g, all sixteen. The tune carries a roll gradient
-    // now (mods.ts rollMaxFor), off the silhouette and what is bolted to
-    // it, and coilovers finally do the most visible thing stiffer
-    // springs do.
+    // Per car, not one number for the fleet: how far, how fast, how well
+    // damped and about what height (chassis.ts), off the body, what the
+    // car weighs and what is bolted to it.
     //
     // --- Pitch, from what the car is actually doing rather than from
     // where the pedals are. Pedal position lies: a car against its
@@ -6684,15 +6690,20 @@ export class GameEngine {
     // Both on springs — the one law in attitude.ts, which the rival and
     // the traffic go through too. A body settles on its suspension; it
     // does not arrive.
-    stepAttitude(this, latAccel, longAccel, this.tune.rollMax, dt, this.tune.diveMax);
+    stepAttitude(this, latAccel, longAccel, this.tune.roll, dt, this.tune.diveMax);
     this.carBody.rotation.z = this.roll;
     this.carBody.rotation.x = this.pitch;
+    // About its own roll axis rather than the tarmac, sideways of where
+    // the car points.
+    const shift = shellShift(this, this.tune.roll);
+    const yaw = this.carBody.rotation.y;
+    this.carBody.position.set(shift * Math.cos(yaw), 0, -shift * Math.sin(yaw));
     // ...and the wheels stay where the road is. Those two lines rotate
     // the group the wheels are CHILDREN of, so until now the contact
     // patches leaned with the shell: at the street sedan's six degrees
     // of roll the outer wheel was driven 90 mm down through the tarmac
     // and the inner one lifted the same distance clear of it.
-    this.applySuspension(this.carBody, this.roll, this.pitch);
+    this.applySuspension(this.carBody, this.roll, this.pitch, shift);
     this.latAccel = latAccel;
 
     // The lamps, bolted on. One copy of the body's attitude and the
@@ -6700,6 +6711,7 @@ export class GameEngine {
     // — the one that shows most — sweep across the scenery as the tail
     // steps out, because driftYaw is part of that rotation.
     this.lampRig.rotation.copy(this.carBody.rotation);
+    this.lampRig.position.copy(this.carBody.position);
 
     // Adaptive front lighting. Real swivelling lamps lead the car into a
     // corner by up to about fifteen degrees; this leads by eight at full
@@ -7335,9 +7347,13 @@ export class GameEngine {
    * lane, which still pulls v² over the radius.
    */
   private aiLatAccel(b: AiBody, s: number, speed: number, latRate: number, dt: number): number {
+    // Turned into over a moment, not in one frame: these cars start and
+    // stop crossing the road all at once, which was a blow too short for
+    // the springs to feel, and a lane change that never leaned the car.
     const beta = Math.atan2(latRate, Math.max(1, speed));
-    const betaRate = (beta - b.prevBeta) / Math.max(dt, 1e-4);
-    b.prevBeta = beta;
+    const turned = (beta - b.prevBeta) * lagK(1 / AI_TURN_IN, dt);
+    b.prevBeta += turned;
+    const betaRate = turned / Math.max(dt, 1e-4);
     b.latAccel = lateralAccel(this.curvatureAt(s), speed, betaRate);
     return b.latAccel;
   }
@@ -7358,14 +7374,17 @@ export class GameEngine {
    * road.
    */
   private poseAiBody(mesh: THREE.Object3D, b: AiBody, latAccel: number, longAccel: number, dt: number): void {
-    stepAttitude(b, latAccel, longAccel, b.rollMax, dt, b.diveMax);
+    stepAttitude(b, latAccel, longAccel, b.spec, dt, b.diveMax);
+    const shift = shellShift(b, b.spec);
+    mesh.translateX(shift);
     mesh.rotateX(b.pitch);
     mesh.rotateZ(b.roll);
-    this.applySuspension(mesh, b.roll, b.pitch);
+    this.applySuspension(mesh, b.roll, b.pitch, shift);
     const contact = mesh.userData.contact as THREE.Object3D | undefined;
     if (contact) {
       contact.rotation.order = "ZXY";
       contact.rotation.set(-b.pitch - Math.PI / 2, 0, -b.roll);
+      contact.position.x = -shift / (mesh.scale.x || 1);
     }
   }
 
@@ -8011,7 +8030,7 @@ export class GameEngine {
     this.carBody.getWorldQuaternion(this.q1);
     this.v2.set(1, 0, 0).applyQuaternion(this.q1);
     const roll = Math.asin(THREE.MathUtils.clamp(this.v2.y, -1, 1));
-    this.camera.rotateZ(-roll + Math.sin(t * 23.7) * this.shake * 0.02);
+    this.camera.rotateZ(-roll * MOUNT_ROLL + Math.sin(t * 23.7) * this.shake * 0.02);
     this.applyFov(dt, spec.fov);
   }
 

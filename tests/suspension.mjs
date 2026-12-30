@@ -18,8 +18,8 @@ import { HANDLING as H } from "../src/game/handling.ts";
 import {
   BODY_EULER_ORDER, WHEEL_EULER_ORDER, hubHeight, solveSuspension, steerAngles,
 } from "../src/game/suspension.ts";
-import { rollMaxFor, computeEffects, CARS } from "../src/game/mods.ts";
-import { ATTITUDE, stepAttitude, stepOvershoot } from "../src/game/attitude.ts";
+import { rollMaxFor, rollSpecFor, computeEffects, CARS } from "../src/game/mods.ts";
+import { ATTITUDE, stepAttitude, shellShift } from "../src/game/attitude.ts";
 import { CITY_GROUND_Y, BUILDING_FOOTING_M } from "../src/game/track.ts";
 import { readFileSync } from "node:fs";
 
@@ -168,32 +168,32 @@ const hubErrorWith = (order) => {
 // times sin(roll) plus the half-wheelbase times sin(pitch). This is the
 // defect, in millimetres, on the numbers the game actually runs.
 {
-  // The real limits, read from the law rather than copied out of it:
-  // the softest car the game builds is the street sedan with nothing
-  // bolted on, and it leans 6.0 degrees. The fleet's worst gradient is
-  // taken over every silhouette at street kit, because a kit only ever
-  // stiffens. The pitch clamps come from attitude.ts, and both are
-  // scaled by the springs' own overshoot: an underdamped shell peaks
-  // PAST its target on a step, and the stroke has to cover the peak.
-  const styles = ["sedan", "zx", "gtr", "rx7", "hatch", "pony"];
-  const rollOver = stepOvershoot(ATTITUDE.rollK, ATTITUDE.rollC);
-  const pitchOver = stepOvershoot(ATTITUDE.pitchK, ATTITUDE.pitchC);
-  check(rollOver > 1.02 && rollOver < 1.1 && pitchOver > 1.02 && pitchOver < 1.1,
-    `the springs should overshoot a few percent, got roll ${rollOver} pitch ${pitchOver}`);
-  const MAX_ROLL = Math.max(...styles.map((st) => rollMaxFor(st, "street"))) * rollOver;
-  const MAX_PITCH = ATTITUDE.pitchDiveMax * pitchOver, MIN_PITCH = ATTITUDE.pitchSquatMax * pitchOver;
-  check(Math.abs(MAX_ROLL / rollOver - 0.1046) < 1e-3, "sanity: the softest car leans about six degrees");
-  // ...and the analytic overshoot is what the integrator actually does:
-  // step the real law to a roll and take its peak.
+  // The real limits, from the law itself: every body style at street kit
+  // (a kit only ever stiffens) and every car in the showroom, thrown from
+  // one side to the other as hard as a number can ask, while it brakes and
+  // while it launches. An underdamped shell swings PAST where it is going,
+  // so what counts is the worst instant and not where it settles.
+  const styles = ["sedan", "zx", "gtr", "rx7", "hatch", "pony", "pickup", "super", "suv"];
+  const bodies = [...styles.map((style) => [style, rollSpecFor({ style })]), ...CARS.map((c) => [c.id, rollSpecFor(c)])];
+  let worst = 0, who = "", MAX_ROLL = 0, MAX_PITCH = 0;
+  for (const [name, spec] of bodies) {
+    const hub = [-1, 1].flatMap((x) => [-1, 1].map((z) => ({ x: x * spec.halfTrack, z: z * spec.halfBase, restY: R })));
+    for (const lng of [-1e9, -9, 0, 5, 1e9]) for (const flick of [0.3, 0.45, 0.6]) {
+      const a = { roll: 0, pitch: 0, rollVel: 0, pitchVel: 0, sway: 0 };
+      for (let i = 0; i < 360; i++) {
+        stepAttitude(a, (Math.floor(i / 60 / flick) % 2 ? 1 : -1) * 1e9, i < 60 ? 0 : lng, spec, 1 / 60);
+        MAX_ROLL = Math.max(MAX_ROLL, Math.abs(a.roll));
+        MAX_PITCH = Math.max(MAX_PITCH, Math.abs(a.pitch));
+        for (const w of solveSuspension({ roll: a.roll, pitch: a.pitch, shift: shellShift(a, spec), wheels: hub })) {
+          check(!w.lifted, `${name}: a wheel left the road at roll ${F(a.roll * 57.3)}, pitch ${F(a.pitch * 57.3)} deg`);
+          if (Math.abs(w.travel) > worst) { worst = Math.abs(w.travel); who = name; }
+        }
+      }
+    }
+  }
   {
-    const a = { roll: 0, pitch: 0, rollVel: 0, pitchVel: 0 };
-    let peak = 0;
-    for (let i = 0; i < 240; i++) { stepAttitude(a, -1e9, 1e9, 0.1, 1 / 60); peak = Math.max(peak, a.roll); }
-    // The integrator steps at 1/60 and lands a little under the
-    // continuous peak; the envelope uses the analytic figure, which is
-    // the conservative one.
-    check(peak / 0.1 > 1.02 && peak / 0.1 <= rollOver + 1e-9 && rollOver - peak / 0.1 < 0.03,
-      `integrated roll overshoot ${peak / 0.1} should sit just under the analytic ${rollOver}`);
+    const a = { roll: 0, pitch: 0, rollVel: 0, pitchVel: 0, sway: 0 };
+    for (let i = 0; i < 240; i++) stepAttitude(a, 0, 1e9, rollSpecFor(), 1 / 60);
     check(Math.abs(a.pitch - ATTITUDE.pitchSquatMax) < 1e-3, `a launch must settle at the squat clamp, got ${a.pitch}`);
   }
   // The same law the player's tune goes through: a fresh garage on a
@@ -210,23 +210,34 @@ const hubErrorWith = (order) => {
   const weldedRoll = HX * Math.sin(MAX_ROLL);
   const weldedPitch = Math.abs(ZR) * Math.sin(MAX_PITCH);
   check(weldedRoll > 0.04, "sanity: roll should move a contact patch by centimetres");
-
-  // Every corner of the working envelope, not just one of them: roll and
-  // pitch partially cancel on two wheels and add on the other two, and
-  // the stroke has to cover the pair that add.
-  let worst = 0;
-  for (const roll of [-MAX_ROLL, MAX_ROLL])
-    for (const pitch of [MIN_PITCH, MAX_PITCH])
-      for (const w of solveSuspension({ roll, pitch, wheels })) {
-        check(!w.lifted, "the working range must fit inside the stroke");
-        worst = Math.max(worst, Math.abs(w.travel));
-      }
   check(worst < H.suspStrokeM, `worst working travel ${F(worst * 1000, 0)} mm needs more than the ${H.suspStrokeM * 1000} mm stroke`);
   console.log(
     `welded: roll alone buried a patch ${F(weldedRoll * 1000, 0)} mm, pitch ${F(weldedPitch * 1000, 0)} mm; ` +
-    `the solve moves a hub up to ${F(worst * 1000, 0)} mm at the springs' peak (${F((rollOver - 1) * 100, 1)}% roll, ` +
-    `${F((pitchOver - 1) * 100, 1)}% pitch overshoot), inside a ${H.suspStrokeM * 1000} mm stroke`
+    `over ${bodies.length} bodies thrown side to side the solve moves a hub up to ${F(worst * 1000, 0)} mm (${who}), ` +
+    `inside a ${H.suspStrokeM * 1000} mm stroke`
   );
+}
+
+// --- 3b. The wheels stay put while the body goes over ----------------
+// The shell turns about its own axis and gives a little sideways; the tyres
+// do neither. Judged against three.js again: the tyre's lowest point, in the
+// road's frame, must be where it was with the car level.
+{
+  let worst = 0, dragged = 0;
+  for (const roll of [-0.16, -0.05, 0.05, 0.16]) for (const pitch of [-0.033, 0, 0.045]) for (const yaw of YAWS) for (const shift of [-0.03, 0, 0.04])
+    for (const [k, w] of solveSuspension({ roll, pitch, shift, wheels }).entries()) {
+      const road = new THREE.Object3D(); road.rotation.y = yaw;
+      const shell = new THREE.Object3D(); shell.rotation.order = BODY_EULER_ORDER; shell.rotation.set(pitch, 0, roll); shell.position.x = shift;
+      const at = (x, y) => { const hub = new THREE.Object3D(); hub.position.set(x, y, wheels[k].z); shell.add(hub); road.add(shell); road.updateMatrixWorld(true); const p = road.worldToLocal(hub.getWorldPosition(new THREE.Vector3())); shell.remove(hub); return p; };
+      const hub = at(w.x, w.y);
+      // The wheel keeps a fifth of the lean, so its middle stands that much over from its foot.
+      const foot = hub.x + R * Math.sin(roll + w.camber);
+      if (!w.lifted) worst = Math.max(worst, Math.abs(foot - wheels[k].x), Math.abs(hub.y - R));
+      dragged = Math.max(dragged, Math.abs(at(wheels[k].x, w.y).x - wheels[k].x));
+    }
+  check(worst < 1e-3, `a tyre slides ${F(worst * 1000, 1)} mm across the road as the body leans`);
+  check(dragged > 0.03, "sanity: without the solve the shell should drag its wheels by centimetres");
+  console.log(`planted: every tyre stays within ${F(worst * 1000, 2)} mm of its place as the shell leans and shifts (carried along, ${F(dragged * 1000, 0)} mm)`);
 }
 
 // --- 4. Only roll leans a wheel --------------------------------------
@@ -334,7 +345,7 @@ const hubErrorWith = (order) => {
   check(!/steerSmooth \* 0\.52/.test(engine), "the road-wheel lock must come from HANDLING, not a literal");
   check(/HANDLING\.roadWheelLock/.test(engine), "the player must steer the road wheels against HANDLING.roadWheelLock");
   check(!/MAX_ROLL/.test(engine), "the fleet-wide MAX_ROLL fallback is dead and must stay deleted");
-  check(!/rollVel \+= \(\(rollTarget/.test(engine) && /stepAttitude\(this, latAccel, longAccel, this\.tune\.rollMax, dt(, this\.tune\.diveMax)?\)/.test(engine),
+  check(!/rollVel \+= \(\(rollTarget/.test(engine) && /stepAttitude\(this, latAccel, longAccel, this\.tune\.roll, dt, this\.tune\.diveMax\)/.test(engine),
     "the player must go through stepAttitude, not an inline copy of the springs");
   check((engine.match(/this\.poseAiBody\(/g) ?? []).length >= 4, "rival, cine rival, traffic and remotes must all pose through poseAiBody");
   check(!/\(dHead \/ 30\)/.test(engine) && !/asin\(THREE\.MathUtils\.clamp\(crossY[^]*asin\(THREE\.MathUtils\.clamp\(crossY/.test(engine),

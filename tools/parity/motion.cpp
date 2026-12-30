@@ -22,11 +22,11 @@ int main()
 		if (i % 150 == 0) { /* new demand every 1.25 s at 120 Hz */ }
 		const double Lat = std::sin(i * 0.013) * 22.0 + R(-2, 2);
 		const double Lng = std::cos(i * 0.021) * 14.0 + R(-1, 1);
-		StepAttitude(A, Lat, Lng, RollMaxRad(2.6), 1.0 / 120.0);
-		if (i % 10 == 0) std::printf("att,%.12g,%.12g,%.12g,%.12g,%.12g,%.12g\n", Lat, Lng, A.Roll, A.Pitch, A.RollVel, A.PitchVel);
+		StepAttitude(A, Lat, Lng, FRollSpec(), 1.0 / 120.0);
+		if (i % 10 == 0) std::printf("att,%.12g,%.12g,%.12g,%.12g,%.12g,%.12g\n", ShellShift(A, FRollSpec()), 0.0, A.Roll, A.Pitch, A.RollVel, A.PitchVel);
 	}
 	// A dropped frame: the clamp on the step.
-	StepAttitude(A, 9.0, -6.0, RollMaxRad(4.2), 0.5);
+	StepAttitude(A, 9.0, -6.0, FRollSpec(), 0.5);
 	std::printf("att,%.12g,%.12g,%.12g,%.12g,%.12g,%.12g\n", 9.0, -6.0, A.Roll, A.Pitch, A.RollVel, A.PitchVel);
 	// Hubs. Web x is to the left, z forward; here Y is right, X forward.
 	for (int i = 0; i < 400; ++i)

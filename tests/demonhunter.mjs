@@ -43,8 +43,9 @@ globalThis.fetch = (req, init) => {
 };
 globalThis.ProgressEvent ??= class extends Event { constructor(type, init) { super(type); Object.assign(this, init); } };
 const { createCar, TRIKE_FRONT_R, TRIKE_REAR_R } = await import("../src/game/cars.ts");
-const { CARS, computeEffects, freshBuild, rollMaxFor, diveMaxFor } = await import("../src/game/mods.ts");
+const { CARS, computeEffects, freshBuild, rollSpecFor, diveMaxFor } = await import("../src/game/mods.ts");
 const { solveSuspension } = await import("../src/game/suspension.ts");
+const { ATTITUDE, shellShift } = await import("../src/game/attitude.ts");
 const { HANDLING } = await import("../src/game/handling.ts");
 
 const fail = [];
@@ -114,13 +115,15 @@ const V = new THREE.Vector3();
       if (wheels.some((w, k) => V.distanceTo(w.position) < sizes[k].r + 0.35)) near.push([V.clone(), nameOf(o)]);
     }
   }
-  const roll = rollMaxFor(record.style, record.kit), dive = diveMaxFor(record.trike);
-  const rest = wheels.map((w) => w.position.y);
+  // The furthest this car itself ever goes over, as it is sold: the top of a flick.
+  const roll = rollSpecFor(record).max * ATTITUDE.rollOver, dive = diveMaxFor(record.trike);
+  const rest = wheels.map((w) => w.position.y), restX = wheels.map((w) => w.position.x);
   let poses = 0, worst = Infinity, where = "";
   for (const steer of [-0.48, -0.36, -0.24, -0.12, 0, 0.12, 0.24, 0.36, 0.48]) {
     for (const pitch of [-dive, 0, dive]) for (const lean of [-roll, 0, roll]) {
-      const solved = solveSuspension({ roll: lean, pitch, wheels: wheels.map((w, i) => ({ x: w.position.x, z: w.position.z, restY: rest[i] })) });
-      wheels.forEach((w, i) => { w.position.y = solved[i].y; w.rotation.set(0, i === 0 ? steer : 0, solved[i].camber); w.updateMatrix(); });
+      const shift = shellShift({ roll: lean, pitch, rollVel: 0, pitchVel: 0, sway: 0 }, rollSpecFor(record));
+      const solved = solveSuspension({ roll: lean, pitch, shift, wheels: wheels.map((w, i) => ({ x: restX[i], z: w.position.z, restY: rest[i] })) });
+      wheels.forEach((w, i) => { w.position.x = solved[i].x; w.position.y = solved[i].y; w.rotation.set(0, i === 0 ? steer : 0, solved[i].camber); w.updateMatrix(); });
       poses++;
       const back = wheels.map((w) => w.matrix.clone().invert());
       for (const [p, n] of near) for (const s of sizes) {
@@ -132,7 +135,7 @@ const V = new THREE.Vector3();
       }
     }
   }
-  wheels.forEach((w, i) => { w.position.y = rest[i]; w.rotation.set(0, 0, 0); });
+  wheels.forEach((w, i) => { w.position.x = restX[i]; w.position.y = rest[i]; w.rotation.set(0, 0, 0); });
   car.updateMatrixWorld(true);
   console.log(`clear      ${poses} poses: the body comes no closer than ${(worst * 1000).toFixed(0)} mm to a tyre (${where})  ` +
     check(worst > 0.001, `the body is ${(-worst * 1000).toFixed(0)} mm inside a tyre: ${where}`));

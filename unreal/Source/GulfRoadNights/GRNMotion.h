@@ -24,16 +24,16 @@
 
 namespace GRNMotion
 {
-	// Attitude springs (attitude.ts ATTITUDE).
+	// The body (attitude.ts ATTITUDE).
 	constexpr double RollRefAccel = 14.0;
+	constexpr double RollOver = 1.1;
 	constexpr double PitchPerAccel = 0.0039;
 	constexpr double PitchDiveMax = 0.045;
 	constexpr double PitchSquatMax = -0.033;
-	constexpr double RollK = 95.0;
-	constexpr double RollC = 13.5;
-	constexpr double PitchK = 120.0;
-	constexpr double PitchC = 16.0;
-	constexpr double MaxStep = 1.0 / 30.0;
+	constexpr double RollPerLongG = 0.1;
+	constexpr double PitchPerLatG = 0.12;
+	constexpr double StrokeKeep = 0.006;
+	constexpr double MaxStep = 0.25;
 
 	// Suspension (handling.ts).
 	constexpr double SuspStrokeM = 0.17;
@@ -51,12 +51,31 @@ namespace GRNMotion
 		return DegPerG * (RollRefAccel / 9.81) * 3.14159265358979323846 / 180.0;
 	}
 
+	/** How one car's body moves (chassis.ts RollSpec). The defaults are the
+	 *  street sedan's, which is what a car the port has not been told about
+	 *  gets. Radians, metres and seconds. */
+	struct FRollSpec
+	{
+		double PerG = 0.0940427776754885;      // lean per g while the springs are free
+		double Max = 0.13788101090755203;        // the most the lean closes on
+		double W = 10.30442390377452;            // roll, rad/s, and its damping ratio
+		double Zeta = 0.6;
+		double PitchW = 10.945308805106839;
+		double PitchZeta = 0.72;
+		double Centre = 0.13;      // height of the roll axis
+		double Sway = 0.007541981901043884;      // sideways give, m per g, and its rate
+		double SwayRate = 36.06548366321082;
+		double HalfTrack = 0.93;
+		double HalfBase = 1.51;
+	};
+
 	struct FAttitude
 	{
 		double Roll = 0.0;      // + right side down
 		double Pitch = 0.0;     // + nose down
 		double RollVel = 0.0;
 		double PitchVel = 0.0;
+		double Sway = 0.0;      // sideways give, m along the web's +x (left)
 	};
 
 	inline double Clamp(double X, double Lo, double Hi) { return X < Lo ? Lo : X > Hi ? Hi : X; }
@@ -68,16 +87,68 @@ namespace GRNMotion
 		return (Curvature * Speed + BetaRate) * Speed;
 	}
 
-	/** One frame of the springs. */
+	/** A damped spring over one frame, solved rather than stepped. */
+	inline void Spring(double& X, double& V, double Target, double W, double Zeta, double Dt)
+	{
+		const double Wd = W * std::sqrt(1.0 - Zeta * Zeta);
+		const double Decay = std::exp(-Zeta * W * Dt);
+		const double C = std::cos(Wd * Dt);
+		const double Sn = std::sin(Wd * Dt) / Wd;
+		const double X0 = X - Target;
+		const double V0 = V;
+		X = Target + Decay * (X0 * C + (V0 + Zeta * W * X0) * Sn);
+		V = Decay * (V0 * C - (W * W * X0 + Zeta * W * V0) * Sn);
+	}
+
+	/** The soft limit: U while there is travel left, closing on 1. */
+	inline double SoftLimit(double U)
+	{
+		const double A = std::fabs(U);
+		return U / std::cbrt(1.0 + A * A * A);
+	}
+
+	/** One frame of the body. */
+	inline void StepAttitude(FAttitude& A, double LatAccel, double LongAccel, const FRollSpec& Spec, double Dt,
+		double DiveMax = PitchDiveMax)
+	{
+		const double Step = std::min(Dt, MaxStep);
+		if (!(Step > 0.0)) return;
+		const double LatG = LatAccel / 9.81;
+		const double LongG = LongAccel / 9.81;
+		const double PitchTarget = Clamp(
+			-LongAccel * PitchPerAccel * (1.0 + PitchPerLatG * std::min(1.0, std::fabs(LatG))), PitchSquatMax, DiveMax);
+		Spring(A.Pitch, A.PitchVel, PitchTarget, Spec.PitchW, Spec.PitchZeta, Step);
+
+		const double Room = SuspStrokeM - StrokeKeep - std::fabs(std::sin(A.Pitch)) * Spec.HalfBase;
+		const double Max = std::min(Spec.Max, Room / (Spec.HalfTrack * RollOver));
+		const double Want = (-LatG * (1.0 + RollPerLongG * std::min(1.0, std::fabs(LongG))) * Spec.PerG) / Max;
+		const double RollTarget = SoftLimit(Want) * Max;
+		Spring(A.Roll, A.RollVel, RollTarget, Spec.W, Spec.Zeta, Step);
+		const double Stop = Max * RollOver;
+		if (std::fabs(A.Roll) > Stop)
+		{
+			A.Roll = A.Roll > 0.0 ? Stop : -Stop;
+			if (A.RollVel * A.Roll > 0.0) A.RollVel = 0.0;
+		}
+		A.Sway += ((-RollTarget / Spec.PerG) * Spec.Sway - A.Sway) * (1.0 - std::exp(-Spec.SwayRate * Step));
+	}
+
+	/** The same for a car the port only knows the lean of: RollMax is that
+	 *  car's radians at RollRefAccel (RollMaxRad), on the sedan's springs. */
 	inline void StepAttitude(FAttitude& A, double LatAccel, double LongAccel, double RollMax, double Dt)
 	{
-		const double RollTarget = Clamp(-LatAccel / RollRefAccel, -1.0, 1.0) * RollMax;
-		const double PitchTarget = Clamp(-LongAccel * PitchPerAccel, PitchSquatMax, PitchDiveMax);
-		const double Ds = std::min(Dt, MaxStep);
-		A.RollVel += ((RollTarget - A.Roll) * RollK - A.RollVel * RollC) * Ds;
-		A.Roll += A.RollVel * Ds;
-		A.PitchVel += ((PitchTarget - A.Pitch) * PitchK - A.PitchVel * PitchC) * Ds;
-		A.Pitch += A.PitchVel * Ds;
+		FRollSpec Spec;
+		const double K = RollMax / RollMaxRad(SedanRollDegPerG);
+		Spec.PerG *= K;
+		Spec.Max *= K;
+		StepAttitude(A, LatAccel, LongAccel, Spec, Dt);
+	}
+
+	/** How far the shell stands off the car's centreline, metres along the
+	 *  web's +x (left): turning about its own roll axis, plus the give. */
+	inline double ShellShift(const FAttitude& A, const FRollSpec& Spec)
+	{
+		return Spec.Centre * std::sin(A.Roll) + A.Sway;
 	}
 
 	/**

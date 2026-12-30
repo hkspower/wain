@@ -53,6 +53,27 @@ the player to its own speed for free.
 npm run test:physics
 ```
 
+## bodyroll.mjs and body.mjs — how each car leans
+
+One spring used to swing every car, so a pickup and a hypercar rocked at the
+same speed and all of them hit the same hard stop at 1.43 g. Each car has its
+own now (`src/game/chassis.ts`): how far, how fast, how well damped, and about
+what height.
+
+`bodyroll.mjs` needs no browser. It drives the real law with all seventeen cars'
+own numbers and fails if somebody flattens it: the order of the cars, the soft
+limit, a left-right flick, coilovers, which corner is loaded when you brake into
+a bend, and the same lean at 20 frames a second as at 144.
+
+`body.mjs` checks that the running game is on that law, five cars in one bend,
+the rival and the traffic in it too, and every tyre staying where it is on the
+road while the body goes over.
+
+```bash
+npm run test:bodyroll
+npm run test:body          # needs npm run dev
+```
+
 ## braking.mjs and racebrakes.mjs — the brakes, as a race uses them
 
 The brake solver was right and the car still braked badly, because of what

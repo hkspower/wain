@@ -206,7 +206,9 @@ export function createWholeCar(colors: WholeCarColors): THREE.Group {
       g.position.copy(c);
       // The engine's suspension remembers each wheel's rest height the first time it sees the
       // wheel (applySuspension, restY). If that was before this file arrived it remembered 0 and
-      // would hold the wheel a radius under the road, so the true rest height is stated here.
+      // would hold the wheel a radius under the road, so the true rest height is stated here, and
+      // its place across the car with it.
+      g.userData.restX = c.x;
       g.userData.restY = c.y;
       node.removeFromParent();
       if (colors.makeWheel) {

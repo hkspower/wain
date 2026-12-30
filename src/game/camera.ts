@@ -254,13 +254,22 @@ export function easeAspect(lensAspect: number, aspect: number, dt: number): numb
   return Math.exp(lagTo(Math.log(lensAspect), Math.log(aspect), ASPECT_RATE, dt));
 }
 
+/** The most the chase camera ever banks: 1.6 degrees. The car does the
+ *  leaning; a horizon that swings with it is a boat ride, and in a long
+ *  slide the old sum put it over by ten. */
+export const CAM_ROLL_MAX = 0.028;
+/** How much of the shell's lean a camera inside the car keeps. A driver's
+ *  neck holds the rest back, and what is left over is the car seen leaning
+ *  against the road. */
+export const MOUNT_ROLL = 0.5;
+
 /** The chase roll for a given moment of the car. */
 export function rollTarget(heading: number, speed: number, topSpeed: number, slipVel: number, driftYaw: number): number {
-  return (
+  const lean =
     THREE.MathUtils.clamp(heading * (speed / topSpeed), -0.5, 0.5) * 0.14 +
     THREE.MathUtils.clamp(slipVel * 0.012, -0.03, 0.03) +
-    THREE.MathUtils.clamp(driftYaw * 0.1, -0.13, 0.13)
-  );
+    THREE.MathUtils.clamp(driftYaw * 0.1, -0.13, 0.13);
+  return CAM_ROLL_MAX * Math.tanh((0.6 * lean) / CAM_ROLL_MAX);
 }
 
 // ------------------------------------------------------------ the film

@@ -74,12 +74,24 @@ const hold = (st) =>
     };
     // Reset the springs so each state is measured from rest rather than
     // from wherever the last one left the body rocking.
-    e.roll = 0; e.rollVel = 0; e.pitch = 0; e.pitchVel = 0;
-    e.heading = 0; e.driftYaw = 0; e.prevBeta = 0;
+    e.roll = 0; e.rollVel = 0; e.pitch = 0; e.pitchVel = 0; e.sway = 0;
+    e.heading = 0; e.driftYaw = 0; e.prevBeta = 0; e.steerSmooth = 0; e.slipVel = 0;
+    if (s.car) e.tune = window.__grnShowroom.tuneFor(s.car);
     e.player.s = at;
     e.player.speed = s.speed;
     e.prevSpeed = s.speed;
     const trace = [];
+    // Where each hub stands across the road, off its place with the car level.
+    const wheels = e.carBody.userData.wheels;
+    const V = e.camera.position.constructor;
+    const across = () => {
+      const c = e.carBody, yaw = c.rotation.y;
+      return wheels.map((w) => {
+        const p = new V().copy(w.position).multiply(c.scale).applyEuler(c.rotation).add(c.position);
+        return p.x * Math.cos(yaw) - p.z * Math.sin(yaw) - (w.userData.restX ?? w.position.x) * c.scale.x;
+      });
+    };
+    let slid = 0, camera = 0;
     for (let i = 0; i < (s.frames ?? 90); i++) {
       park();
       if (s.holdSpeed !== false) e.player.speed = s.speed;
@@ -87,8 +99,12 @@ const hold = (st) =>
       e.setTouchInput({ throttle: s.throttle ?? 0, brake: s.brake ?? 0, steer: s.steer ?? 0 });
       e.update(1 / 60);
       trace.push(+e.roll.toFixed(5));
+      slid = Math.max(slid, ...across().map(Math.abs));
+      // Once it has let go of whatever the last case left it with.
+      if (i >= 90) camera = Math.max(camera, Math.abs(e.camRoll));
     }
     return {
+      slid, camera,
       roll: +e.roll.toFixed(5),
       pitch: +e.pitch.toFixed(5),
       lat: +e.latAccel.toFixed(3),
@@ -167,6 +183,33 @@ console.log(
       `no overshoot, so this is still a lerp rather than a suspension`
   )}  overshoots to ${(peak * DEG).toFixed(2)} deg, settles at ${(settled * DEG).toFixed(2)}`
 );
+
+// --- 4b. Each car its own, and no wall ------------------------------
+// The same bend, the same speed, five cars. tests/bodyroll.mjs holds the law
+// for all seventeen; this is the running game reading it. Then the bend
+// faster and faster: the lean used to stop dead at 1.43 g, so the last two
+// of these came back the same number.
+{
+  const FIVE = ["jahra-pickup", "deera-sedan", "sahara-v12", "zeta-300-gtr", "black-demon"];
+  const lean = [];
+  for (const car of FIVE) lean.push(await hold({ car, speed: 36, at: 3060, frames: 180 }));
+  const deg = lean.map((l) => Math.abs(l.roll) * DEG);
+  console.log(`cars      ${check(deg.every((d, i) => !i || d < deg[i - 1] * 0.92),
+    `in one bend at one speed five cars lean ${deg.map((d) => d.toFixed(2)).join(" / ")} deg — they are not leaning as themselves`)}  ` +
+    FIVE.map((c, i) => `${c} ${deg[i].toFixed(2)}`).join("  ") + ` deg at ${lean[0].lat} m/s2`);
+  const grow = [];
+  for (const speed of [42, 50, 60, 72]) grow.push(await hold({ car: "sahara-v12", speed, at: 3060, frames: 180 }));
+  const g = grow.map((l) => Math.abs(l.lat) / 9.81), d = grow.map((l) => Math.abs(l.roll) * DEG);
+  console.log(`no wall   ${check(d.every((x, i) => !i || x > d[i - 1] * 1.02),
+    `at ${g.map((x) => x.toFixed(2)).join(" / ")} g the body leans ${d.map((x) => x.toFixed(2)).join(" / ")} deg — it is sitting on a hard stop`)}  ` +
+    `Sahara V12 at ${g.map((x) => x.toFixed(2)).join(" / ")} g leans ${d.map((x) => x.toFixed(2)).join(" / ")} deg`);
+  const soft = lean[0];
+  console.log(`planted   ${check(soft.slid < 0.02, `a hub goes ${(soft.slid * 1000).toFixed(0)} mm across the road as the pickup leans`)}  ` +
+    `at the pickup's lean no hub goes more than ${(soft.slid * 1000).toFixed(0)} mm across the road`);
+  const cam = Math.max(...lean.map((l) => l.camera)) * DEG;
+  console.log(`horizon   ${check(cam < deg[4] * 0.5, `the chase camera banks ${cam.toFixed(2)} deg while the stiffest car leans ${deg[4].toFixed(2)}`)}  the chase camera banks at most ${cam.toFixed(2)} deg`);
+  await page.evaluate(() => { const e = window.__grnEngine; e.applyGarage?.(); });
+}
 
 // --- 5. Pitch follows the car, not the pedals -----------------------
 const braking = await hold({ speed: 44, brake: 1, holdSpeed: false, frames: 40 });
@@ -399,7 +442,7 @@ const rivalCase = await page.evaluate(() => {
 // apart — but it cannot catch the rival being given the WRONG law, and
 // the rival it measures is Abu Shanab in the Hawally 2T, which is a
 // street sedan. rollMaxFor("sedan", "street") and rollMaxFor() are the
-// same 5.99 degrees, so the one rival on the road is the one car in the
+// same number, so the one rival on the road is the one car in the
 // roster where a fallback to the default is invisible.
 //
 // Verified by mutation: replacing the rival's
@@ -409,7 +452,7 @@ const rivalCase = await page.evaluate(() => {
 //
 // So walk the roster. Seven of the eight rivals drive something that is
 // not a street sedan, and their spread is the evidence: a supercar on an
-// attack kit leans 2.26 degrees where the saloon leans 5.99.
+// attack kit stops at half the saloon's lean.
 const rivalSpread = await page.evaluate(() => {
   const e = window.__grnEngine;
   const proto = Object.getPrototypeOf(e);
@@ -439,7 +482,7 @@ const rivalSpread = await page.evaluate(() => {
       "every rival on the roster leans by the same number — they are being given the default gradient instead of their own car's")}  ` +
       `softest ${DEGF(soft)} deg, stiffest ${DEGF(stiff)} deg  ` +
       // A supercar and a saloon must not lean alike. Ratio rather than a
-      // level, so retuning ROLL_DEG_PER_G does not move the bar.
+      // level, so retuning chassis.ts does not move the bar.
       check(soft / stiff > 1.8,
         `the softest rival leans only ${(soft / stiff).toFixed(2)}x the stiffest — the roster has lost its spread`)
   );
@@ -456,7 +499,7 @@ else {
   );
   console.log(
     `          ${check(Math.abs(c.roll - c.bodyRoll) < 1e-3, `the shell shows ${c.roll} while the law holds ${c.bodyRoll}`)}  ` +
-      `shell and law agree; peak ${(c.peak * DEG).toFixed(2)} deg never past rollMax ${check(c.peak <= c.rollMax * 1.06, `overshot rollMax: ${c.peak} vs ${c.rollMax}`)}`
+      `shell and law agree; peak ${(c.peak * DEG).toFixed(2)} deg never past its stop ${check(c.peak <= c.rollMax * 1.11, `overshot rollMax: ${c.peak} vs ${c.rollMax}`)}`
   );
   console.log(
     `hubs      ${check(c.worstHub < 0.002, `a rival hub moved ${(c.worstHub * 1000).toFixed(1)} mm through the lean`)}  ` +
