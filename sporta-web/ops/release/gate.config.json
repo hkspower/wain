@@ -2910,6 +2910,23 @@
       ]
     },
     {
+      "name": "error-page",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 14,
+      "parse": "auto",
+      "measuredSec": 40,
+      "quick": false,
+      "note": "ERROR PAGE (2026-12-30): a page whose chunk fails shows the recovery screen inside the shop chrome (ar + en, 390 px): translated title, Try again, no sideways scroll, Back to home clears it. 14 checks, 0 FAIL.",
+      "triggers": [
+        "src/components/SiteErrorBoundary.jsx",
+        "src/App.jsx",
+        "src/i18n/translations.js",
+        "scripts/error-page-test.mjs"
+      ]
+    },
+    {
       "name": "invoice-numbers",
       "needs": "rig",
       "parallelSafe": false,

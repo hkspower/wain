@@ -5,6 +5,7 @@ import Navbar from './components/Navbar'
 import ScrollManager from './components/ScrollManager'
 import Footer from './components/Footer'
 import PullToRefresh from './components/PullToRefresh'
+import SiteErrorBoundary from './components/SiteErrorBoundary'
 import Home from './pages/Home'
 import { watchForIntent } from './lib/prefetchRoute'
 
@@ -98,6 +99,7 @@ function PublicSite() {
       <main id="main" tabIndex={-1} className="flex-1">
         <ViewTransition key={pathname} default="none" enter="sporta-page-in" exit="sporta-page-out">
         <div className="page-root">
+        <SiteErrorBoundary key={pathname}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
@@ -120,6 +122,7 @@ function PublicSite() {
           <Route path="/privacy" element={<Privacy />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </SiteErrorBoundary>
         </div>
         </ViewTransition>
       </main>

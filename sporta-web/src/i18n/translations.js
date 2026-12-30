@@ -212,6 +212,7 @@ export const translations = {
     theme: { light: 'Light mode', dark: 'Dark mode' },
     wish: { title: 'Wishlist', empty: 'No saved items yet.' },
     nf: { title: 'Page not found', sub: 'The page you are looking for does not exist.', cta: 'Back to home' },
+    err: { title: 'This page could not load', sub: 'Something went wrong while opening this page. Try again, or go back to the shop.', reload: 'Try again', home: 'Back to home', shop: 'Back to shop' },
     hero: {
       title: 'Sporta',
       kicker: 'Pro performance',
@@ -982,6 +983,7 @@ export const translations = {
     theme: { light: 'الوضع الفاتح', dark: 'الوضع الليلي' },
     wish: { title: 'المفضلة', empty: 'لم تحفظ أي منتج بعد.' },
     nf: { title: 'الصفحة غير موجودة', sub: 'الصفحة التي تبحث عنها غير متوفرة.', cta: 'العودة للرئيسية' },
+    err: { title: 'تعذّر تحميل الصفحة', sub: 'حدث خطأ أثناء فتح هذه الصفحة. حاول مرة أخرى، أو ارجع إلى المتجر.', reload: 'حاول مرة أخرى', home: 'العودة للرئيسية', shop: 'العودة للمتجر' },
     hero: {
       title: 'سبورتا',
       kicker: 'أداء المحترفين',

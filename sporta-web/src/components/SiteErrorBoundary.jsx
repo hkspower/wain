@@ -1,7 +1,10 @@
 import { Component } from 'react'
+import { translations } from '../i18n/translations'
 
-// A failed lazy page import must leave a usable recovery screen, not an empty
-// root. This also covers visitors holding an older page during a deployment.
+// A page that fails to open (a lazy chunk that will not load after a deploy, or a render error) shows this screen
+// inside the shop's own chrome, instead of an empty page. It is keyed by the path in App.jsx, so the next
+// navigation starts clean. Class components cannot read the language context, so it follows <html lang> the way
+// the rest of the boot code does; the words come from the same translations as every other screen.
 export default class SiteErrorBoundary extends Component {
   state = { failed: false }
 
@@ -17,16 +20,19 @@ export default class SiteErrorBoundary extends Component {
 
   render() {
     if (!this.state.failed) return this.props.children
-    const ar = document.documentElement.lang === 'ar'
+    const lang = document.documentElement.lang === 'en' ? 'en' : 'ar'
+    const t = translations[lang].err
     return (
-      <main role="alert" dir={ar ? 'rtl' : 'ltr'} style={{ minHeight: '100vh', display: 'grid', placeContent: 'center', padding: '2rem', background: 'var(--canvas, #fff)', color: 'var(--text-primary, #171a1e)', textAlign: 'center' }}>
-        <h1 style={{ fontSize: '1.5rem', fontWeight: 800 }}>{ar ? 'تعذّر تحميل الصفحة' : 'This page could not load'}</h1>
-        <p style={{ marginBlock: '1rem', maxWidth: '32rem' }}>{ar ? 'حدّث الصفحة للمحاولة مرة أخرى.' : 'Reload the page to try again.'}</p>
-        <button type="button" onClick={() => window.location.reload()} style={{ borderRadius: '.75rem', padding: '.8rem 1.5rem', background: 'var(--brand-bright, #ff7b17)', color: '#171a1e', fontWeight: 700 }}>
-          {ar ? 'إعادة تحميل الصفحة' : 'Reload page'}
-        </button>
-        <a href="/" style={{ marginBlockStart: '1rem', textDecoration: 'underline' }}>{ar ? 'الصفحة الرئيسية' : 'Back to home'}</a>
-      </main>
+      <section role="alert" className="mx-auto flex max-w-xl flex-col items-center gap-5 px-6 py-28 text-center">
+        <p className="font-display text-5xl font-black text-brand-dark" aria-hidden="true">!</p>
+        <h1 className="text-2xl font-extrabold text-slate-900">{t.title}</h1>
+        <p className="text-slate-500">{t.sub}</p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={() => window.location.reload()} className="btn btn-primary">{t.reload}</button>
+          <a href="/" className="btn btn-ghost text-brand-dark">{t.home}</a>
+          <a href="/shop" className="btn btn-ghost text-brand-dark">{t.shop}</a>
+        </div>
+      </section>
     )
   }
 }
