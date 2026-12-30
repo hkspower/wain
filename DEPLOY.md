@@ -3,8 +3,36 @@
 حزمتان مستقلّتان: **الموقع** ملفات ثابتة ترفعها لأي استضافة، و**النظام** خدمة
 Node تحتاج خادمًا. تعملان منفصلتين تمامًا — يمكنك رفع الموقع اليوم والنظام لاحقًا.
 
+## النشر الحالي (المرجع الفعلي)
+
+اللوحة تعمل الآن على الـVPS `srv2058651` (187.7.78.123) في مشروع Docker Compose
+اسمه `mawsoool-panel`، خلف Traefik. تعريفها كاملًا في
+[`deploy/vps/mawsoool-panel.yml`](deploy/vps/mawsoool-panel.yml).
+
+| | |
+|---|---|
+| العنوان | `https://ops.mawsoool.com` — سجلّ A ← 187.7.78.123 |
+| الكود | التزامٌ مُثبَّت (`PANEL_REF`، الآن `2225cdc`) يُجلب أرشيفه من GitHub عند الإقلاع |
+| التثبيت | `npm ci` من `package-lock.json`، مع `python3 make g++` لـ`better-sqlite3` |
+| البيانات | الحجم `mawsoool-panel_panel-data` ← `/data`: قاعدة `mawsool.db` والملاحظات الصوتية |
+| الفحص | `GET /api/meta` داخل الحاوية — `healthy` = الخادم يجيب |
+
+**الترقية:** غيّر `PANEL_REF` إلى التزامٍ جديد وأعد إنشاء المشروع بالملف نفسه.
+الحجم يبقى، فلا تُمسّ البيانات.
+
+**كلمة مرور المدير:** تُمرَّر عند الإنشاء في `MAWSOOL_ADMIN_PASSWORD` ولا تُكتب
+في الملف. `setup.js` ينشئ الحساب مرّةً حين لا توجد القاعدة؛ بعدها تُغيَّر من
+داخل اللوحة لا من الملف. **غيّرها بعد أوّل دخول.**
+
+**الموقع:** الصفحة تُنشر على الاستضافة المشتركة (docroot)، وهي أصل الموقع
+خلف الـVPS. `tools/deploy-hostinger.sh <التزام>` يُنفَّذ من مهمّة مجدوَلة
+واحدة تُحذف بعد كل نشر: يجلب الأرشيف، ويتحقّق قبل أن يكتب شيئًا، ويطبع
+بصمات الملفات للمقارنة. **وضع الصيانة الطارئة في `.htaccess` متعمّد:** يحجب
+الوصول المباشر إلى الاستضافة المشتركة ويترك عنوان الـVPS وحده — فلا تُزِله
+بدون قرار.
+
 ```bash
-node tools/build-release.mjs --domain=mawsool.com.kw
+node tools/build-release.mjs --domain=mawsoool.com
 ```
 
 ينتج في `dist/`:
@@ -132,10 +160,10 @@ journalctl -u mawsool -f          # السجلات
 ```nginx
 server {
   listen 443 ssl http2;
-  server_name ops.mawsool.com.kw;
+  server_name ops.mawsoool.com;
 
-  ssl_certificate     /etc/letsencrypt/live/ops.mawsool.com.kw/fullchain.pem;
-  ssl_certificate_key /etc/letsencrypt/live/ops.mawsool.com.kw/privkey.pem;
+  ssl_certificate     /etc/letsencrypt/live/ops.mawsoool.com/fullchain.pem;
+  ssl_certificate_key /etc/letsencrypt/live/ops.mawsoool.com/privkey.pem;
 
   # التسجيلات الصوتية أكبر من الحدّ الافتراضي لـ nginx
   client_max_body_size 8m;
@@ -153,7 +181,7 @@ server {
 
 server {
   listen 80;
-  server_name ops.mawsool.com.kw;
+  server_name ops.mawsoool.com;
   return 301 https://$host$request_uri;
 }
 ```
@@ -161,7 +189,7 @@ server {
 `X-Forwarded-Proto` و`X-Forwarded-Host` ليسا تزيينًا: منهما يبني النظام عنوان
 رابط المهمّة الذي يُرسل للكابتن. بدونهما يخرج الرابط بـ `http` وباسم مضيف خاطئ.
 
-شهادة مجانية: `sudo certbot --nginx -d ops.mawsool.com.kw`
+شهادة مجانية: `sudo certbot --nginx -d ops.mawsoool.com`
 
 ---
 

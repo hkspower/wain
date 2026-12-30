@@ -20,7 +20,7 @@
   "event": "link.created",
   "sent_at": "2026-08-15T18:31:00.000Z",
   "data": {
-    "link":  { "url": "https://ops.mawsool.com.kw/l/<token>", "expires_at": "…" },
+    "link":  { "url": "https://ops.mawsoool.com/l/<token>", "expires_at": "…" },
     "agent": { "id": 2, "name": "أحمد الكندري", "phone": "+96590001111" },
     "order": {
       "id": 41, "code": "MW-4001", "status": "assigned", "status_label": "مُسند لمندوب",
@@ -58,7 +58,7 @@
 MAWSOOL_WEBHOOK_URL=https://<حسابك>.app.n8n.cloud/webhook/mawsool-link
 MAWSOOL_WEBHOOK_SECRET=<openssl rand -hex 32>
 MAWSOOL_WEBHOOK_AUTH_VALUE=<openssl rand -hex 24>
-MAWSOOL_PUBLIC_URL=https://ops.mawsool.com.kw
+MAWSOOL_PUBLIC_URL=https://ops.mawsoool.com
 ```
 
 في n8n:

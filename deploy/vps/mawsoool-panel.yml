@@ -1,0 +1,55 @@
+# لوحة موصول على الـVPS (srv2058651) — المرجع الذي يُقاس عليه ما يعمل.
+#
+# الإنشاء: ضع كلمة المرور في بيئة الإنشاء لا في الملف، ثم اعرض المشروع:
+#   MAWSOOL_ADMIN_PASSWORD=… PANEL_REF=2225cdc   (ثم أنشئ المشروع بهذا المحتوى)
+# PANEL_REF تحدّد التزام المستودع الذي يُجلب عند الإقلاع. الترقية = تغييره
+# وإعادة الإنشاء؛ الحجم panel-data يبقى فلا تُمسّ البيانات.
+#
+# تُنشأ القاعدة مرّةً فقط: setup.js لا يعمل إن وُجد /data/mawsool.db.
+services:
+  panel:
+    image: node:24-alpine
+    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        if [ ! -f /app/src/agent-system/server/index.js ]; then
+          apk add --no-cache python3 make g++ wget ca-certificates >/dev/null
+          mkdir -p /app/src
+          wget -qO- https://codeload.github.com/hkspower/wain/tar.gz/${PANEL_REF:-2225cdc} | tar xz -C /app/src --strip-components=1
+          cd /app/src/agent-system && npm ci --omit=dev --no-audit --no-fund
+        fi
+        cd /app/src/agent-system
+        if [ ! -f /data/mawsool.db ]; then node server/setup.js; fi
+        exec node server/index.js
+    environment:
+      PORT: "4000"
+      HOST: 0.0.0.0
+      TZ: Asia/Kuwait
+      MAWSOOL_DATA_DIR: /data
+      MAWSOOL_DB: /data/mawsool.db
+      MAWSOOL_SITE_ORIGINS: https://mawsoool.com,https://www.mawsoool.com
+      MAWSOOL_PUBLIC_URL: https://ops.mawsoool.com
+      MAWSOOL_SECURE_COOKIE: "1"
+      MAWSOOL_TRUST_PROXY: "1"
+      MAWSOOL_ADMIN_USERNAME: ops
+      MAWSOOL_ADMIN_PASSWORD: ${MAWSOOL_ADMIN_PASSWORD:?ضع كلمة مرور المدير في بيئة الإنشاء}
+    volumes:
+      - panel-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/meta"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 240s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=mawsoool-panel_default
+      - traefik.http.routers.mawsoool-panel.rule=Host(`ops.mawsoool.com`)
+      - traefik.http.routers.mawsoool-panel.entrypoints=websecure
+      - traefik.http.routers.mawsoool-panel.tls.certresolver=letsencrypt
+      - traefik.http.services.mawsoool-panel.loadbalancer.server.port=4000
+volumes:
+  panel-data:
