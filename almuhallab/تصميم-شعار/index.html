@@ -392,9 +392,9 @@
     .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
     .crumbs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
     .crumbs li:not(:last-child)::after { content: "/"; margin-inline-start: 12px; color: var(--hint); }
-    .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
+    .duo h1 { font-size: clamp(34px, 9.2vw, 46px); }
     html[dir="ltr"] { --lh-head: 1.25; }
-    html[dir="ltr"] .duo h1 { font-size: clamp(34px, 9.2vw, 48px); }
+    html[dir="ltr"] .duo h1 { font-size: clamp(34px, 9.2vw, 42px); }
     html[dir="ltr"] :is(h1, .end h2) { line-height: var(--lh-head); }
     .lead + .marks { margin-top: 16px; }
     #ask { margin-top: 24px; }
@@ -496,7 +496,7 @@
     </div>
   </header>
   <div class="mast-space" aria-hidden="true"></div>
-  <section class="hero">
+  <section class="hero" id="main" aria-labelledby="claim">
     <div class="inner duo">
       <div>
         <ol class="crumbs">
@@ -504,7 +504,7 @@
           <li><a href="/#services"><span class="ar-only">الخدمات</span><span class="en-only" lang="en">Services</span></a></li>
           <li aria-current="page"><span class="ar-only">الهوية والشعار</span><span class="en-only" lang="en">Logo and identity</span></li>
         </ol>
-        <h1><span class="ar-only">شعار وهوية<br />تُتذكَّر.</span><span class="en-only" lang="en">A brand people<br />remember.</span></h1>
+        <h1 id="claim"><span class="ar-only">شعار وهوية<br />تُتذكَّر.</span><span class="en-only" lang="en">A brand people<br />remember.</span></h1>
         <p class="lead"><span class="ar-only">الشعار مو صورة تتعلق وخلاص — هو أول انطباع يأخذه عميلك عنك. نصمم لك شعاراً أصلياً وهوية كاملة تمشي معه على كل شي: الموقع، التطبيق، الفاتورة، والكيس.</span><span class="en-only" lang="en">A logo is not decoration — it is the first impression your customer forms of you. We design an original mark and a full identity that carries it across everything: site, app, invoice and packaging.</span></p>
         <ul class="marks"><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">شعار أصلي</span><span class="en-only" lang="en">Original mark</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">دليل استخدام</span><span class="en-only" lang="en">Usage guide</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">ملفات مفتوحة</span><span class="en-only" lang="en">Editable source files</span></li></ul>
         <a class="btn primary send" id="ask" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D8%B4%D8%B9%D8%A7%D8%B1%20%D9%88%D9%87%D9%88%D9%8A%D8%A9%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
@@ -517,7 +517,7 @@
           </svg></div>
     </div>
   </section>
-  <main id="main">
+  <main>
     <section class="block">
       <h2 class="section"><span class="ar-only">ملفات جاهزة لكل استخدام، بدون ما ترجع لنا كل مرة</span><span class="en-only" lang="en">Files ready for every use, so you never have to come back for a re-export</span></h2>
       <ul class="card cells">

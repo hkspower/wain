@@ -3391,6 +3391,14 @@ def order_checks(br):
         for i in range(8): p.locator("#order .chip").nth(i).click()
         if text(p) != first or not p.is_visible("#order .tip"): slid.append(f"{w}px does not come back")
         c.close()
+    # the English page says more in the same room: its button had left the first screen, and only
+    # the Arabic one was asked (2026-12-30)
+    for w, h in ((360, 640), (375, 667), (390, 844)):
+        c = br.new_context(viewport={"width": w, "height": h}, is_mobile=True, has_touch=True, reduced_motion="reduce")
+        for page in ("index.html", "en/index.html"):
+            p = c.new_page(); p.goto(f"{BASE}/{page}", wait_until="networkidle")
+            if p.evaluate("document.querySelector('#order .send').getBoundingClientRect().bottom > innerHeight"): low.append(f"{page} {w}x{h}")
+        c.close()
     check(S, "the order's button is on the first screen of a phone", not low, ", ".join(low))
     check(S, "nothing under the sentence moves as it grows, and it empties again", not slid, " | ".join(slid[:4]))
     check(S, "all eight choices fit in the sentence, at a size that reads", not small, " | ".join(small))

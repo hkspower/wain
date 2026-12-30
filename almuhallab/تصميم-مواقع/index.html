@@ -405,9 +405,9 @@
     .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
     .crumbs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
     .crumbs li:not(:last-child)::after { content: "/"; margin-inline-start: 12px; color: var(--hint); }
-    .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
+    .duo h1 { font-size: clamp(34px, 9.2vw, 46px); }
     html[dir="ltr"] { --lh-head: 1.25; }
-    html[dir="ltr"] .duo h1 { font-size: clamp(34px, 9.2vw, 48px); }
+    html[dir="ltr"] .duo h1 { font-size: clamp(34px, 9.2vw, 42px); }
     html[dir="ltr"] :is(h1, .end h2) { line-height: var(--lh-head); }
     @media (max-width: 640px) {
       .dash { display: block; height: 0; overflow: hidden; }
@@ -524,7 +524,7 @@
     </div>
   </header>
   <div class="mast-space" aria-hidden="true"></div>
-  <section class="hero">
+  <section class="hero" id="main" aria-labelledby="claim">
     <div class="inner duo">
       <div>
         <ol class="crumbs">
@@ -532,7 +532,7 @@
           <li><a href="/#services"><span class="ar-only">الخدمات</span><span class="en-only" lang="en">Services</span></a></li>
           <li aria-current="page"><span class="ar-only">تطوير المواقع</span><span class="en-only" lang="en">Web design</span></li>
         </ol>
-        <h1><span class="ar-only">تصميم مواقع<br />بدون قوالب.</span><span class="en-only" lang="en">Websites built<br />from scratch.</span></h1>
+        <h1 id="claim"><span class="ar-only">تصميم مواقع<br />بدون قوالب.</span><span class="en-only" lang="en">Websites built<br />from scratch.</span></h1>
         <p class="lead"><span class="ar-only">كل موقع نبنيه يبدأ من ورقة بيضاء — لا قوالب ووردبريس جاهزة، ولا صفحات مكررة. تصميم يعكس علامتك وحدها، وكود نظيف يفتح بسرعة على أي جهاز، ويظهر في قوقل بالعربي والإنجليزي.</span><span class="en-only" lang="en">Every site starts from a blank page — no recycled WordPress themes, no template look. A design that belongs to your brand only, on clean code that loads fast on any device and ranks in both Arabic and English.</span></p>
         <ul class="marks"><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">بدون قوالب</span><span class="en-only" lang="en">No templates</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">عربي RTL كامل</span><span class="en-only" lang="en">Full Arabic RTL</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">جاهز لقوقل</span><span class="en-only" lang="en">Ready for Google</span></li></ul>
         <a class="btn primary send" id="ask" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%B5%D9%85%D9%8A%D9%85%20%D9%85%D9%88%D9%82%D8%B9%20%D9%84%D9%86%D8%B4%D8%A7%D8%B7%D9%8A" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
@@ -547,7 +547,7 @@
           </svg></div>
     </div>
   </section>
-  <main id="main">
+  <main>
     <section class="block">
       <h2 class="section"><span class="ar-only">كل موقع يخرج كامل<span class="dash"> — </span>مو تصميم فقط</span><span class="en-only" lang="en">Every site ships complete<span class="dash"> — </span>not just a design file</span></h2>
       <ul class="card cells">

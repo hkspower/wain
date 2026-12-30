@@ -208,8 +208,8 @@
       nav.site a:where(:not(.btn)) { font-size: var(--t-small); }
       main { padding-top: 24px; padding-bottom: 56px; }
     }
-    h2.title { font-size: var(--t-title); margin: 0 0 20px; }
-    h2.title small { display: block; margin-top: 8px; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
+    .title { margin: 0 0 20px; font-size: var(--t-title); line-height: var(--lh-head); }
+    .title small { display: block; margin-top: 8px; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
     .sub { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
     .sub { font-size: var(--t-lead); margin: 0 0 24px; }
@@ -277,7 +277,7 @@
     /* the landing opens as the company page does: the claim, and beside it the black card
        with the one amber button */
     .hero { display: grid; gap: 24px; }
-    .hero h1 { margin: 0; font-size: clamp(36px, 11.4vw, 60px); }
+    .hero h1 { margin: 0; font-size: clamp(30px, 9vw, 46px); }
     .hero h1 .en { display: block; direction: ltr; text-align: right; unicode-bidi: isolate; margin-top: 8px;
       font-size: clamp(16px, 1.6vw, 20px); font-weight: 500; line-height: var(--lh-head); color: var(--muted); }
     .hero .lead { max-width: 60ch; margin: 16px 0 0; font-size: clamp(18px, 1.6vw, 20px); line-height: var(--lh-text); }
@@ -307,7 +307,7 @@
     .dash-head > div:nth-child(2) { flex: 1; min-width: 0; }
     .avatar { width: 48px; height: 48px; display: grid; place-items: center; flex: none; background: var(--amber);
       color: var(--black); font-weight: 800; font-size: var(--t-name); }
-    .dash-name { font-size: var(--t-lead); font-weight: 800; line-height: var(--lh-head); overflow-wrap: anywhere; }
+    .dash-name { margin: 0; font-size: var(--t-lead); font-weight: 800; line-height: var(--lh-head); overflow-wrap: anywhere; }
     .dash-email { font-size: var(--t-small); color: var(--muted); overflow-wrap: anywhere; }
     .plan-badge { flex: none; color: var(--muted); }
     /* a tool is one row: its name, what is in it now, and the whole row opens it */
@@ -323,7 +323,6 @@
       /* two halves everywhere, and the words keep clear of the card beside them */
       .hero { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: center; padding-top: 16px; }
       .hero > :first-child, .split > :not(.auth, #plans) { padding-inline-end: 32px; }
-      .hero h1 { font-size: clamp(46px, 5.3vw, 58px); }
       .offer { padding-block: 32px; }
       /* the other screens open the same way: their name and a word beside the form */
       .split.visible { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-items: start; }
@@ -455,14 +454,14 @@
 
     <!-- Pricing -->
     <section class="page split" id="page-pricing">
-      <h2 class="title">ما يشمله النوخذة <small>What you get</small></h2>
+      <h2 class="title" aria-level="1">ما يشمله النوخذة <small>What you get</small></h2>
       <p class="sub">مجاني لكل حساب: لا بطاقة ولا رسوم ولا باقات.</p>
       <div id="plans"></div>
     </section>
 
     <!-- Register -->
     <section class="page split" id="page-register">
-      <h2 class="title">إنشاء حساب جديد <small>Create account</small></h2>
+      <h2 class="title" aria-level="1">إنشاء حساب جديد <small>Create account</small></h2>
       <form class="auth card" id="form-register">
         <label>الاسم الكامل <input type="text" name="name" required maxlength="80" autocomplete="name" placeholder="مثال: محمد العلي" /></label>
         <label>البريد الإلكتروني <input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" /></label>
@@ -476,7 +475,7 @@
 
     <!-- Login -->
     <section class="page split" id="page-login">
-      <h2 class="title">تسجيل الدخول <small>Sign in</small></h2>
+      <h2 class="title" aria-level="1">تسجيل الدخول <small>Sign in</small></h2>
       <form class="auth card" id="form-login">
         <label>البريد الإلكتروني <input name="email" type="email" required maxlength="254" autocomplete="email" /></label>
         <div class="field"><label for="pass-in">كلمة المرور</label>
@@ -495,7 +494,7 @@
       <div class="dash-head">
         <div class="avatar" id="dash-avatar">؟</div>
         <div>
-          <div class="dash-name" id="dash-name">—</div>
+          <h2 class="dash-name" id="dash-name" aria-level="1">—</h2>
           <div class="dash-email" id="dash-email">—</div>
         </div>
         <span class="plan-badge" id="dash-plan">—</span>
@@ -734,7 +733,7 @@
         document.getElementById("mcp-grid-dash").innerHTML = '<a class="sum" href="' + UNITS[0].url + '"><p class="l">إجمالي الموارد (د.ك)</p><div class="big" style="--n:' +
           Math.max(8, now.total.length) + '">' + now.total + "</div><dl><div><dt>المحفظة</dt><dd>" + now.value + "</dd></div><div><dt>إيراد التوصيل</dt><dd>" + now.earned + "</dd></div></dl></a>" +
           '<ul class="rows">' + UNITS.slice(1).map(function (m) {
-            return '<li class="unit"><a href="' + m.url + '"><span class="ico">' + ic(m.icon) + '</span><span class="t"><h3>' + m.name +
+            return '<li class="unit"><a href="' + m.url + '"><span class="ico">' + ic(m.icon) + '</span><span class="t"><h3 aria-level="2">' + m.name +
               '</h3><span class="now">' + now[m.id] + "</span></span>" + ic("chev", "chev") + "</a></li>";
           }).join("") + "</ul>";
       }

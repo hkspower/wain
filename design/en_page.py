@@ -30,8 +30,12 @@ ARABIC = re.compile("[\u0600-\u06ff]")
 # its two actions take less room each, or «How we work» ran under the AR button (2026-12-30)
 ENGLISH_BAR = """
     @media (min-width: 641px) and (max-width: 1000px) { nav.site a:where(:not(.btn)) { padding-inline: 4px; font-size: var(--t-small); } header .bar-actions { gap: 4px; } header .bar-actions .btn { padding-inline: 8px; } }
+    h1 { line-height: var(--lh-head); }
+    @media (max-width: 640px) and (max-height: 700px) { .chip { padding-inline: 12px; } }      /* three rows, or the order's button left the first screen */
 """
 TURNED = (
+    # English hangs no dots under a line: set as far apart as Arabic, its headlines came to pieces
+    ("--lh-head: 1.5;", "--lh-head: 1.25;"),
     (".work .dom { margin-left: var(--in); }", ".work .dom { margin-right: var(--in); }"),
     ("transform-origin: right center;", "transform-origin: left center;"),
     # each half of the claim on a line of its own, as in Arabic: the English is longer

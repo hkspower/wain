@@ -169,8 +169,8 @@
       nav.site a:where(:not(.btn)) { font-size: var(--t-small); }
       main { padding-top: 24px; padding-bottom: 56px; }
     }
-    h2.title { font-size: var(--t-title); margin: 0 0 20px; }
-    h2.title small { display: block; margin-top: 8px; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
+    .title { margin: 0 0 20px; font-size: var(--t-title); line-height: var(--lh-head); }
+    .title small { display: block; margin-top: 8px; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
     .note { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
     .note { font-size: var(--t-small); margin: 8px 0 0; }
@@ -796,7 +796,7 @@
         <table>
           <thead><tr>
             <th scope="col">الرمز</th><th scope="col">الشركة</th><th scope="col">الكمية</th><th scope="col">التكلفة (فلس)</th><th scope="col">السعر (فلس)</th>
-            <th scope="col">القيمة (د.ك)</th><th scope="col">الربح/الخسارة (د.ك)</th><th scope="col">%</th><th scope="col"></th>
+            <th scope="col">القيمة (د.ك)</th><th scope="col">الربح/الخسارة (د.ك)</th><th scope="col">%</th><th scope="col">إجراءات</th>
           </tr></thead>
           <tbody id="safi-rows"></tbody>
         </table>
@@ -914,7 +914,7 @@
           </div>
         </details>
 
-        <aside class="verdict">
+        <div class="verdict">
         <h3>فحص الميزانية</h3>
         <div class="check" id="xbrl-check">أدخل البنود ثم اضغط «افحص الميزانية».</div>
         <div id="xbrl-audit"></div>
@@ -922,20 +922,20 @@
           <button class="btn" type="button" id="xbrl-validate"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg> افحص الميزانية</button>
           <button class="btn" type="button" id="xbrl-preview"><svg class="ic" aria-hidden="true"><use href="#i-eye"/></svg> معاينة</button>
         </div>
-        </aside>
+        </div>
         <button class="btn primary end" type="submit"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> توليد وتنزيل XBRL</button>
       </form>
       <p class="check ok" id="xbrl-next" hidden><b>الخطوة التالية:</b> ارفع الملف الذي نزل على جهازك في بوابة وزارة التجارة والصناعة. النوخذة لا يقدّمه عنك.</p>
       <div class="flow" id="xbrl-view" hidden>
         <table id="xbrl-sheet"></table>
         <div class="row"><button class="btn" type="button" id="xbrl-print"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg> طباعة</button></div>
-        <details class="drop"><summary>الملف كما ينزل <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><pre id="xbrl-out"></pre></details>
+        <details class="drop"><summary>الملف كما ينزل <svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary><pre id="xbrl-out" tabindex="0" role="region" aria-label="نص ملف XBRL"></pre></details>
       </div>
 
       <h2>التقارير المحفوظة</h2>
       <div class="table-wrap cards">
         <table>
-          <thead><tr><th scope="col">المنشأة</th><th scope="col">السجل</th><th scope="col">النهاية</th><th scope="col">الأصول</th><th scope="col">الإيرادات</th><th scope="col">صافي الربح</th><th scope="col"></th></tr></thead>
+          <thead><tr><th scope="col">المنشأة</th><th scope="col">السجل</th><th scope="col">النهاية</th><th scope="col">الأصول</th><th scope="col">الإيرادات</th><th scope="col">صافي الربح</th><th scope="col">إجراءات</th></tr></thead>
           <tbody id="xbrl-rows"></tbody>
         </table>
         <div class="empty" id="xbrl-empty">لا توجد تقارير محفوظة بعد.</div>

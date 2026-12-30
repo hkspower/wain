@@ -244,7 +244,7 @@
     .gate { flex: 1; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 24px var(--side); }
     .gate form { max-width: 420px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
     .gate form > .btn { min-height: 56px; font-size: var(--t-body); }
-    .gate .who b { display: block; font-size: var(--t-name); line-height: var(--lh-head); }
+    .gate .who h2 { margin: 0; font-size: var(--t-name); line-height: var(--lh-head); }
     .gate .who span:last-child { color: var(--muted); font-size: var(--t-small); }
     .error { min-height: 18px; }
     .gate .note { margin: 0; }
@@ -278,9 +278,14 @@
     .toolbar input { flex: 1 1 200px; max-width: 280px; }
     .toolbar select { min-width: 160px; }
     .toolbar .spacer { flex: 1; }
-    th.sortable { cursor: pointer; user-select: none; }
+    /* a column's name sorts by it, from the keyboard too, and the arrow says which way */
+    .sort { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+    .sort .ic { --s: 16; visibility: hidden; transform: rotate(-90deg); }
+    [aria-sort] .sort { color: var(--text); }
+    [aria-sort] .sort .ic { visibility: visible; }
+    [aria-sort="ascending"] .sort .ic { transform: rotate(90deg); }
     @media (hover: hover) {
-      th.sortable:hover { color: var(--text); }
+      .sort:hover { color: var(--text); }
       tbody tr:hover { --fill: var(--grey); }
     }
     .pill { display: inline-block; --edge: currentColor; }
@@ -338,6 +343,7 @@
 <!-- icons:start (design/icons.py) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><circle cx="17" cy="17" r="3.5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-delivery" viewBox="0 0 24 24"><path d="M9.5 17V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-.3"/><path d="M14.8 17H9.2"/><path d="M9.5 9H6.6a2 2 0 0 0-1.6.8l-2.1 2.8a2 2 0 0 0-.4 1.2v1.7A1.5 1.5 0 0 0 4 17h.8"/><circle cx="7" cy="17.4" r="2.2"/><circle cx="17" cy="17.4" r="2.2"/></symbol>
     <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M3 19.6a6 6 0 0 1 12 0"/><path d="M15.4 4.9a3.3 3.3 0 0 1 0 6.2"/><path d="M17.6 14.2a6 6 0 0 1 3.4 5.4"/></symbol>
     <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7.5h8.2"/><circle cx="14.8" cy="7.5" r="2.6"/><path d="M17.4 7.5H20"/><path d="M4 16.5h2.6"/><circle cx="9.2" cy="16.5" r="2.6"/><path d="M11.8 16.5H20"/></symbol>
@@ -350,10 +356,10 @@
   <!-- icons:end -->
 
 <!-- ============================ GATE ============================ -->
-<section class="gate" id="gate">
+<section class="gate" id="gate" role="main" aria-label="الدخول إلى لوحة الإدارة">
   <form id="gate-form" autocomplete="off">
     <div class="who">
-      <div><b>لوحة الإدارة</b><span>إدارة النوخذة</span></div>
+      <div><h2 aria-level="1">لوحة الإدارة</h2><span>إدارة النوخذة</span></div>
     </div>
     <p class="note" id="gate-lead"></p>
     <label id="lbl-pass">كلمة مرور المشرف
@@ -396,7 +402,7 @@
     </nav>
   </div>
 
-  <main>
+  <main aria-label="لوحة الإدارة">
     <!-- ---------------- OVERVIEW ---------------- -->
     <section class="tab on" id="tab-overview">
       <div class="sum across" id="kpis"></div>
@@ -423,10 +429,10 @@
         <table>
           <thead><tr>
             <th scope="col"><input type="checkbox" id="cust-all" aria-label="تحديد كل العملاء" /></th>
-            <th scope="col" class="sortable" data-sort="name">الاسم</th>
-            <th scope="col" class="sortable" data-sort="email">البريد</th>
-            <th scope="col" class="sortable" data-sort="status">الحالة</th>
-            <th scope="col" class="sortable" data-sort="createdAt">التسجيل</th>
+            <th scope="col" data-sort="name"><button type="button" class="sort">الاسم<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></th>
+            <th scope="col" data-sort="email"><button type="button" class="sort">البريد<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></th>
+            <th scope="col" data-sort="status"><button type="button" class="sort">الحالة<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></th>
+            <th scope="col" data-sort="createdAt"><button type="button" class="sort">التسجيل<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></th>
             <th scope="col">إجراءات</th>
           </tr></thead>
           <tbody id="cust-rows"></tbody>
@@ -445,13 +451,13 @@
       <div class="table-wrap cards">
         <table>
           <thead><tr>
-            <th scope="col" class="sortable" data-sort="id">الرقم</th>
-            <th scope="col" class="sortable" data-sort="customer">العميل</th>
+            <th scope="col" data-sort="id"><button type="button" class="sort">الرقم<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></th>
+            <th scope="col" data-sort="customer"><button type="button" class="sort">العميل<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></th>
             <th scope="col">العنوان</th>
             <th scope="col">الطلب</th>
-            <th scope="col" class="sortable" data-sort="courier">المندوب</th>
-            <th scope="col" class="sortable" data-sort="amount">المبلغ (د.ك)</th>
-            <th scope="col" class="sortable" data-sort="status">الحالة</th>
+            <th scope="col" data-sort="courier"><button type="button" class="sort">المندوب<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></th>
+            <th scope="col" data-sort="amount"><button type="button" class="sort">المبلغ (د.ك)<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></th>
+            <th scope="col" data-sort="status"><button type="button" class="sort">الحالة<svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></th>
           </tr></thead>
           <tbody id="ops-rows"></tbody>
         </table>
@@ -730,6 +736,9 @@
     return Math.max(least, Math.ceil(Math.max.apply(null, rows.map(function (r) { return pen.measureText(r.k).width; }))) + 12);
   }
 
+  /* a chart in words, for who cannot see it */
+  function told(rows, fmt) { return esc(rows.map(function (r) { return r.k + " " + fmt(r.v); }).join("، ")); }
+
   /* area + line, one series (no legend — the title names it) */
   function areaChart(pts, fmt) {
     if (pts.length < 2) return noData("لا توجد بيانات كافية بعد.");
@@ -758,7 +767,7 @@
       return (i % step === 0 && left >= step || !left)            // the one before the last touched it
         ? '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="13" fill="var(--muted)">' + esc(p.k) + '</text>' : "";
     }).join("");
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' + g +
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + told(pts, fmt) + '">' + g +
       '<path d="' + area + '" fill="var(--rule)"/>' +
       '<path d="' + line + '" fill="none" stroke="var(--ord-5)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' +
       dots + ticks + '</svg>';
@@ -781,7 +790,7 @@
              'data-tip="' + esc(r.k + " — " + (say || fmt)(r.v)) + '"/>' +
              '<text x="' + (P.l + w + 8).toFixed(1) + '" y="' + (y + 13) + '" font-size="13" fill="var(--muted)" font-weight="700">' + esc(fmt(r.v)) + '</text>';
     }).join("");
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' + body + '</svg>';
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + told(rows, fmt) + '">' + body + '</svg>';
   }
 
   /* diverging — sign is carried by direction AND a signed label, not colour alone
@@ -805,7 +814,7 @@
              'fill="' + (pos ? "var(--good)" : "var(--danger)") + '" data-tip="' + esc(r.k + " — " + sign) + '"/>' +
              '<text x="' + (mid + (pos ? w : 0) + 7).toFixed(1) + '" y="' + (y + 12.5) + '" font-size="13" font-weight="700" fill="var(--muted)">' + esc(sign) + '</text>';
     }).join("");
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" style="max-width:' + W + 'px">' +
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + told(rows, signed) + '" style="max-width:' + W + 'px">' +
       '<line x1="' + mid + '" y1="' + P.t + '" x2="' + mid + '" y2="' + (H - P.b) + '" stroke="var(--border)" stroke-width="1.5"/>' +
       body + '</svg>';
   }
@@ -1011,7 +1020,7 @@
 
     var reps = rows(K.xbrl);
     el("xbrl-rows").innerHTML = reps.slice().reverse().map(function (r) {
-      return '<tr><td data-label="المنشأة">' + esc(r.entity) + '</td><td data-label="الفترة">' + esc(r.period) + '</td><td data-label="نهاية الفترة">' + esc(r.periodEnd) +
+      return '<tr><td data-label="المنشأة">' + esc(r.entity) + '</td><td data-label="الفترة">' + esc({ FY: "سنوية", Q1: "ربع أول", Q2: "ربع ثانٍ", Q3: "ربع ثالث" }[r.period] || r.period) + '</td><td data-label="نهاية الفترة">' + esc(r.periodEnd) +
         '</td><td data-label="الأصول">' + esc(kwd(num(r.assets, 1e12))) + '</td><td data-label="حقوق الملكية">' + esc(kwd(num(r.equity, 1e12))) +
         '</td><td data-label="الإيرادات">' + esc(kwd(num(r.revenue, 1e12))) + '</td><td data-label="صافي الربح" class="num ' + ["neg", "", "pos"][Math.sign(Math.round((Number(r.profit) || 0) * 1000)) + 1] +
         '">' + esc(signed(Number(r.profit) || 0)) + '</td></tr>';
@@ -1064,13 +1073,21 @@
   ["ops-q", "ops-status"].forEach(function (id) { el(id).addEventListener("input", function () { opsShown = SOME; renderOps(); }); });
   el("ops-older").addEventListener("click", function () { opsShown += SOME; renderOps(); });
 
-  document.querySelectorAll("th.sortable").forEach(function (th) {
-    th.addEventListener("click", function () {
+  /* the arrow, and what a screen reader says of the column */
+  function sortedBy(tab, st) {
+    document.querySelectorAll(tab + " th[data-sort]").forEach(function (th) {
+      if (th.getAttribute("data-sort") === st.key) th.setAttribute("aria-sort", st.dir > 0 ? "ascending" : "descending");
+      else th.removeAttribute("aria-sort");
+    });
+  }
+  sortedBy("#tab-ops", opsSort); sortedBy("#tab-customers", custSort);
+  document.querySelectorAll("th[data-sort]").forEach(function (th) {
+    th.querySelector("button").addEventListener("click", function () {
       var key = th.getAttribute("data-sort");
       var inOps = th.closest("#tab-ops");
       var st = inOps ? opsSort : custSort;
       st.dir = st.key === key ? -st.dir : 1; st.key = key;
-      inOps ? renderOps() : renderCustomers();
+      sortedBy(inOps ? "#tab-ops" : "#tab-customers", st); inOps ? renderOps() : renderCustomers();
     });
   });
 

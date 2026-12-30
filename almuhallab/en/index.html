@@ -214,7 +214,7 @@
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --t-cap: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-name: 20px; --t-head: 24px;
       --t-title: clamp(26px, calc(22px + 1vw), 32px);
-      --lh-head: 1.5;
+      --lh-head: 1.25;
       --lh-text: 1.75;
       --side: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
       --top: env(safe-area-inset-top, 0px);
@@ -632,6 +632,10 @@
       header .bar-actions { gap: 4px; }
       header .bar-actions .btn { padding-inline: 8px; }
     }
+    h1 { line-height: var(--lh-head); }
+    @media (max-width: 640px) and (max-height: 700px) {
+      .chip { padding-inline: 12px; }
+    }
   </style>
   <noscript><style>#order :is(.tip, .chips) { display: none; }</style></noscript>
 <script>
@@ -683,10 +687,10 @@
   </header>
   <div class="mast-space" aria-hidden="true"></div>
 
-  <section class="hero">
+  <section class="hero" aria-labelledby="claim">
     <div class="inner duo">
       <div>
-        <h1>We build systems,<br />not just websites.</h1>
+        <h1 id="claim">We build systems,<br />not just websites.</h1>
         <p class="lead"><b>Almuhallab Code</b>, a Kuwaiti software company<span class="more"> that builds websites, apps and custom systems, and runs projects of its own</span>.</p>
       </div>
       <div class="term" id="order">
@@ -712,7 +716,6 @@
   </section>
 
   <main>
-
     <section class="block" id="services">
       <h2 class="section">Our services</h2>
       <p class="sub">Tap any service to see what it includes.</p>

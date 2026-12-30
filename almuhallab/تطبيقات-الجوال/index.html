@@ -413,9 +413,9 @@
     .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
     .crumbs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
     .crumbs li:not(:last-child)::after { content: "/"; margin-inline-start: 12px; color: var(--hint); }
-    .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
+    .duo h1 { font-size: clamp(34px, 9.2vw, 46px); }
     html[dir="ltr"] { --lh-head: 1.25; }
-    html[dir="ltr"] .duo h1 { font-size: clamp(34px, 9.2vw, 48px); }
+    html[dir="ltr"] .duo h1 { font-size: clamp(34px, 9.2vw, 42px); }
     html[dir="ltr"] :is(h1, .end h2) { line-height: var(--lh-head); }
     @media (max-width: 640px) {
       .dash { display: block; height: 0; overflow: hidden; }
@@ -532,7 +532,7 @@
     </div>
   </header>
   <div class="mast-space" aria-hidden="true"></div>
-  <section class="hero">
+  <section class="hero" id="main" aria-labelledby="claim">
     <div class="inner duo">
       <div>
         <ol class="crumbs">
@@ -540,7 +540,7 @@
           <li><a href="/#services"><span class="ar-only">الخدمات</span><span class="en-only" lang="en">Services</span></a></li>
           <li aria-current="page"><span class="ar-only">تطبيقات الجوال</span><span class="en-only" lang="en">Mobile apps</span></li>
         </ol>
-        <h1><span class="ar-only">تطبيقات<br />آيفون وأندرويد.</span><span class="en-only" lang="en">iPhone &amp;<br />Android apps.</span></h1>
+        <h1 id="claim"><span class="ar-only">تطبيقات<br />آيفون وأندرويد.</span><span class="en-only" lang="en">iPhone &amp;<br />Android apps.</span></h1>
         <p class="lead"><span class="ar-only">من الفكرة على الورق إلى تطبيق منشور في المتجر باسمك. نتكفل بالتصميم والبرمجة والاختبار والنشر، ونبقى معك بعد الإطلاق للتحديثات.</span><span class="en-only" lang="en">From an idea on paper to a published app under your own name. We handle design, development, testing and store submission — and stay on for updates after launch.</span></p>
         <ul class="marks"><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">آيفون وأندرويد</span><span class="en-only" lang="en">iPhone and Android</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">دفع كي نت</span><span class="en-only" lang="en">KNET payments</span></li><li><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span class="ar-only">نشر في المتاجر</span><span class="en-only" lang="en">Store submission</span></li></ul>
         <a class="btn primary send" id="ask" href="https://wa.me/96565894110?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D9%81%D9%83%D8%B1%D8%A9%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%20%D9%88%D8%A3%D8%A8%D9%8A%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%A3%D9%83%D8%AB%D8%B1" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> <span class="ar-only">اطلب عرض على واتساب</span><span class="en-only" lang="en">Ask on WhatsApp</span></a>
@@ -557,7 +557,7 @@
           </svg></div>
     </div>
   </section>
-  <main id="main">
+  <main>
     <section class="block">
       <h2 class="section"><span class="ar-only">تطبيق كامل جاهز للنشر، مو نموذج أولي</span><span class="en-only" lang="en">A complete, store-ready app<span class="dash"> — </span>not a prototype</span></h2>
       <ul class="card cells">

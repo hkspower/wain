@@ -264,9 +264,9 @@ APP = """
     }
 
     /* ── words ── */
-    h2.title { font-size: var(--t-title); margin: 0 0 20px; }
+    .title { margin: 0 0 20px; font-size: var(--t-title); line-height: var(--lh-head); }
     /* a screen's name, in both languages */
-    h2.title small { display: block; margin-top: 8px; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
+    .title small { display: block; margin-top: 8px; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
     /* a line of about seventy letters: across the whole page it was twice that */
     .note, .sub { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }

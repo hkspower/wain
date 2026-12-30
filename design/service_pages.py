@@ -53,10 +53,10 @@ OWN = """
     .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
     .crumbs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
     .crumbs li:not(:last-child)::after { content: "/"; margin-inline-start: 12px; color: var(--hint); }      /* it stays on the line it ends */
-    .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
+    .duo h1 { font-size: clamp(34px, 9.2vw, 46px); }
     /* English hangs no dots under a line: set as far apart as Arabic, its headlines came to pieces */
     html[dir="ltr"] { --lh-head: 1.25; }
-    html[dir="ltr"] .duo h1 { font-size: clamp(34px, 9.2vw, 48px); }      /* two lines, and no word alone on a third */
+    html[dir="ltr"] .duo h1 { font-size: clamp(34px, 9.2vw, 42px); }      /* two lines, and no word alone on a third */
     html[dir="ltr"] :is(h1, .end h2) { line-height: var(--lh-head); }
     @media (max-width: 640px) { .dash { display: block; height: 0; overflow: hidden; } }
     .lead + .marks { margin-top: 16px; }
@@ -227,7 +227,7 @@ def body(p):
     </div>
   </header>
   <div class="mast-space" aria-hidden="true"></div>
-  <section class="hero">
+  <section class="hero" id="main" aria-labelledby="claim">
     <div class="inner duo">
       <div>
         <ol class="crumbs">
@@ -235,7 +235,7 @@ def body(p):
           <li><a href="/#services">{two(["الخدمات", "Services"])}</a></li>
           <li aria-current="page">{two(p["crumb"])}</li>
         </ol>
-        <h1>{h1(p["h1"])}</h1>
+        <h1 id="claim">{h1(p["h1"])}</h1>
         <p class="lead">{two(p["lead"])}</p>
         <ul class="marks">{facts}</ul>
         <a class="btn primary send" id="ask" href="{ask}" target="_blank" rel="noopener">{ic("whatsapp")} {two(p["ask_label"])}</a>
@@ -243,7 +243,7 @@ def body(p):
 {shown}
     </div>
   </section>
-  <main id="main">
+  <main>
 {section(p["what"], f'      <ul class="card cells">{chr(10)}{feats}{chr(10)}      </ul>')}
 {proof(p)}
 {section(p["how"], f'      <ol class="card steps">{chr(10)}{steps}{chr(10)}      </ol>', "how")}
