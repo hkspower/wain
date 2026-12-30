@@ -39,7 +39,7 @@ const PAGES = [
     .map((f) => ({ file: f, loc: `/${f}`, priority: '0.7', freq: 'monthly' })),
 ];
 const entries = PAGES.map((p) => `  <url>
-    <loc>https://mawsool.com.kw${p.loc}</loc>
+    <loc>https://www.mawsool.com.kw${p.loc}</loc>
     <lastmod>${lastModified(p.file)}</lastmod>
     <changefreq>${p.freq}</changefreq>
     <priority>${p.priority}</priority>

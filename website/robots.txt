@@ -1,4 +1,4 @@
-# موصول — https://mawsool.com.kw
+# موصول — https://www.mawsool.com.kw
 # النطاق يُستبدل آليًا عند البناء: node tools/build-release.mjs --domain=نطاقك
 
 User-agent: *
@@ -8,4 +8,4 @@ Allow: /
 # اسم وهاتف وعنوان. لا يُفهرس، ولا يُذكر رمز في خريطة الموقع.
 Disallow: /l/
 
-Sitemap: https://mawsool.com.kw/sitemap.xml
+Sitemap: https://www.mawsool.com.kw/sitemap.xml
