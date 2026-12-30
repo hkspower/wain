@@ -168,6 +168,8 @@ async function main() {
       log('PATCH_APPLY_OK backup ' + dir)
     } catch (e) {
       log('PATCH_FAILED ' + e.message + ' — restoring')
+      // Remove any half-written temp file, so a failed run leaves nothing behind in the live folders.
+      for (const rel of [NEW_FILE, ...Object.keys(EDITS)]) rmSync(join(LIVE, rel + '.tmp'), { force: true })
       restore(dir, manifest)
       const after = await probe().catch(() => ['probe error'])
       log(after.length ? 'after restore, probes: ' + after.join('; ') : 'after restore: probes ok')
