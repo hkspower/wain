@@ -110,7 +110,7 @@ export default function AccountPanel() {
   const cleanEmail = email.trim().toLowerCase();
 
   return (
-    <div className="grn-panel mt-3 p-4" data-account={linked ? "linked" : "guest"}>
+    <div className="set-card p-4" data-account={linked ? "linked" : "guest"}>
       <div className="grn-label text-xs">
         <Both t={T.title} />
       </div>

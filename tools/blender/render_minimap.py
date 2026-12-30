@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import version  # noqa: E402
 
 version.require()
-ap = argparse.ArgumentParser(); ap.add_argument("--map", required=True); ap.add_argument("--labels", default=""); ap.add_argument("--out", required=True); ap.add_argument("--view", default="table"); ap.add_argument("--width", type=int, default=2560); ap.add_argument("--height", type=int, default=1440); ap.add_argument("--samples", type=int, default=96); ap.add_argument("--preview", action="store_true"); ap.add_argument("--region", default="", help="render only x0,y0,x1,y1 (fractions, y down), the rest black"); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("--map", required=True); ap.add_argument("--labels", default=""); ap.add_argument("--out", required=True); ap.add_argument("--view", default="table"); ap.add_argument("--width", type=int, default=2560); ap.add_argument("--height", type=int, default=1440); ap.add_argument("--samples", type=int, default=96); ap.add_argument("--preview", action="store_true"); a = ap.parse_args()
 if a.preview:
     a.width, a.height, a.samples = 960, 540, 40
 M = json.load(open(a.map)); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; rnd = np.random.default_rng(3); S = 10.0      # the tile is 10 units across
@@ -117,7 +117,4 @@ def area(loc, to, e, size, c, sy=None):
 area((-7, 12, 10), (5, 5, 0), 1500, 4, "#a9c8ff").visible_glossy = False; area((16, 8, 8), (5, 5, 0), 900, 3, "#ffc98a").visible_glossy = False; area((5, -6, 12), (5, 5, 0), 700, 7, "#dfe8ff", 3).visible_glossy = False
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; bg = next(x for x in w.node_tree.nodes if x.type == "BACKGROUND"); bg.inputs[0].default_value = (*lin("#141a2a"), 1); bg.inputs[1].default_value = .9
 e, t_, lens = ((4.75, -8.0, 11.6), (4.98, 4.62, 0), 53) if a.view == "table" else ((5, 5, 24), (5, 5.0001, 0), 60); c = bpy.data.cameras.new("c"); c.lens = lens; o = bpy.data.objects.new("c", c); sc.collection.objects.link(o); sc.camera = o; o.location = e; o.rotation_euler = (Vector(t_) - Vector(e)).to_track_quat("-Z", "Y").to_euler()
-r = sc.render; r.engine = "CYCLES"; cy = sc.cycles; cy.device = "CPU"; cy.samples = a.samples; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02; cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"; cy.max_bounces = 4; cy.sample_clamp_indirect = 5; sc.view_settings.view_transform = "ACES 1.3"; sc.view_settings.exposure = .3; r.resolution_x, r.resolution_y = a.width, a.height; r.image_settings.file_format = "PNG"
-if a.region:
-    x0, y0, x1, y1 = map(float, a.region.split(",")); r.use_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, 1 - y1, 1 - y0
-r.filepath = os.path.abspath(a.out); t0 = time.time(); bpy.ops.render.render(write_still=True); print(f"[minimap] {a.width}x{a.height} in {time.time() - t0:.0f} s -> {a.out}", flush=True)
+r = sc.render; r.engine = "CYCLES"; cy = sc.cycles; cy.device = "CPU"; cy.samples = a.samples; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02; cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"; cy.max_bounces = 4; cy.sample_clamp_indirect = 5; sc.view_settings.view_transform = "ACES 1.3"; sc.view_settings.exposure = .3; r.resolution_x, r.resolution_y = a.width, a.height; r.image_settings.file_format = "PNG"; r.filepath = os.path.abspath(a.out); t0 = time.time(); bpy.ops.render.render(write_still=True); print(f"[minimap] {a.width}x{a.height} in {time.time() - t0:.0f} s -> {a.out}", flush=True)

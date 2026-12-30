@@ -36,17 +36,14 @@ import {
   HAPTIC,
   MPH_PER_KMH,
   type SpeedUnit,
-  type ClusterTheme,
 } from "@/game/settings";
 import { storageHealth, onStorageTrouble, type StorageHealth } from "@/game/storage";
 import { getCloudState, startCloud } from "@/game/cloud";
-import CloudChip from "./CloudChip";
-import AccountPanel from "./AccountPanel";
+import SettingsScreen from "./SettingsScreen";
 import { cloudEnabled } from "@/game/cloud";
-import { RESOLUTIONS, formatBuffer } from "@/game/render";
 import { hudInset, letterbox, RACE_ASPECT } from "@/game/aspect";
 import { padBrand, padLayout, padLabel, type PadBrand } from "@/game/pads";
-import { VIEWS, viewSpec } from "@/game/views";
+import { viewSpec } from "@/game/views";
 import { crewInitials, teamLogoDataUrl, type TeamLogo } from "@/game/teams";
 import { num } from "@/game/format";
 import { copyrightLine } from "@/lib/site";
@@ -1083,6 +1080,11 @@ function raceCut(): { w: number; h: number } | null {
   const [garage, setGarage] = useState<GarageState | null>(null);
   const [isTouch, setIsTouch] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // The engine's pause callback is made once, so it reads this instead.
+  const settingsOpenRef = useRef(false);
+  useEffect(() => {
+    settingsOpenRef.current = settingsOpen;
+  }, [settingsOpen]);
   const [settings, setSettings] = useState<Settings | null>(null);
   // The HUD speed's unit, for onHud: a ref, because that callback runs
   // every frame and is not rebuilt when the settings change.
@@ -1182,22 +1184,25 @@ function raceCut(): { w: number; h: number } | null {
     setBeaten(readBeaten());
   }, []);
 
-  const updateSetting = useCallback(<K extends keyof Settings>(k: K, v: Settings[K]) => {
+  // Several settings at once, so a group's reset is one change and one
+  // save, not one per key. Each key that changed still reaches the game.
+  const updateSettings = useCallback((patch: Partial<Settings>) => {
     setSettings((prev) => {
-      const next = { ...(prev ?? loadSettings()), [k]: v };
+      const next = { ...(prev ?? loadSettings()), ...patch };
+      const has = (k: keyof Settings) => Object.prototype.hasOwnProperty.call(patch, k);
       saveSettings(next);
       haptic(HAPTIC.tap, next.haptics);
       // Both sliders, and both were inert: "Music" was read by nothing at
       // all, and "Effects" only ever reached the interface-sound layer —
       // never the engine, the tyres, the impacts or the stings.
-      if (k === "sfxVolume") setSfxVolume(next.sfxVolume);
-      if (k === "sfxVolume" || k === "musicVolume") {
+      if (has("sfxVolume")) setSfxVolume(next.sfxVolume);
+      if (has("sfxVolume") || has("musicVolume")) {
         engineRef.current?.setAudioLevels(next.musicVolume, next.sfxVolume);
         menuMusicRef.current?.setVolume(next.musicVolume);
       }
-      if (k === "quality") engineRef.current?.applyQualityTier(next.quality);
-      if (k === "cameraView") engineRef.current?.setView(next.cameraView);
-      if (k === "resolution") {
+      if (has("quality")) engineRef.current?.applyQualityTier(next.quality);
+      if (has("cameraView")) engineRef.current?.setView(next.cameraView);
+      if (has("resolution")) {
         engineRef.current?.setResolution(next.resolution);
         // The menu reads the ladder on resize rather than at build time,
         // so this is all it takes to keep the intro behind the settings
@@ -1205,19 +1210,23 @@ function raceCut(): { w: number; h: number } | null {
         attractScene.current?.resize();
         setRenderInfo(readRenderInfo());
       }
-      if (k === "sky") engineRef.current?.setSky(next.sky);
-      if (k === "weather") engineRef.current?.setWeather(next.weather);
-      if (k === "frameCap") engineRef.current?.setFrameCap(next.frameCap);
-      if (k === "exposure" || k === "autoExposure")
+      if (has("sky")) engineRef.current?.setSky(next.sky);
+      if (has("weather")) engineRef.current?.setWeather(next.weather);
+      if (has("frameCap")) engineRef.current?.setFrameCap(next.frameCap);
+      if (has("exposure") || has("autoExposure"))
         engineRef.current?.setExposure(next.exposure, next.autoExposure);
-      if (k === "brightness") engineRef.current?.setBrightness(next.brightness);
-      if (k === "contrast") engineRef.current?.setContrast(next.contrast);
-      if (k === "highlights") engineRef.current?.setHighlights(next.highlights);
-      if (k === "saturation") engineRef.current?.setSaturation(next.saturation);
+      if (has("brightness")) engineRef.current?.setBrightness(next.brightness);
+      if (has("contrast")) engineRef.current?.setContrast(next.contrast);
+      if (has("highlights")) engineRef.current?.setHighlights(next.highlights);
+      if (has("saturation")) engineRef.current?.setSaturation(next.saturation);
       playSfx("ui-tap", 0.6);
       return next;
     });
   }, []);
+  const updateSetting = useCallback(
+    <K extends keyof Settings>(k: K, v: Settings[K]) => updateSettings({ [k]: v } as Partial<Settings>),
+    [updateSettings]
+  );
 
   // The showroom's rules, where the showroom is. The engine publishes
   // its own internals for the same reason: a greyed-out button is what
@@ -2090,7 +2099,12 @@ function raceCut(): { w: number; h: number } | null {
           setBeaten(readBeaten()); // engine has already saved by now
           setResult(r);
         },
-        onPauseRequest: () => setPauseOpen((p) => !p),
+        // Start on a pad while Settings is open closes Settings (see
+        // SettingsScreen). It must not also open the pause menu underneath.
+        onPauseRequest: () => {
+          if (settingsOpenRef.current) return;
+          setPauseOpen((p) => !p);
+        },
         onRunDone: (q) => {
           // Paid here rather than in the engine, because the wallet is
           // the UI's — the engine has never written to it and should not
@@ -4243,474 +4257,17 @@ function raceCut(): { w: number; h: number } | null {
         </div>
       )}
 
-      {/* Settings */}
+      {/* Settings: every stored setting, in groups. See SettingsScreen. */}
       {settingsOpen && settings && (
-        <div className="comfort-scope safe-pad absolute inset-0 z-30 overflow-y-auto menu-backdrop">
-          <div className="mx-auto max-w-xl">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="grn-label text-xs tracking-[0.42em] text-gulf-400">
-                  Settings
-                </div>
-                <h2 className="grn-display mt-1 text-4xl italic">
-                  <span className="grn-ar" lang="ar">الإعدادات</span>
-                </h2>
-              </div>
-              <button
-                onClick={() => setSettingsOpen(false)}
-                className="tap grn-btn bg-white px-6 py-2.5 text-sm text-black hover:bg-white/85"
-              >
-                DONE
-              </button>
-            </div>
-
-            <CloudChip />
-            <AccountPanel />
-
-            {/* Accessibility */}
-            <h3 className="grn-label mt-7 border-b border-white/10 pb-2 text-xs">
-              Accessibility · <span className="grn-ar" lang="ar">إمكانية الوصول</span>
-            </h3>
-            <div className="mt-3 space-y-2">
-              {(
-                [
-                  ["reducedMotion", "Reduced motion", "Stops splashes, pulses and camera shake"],
-                  ["colorBlindSafe", "Colour-blind safe", "Rival markers stop using the red/green pair"],
-                  ["largeHud", "Large HUD", "Bigger speed, gauges and prompts"],
-                  ["haptics", "Haptics", "Vibrate on impacts, challenges and rewards"],
-                ] as const
-              ).map(([key, label, hint]) => (
-                <button
-                  key={key}
-                  onClick={() => updateSetting(key, !settings[key])}
-                  role="switch"
-                  aria-checked={settings[key]}
-                  className="tap grn-panel flex w-full items-center justify-between gap-4 p-4 text-left transition hover:border-white/30"
-                >
-                  <span>
-                    <span className="grn-display block text-lg leading-tight">{label}</span>
-                    <span className="text-xs text-white/74">{hint}</span>
-                  </span>
-                  <span
-                    className={`relative h-7 w-12 shrink-0 rounded-full transition ${
-                      settings[key] ? "bg-emerald-500/80" : "bg-white/15"
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-1 size-5 rounded-full bg-white transition-all ${
-                        settings[key] ? "left-6" : "left-1"
-                      }`}
-                    />
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            {/* Comfort: the menus and the garage in dark or light colours.
-                The race HUD and the scene stay as they are. */}
-            <h3 className="grn-label mt-7 border-b border-white/10 pb-2 text-xs">
-              Comfort · <span className="grn-ar" lang="ar">الراحة</span>
-            </h3>
-            <div className="mt-1.5 grid grid-cols-2 gap-2">
-              {(
-                [
-                  ["dark", "Dark"],
-                  ["light", "Light"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  data-comfort-option={id}
-                  onClick={() => updateSetting("comfort", id)}
-                  aria-pressed={settings.comfort === id}
-                  className={`tap grn-panel flex items-center justify-center px-3 py-3 transition ${
-                    settings.comfort === id
-                      ? "border-sodium-400/80 bg-sodium-500/10 text-white"
-                      : "text-white/85 hover:border-white/30"
-                  }`}
-                >
-                  <span className="grn-display text-base">{label}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* The instrument cluster: its backlight, and what the speed
-                reads in. */}
-            <h3 className="grn-label mt-7 border-b border-white/10 pb-2 text-xs">
-              HUD · <span className="grn-ar" lang="ar">لوحة العدادات</span>
-            </h3>
-            <div className="grn-label mt-3 text-2xs text-white/66">Cluster</div>
-            <div className="mt-1.5 grid grid-cols-3 gap-2">
-              {(
-                [
-                  ["sodium", "Sodium", "#f5a524"],
-                  ["ice", "Ice", "#5cc8ff"],
-                  ["neon", "Neon", "#3dff9e"],
-                ] as const satisfies readonly (readonly [ClusterTheme, string, string])[]
-              ).map(([id, label, lamp]) => (
-                <button
-                  key={id}
-                  data-cluster-theme-option={id}
-                  onClick={() => updateSetting("clusterTheme", id)}
-                  aria-pressed={settings.clusterTheme === id}
-                  className={`tap grn-panel flex items-center justify-center gap-2 px-3 py-3 transition ${
-                    settings.clusterTheme === id
-                      ? "border-sodium-400/80 bg-sodium-500/10 text-white"
-                      : "text-white/85 hover:border-white/30"
-                  }`}
-                >
-                  <span
-                    className="size-3 shrink-0 rounded-full"
-                    style={{ background: lamp, boxShadow: `0 0 8px ${lamp}` }}
-                  />
-                  <span className="grn-display text-base">{label}</span>
-                </button>
-              ))}
-            </div>
-            <div className="grn-label mt-3 text-2xs text-white/66">Speed</div>
-            <div className="mt-1.5 grid grid-cols-2 gap-2">
-              {(
-                [
-                  ["kmh", "km/h"],
-                  ["mph", "mph"],
-                ] as const satisfies readonly (readonly [SpeedUnit, string])[]
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  data-speed-unit-option={id}
-                  onClick={() => updateSetting("speedUnit", id)}
-                  aria-pressed={settings.speedUnit === id}
-                  className={`tap grn-panel px-3 py-3 text-center transition ${
-                    settings.speedUnit === id
-                      ? "border-sodium-400/80 bg-sodium-500/10 text-sodium-400"
-                      : "text-white/85 hover:border-white/30"
-                  }`}
-                >
-                  <span className="grn-display text-base">{label}</span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-white/85">
-              The race car&apos;s red cluster stays red under every theme. Speed on the HUD only —
-              records and the garage stay in km/h.
-            </p>
-
-            {/* Quality */}
-            <h3 className="grn-label mt-7 border-b border-white/10 pb-2 text-xs">
-              Graphics · <span className="grn-ar" lang="ar">الرسومات</span>
-            </h3>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {(["auto", "ultra", "high", "balanced", "battery"] as const).map((q) => (
-                <button
-                  key={q}
-                  onClick={() => updateSetting("quality", q)}
-                  className={`tap grn-panel px-3 py-3 text-center capitalize transition ${
-                    settings.quality === q
-                      ? "border-sodium-400/80 bg-sodium-500/10 text-sodium-400"
-                      : "text-white/85 hover:border-white/30"
-                  }`}
-                >
-                  <span className="grn-display text-base">{q}</span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-white/85">
-              Auto measures your frame rate for six seconds and drops glow and shadows if the
-              device can&apos;t hold it; Balanced and Battery also cap Native. This tier is the
-              effects — the resolution below is the pixels, and a resolution you choose there is
-              held whatever the tier would have done.
-            </p>
-
-            {/* Resolution */}
-            <h3 className="grn-label mt-7 border-b border-white/10 pb-2 text-xs">
-              Resolution · <span className="grn-ar" lang="ar">الدقة</span>
-            </h3>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {RESOLUTIONS.map((r) => (
-                <button
-                  key={String(r.value)}
-                  onClick={() => updateSetting("resolution", r.value)}
-                  className={`tap grn-panel px-3 py-3 text-center transition ${
-                    settings.resolution === r.value
-                      ? "border-sodium-400/80 bg-sodium-500/10 text-sodium-400"
-                      : "text-white/85 hover:border-white/30"
-                  }`}
-                >
-                  <span className="grn-display block text-base leading-tight">{r.label}</span>
-                  <span className="mt-0.5 block text-2xs leading-tight text-white/66">
-                    {r.hint}
-                  </span>
-                </button>
-              ))}
-            </div>
-            {/* What you actually got, which is not always what you asked
-                for: the window is smaller than the panel outside
-                fullscreen, and every GL stack has a ceiling. */}
-            {renderInfo && (
-              <div className="grn-panel mt-3 p-3.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <span className="grn-label text-2xs">Rendering at</span>
-                  <span className="grn-display tnum text-lg leading-none text-sodium-400">
-                    {formatBuffer(renderInfo.buffer[0], renderInfo.buffer[1])}
-                  </span>
-                </div>
-                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-white/85">
-                  <span>
-                    Window{" "}
-                    <span className="tnum text-white/85">
-                      {formatBuffer(renderInfo.css[0], renderInfo.css[1])}
-                    </span>
-                  </span>
-                  <span>
-                    Display{" "}
-                    <span className="tnum text-white/85">
-                      {formatBuffer(renderInfo.display[0], renderInfo.display[1])}
-                    </span>
-                  </span>
-                  <span>
-                    <span className="tnum text-white/85">
-                      {(
-                        (renderInfo.buffer[0] * renderInfo.buffer[1]) /
-                        1e6
-                      ).toFixed(1)}
-                    </span>{" "}
-                    megapixels a frame
-                  </span>
-                </div>
-                {!renderInfo.fullscreen &&
-                  renderInfo.buffer[1] < renderInfo.display[1] &&
-                  settings.resolution === "native" && (
-                    <button
-                      onClick={toggleFullscreen}
-                      className="grn-btn tap mt-3 border border-white/15 px-4 py-2 text-xs text-white/75 hover:bg-white/10"
-                    >
-                      Go fullscreen for the panel&apos;s full{" "}
-                      <span className="tnum">{renderInfo.display[1]}</span> lines
-                    </button>
-                  )}
-              </div>
-            )}
-            <p className="mt-2 text-xs text-white/85">
-              Native is one rendered pixel per pixel of your display — 4K on a 4K panel, and only
-              in fullscreen. The rest are fixed line counts fitted to your window&apos;s shape, so
-              4K really is 2160 lines whatever size the window is: pick it above your display to
-              supersample, below it to buy frames. A chosen resolution is held exactly and the
-              frame-rate governor will not move it.
-            </p>
-
-            {/* Camera */}
-            <h3 className="grn-label mt-7 border-b border-white/10 pb-2 text-xs">
-              Camera · <span className="grn-ar" lang="ar">الكاميرا</span>
-            </h3>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {VIEWS.map((v) => (
-                <button
-                  key={v.value}
-                  onClick={() => updateSetting("cameraView", v.value)}
-                  className={`tap grn-panel px-3 py-3 text-center transition ${
-                    settings.cameraView === v.value
-                      ? "border-sodium-400/80 bg-sodium-500/10 text-sodium-400"
-                      : "text-white/85 hover:border-white/30"
-                  }`}
-                >
-                  <span className="grn-display block text-base leading-tight">{v.label}</span>
-                  <span className="mt-0.5 block text-2xs leading-tight text-white/66">
-                    {v.hint}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-white/85">
-              Press <span className="text-white/75">C</span> during a race to cycle. Chase and
-              Close follow the road, so the car yaws inside the shot and you can see what it is
-              doing; Bonnet, Bumper and Cockpit are bolted to the shell and go where it goes —
-              they dive under braking and point where the car points, not where it is travelling.
-            </p>
-
-            {/* Frame pacing */}
-            <h3 className="grn-label mt-7 border-b border-white/10 pb-2 text-xs">
-              Frame rate · <span className="grn-ar" lang="ar">معدل الإطارات</span>
-            </h3>
-            <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-8">
-              {(
-                [
-                  ["display", "Display"],
-                  ["vrr", "G-Sync"],
-                  [240, "240"],
-                  [165, "165"],
-                  [144, "144"],
-                  [120, "120"],
-                  [60, "60"],
-                  [30, "30"],
-                ] as const
-              ).map(([v, label]) => (
-                <button
-                  key={String(v)}
-                  onClick={() => updateSetting("frameCap", v)}
-                  className={`tap grn-panel px-2 py-3 text-center transition ${
-                    settings.frameCap === v
-                      ? "border-sodium-400/80 bg-sodium-500/10 text-sodium-400"
-                      : "text-white/85 hover:border-white/30"
-                  }`}
-                >
-                  <span className="grn-display text-sm">{label}</span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-white/85">
-              Display follows your panel&apos;s own refresh rate. G-Sync sits a few frames under
-              it, which is what keeps a variable-refresh screen inside its window instead of
-              falling back to v-sync. Browsers lock rendering to v-sync and offer no way to
-              switch it off, so a cap is the only pacing control there is here.
-            </p>
-
-            {/* Time of day */}
-            <h3 className="grn-label mt-7 border-b border-white/10 pb-2 text-xs">
-              Sky · <span className="grn-ar" lang="ar">السماء</span>
-            </h3>
-            {/* Picture */}
-            <h3 className="grn-label mt-6 text-xs text-white/85">
-              PICTURE · <span className="grn-ar" lang="ar">الصورة</span>
-            </h3>
-            <label className="mt-3 flex items-center justify-between gap-3 text-sm">
-              <span>
-                Auto exposure
-                <span className="block text-xs text-white/85">
-                  Meters the scene and adapts, like an eye
-                </span>
-              </span>
-              <input
-                type="checkbox"
-                checked={settings.autoExposure}
-                onChange={(e) => updateSetting("autoExposure", e.target.checked)}
-                className="size-5 accent-sodium-400"
-              />
-            </label>
-            {(
-              [
-                ["exposure", "Exposure", "التعريض", -2, 2, 0.25, (v: number) =>
-                  `${v > 0 ? "+" : ""}${v.toFixed(2)} EV`],
-                ["brightness", "Brightness", "السطوع", 0.7, 1.5, 0.02, (v: number) => v.toFixed(2)],
-                ["contrast", "Contrast", "التباين", 0.7, 1.5, 0.05, (v: number) => v.toFixed(2)],
-                ["highlights", "Highlights", "الإضاءات", -1, 1, 0.1, (v: number) =>
-                  v === 0 ? "neutral" : v < 0 ? `recover ${Math.abs(v).toFixed(1)}` : `push ${v.toFixed(1)}`],
-                ["saturation", "Saturation", "التشبع", 0.6, 1.4, 0.02, (v: number) => v.toFixed(2)],
-              ] as const
-            ).map(([key, label, ar, min, max, step, fmt]) => (
-              <label key={key} className="mt-3 block text-sm">
-                <span className="flex items-center justify-between">
-                  <span>
-                    {label} <span className="grn-ar text-white/74" lang="ar">{ar}</span>
-                  </span>
-                  <span className="grn-display text-sm text-sodium-400">
-                    {fmt(settings[key] as number)}
-                  </span>
-                </span>
-                <input
-                  type="range"
-                  min={min}
-                  max={max}
-                  step={step}
-                  value={settings[key] as number}
-                  onChange={(e) => updateSetting(key, Number(e.target.value))}
-                  className="mt-1.5 w-full accent-sodium-400"
-                />
-              </label>
-            ))}
-
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {(
-                [
-                  ["night", "Midnight", "ليل", "Sodium lamps, full stars, the classic run"],
-                  ["dawn", "First light", "فجر", "Sunrise band on the horizon, stars fading"],
-                  ["noon", "High sun", "ظهر", "Daylight over the bay, lamps off, hard shadows"],
-                  ["dusk", "Maghrib", "مغرب", "The sun going down behind the towers"],
-                  ["cycle", "Full cycle", "دورة كاملة", "The clock runs — a whole day every 16 minutes"],
-                  ["kuwait", "Live time", "التوقيت الحي", "The real sky over the Gulf Road right now, to the second"],
-                ] as const
-              ).map(([mode, label, ar, desc]) => (
-                <button
-                  key={mode}
-                  onClick={() => updateSetting("sky", mode)}
-                  className={`tap grn-panel px-3 py-3 text-left transition ${
-                    settings.sky === mode
-                      ? "border-sodium-400/80 bg-sodium-500/10"
-                      : "hover:border-white/30"
-                  }`}
-                >
-                  <span className="grn-display block text-base">
-                    {label} <span className="grn-ar text-white/55" lang="ar">{ar}</span>
-                  </span>
-                  <span className="block text-xs text-white/74">{desc}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* Weather. A separate axis from the sky: a player who wants
-                a wet midnight should not have to take a different hour
-                to get one. */}
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {(
-                [
-                  ["clear", "Clear", "صحو", "Dry road, full grip"],
-                  ["shower", "Shower", "مطر", "A damp road — a third less grip once it soaks"],
-                  ["downpour", "Downpour", "وابل", "Standing water, and it stays for a quarter of an hour"],
-                ] as const
-              ).map(([mode, label, ar, desc]) => (
-                <button
-                  key={mode}
-                  onClick={() => updateSetting("weather", mode)}
-                  className={`tap grn-panel px-3 py-3 text-left transition ${
-                    settings.weather === mode
-                      ? "border-sodium-400/80 bg-sodium-500/10"
-                      : "hover:border-white/30"
-                  }`}
-                >
-                  <span className="grn-display block text-base">
-                    {label} <span className="grn-ar text-white/55" lang="ar">{ar}</span>
-                  </span>
-                  <span className="block text-xs text-white/74">{desc}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* Audio */}
-            <h3 className="grn-label mt-7 border-b border-white/10 pb-2 text-xs">
-              Audio · <span className="grn-ar" lang="ar">الصوت</span>
-            </h3>
-            <div className="mt-3 space-y-4">
-              {(
-                [
-                  ["musicVolume", "Music"],
-                  ["sfxVolume", "Effects"],
-                ] as const
-              ).map(([key, label]) => (
-                <label key={key} className="block">
-                  <span className="flex items-baseline justify-between">
-                    <span className="grn-label text-xs">{label}</span>
-                    <span className="grn-display text-sm text-white/85">
-                      {Math.round(settings[key] * 100)}%
-                    </span>
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={Math.round(settings[key] * 100)}
-                    onChange={(e) => updateSetting(key, Number(e.target.value) / 100)}
-                    className="mt-2 h-2 w-full cursor-pointer appearance-none rounded-full bg-white/15 accent-sodium-400"
-                  />
-                </label>
-              ))}
-            </div>
-
-            <p className="grn-label pb-2 text-center text-2xs text-white/75">{copyrightLine()}</p>
-
-            <div className="h-10" />
-          </div>
-        </div>
+        <SettingsScreen
+          settings={settings}
+          onPatch={updateSettings}
+          onClose={() => setSettingsOpen(false)}
+          renderInfo={renderInfo}
+          onFullscreen={toggleFullscreen}
+          pad={pad}
+        />
       )}
-
       {/* The whole road, full screen. Opened from the minimap, closed on
           Escape or the button — and it does not pause, because it shows
           what the HUD already shows in a size you can read, and making
