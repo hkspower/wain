@@ -1534,7 +1534,25 @@ try {
     }
   }
   mutant('the closing notes stand in the middle of the sheet', async () => { const s = await open(`/invoice/${ID.shipped}`, 390, 'ar', { css: '[data-invoice-note]{text-align:center!important}' }); const v = await s.page.evaluate(INVOICE); await s.close(); return v.noteStarts.every((x) => Math.abs(x) <= 1) })
-  mutant('the invoice no longer holds a screen\'s height', async () => { const s = await open(`/invoice/${ID.shipped}`, 768, 'en', { delay: { invoice: 380 }, css: '.no-print.h-11{height:0!important}' }); const c = await cls(s.page); await s.close(); return c.cls <= 0.01 })
+  // The card's place while the invoice is held, and after it arrives (read from the page, not from the layout-shift
+  // observer, which records nothing for some cuts). A cut that moves the card must make this measure report a move.
+  const cardMoves = async (css) => {
+    const s = await tab(768, { css })
+    let release
+    const gate = new Promise((x) => { release = x })
+    await s.page.route('**/api/api.php?r=invoice*', async (r) => { await gate; await r.continue().catch(() => {}) })
+    await s.page.goto(addr(`/invoice/${ID.shipped}`, 'en'), { waitUntil: 'load' })
+    const card = 'section[data-order-page="invoice"] > :nth-child(3)'
+    await s.page.waitForSelector('section[data-order-page="invoice"][data-state="loading"] > :nth-child(3)', { timeout: 15000 })
+    const before = await s.page.$eval(card, (e) => e.getBoundingClientRect().top)
+    release()
+    await s.page.waitForSelector('section[data-order-page="invoice"][data-state="ready"]', { timeout: 25000 })
+    await s.page.waitForTimeout(300)
+    const after = await s.page.$eval(card, (e) => e.getBoundingClientRect().top)
+    await s.close()
+    return Math.abs(after - before) > 1
+  }
+  mutant('the invoice card moves when the invoice arrives', async () => !(await cardMoves('.invoice > .no-print.mb-6{margin-top:4rem!important}')))
   mutant('the invoice date breaks between its day and its hour', async () => { const s = await open(`/invoice/${ID.shipped}`, 320, 'ar', { css: '[data-invoice-date]{white-space:normal!important}' }); const v = await s.page.evaluate(INVOICE); await s.close(); return v.dateLines === 1 })
   mutant('the unit price heading stands against the quantity heading', async () => { const s = await open(`/invoice/${ID.shipped}`, 390, 'ar', { css: 'thead th,tbody td{padding-inline:0!important}' }); const v = await s.page.evaluate(INVOICE); await s.close(); return Math.min(...v.headGaps) >= 12 })
   mutant('the invoice dates are the server\'s raw UTC', async () => { const s = await open(`/invoice/${ID.shipped}`, 390, 'en', { opm: 'inv-utc' }); const v = await s.page.evaluate(INVOICE); await s.close(); return v.date === kuwait(await placedUtc(ID.shipped)).sheet })
