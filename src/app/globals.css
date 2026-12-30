@@ -733,6 +733,15 @@ body {
   --safe-b: max(env(safe-area-inset-bottom), 0px);
   --safe-l: max(env(safe-area-inset-left), 0px);
   --hud-gutter: 0.75rem;
+  /* The HUD's one set of edges. Every corner piece, the race strip and the
+     touch pads take their inset from these, so the plate, the clock and the
+     race strip start on one line and the dial, the hint and the pads finish
+     on one. */
+  --hud-top: calc(var(--safe-t) + var(--hud-gutter));
+  --hud-bottom: calc(var(--safe-b) + var(--hud-gutter));
+  /* The one gap between neighbours in a column. Groups of controls take
+     twice it, which is the only other gap in the HUD. */
+  --hud-gap: 0.5rem;
 
   /* 44pt is Apple's minimum, 48dp Google's — take the larger. */
   --touch-min: 48px;
@@ -747,8 +756,8 @@ body {
 }
 
 /* HUD lives inside the safe area, always. */
-.hud-safe-t { top: calc(var(--safe-t) + var(--hud-gutter)); }
-.hud-safe-b { bottom: calc(var(--safe-b) + var(--hud-gutter)); }
+.hud-safe-t { top: var(--hud-top); }
+.hud-safe-b { bottom: var(--hud-bottom); }
 /* Left and right also answer to --hud-inset-x, which is zero on every
    screen 21:9 or narrower and grows past that so the HUD stops
    spreading with the window. On a 32:9 panel the rev counter and the
@@ -858,6 +867,64 @@ html[data-large-hud="1"] {
   --hud-scale: 1.22;
 }
 
+/* ------------------------------------------------ THE HUD'S ONE LOOK
+ *
+ * Every piece of the race HUD takes its shape, surface, colour roles and
+ * type from this block, so a panel, the race strip, the minimap, the dial,
+ * the bottle and the prompts read as one instrument panel. The rules are
+ * scoped to the HUD root and to the touch pads, so the menus and the rest
+ * of the site keep their own grn-panel.
+ *
+ * Colour roles, fixed: amber is the race (the place, the lap, the road, the
+ * tow); cyan is information (the flash prompt, the drift readout, the boost,
+ * who is online); red is danger and the rival; green is you and every gain.
+ *
+ * Type, five steps and no more: 11.5, 14, 17, 24 and 44 px. Tailwind's text
+ * sizes are pointed at the same five inside the HUD, so the markup keeps its
+ * classes and the scale is still one place. The dial's own figures are drawn
+ * in the dial's units and sit outside it, as they always did. */
+.hud-root,
+.hud-pads {
+  --hud-radius: 0.75rem;
+  --hud-edge: rgba(255, 255, 255, 0.2);
+  --hud-glass: linear-gradient(180deg, rgba(16, 20, 27, 0.8), rgba(10, 13, 18, 0.7));
+  --hud-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.85);
+  --hud-race: var(--color-sodium-400);
+  --hud-info: var(--color-gulf-300);
+  --hud-danger: #ff5a4f;
+  --hud-good: #3ee89a;
+  --hud-t1: 0.72rem;
+  --hud-t2: 0.875rem;
+  --hud-t3: 1.0625rem;
+  --hud-t4: 1.5rem;
+  --hud-t5: 2.75rem;
+  --text-2xs: var(--hud-t1);
+  --text-xs: var(--hud-t2);
+  --text-sm: var(--hud-t2);
+  --text-base: var(--hud-t3);
+  --text-lg: var(--hud-t3);
+  --text-xl: var(--hud-t4);
+  --text-2xl: var(--hud-t4);
+}
+
+/* Every panel in the HUD: one glass, one edge, one radius, one shadow. */
+.hud-root .grn-panel,
+.hud-pads .grn-panel {
+  background: var(--hud-glass);
+  border: 1px solid var(--hud-edge);
+  border-radius: var(--hud-radius);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), var(--hud-shadow);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(12px) saturate(1.1);
+}
+/* The area plate is the same glass, with the race's amber spine on its leading edge. */
+.hud-root .grn-plate {
+  background: var(--hud-glass);
+  border-radius: 0 var(--hud-radius) var(--hud-radius) 0;
+  box-shadow: var(--hud-shadow);
+  backdrop-filter: blur(12px);
+}
+
 /* ------------------------------------------------ INSTRUMENT CLUSTER
  *
  * The rev counter's size, in the HUD's authored pixels. It does NOT
@@ -874,9 +941,27 @@ html[data-large-hud="1"] {
 .tach-cluster {
   --tach-dial: 224px;
   --tach-size: calc(var(--tach-dial) * 1.14 * var(--hud-scale, 1));
+  /* The bezel's outer edge is 10.1 of the 114 viewBox units in from the
+     box on every side. The box is placed by this much, so the dial itself,
+     not its empty margin, meets the gutter and the bottom line. */
+  --tach-pad: calc(var(--tach-size) * 10.1 / 114);
+  /* The bottle's own height: its width is 0.27 of the dial and it is 178 by 64. */
+  --bottle-h: calc(var(--tach-size) * 0.27 * 178 / 64);
+  position: absolute;
+  left: calc(var(--safe-l) + var(--hud-gutter) + var(--hud-inset-x, 0px) - var(--tach-pad));
+  bottom: calc(var(--hud-bottom) - var(--tach-pad));
 }
+/* On a touch screen the dial stands on the pad row. The row is 5.5rem tall
+   (the gas pad) and is zoomed by max(1, zoom) while this box is zoomed by
+   zoom, so the row's height is divided back into this box's own units. */
 .tach-cluster.hud-touch {
   --tach-dial: 190px;
+  bottom: calc(var(--hud-bottom) + 5.5rem * max(1, var(--hud-z, 1)) / var(--hud-z, 1) + var(--hud-gap) - var(--tach-pad));
+}
+/* The PS5 layout's left column is the d-pad and the steer pair: 44px, a gap,
+   and 48px, which is 6.25rem. The dial stands on that, not on the gas row. */
+.tach-cluster.hud-touch.hud-ps5 {
+  bottom: calc(var(--hud-bottom) + 6.25rem * max(1, var(--hud-z, 1)) / var(--hud-z, 1) + var(--hud-gap) - var(--tach-pad));
 }
 
 /* The cluster's backlight, per the player's theme. Sodium is the game's
@@ -910,6 +995,39 @@ html[data-cluster-theme="neon"] .tach-cluster {
   --cluster-gear-glow: rgba(61, 255, 158, 0.4);
 }
 
+/* The bars that come and go (tow, boost, the pump) stand ABOVE the dial and
+   out of its flow. The cluster is anchored by its bottom edge, so a panel in
+   flow under the dial used to lift the dial every time a bar appeared. As wide
+   as the dial itself, and one gap above it. On a touch screen in portrait the
+   bottle stands above the dial too, so the bars go above the bottle. */
+.hud-meters {
+  position: absolute;
+  left: var(--tach-pad);
+  width: calc(var(--tach-size) - 2 * var(--tach-pad));
+  bottom: calc(100% - var(--tach-pad) + var(--hud-gap));
+}
+@media (max-width: 640px) and (orientation: portrait) {
+  .hud-touch .hud-meters {
+    bottom: calc(100% - var(--tach-pad) + var(--hud-gap) + var(--bottle-h) + var(--hud-gap));
+  }
+}
+
+/* The touch pads sit on the HUD's own edges. Their zoom is max(1, the HUD
+   zoom) so a thumb target never shrinks, which puts their sizes in a
+   different scale from the HUD's when the HUD is zoomed out. The padding is
+   divided back by that difference, so the pads' outer edges and bottom line
+   land exactly where the HUD's gutter does. */
+.hud-pads {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  padding-left: calc((var(--safe-l) + var(--hud-gutter)) * min(1, var(--hud-z, 1)));
+  padding-right: calc((var(--safe-r) + var(--hud-gutter)) * min(1, var(--hud-z, 1)));
+  padding-bottom: calc(var(--hud-bottom) * min(1, var(--hud-z, 1)));
+}
+
 /* The fuel and NOS numbers at the ends of their arcs, in their arcs'
    colours, with a dark edge so they hold against a lit road. */
 .gauge-readout {
@@ -932,19 +1050,13 @@ html[data-cluster-theme="neon"] .tach-cluster {
 .tach-led.on[data-c="g"] { fill: #3ef07a; filter: drop-shadow(0 0 1.6px #3ef07a); }
 .tach-led.on[data-c="a"] { fill: #ffc233; filter: drop-shadow(0 0 1.6px #ffc233); }
 .tach-led.on[data-c="r"] { fill: #ff3326; filter: drop-shadow(0 0 1.8px #ff3326); }
-/* On the limiter every lamp flashes, in a colour none of them uses
-   otherwise, so it is not mistaken for a full strip. */
+/* On the limiter every lamp is lit, in a colour none of them uses otherwise,
+   so it is not mistaken for a full strip. It holds steady: a light that
+   switches six times a second is a seizure risk (WCAG 2.3.1), and nine lamps
+   lit in one colour already say it. */
 .tach-leds.flash .tach-led {
   fill: #9fd4ff;
   filter: drop-shadow(0 0 2px #9fd4ff);
-  animation: tach-led-flash 84ms steps(1, end) infinite alternate;
-}
-@keyframes tach-led-flash {
-  from { opacity: 1; }
-  to { opacity: 0.15; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tach-leds.flash .tach-led { animation: none; }
 }
 
 /* ==========================================================
@@ -1501,11 +1613,7 @@ html[data-cluster-theme="neon"] .tach-cluster {
 .nos-meter[data-state="firing"] .nos-fill {
   stroke: #c9f7fd;
   filter: drop-shadow(0 0 2px rgba(165, 243, 252, 0.95));
-  animation: nos-pulse 260ms steps(2, end) infinite alternate;
-}
-@keyframes nos-pulse {
-  from { opacity: 1; }
-  to { opacity: 0.6; }
+
 }
 @media (prefers-reduced-motion: reduce) {
   .nos-meter[data-state="firing"] .nos-fill { animation: none; }
@@ -1544,7 +1652,7 @@ html[data-cluster-theme="neon"] .tach-cluster {
 .nos-meter[data-state="filling"] .fuel-fill {
   stroke: #67e8f9;
   filter: drop-shadow(0 0 2px rgba(103, 232, 249, 0.9));
-  animation: nos-pulse 420ms steps(2, end) infinite alternate;
+
 }
 /* The empty warning has to be visible without being read, because the
    player is busy coasting. */
@@ -1925,7 +2033,7 @@ html[data-comfort="light"] .comfort-scope .grn-label.text-sodium-300 {
 .race-strip {
   position: absolute;
   left: 50%;
-  top: calc(env(safe-area-inset-top) + 0.7rem);
+  top: var(--hud-top);
   /* Of the HUD root, not of the window: vw is scaled by the root's zoom as well. */
   width: min(46rem, calc(100% - 2rem));
   transform: translateX(-50%);
@@ -1947,7 +2055,7 @@ html[data-comfort="light"] .comfort-scope .grn-label.text-sodium-300 {
 .race-strip__who {
   overflow: hidden;
   padding-inline: 0.9rem;
-  font-size: 1.02rem;
+  font-size: var(--hud-t3);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: 0.05em;
@@ -1978,7 +2086,7 @@ html[data-comfort="light"] .comfort-scope .grn-label.text-sodium-300 {
   z-index: 1;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 0.82rem;
+  font-size: var(--hud-t2);
   font-weight: 700;
   line-height: 1;
   color: #fff;
@@ -1986,8 +2094,7 @@ html[data-comfort="light"] .comfort-scope .grn-label.text-sodium-300 {
 }
 .race-strip__bar--you .race-strip__sp { right: 0.9rem; }
 .race-strip__bar--them .race-strip__sp { left: 0.9rem; }
-.race-strip__bar > div[data-low="true"] { animation: strip-low 420ms steps(2, end) infinite alternate; }
-@keyframes strip-low { to { filter: brightness(1.7); } }
+.race-strip__bar > div[data-low="true"] { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85); }
 .race-strip__place {
   position: relative;
   z-index: 1;
@@ -2001,8 +2108,8 @@ html[data-comfort="light"] .comfort-scope .grn-label.text-sodium-300 {
   clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%);
   color: #1a0f00;
 }
-.race-strip__place b { font-size: 2.7rem; line-height: 0.92; font-weight: 700; font-style: italic; }
-.race-strip__place i { font-size: 1.1rem; font-weight: 700; }
+.race-strip__place b { font-size: var(--hud-t5); line-height: 0.92; font-weight: 700; font-style: italic; }
+.race-strip__place i { font-size: var(--hud-t3); font-weight: 700; }
 .race-strip[data-lead="them"] .race-strip__place { background: linear-gradient(180deg, #f2f5fa, #9aa6b8); }
 .race-strip__road {
   display: grid;
@@ -2013,7 +2120,7 @@ html[data-comfort="light"] .comfort-scope .grn-label.text-sodium-300 {
   background: linear-gradient(90deg, transparent, rgba(6, 8, 12, 0.72) 10% 90%, transparent);
 }
 .race-strip__gap,
-.race-strip__left { font-size: 1.15rem; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+.race-strip__left { font-size: var(--hud-t3); font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
 .race-strip__gap { text-align: right; color: #7dffbe; }
 .race-strip[data-lead="them"] .race-strip__gap { color: #ff9d92; }
 .race-strip__gap[data-level="true"] { color: #fff !important; }
@@ -2060,26 +2167,32 @@ html[data-cvd="1"] .race-strip[data-lead="them"] .race-strip__gap { color: #9ed2
 @media (max-width: 640px) {
   [data-race="on"] .hud-clock { visibility: hidden; }
   .race-strip__side--them .race-strip__who .grn-ar { display: none; }
-  .race-strip__who { font-size: 0.86rem; padding-inline: 0.7rem; }
+  .race-strip__who { padding-inline: 0.7rem; }
   .race-strip__bar { height: 1.05rem; }
   .race-strip__place { min-width: 4.4rem; }
-  .race-strip__place b { font-size: 2rem; }
   .race-strip__road { grid-template-columns: 5.6rem minmax(0, 1fr) 4.4rem; gap: 0.6rem; }
-  .race-strip__gap, .race-strip__left { font-size: 0.98rem; }
 }
 
 /* ===================================================== THE NOS BOTTLE */
+/* The bottle's readout chip is the bottle's lowest edge: it sits 3 of the
+   178 units above the foot of the SVG, and 3 units in from its left edge
+   (the chip is 58 of 64 wide). Both offsets are folded into the numbers
+   below, so the chip, not the empty box, meets the dial's bottom line and
+   sits one gap from the dial's right edge. */
 .nos-bottle {
   position: absolute;
-  left: calc(var(--tach-size) + 0.35rem);
-  bottom: calc(var(--tach-size) * 0.02);
+  left: calc(var(--tach-size) - var(--tach-pad) + var(--hud-gap) - var(--tach-size) * 0.0127);
+  bottom: calc(var(--tach-pad) - var(--tach-size) * 0.0127);
   width: calc(var(--tach-size) * 0.27);
   aspect-ratio: 64 / 178;
 }
-/* On a phone held upright the pads fill the bottom corners, so the bottle stands on the dial. */
+/* On a phone held upright the pads fill the bottom corners, so the bottle stands
+   on the dial, one gap above its visible top, on the dial's own left edge. */
 @media (max-width: 640px) and (orientation: portrait) {
-  .hud-touch .nos-bottle { left: 0.2rem; bottom: calc(100% + 1.6rem); }
-  .hud-touch.hud-ps5 .nos-bottle { bottom: calc(100% + 6.6rem); }
+  .hud-touch .nos-bottle {
+    left: calc(var(--tach-pad) - var(--tach-size) * 0.0127);
+    bottom: calc(100% - var(--tach-pad) + var(--hud-gap) - var(--tach-size) * 0.0127);
+  }
 }
 /* Nothing is still firing behind a menu, a result or the race card. */
 [data-frozen="true"] :is(.nos-rush, .nos-jet, .nos-halo) { visibility: hidden; }
@@ -2091,25 +2204,25 @@ html[data-cvd="1"] .race-strip[data-lead="them"] .race-strip__gap { color: #9ed2
 .nos-halo { opacity: 0; filter: blur(7px); }
 .nos-jet { opacity: 0; transform-origin: 32px 14px; }
 .nos-frost { opacity: 0; }
-.nos-meter[data-state="charged"] .nos-halo { opacity: 0.34; animation: nos-breathe 1.8s ease-in-out infinite; }
+.nos-meter[data-state="charged"] .nos-halo { opacity: 0.34; }
 .nos-meter[data-state="charged"] .nos-frost { opacity: 0.3; }
 .nos-meter[data-state="firing"] .nos-halo { opacity: 0.95; animation: none; }
-.nos-meter[data-state="firing"] .nos-jet { opacity: 1; animation: nos-jet 90ms steps(2, end) infinite alternate; }
+.nos-meter[data-state="firing"] .nos-jet { opacity: 1; }
 .nos-meter[data-state="firing"] .nos-frost { opacity: 0.75; }
 .nos-bottle .nos-meter[data-state="firing"] .nos-fill { stroke: #dffcff; filter: none; }
 .nos-bottle .nos-meter[data-state="spent"] .nos-fill { stroke: #5b6472; }
 .nos-bottle .nos-meter[data-state="spent"] { filter: saturate(0.25) brightness(0.72); }
-@keyframes nos-breathe { 50% { opacity: 0.62; } }
-@keyframes nos-jet { to { transform: scale(1.12, 1.35); } }
+/* The label stands to the right of the readout chip, level with it. Under the
+   bottle it hung below the dial's bottom line, into the gutter. */
 .nos-tag {
   position: absolute;
-  left: 50%;
-  top: 100%;
+  left: calc(100% + var(--hud-gap));
+  bottom: calc(var(--tach-size) * 0.0527);
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  transform: translate(-50%, 0.1rem);
-  font: 700 0.95rem/1 var(--font-display);
+  transform: translateY(50%);
+  font: 700 var(--hud-t2)/1 var(--font-display);
   letter-spacing: 0.08em;
   color: #cfe4ff;
   text-shadow: 0 1px 3px #000;
@@ -2136,10 +2249,9 @@ html[data-cvd="1"] .race-strip[data-lead="them"] .race-strip__gap { color: #9ed2
   mask: radial-gradient(62% 58% at 50% 55%, transparent 62%, #000 100%);
 }
 .nos-rush[data-on="true"] { opacity: 1; }
-.nos-rush[data-on="true"]::before { animation: nos-streak 160ms steps(3, end) infinite; }
+
 /* The streaks are a full-screen layer over the 3D picture. A phone keeps the light and drops them. */
 @media (pointer: coarse) { .nos-rush::before { display: none; } }
-@keyframes nos-streak { to { transform: rotate(5deg) scale(1.06); } }
 
 /* The touch NOS button wears the bottle's colours and fills as it does. */
 .nos-button {
@@ -2162,7 +2274,7 @@ html[data-cvd="1"] .race-strip[data-lead="them"] .race-strip__gap { color: #9ed2
   align-items: center;
   gap: 0.24rem;
   margin-top: 0.35rem;
-  font: 700 0.9rem/1 var(--font-display);
+  font: 700 var(--hud-t2)/1 var(--font-display);
   font-variant-numeric: tabular-nums;
   color: rgba(255, 255, 255, 0.85);
 }
@@ -2180,9 +2292,9 @@ html[data-cvd="1"] .race-strip[data-lead="them"] .race-strip__gap { color: #9ed2
   align-items: center;
   gap: 0.5rem;
   padding: 0.3rem 0.9rem 0.3rem 0.75rem;
-  border-radius: 0.3rem;
-  background: rgba(6, 8, 12, 0.66);
-  font-size: 1.15rem;
+  border-radius: var(--hud-radius);
+  background: var(--hud-glass);
+  font-size: var(--hud-t3);
   line-height: 1.1;
   letter-spacing: 0.04em;
   color: #fff;
@@ -2192,7 +2304,7 @@ html[data-cvd="1"] .race-strip[data-lead="them"] .race-strip__gap { color: #9ed2
   content: "";
   width: 0.7rem;
   height: 0.6rem;
-  background: var(--color-sodium-400);
+  background: var(--hud-race);
   clip-path: polygon(50% 0, 100% 100%, 50% 74%, 0 100%);
 }
 .hud-near[data-way="behind"]::before { transform: rotate(180deg); }
@@ -2203,10 +2315,10 @@ html[data-cvd="1"] .race-strip[data-lead="them"] .race-strip__gap { color: #9ed2
   width: 11.6rem;
   aspect-ratio: 1;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28), 0 0 0 5px rgba(8, 10, 14, 0.7), 0 0.5rem 1.6rem rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 1px var(--hud-edge), 0 0 0 4px rgba(8, 10, 14, 0.7), var(--hud-shadow);
   transition: box-shadow 160ms ease;
 }
-.mini-map:hover, .mini-map:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 6px rgba(8, 10, 14, 0.7), 0 0.5rem 1.6rem rgba(0, 0, 0, 0.55); }
+.mini-map:hover, .mini-map:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 5px rgba(8, 10, 14, 0.7), var(--hud-shadow); }
 .mini-map:disabled { opacity: 0.6; }
 .mini-map--touch { width: 8.4rem; }
 .mini-map__dial { display: block; width: 100%; height: 100%; }
@@ -2220,10 +2332,10 @@ html[data-cvd="1"] .race-strip[data-lead="them"] .race-strip__gap { color: #9ed2
   gap: 0.3rem;
   transform: translateX(-50%);
   padding: 0.16rem 0.6rem 0.16rem 0.45rem;
-  border-radius: 1rem;
+  border-radius: var(--hud-radius);
   border: 1px solid rgba(47, 224, 143, 0.55);
-  background: rgba(6, 9, 13, 0.94);
-  font: 700 0.86rem/1 var(--font-display);
+  background: var(--hud-glass);
+  font: 700 var(--hud-t2)/1 var(--font-display);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: #fff;

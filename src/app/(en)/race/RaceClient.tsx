@@ -2816,11 +2816,11 @@ function raceCut(): { w: number; h: number } | null {
 
       {/* HUD */}
       <div
-        className={`pointer-events-none absolute inset-0 transition-opacity ${
+        className={`hud-root pointer-events-none absolute inset-0 transition-opacity ${
           phase === "playing" && !cine ? "opacity-100" : "opacity-0"
         }`}
         data-frozen={pauseOpen || settingsOpen || garageOpen || painterOpen || !!dossier || !!result || (!!challenge && !challenge.sent)}
-        style={{ zoom: hudZoom, "--hud-inset-x": `${hudInsetX}px` } as React.CSSProperties}
+        style={{ zoom: hudZoom, "--hud-z": hudZoom, "--hud-inset-x": `${hudInsetX}px` } as React.CSSProperties}
       >
         {/* First, so everything a driver reads is painted over it. */}
         <NosRush rushRef={nosRefs.current.rush} box={raceBox} zoom={hudZoom} />
@@ -2931,7 +2931,7 @@ function raceCut(): { w: number; h: number } | null {
           />
           <div
             ref={flashRef}
-            className="grn-display invisible mt-1.5 flex animate-pulse items-center justify-center gap-2.5 text-lg tracking-[0.14em] text-gulf-300 [text-shadow:0_0_11px_rgba(56,201,238,0.4),0_2px_10px_rgba(0,0,0,0.9)]"
+            className="grn-display invisible mt-1.5 flex items-center justify-center gap-2.5 text-lg tracking-[0.14em] text-gulf-300 [text-shadow:0_0_11px_rgba(56,201,238,0.4),0_2px_10px_rgba(0,0,0,0.9)]"
           >
             <IconFlash size={20} />
             <span>FLASH 3&times; TO CHALLENGE</span>
@@ -2971,13 +2971,7 @@ function raceCut(): { w: number; h: number } | null {
             below. Sized by --tach-size, which .tach-cluster sets (and the
             Large HUD setting multiplies); the HUD zoom scales it with the
             window like everything else here. */}
-        <div
-          className={`tach-cluster hud-safe-l absolute select-none ${
-            isTouch
-              ? `hud-touch ${settings?.ps5Pads ? "hud-ps5 " : ""}bottom-[calc(env(safe-area-inset-bottom)+7rem)]`
-              : "bottom-[calc(env(safe-area-inset-bottom)+1.75rem)]"
-          }`}
-        >
+        <div className={`tach-cluster absolute select-none ${isTouch ? `hud-touch ${settings?.ps5Pads ? "hud-ps5" : ""}` : ""}`}>
           <RevCounter
             needleRef={needleRef}
             ringRef={shiftRingRef}
@@ -3003,8 +2997,8 @@ function raceCut(): { w: number; h: number } | null {
               as one instrument. Hidden while none of them is up. */}
           <div
             ref={meterPanelRef}
-            className="grn-panel mt-1.5 px-2.5 py-2"
-            style={{ width: "var(--tach-size)", display: "none" }}
+            className="hud-meters grn-panel px-2.5 py-2"
+            style={{ display: "none" }}
           >
           {/* The tow. Shown only while there is one, because a bar that
               reads zero nine tenths of the time teaches the eye to stop
@@ -3032,7 +3026,7 @@ function raceCut(): { w: number; h: number } | null {
           </div>
           <div
             ref={pumpRef}
-            className="grn-label mt-1 text-2xs tracking-wide text-amber-300 transition-opacity"
+            className="grn-label mt-1 text-2xs tracking-wide text-emerald-300 transition-opacity"
             style={{ opacity: 0 }}
           />
           </div>
@@ -3045,10 +3039,14 @@ function raceCut(): { w: number; h: number } | null {
         <div className="hud-safe-b hud-safe-r absolute flex flex-col items-end gap-2">
           <button
             onClick={toggleFullscreen}
-            className="pointer-events-auto grn-panel px-2.5 py-1 font-display text-xs tracking-wide text-white/85 hover:bg-white/10"
+            className="pointer-events-auto grn-panel inline-flex items-center gap-1.5 px-2.5 py-1 font-display text-xs tracking-wide text-white/85 hover:bg-white/10"
             title={isFs ? "Exit fullscreen" : "Fullscreen"}
           >
-            {isFs ? "⛶ exit" : "⛶ fullscreen"}
+            {/* The corner brackets of the gauge set: a 1.3-unit stroke on a 12-unit grid, like the pump's. */}
+            <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3 shrink-0 text-white/85">
+              <path d="M1.5 4V1.5H4M8 1.5h2.5V4M10.5 8v2.5H8M4 10.5H1.5V8" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {isFs ? "exit" : "fullscreen"}
           </button>
           {/* The minimap is the way into the full one.
               A button rather than a key, and deliberately: every letter
@@ -3541,11 +3539,11 @@ function raceCut(): { w: number; h: number } | null {
       {/* On-screen controls (touch devices) */}
       {padsVisible && !settings?.ps5Pads && (
         <div
-          className="absolute inset-x-0 bottom-0 z-[5] select-none px-[calc(env(safe-area-inset-left)+1rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)]"
-          style={{ zoom: Math.max(1, hudZoom) }} // thumb targets grow, never shrink
+          className="hud-pads select-none"
+          style={{ zoom: Math.max(1, hudZoom), "--hud-z": hudZoom } as React.CSSProperties} // thumb targets grow, never shrink
         >
           <div className="flex items-end justify-between gap-4">
-            <div className="flex gap-3">
+            <div className="flex gap-2">
               {([["\u25c0", -1], ["\u25b6", 1]] as const).map(([glyph, dir]) => (
                 <button
                   key={glyph}
@@ -3596,7 +3594,7 @@ function raceCut(): { w: number; h: number } | null {
               </button>
             </div>
 
-            <div className="flex gap-3">
+            <div className="flex gap-2">
               <button
                 onPointerDown={(e) => {
                   e.currentTarget.setPointerCapture(e.pointerId);
@@ -3642,10 +3640,10 @@ function raceCut(): { w: number; h: number } | null {
           the left. Labels come from pads.ts, so they match a real pad. */}
       {padsVisible && settings?.ps5Pads && (
         <div
-          className="absolute inset-x-0 bottom-0 z-[5] select-none px-[calc(env(safe-area-inset-left)+1rem)] pb-[calc(env(safe-area-inset-bottom)+7rem)]"
-          style={{ zoom: Math.max(1, hudZoom) }}
+          className="hud-pads select-none"
+          style={{ zoom: Math.max(1, hudZoom), "--hud-z": hudZoom } as React.CSSProperties}
         >
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-2">
             <button
               onPointerDown={(e) => {
                 e.currentTarget.setPointerCapture(e.pointerId);
@@ -3681,7 +3679,7 @@ function raceCut(): { w: number; h: number } | null {
             </button>
           </div>
 
-          <div className="mt-3 flex items-end justify-between gap-3">
+          <div className="mt-2 flex items-end justify-between gap-4">
             <div className="flex flex-col items-center gap-2">
               <button
                 onPointerDown={() => engineRef.current?.toggleHighBeam()}
@@ -3709,7 +3707,7 @@ function raceCut(): { w: number; h: number } | null {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 grid-rows-3 gap-1.5 place-items-center">
+            <div className="grid grid-cols-3 grid-rows-3 gap-2 place-items-center">
               <span />
               <span className="grn-label text-2xs text-emerald-300/60">△</span>
               <span />
