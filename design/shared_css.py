@@ -121,6 +121,7 @@ GROUND = """
     h1, h2 { font-weight: 800; }
     h1, h2, h3 { text-wrap: balance; }
     h2, h3 { line-height: var(--lh-head); }      /* and 1.6 for an h1: at its size the dots of a final ي stood on the word under them */
+    li { text-wrap: pretty; }      /* no single word left alone at a line's end (paragraphs have it already) */
     p { text-wrap: pretty; }
     ::selection { background: var(--amber); color: var(--black); }
     [hidden] { display: none !important; }
