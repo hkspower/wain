@@ -10,7 +10,7 @@
     "date": "2026-12-22",
     "note": "Sporta AI on WhatsApp routes (WhatsApp stays OFF until the owner connects a number) + the register-page fixes. Snapshot 2a00a2ce (reverted on the branch). The live api is the ae68a3ca tree plus whatsapp-ai.php, whatsapp-webhook.php, admin.php (three routes), .htaccess (deny line), config.example.php. Undo: compose --rollback deploy-20261222T180328Z-2a00a2c.",
     "knetPayRef": "dff7c59b657307ef61f79194a4fd8b97b6de24d0",
-    "knetPayNote": "deploy-20261209T090835Z-dff7c59 (2026-12-09 09:08 UTC, DEPLOY_OK, --only knet,pay): knet/knet.php and pay/callback.php replaced (loyalty earn hook, guarded by function_exists until loyalty.php is live). Undo: compose --rollback deploy-20261209T090835Z-dff7c59. Every other knet/ and pay/ file equals dff7c59b.",
+    "knetPayNote": "deploy-20261209T090835Z-dff7c59 (2026-12-09 09:08 UTC, DEPLOY_OK, --only knet,pay): knet/knet.php and pay/callback.php replaced (loyalty earn hook, guarded by function_exists until loyalty.php is live). Undo: compose --rollback deploy-20261209T090835Z-dff7c59. Every other knet/ and pay/ file equals dff7c59b. Re-checked 2026-12-30 from the records (no live read this time): no release since 2026-12-09 listed knet/ or pay/ (the 2026-12-17 API, 2026-12-18/22 storefront and add-on, and 2026-12-30 storefront releases all left them out). HEAD differs from dff7c59b in knet/ and pay/ code that is NOT deployed: KNET-through-CBK switch removed (af2e66cb, 716213bb, WIP NOT READY), T-Pay wording and documents (bdf7007a, 58d1d570), fail-closed CBK config read (056ad7f9), review fixes (e515a65f). Not in any deploy: do not ship those files without the review gate.",
     "files": {
       "dropin/php-knet/callback.php": {
         "ref": "709232c0",
