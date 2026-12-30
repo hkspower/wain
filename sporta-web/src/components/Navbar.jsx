@@ -396,19 +396,72 @@ export default function Navbar() {
 function PromoBar({ bar, text }) {
   const tone = bar?.tone || 'brand'
   const start = bar?.alignment === 'start'
+  const textRef = useRef(null)
+  const [cut, setCut] = useState(false)
+  const [open, setOpen] = useState(false)
+  // Whether the sentence is cut by the ellipsis. Measured again when the words or the width change, so a phone turned
+  // sideways or a language switch is right at once. A cut sentence can be read in full: see the panel below.
+  useLayoutEffect(() => {
+    const el = textRef.current
+    if (!el) return undefined
+    const check = () => setCut(el.scrollWidth > el.clientWidth + 1)
+    check()
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(check) : null
+    ro?.observe(el)
+    return () => ro?.disconnect()
+  }, [text])
+  useEffect(() => { if (!cut) setOpen(false) }, [cut])
+  useEffect(() => {
+    if (!open) return undefined
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false) }
+    addEventListener('keydown', esc)
+    return () => removeEventListener('keydown', esc)
+  }, [open])
+
   // Both wrappers are <b>, not <span>, on purpose. The live sporta-features.js (FIXES-1220C, fixTop) removes the second
   // div, span or p that holds exactly the shop's own sentence, meant for a line the old build drew twice. With two nested
   // spans it deleted the words and left an empty strip (live for an hour on 23 December).
   const inner = (
     <b className={`tb-ann__in font-bold mx-auto flex h-full w-full max-w-page items-center gap-2 px-4 ${start ? 'justify-start' : 'justify-center'}`}>
       {(bar ? bar.show_dot : true) && <span className="tb-ann__dot" aria-hidden="true" />}
-      <b className="tb-ann__text font-bold text-xs">{text}</b>
+      <b ref={textRef} className="tb-ann__text font-bold text-xs">{text}</b>
       {/* A link says so: an arrow after the words, pointing the way the page reads. */}
       {bar?.href && <IconArrowRight size={16} className="tb-ann__go" />}
+      {cut && !bar?.href && <IconChevron className="tb-ann__more-ic" open={open} />}
     </b>
   )
   const className = `tb-ann tb-ann--${tone}`
-  return bar?.href
-    ? <Link to={bar.href} className={className} data-tone={tone} data-align={start ? 'start' : 'center'}>{inner}</Link>
-    : <p className={className} data-tone={tone} data-align={start ? 'start' : 'center'}>{inner}</p>
+  const align = start ? 'start' : 'center'
+  // A link goes where it says: a cut link carries the full sentence as a tooltip (a mouse), and a finger reaches it on
+  // the page it opens. A words-only bar that is cut opens the full sentence on a tap, a click or Enter, and closes the same
+  // way or with Escape. The panel is absolute: it draws over the page and moves nothing.
+  if (bar?.href) {
+    return (
+      <Link to={bar.href} className={className} data-tone={tone} data-align={align} title={cut ? text : undefined}>{inner}</Link>
+    )
+  }
+  const onKey = (e) => { if (cut && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setOpen((o) => !o) } }
+  return (
+    <>
+      <p className={`${className}${cut ? ' tb-ann--cut' : ''}`} data-tone={tone} data-align={align}
+         role={cut ? 'button' : undefined} tabIndex={cut ? 0 : undefined}
+         aria-expanded={cut ? open : undefined}
+         onClick={cut ? () => setOpen((o) => !o) : undefined} onKeyDown={cut ? onKey : undefined}>
+        {inner}
+      </p>
+      {cut && open && (
+        <div className={`tb-ann-more tb-ann-more--${tone}`} data-tone={tone} aria-hidden="true">{text}</div>
+      )}
+    </>
+  )
+}
+
+function IconChevron({ open, className }) {
+  return (
+    <svg className={className} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"
+         style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 160ms ease' }}>
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  )
 }

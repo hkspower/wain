@@ -1743,6 +1743,37 @@ a.tb-ann:focus-visible {
   outline-offset: -4px;
   border-radius: 0;
 }
+/* A words-only bar that is cut opens the full sentence (INFO BAR 1224). The button is the line itself: its focus ring is the
+   line's own, the same as a link's. The chevron says there is more to read. */
+.tb-ann[tabindex]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+  border-radius: 0;
+}
+.tb-ann--cut { cursor: pointer; }
+.tb-ann__more-ic { flex: none; opacity: 0.8; }
+/* The full sentence, under the line. Absolute: it draws over the page and moves nothing. Ink on every tone, so it reads
+   the same whatever the bar's colour (white on #171a1e is 16:1). */
+.tb-ann-more {
+  position: absolute;
+  z-index: 40;
+  inset-inline: 0;
+  top: 1.75rem;
+  padding: 0.75rem 1rem;
+  background: #171a1e;
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: start;
+  overflow-wrap: anywhere;
+  border-bottom: 2px solid #ff7b17;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-ann__more-ic { transition: none !important; }
+}
+
 /* A FINGER GETS 44px. The line is 28px; the 16px under it take the tap too. Twelve of them are the logo row's own empty
    top padding. The last four reach the top of the row's 44px controls, which are drawn above this (they are positioned and
    come later), so each of them keeps its whole box. */

@@ -2910,6 +2910,22 @@
       ]
     },
     {
+      "name": "info-bar",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 31,
+      "parse": "auto",
+      "measuredSec": 40,
+      "quick": false,
+      "note": "INFO BAR 1224: a words-only announcement cut by the ellipsis opens its full sentence on tap, click, Enter or Space (Escape closes); the panel is absolute and moves nothing; an uncut bar opens nothing. 390 px ar + en, 1280 px en. 31 checks, 0 FAIL.",
+      "triggers": [
+        "src/components/Navbar.jsx",
+        "src/styles/index.css",
+        "scripts/info-bar-1224-test.mjs"
+      ]
+    },
+    {
       "name": "error-page",
       "needs": "rig+browser",
       "parallelSafe": false,
