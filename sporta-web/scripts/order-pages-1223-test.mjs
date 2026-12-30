@@ -1346,6 +1346,7 @@ try {
     ['an older number with hyphens in it', ID.hyphen, { pay: 'paid', note: 'delivered', steps: 'done,done,done,done', due: false }],
     ['paid by card', ID.paid, { pay: 'paid', note: 'unfulfilled', steps: 'now,next,next,next', due: false }],
     ['declined', ID.declined, { pay: 'failed', note: 'failed' }],
+    ['cancelled at the bank', ID.cancelled, { pay: 'failed', note: 'failed' }],
     ['review', ID.review, { pay: 'review', note: 'review' }],
     ['nobody paid', ID.unpaid, { pay: 'unpaid', note: 'unpaid' }],
     ['cancelled by the shop', ID.stopped, { pay: 'cancelled', note: 'cancelled' }],
