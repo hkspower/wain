@@ -740,6 +740,20 @@ function blockNear(normText, at, nextAt) {
 }
 
 /**
+ * مواضع «الاستلام» و«التسليم» في الكلام: حدٌّ للقطعة كما المنطقة، ومرجعٌ لها.
+ * تُطابَق الكلمة كاملةً (بمسافةٍ قبلها وبعدها) لا جزءًا من كلمةٍ أخرى.
+ */
+function sideLabels(normText) {
+  const out = [];
+  const re = /(?:^| )(الاستلام|استلام|التسليم|تسليم)(?= |$)/g;
+  let m;
+  while ((m = re.exec(normText))) {
+    out.push({ at: m.index + m[0].indexOf(m[1]), side: m[1].endsWith('استلام') ? 'pickup' : 'dropoff' });
+  }
+  return out;
+}
+
+/**
  * يقرأ نصّ الطلب المنطوق ويقترح حقوله.
  *
  * يعيد `{ fields, heard, missing, transcript }`:
@@ -772,10 +786,19 @@ function parseOrder(transcript) {
      تملأ خانة التسليم بالترتيب، وتسقط «حولي» وقد صُرّح بها بـ«إلى». */
   let pickupSaid = false;
   let dropoffSaid = false;
+  /* القطعة تنتهي عند أيّ حدٍّ بعدها: منطقةٌ أخرى، أو «الاستلام»/«التسليم».
+     وإلّا نُسبت «الاستلام قطعة ٥» إلى المنطقة التي قبلها، وهي التسليم
+     غالبًا — فيذهب الكابتن إلى قطعةٍ ليست قطعة الاستلام. */
+  const labels = sideLabels(norm);
+  const nextStop = (at, nextAreaAt) => {
+    const nextLabel = labels.find((l) => l.at > at);
+    const stops = [nextAreaAt, nextLabel?.at].filter((x) => x !== undefined);
+    return stops.length ? Math.min(...stops) : undefined;
+  };
   for (let i = 0; i < areas.length; i++) {
     if (negatedBefore(norm, areas[i].at)) continue;   // «مو السالمية» ليست وجهة
     const dir = directionBefore(norm, areas[i].at);
-    const block = blockNear(norm, areas[i].at, areas[i + 1]?.at);
+    const block = blockNear(norm, areas[i].at, nextStop(areas[i].at, areas[i + 1]?.at));
     const entry = { area: areas[i].name, block, street: null };
     /* **ما وقع في خانةٍ بالترتيب يُزاح ولا يُمحى.** التصريح يغلب الترتيب —
        وهذا صواب — لكنّ المغلوب كان يُرمى صامتًا: «الجابرية، من حولي» تضع
@@ -790,6 +813,16 @@ function parseOrder(transcript) {
     }
     else if (!pickup) pickup = entry;
     else if (!dropoff) dropoff = entry;
+  }
+
+  /* «الاستلام قطعة ٥» تخصّ الاستلام، والمنطقة قد قيلت قبلها بكلام كثير.
+     لا تُمسّ قطعةٌ أُخذت من منطقة الطرف نفسه، ولا يُملأ طرفٌ بلا منطقة. */
+  for (const l of labels) {
+    const entry = l.side === 'pickup' ? pickup : dropoff;
+    if (!entry || entry.block !== null) continue;
+    const nextAreaAt = areas.find((a) => a.at > l.at)?.at;
+    const block = blockNear(norm, l.at, nextStop(l.at, nextAreaAt));
+    if (block !== null) entry.block = block;
   }
 
   /* العنوان الصريح يغلب المستنتج */
