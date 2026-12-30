@@ -29,7 +29,9 @@ ARABIC = re.compile("[\u0600-\u06ff]")
 # the English links are longer than the Arabic ones: between a phone and a desk the bar's links and
 # its two actions take less room each, or «How we work» ran under the AR button (2026-12-30)
 ENGLISH_BAR = """
-    @media (min-width: 641px) and (max-width: 1000px) { nav.site a:where(:not(.btn)) { padding-inline: 4px; font-size: var(--t-small); } header .bar-actions { gap: 4px; } header .bar-actions .btn { padding-inline: 8px; } }
+    @media (min-width: 641px) and (max-width: 1000px) { nav.site a:where(:not(.btn)) { padding-inline: 4px; font-size: var(--t-small); } header .bar-actions .btn { padding-inline: 8px; }
+      .brand .logo { width: 128px; } }      /* its words are longer: at 192 a link ran under the language button */
+    @media (min-width: 641px) and (max-width: 760px) { nav.site a:where(:not(.btn)) { font-size: var(--t-cap); } }
     h1 { line-height: var(--lh-head); }
     @media (max-width: 640px) and (max-height: 700px) { .chip { padding-inline: 12px; } }      /* three rows, or the order's button left the first screen */
 """
@@ -88,7 +90,7 @@ def page():
         js = re.sub(r'"([^"\n]*[\u0600-\u06ff][^"\n]*)"', lambda q: json.dumps(html.unescape(say(q[1], "js:"))), js)
         return f"<script{m[1]}>{js}</script>"
 
-    css = bare(style) + ENGLISH_BAR
+    css = bare(style + ENGLISH_BAR)
     for old, new in TURNED:
         assert css.count(old) == 1, f"index.html says this another way now: {old}"
         css = css.replace(old, new)

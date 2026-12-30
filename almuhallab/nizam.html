@@ -466,7 +466,7 @@
     /* a company's name is longer than a figure, and six tracks then fill the row */
     @media (min-width: 641px) { label.long { grid-column: span 2; } }
     /* an address and a number written with its country need more: three to a row, not six */
-    @media (min-width: 641px) { #del-form { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
+    @media (min-width: 641px) { #del-form, #del-courier-form { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
     /* two to a row on a phone, and the one left over takes a row of its own */
     @media (max-width: 640px) { .entry > label:nth-of-type(2n+1):last-of-type { grid-column: 1 / -1; } }
     input.derived { --fill: var(--grey); }
