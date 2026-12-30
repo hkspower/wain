@@ -1,0 +1,114 @@
+# موقع mawsoool.com يُخدَم من الـVPS نفسه (لا من الاستضافة المشتركة).
+# مشروع من خدمتين: `fetch` يجلب مجلد website/ من المستودع بالالتزام SITE_REF
+# ويطبّق استبدال النطاق كما يفعل tools/deploy-hostinger.sh، ثم `web` يعرض
+# المحتوى بـnginx. الترقية = تغيير SITE_REF وإعادة إنشاء المشروع بهذا الملف.
+# الرجوع = إيقاف المشروع: تختفي مساراته فيعود التوجيه القديم (مشروع apache)
+# إلى الاستضافة المشتركة. أنشئ المشروع بهذا المحتوى كما هو.
+services:
+  fetch:
+    image: alpine:3.20
+    restart: "no"
+    environment:
+      SITE_REF: c53a83d571919cccc366dc17488391e1cd33c3f2
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        apk add --no-cache wget ca-certificates tar >/dev/null
+        rm -rf /tmp/src && mkdir -p /tmp/src
+        wget -qO- https://codeload.github.com/hkspower/wain/tar.gz/$${SITE_REF} | tar xz -C /tmp/src
+        S=$$(ls -d /tmp/src/*/website)
+        for f in index.html site.css order.js robots.txt sitemap.xml llms.txt; do test -f "$$S/$$f"; done
+        find /out -mindepth 1 -delete
+        cp "$$S/index.html" "$$S/site.css" "$$S/order.js" "$$S/robots.txt" "$$S/sitemap.xml" "$$S/llms.txt" /out/
+        cp -R "$$S/assets" /out/assets
+        cd /out
+        sed -i 's|mawsool\.com\.kw|mawsoool.com|g' index.html robots.txt order.js sitemap.xml llms.txt
+        ! grep -l 'mawsool\.com\.kw' index.html robots.txt order.js sitemap.xml llms.txt
+    volumes:
+      - site:/out
+  web:
+    image: nginx:1.30-alpine
+    restart: unless-stopped
+    depends_on:
+      fetch:
+        condition: service_completed_successfully
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID, NET_BIND_SERVICE, DAC_OVERRIDE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    tmpfs: [/var/cache/nginx, /var/run, /tmp]
+    volumes:
+      - site:/usr/share/nginx/html:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/robots.txt"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    command:
+      - sh
+      - -c
+      - |
+        cat > /tmp/nginx.conf <<'CONF'
+        worker_processes 1;
+        pid /tmp/nginx.pid;
+        events { worker_connections 256; }
+        http {
+          include /etc/nginx/mime.types;
+          default_type application/octet-stream;
+          sendfile on;
+          server_tokens off;
+          map $$uri $$cache_control {
+            ~\.(png|jpg|ico|woff2)$$ "public, max-age=2592000";
+            ~\.(css|js)$$ "public, max-age=3600";
+            default "no-cache";
+          }
+          server {
+            listen 80;
+            root /usr/share/nginx/html;
+            index index.html;
+            autoindex off;
+            add_header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'sha256-IureH6lOQDVo+7Rz0soDACVbdt8XUJEBfse6nwdBN5M=' 'sha256-fSZIbokEpbwp0M7ZA4KtzebBGc1jsezC8AelAXs4KDU='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://ops.mawsoool.com; media-src 'self'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests" always;
+            add_header Strict-Transport-Security "max-age=31536000" always;
+            add_header X-Content-Type-Options "nosniff" always;
+            add_header X-Frame-Options "DENY" always;
+            add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+            add_header Permissions-Policy "accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(self), midi=(), payment=(), usb=(), xr-spatial-tracking=()" always;
+            add_header Cache-Control $$cache_control always;
+            location ~ /\. { deny all; }
+            location / { try_files $$uri $$uri/ =404; }
+          }
+        }
+        CONF
+        exec nginx -c /tmp/nginx.conf -g 'daemon off;'
+    labels:
+      - traefik.enable=true
+      - "traefik.http.services.mawsoool-static.loadbalancer.server.port=80"
+      - "traefik.http.routers.mawsoool-test.rule=Host(`srv2058651.hstgr.cloud`) && PathPrefix(`/mawsoool-test/`)"
+      - traefik.http.routers.mawsoool-test.priority=3000
+      - traefik.http.routers.mawsoool-test.entrypoints=websecure
+      - traefik.http.routers.mawsoool-test.tls.certresolver=letsencrypt
+      - traefik.http.routers.mawsoool-test.middlewares=mawsoool-test-strip
+      - traefik.http.middlewares.mawsoool-test-strip.stripprefix.prefixes=/mawsoool-test
+      - traefik.http.routers.mawsoool-test.service=mawsoool-static
+      - "traefik.http.routers.mawsoool-site.rule=Host(`www.mawsoool.com`)"
+      - traefik.http.routers.mawsoool-site.priority=2000
+      - traefik.http.routers.mawsoool-site.entrypoints=websecure
+      - traefik.http.routers.mawsoool-site.tls.certresolver=letsencrypt
+      - traefik.http.routers.mawsoool-site.service=mawsoool-static
+      - "traefik.http.routers.mawsoool-apex.rule=Host(`mawsoool.com`)"
+      - traefik.http.routers.mawsoool-apex.priority=2100
+      - traefik.http.routers.mawsoool-apex.entrypoints=websecure
+      - traefik.http.routers.mawsoool-apex.tls.certresolver=letsencrypt
+      - traefik.http.routers.mawsoool-apex.service=noop@internal
+      - traefik.http.routers.mawsoool-apex.middlewares=mawsoool-apex-redirect
+      - "traefik.http.middlewares.mawsoool-apex-redirect.redirectregex.regex=^https?://mawsoool\\.com(.*)"
+      - "traefik.http.middlewares.mawsoool-apex-redirect.redirectregex.replacement=https://www.mawsoool.com$${1}"
+      - traefik.http.middlewares.mawsoool-apex-redirect.redirectregex.permanent=true
+volumes:
+  site:
