@@ -451,6 +451,10 @@
       .cloud > div { grid-template-columns: 1fr; }
     }
     .cloud.times > div { grid-template-columns: 1fr auto; }
+    @media (max-width: 640px) {
+      .mails .times > div { grid-template-columns: 1fr; padding-bottom: 0; }
+      .mails dd a { display: inline-block; padding: 8px 0 12px; }
+    }
     .tech { line-height: var(--lh-text); direction: ltr; unicode-bidi: isolate; }
     @media (min-width: 1001px) {
       .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: center; }
@@ -862,7 +866,7 @@
       <h2 class="section">Why Almuhallab Code</h2>
       <p class="sub">This site is our own work, and these are its numbers.</p>
       <div class="stats">
-        <div class="card stat"><b class="num" data-count="942">942</b><span>automated checks before every release</span></div>
+        <div class="card stat"><b class="num" data-count="943">943</b><span>automated checks before every release</span></div>
         <div class="card stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>works offline after the first visit</span></div>
         <div class="card stat"><b class="num" data-count="0">0</b><span>trackers, and files from other sites</span></div>
         <div class="card stat"><b><i>Arabic</i></b><span>first, from the first line, and in English too</span></div>

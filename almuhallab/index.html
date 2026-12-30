@@ -579,6 +579,11 @@
     .cloud dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 16px; font-weight: 600; }
     @media (max-width: 640px) { .cloud > div { grid-template-columns: 1fr; } }     /* a name over its row, and no row breaks */
     .cloud.times > div { grid-template-columns: 1fr auto; }
+    /* an address is long and is copied whole: on a phone it has a line of its own, a finger high */
+    @media (max-width: 640px) {
+      .mails .times > div { grid-template-columns: 1fr; padding-bottom: 0; }
+      .mails dd a { display: inline-block; padding: 8px 0 12px; }
+    }
     .tech { line-height: var(--lh-text); direction: ltr; unicode-bidi: isolate; }
 
     @media (min-width: 1001px) {
@@ -1066,7 +1071,7 @@
       <h2 class="section">لماذا المهلب كود</h2>
       <p class="sub">هذا الموقع من عملنا، وهذه أرقامه.</p>
       <div class="stats">
-        <div class="card stat"><b class="num" data-count="942">942</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="card stat"><b class="num" data-count="943">943</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="card stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت بعد أول زيارة</span></div>
         <div class="card stat"><b class="num" data-count="0">0</b><span>برامج تتبّع وملفات من مواقع أخرى</span></div>
         <div class="card stat"><b><i>عربي</i></b><span>من أول سطر، وليس ترجمة لموقع أجنبي</span></div>

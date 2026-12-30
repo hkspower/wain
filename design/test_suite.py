@@ -845,6 +845,11 @@ def english_checks(br):
     # an address a person can write to is the one that is shown
     p.goto(f"{BASE}/index.html#mails", wait_until="networkidle"); p.wait_for_timeout(500)
     mails = p.eval_on_selector_all("#mails a", "n => n.map(a => [a.href, a.textContent, a.checkVisibility()])")
+    tight = []
+    for u, w in (("index.html", 320), ("index.html", 390), ("en/", 320), ("en/", 390)):
+        p.set_viewport_size({"width": w, "height": 844}); p.goto(f"{BASE}/{u}#mails", wait_until="networkidle"); p.wait_for_timeout(300)
+        tight += [f"{u} {w}: {t}" for t in p.eval_on_selector_all("#mails dd a", "n => n.filter(a => { const r = a.getBoundingClientRect(), d = a.closest('div').querySelector('dt').getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(a); return g.getClientRects().length > 1 || r.height < 40 || r.top < d.bottom; }).map(a => a.textContent)")]
+    check(S, "on a phone each address is whole, on its own line, and a finger high", not tight, " | ".join(tight[:4]))
     check(S, "each project's mail is written as it is dialled, and its own address opens the list",
           len(mails) == 6 and all(h == "mailto:" + t and v for h, t, v in mails), str(mails))
     # a service page read in English goes home to the English page
