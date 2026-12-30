@@ -1534,7 +1534,7 @@ try {
     }
   }
   mutant('the closing notes stand in the middle of the sheet', async () => { const s = await open(`/invoice/${ID.shipped}`, 390, 'ar', { css: '[data-invoice-note]{text-align:center!important}' }); const v = await s.page.evaluate(INVOICE); await s.close(); return v.noteStarts.every((x) => Math.abs(x) <= 1) })
-  mutant('the invoice no longer holds a screen\'s height', async () => { const s = await open(`/invoice/${ID.shipped}`, 768, 'en', { delay: { invoice: 380 }, css: '.op-page{min-height:0!important}' }); const c = await cls(s.page); await s.close(); return c.cls <= 0.01 })
+  mutant('the invoice no longer holds a screen\'s height', async () => { const s = await open(`/invoice/${ID.shipped}`, 768, 'en', { delay: { invoice: 380 }, css: '.no-print.h-11{height:0!important}' }); const c = await cls(s.page); await s.close(); return c.cls <= 0.01 })
   mutant('the invoice date breaks between its day and its hour', async () => { const s = await open(`/invoice/${ID.shipped}`, 320, 'ar', { css: '[data-invoice-date]{white-space:normal!important}' }); const v = await s.page.evaluate(INVOICE); await s.close(); return v.dateLines === 1 })
   mutant('the unit price heading stands against the quantity heading', async () => { const s = await open(`/invoice/${ID.shipped}`, 390, 'ar', { css: 'thead th,tbody td{padding-inline:0!important}' }); const v = await s.page.evaluate(INVOICE); await s.close(); return Math.min(...v.headGaps) >= 12 })
   mutant('the invoice dates are the server\'s raw UTC', async () => { const s = await open(`/invoice/${ID.shipped}`, 390, 'en', { opm: 'inv-utc' }); const v = await s.page.evaluate(INVOICE); await s.close(); return v.date === kuwait(await placedUtc(ID.shipped)).sheet })

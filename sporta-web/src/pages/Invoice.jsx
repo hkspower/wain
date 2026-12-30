@@ -88,8 +88,18 @@ export default function Invoice() {
     return (
       <section ref={page} tabIndex={-1} data-order-page="invoice" data-state="loading" className="op-page mx-auto max-w-3xl px-3 py-10 sm:px-4">
         <p role="status" className="sr-only">{t.a11y.loading}</p>
-        <div aria-hidden="true" className="skeleton mb-6 h-12 rounded-xl" />
-        <div aria-hidden="true" className="skeleton h-[32rem] rounded-2xl" />
+        {/* The shape of the page it stands for, box for box: the same row of two buttons (44px), the same card and its
+            padding, and blocks near the heights of the header, the bill and the table. A page that changes shape when
+            its answer lands is a shift the shopper sees (the check in order-pages-1223 allows 0.01). */}
+        <div aria-hidden="true" className="no-print mb-6 flex h-11 items-center justify-between gap-3">
+          <div className="skeleton h-6 w-32 rounded-lg" />
+          <div className="skeleton h-11 w-28 rounded-xl" />
+        </div>
+        <div aria-hidden="true" className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 md:p-10">
+          <div className="skeleton h-20 rounded-xl" />
+          <div className="skeleton mt-6 h-24 rounded-xl" />
+          <div className="skeleton mt-6 h-[28rem] rounded-xl" />
+        </div>
       </section>
     )
   }
