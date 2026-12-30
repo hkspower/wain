@@ -1,0 +1,16 @@
+import { chromium } from "playwright-core";
+import { existsSync } from "node:fs";
+const exe = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/usr/bin/chromium"].find((p) => existsSync(p));
+const browser = await chromium.launch({ executablePath: exe, args: ["--use-gl=angle", "--enable-webgl", "--no-sandbox", "--disable-dev-shm-usage"] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+const page = await ctx.newPage();
+page.setDefaultTimeout(180000);
+await page.goto("http://localhost:3000/race", { waitUntil: "networkidle" });
+await page.evaluate(() => { localStorage.clear(); localStorage.setItem("gulf-road-nights-onboarded", "2"); localStorage.setItem("gulf-road-nights-coach", "3"); localStorage.setItem("gulf-road-nights-settings", JSON.stringify({ ps5Pads: true })); });
+await page.reload({ waitUntil: "networkidle" });
+await page.click("text=START ENGINE");
+await page.waitForFunction(() => !!window.__grnDebug, null, { timeout: 180000 });
+await page.waitForTimeout(4000);
+await page.screenshot({ path: `${process.env.S}/ps5-mobile.png` });
+console.log("PS5 buttons:", await page.locator('[aria-label*="L2"], [aria-label*="R2"], [aria-label*="cross"]').count());
+await browser.close();

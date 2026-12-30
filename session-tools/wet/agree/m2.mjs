@@ -1,0 +1,5 @@
+globalThis.PFN=48;
+const {frame}=await import("../lights/lap.mjs");const M=await import("../lights/model.mjs");const {V}=M;
+const mul=(o)=>(L)=>{for(const k in L){let f=1;if(k.endsWith(".spec")||k==="ibl.dome"||k==="ibl.lampballs")f=o.sp??1;else if(k==="pools")f=o.pool??1;else if(k.endsWith(".diff")||k==="hemi"||k==="headlamps.retro")f=o.alb??1;if(f!==1)L[k]=V.mul(L[k],f);}};
+const C={"dry":[0,{}],"wet now":[1,{}],"A rough .6":[1,{rough:.552}],"A7 rough .7":[1,{rough:.644}],"F rough .6 pool .6":[1,{rough:.552,fix:mul({pool:.6})}],"E sp .35":[1,{fix:mul({sp:.35})}],"B sp.35 pool.6 alb.6":[1,{fix:mul({sp:.35,pool:.6,alb:.6})}],"G sp.5 pool.7 alb.7":[1,{fix:mul({sp:.5,pool:.7,alb:.7})}]};
+for(const [s,h] of [[4578,2.5],[5335,2.5],[3858,2.5],[1300,2.5],[1281,2.5]])for(const k in C){const f=frame(s,-1.75,100,C[k][0],h,C[k][1]);console.log(s,k.padEnd(22),`p10/50/90/max ${f.p10}/${f.p50}/${f.p90}/${f.max}  >=160 ${(f.over160*100).toFixed(0)}% >=200 ${(f.over200*100).toFixed(0)}%`,"moon",(f.mean["moon.spec"]??0).toFixed(3),"pools",(f.mean.pools??0).toFixed(3),"ibl",((f.mean["ibl.dome"]??0)+(f.mean["ibl.lampballs"]??0)).toFixed(3));}

@@ -1,0 +1,1 @@
+const M=await import(process.cwd()+'/src/game/chassis.ts');console.log(JSON.stringify(M.rollSpecFor()));

@@ -1,0 +1,8 @@
+import { createRequire } from "node:module"; const { chromium } = createRequire("/home/user/wain/package.json")("playwright-core"); const out = process.argv[2], base = process.argv[3] ?? "https://www.nightracergame.com";
+const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--no-sandbox"] });
+await Promise.all([["ar-phone", "/", 390, 844], ["en-phone", "/en", 390, 844], ["ar-desk", "/", 1280, 800], ["en-desk", "/en", 1280, 800]].map(async ([n, u, w, h]) => {
+  const p = await b.newPage({ viewport: { width: w, height: h } }); const e = []; p.on("response", (r) => r.status() >= 400 && e.push(r.status() + " " + r.url())); p.on("requestfailed", (r) => e.push("failed " + r.url().slice(0, 110) + " " + r.failure()?.errorText)); p.on("console", (m) => m.type() === "error" && e.push("console " + m.text().slice(0, 160))); p.on("pageerror", (x) => e.push("page " + x.message.slice(0, 160)));
+  await p.goto(base + u, { waitUntil: "load", timeout: 45000 }).catch((x) => e.push(x.message.slice(0, 120))); await p.waitForTimeout(2500); await p.screenshot({ path: `${out}/${n}.png` });
+  const i = await p.evaluate(() => { const h = document.querySelector(".street-hero"), r = h?.getBoundingClientRect(), s = h && getComputedStyle(h); const im = [...document.images].slice(0, 8).map((x) => [x.currentSrc.slice(-60), x.naturalWidth, Math.round(x.getBoundingClientRect().width)]); return { hero: r && [r.x, r.y, r.width, r.height].map(Math.round), bg: s?.backgroundColor, over: document.documentElement.scrollWidth - innerWidth, h1: document.querySelector("h1")?.textContent?.slice(0, 80), im }; });
+  console.log(n, JSON.stringify(i)); if (e.length) console.log("   problems:", e.slice(0, 6).join(" | "));
+})); await b.close();

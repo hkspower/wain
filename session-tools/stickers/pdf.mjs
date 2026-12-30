@@ -1,0 +1,2 @@
+import { createRequire } from "node:module"; const { chromium } = createRequire("/home/user/wain/package.json")("playwright-core");
+const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--no-sandbox"] }); const p = await b.newPage(); await p.goto("file://" + process.argv[2]); await p.pdf({ path: process.argv[3], width: "21cm", height: "29.7cm", printBackground: true, pageRanges: process.argv[4] || "" }); await b.close(); console.log("pdf ok");

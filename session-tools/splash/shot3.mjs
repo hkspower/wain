@@ -1,0 +1,11 @@
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const b = await chromium.launch({ args: ["--no-sandbox"] });
+const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+await p.goto("http://localhost:3000/race", { waitUntil: "domcontentloaded" });
+const img = p.locator('[aria-label="Startup"] img');
+await img.waitFor({ state: "attached", timeout: 10000 });
+const w = await img.evaluate((i) => ({ w: i.naturalWidth, c: i.complete, box: i.getBoundingClientRect().width }));
+console.log(JSON.stringify(w));
+await p.screenshot({ path: process.argv[2] });
+await b.close();

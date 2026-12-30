@@ -1,0 +1,4 @@
+cd /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/bodyroll; python3 stage/mkp3.py; ln -sfn /home/user/wain/unity p2/unity; rm -f f-p2.txt; cd p2; (npx tsc --noEmit -p . ; echo "tsc exit $?") > ../f-p2-tsc.txt 2>&1; tail -1 ../f-p2-tsc.txt >> ../f-p2.txt
+for t in grip handling-accuracy bodyroll suspension motion-parity demonhunter camera handlingrating driver aero crash braking gas traction launch drivetrain showroom weather shifthand standin parity revs pads engines turbos slipstream sharecard tyre-stickers topspeed gears; do [ -f tests/$t.mjs ] || continue; timeout 300 ../run.sh tests/$t.mjs > ../f-p2-$t.txt 2>&1; echo "$t exit $?" >> ../f-p2.txt; done
+for s in check-catalogue check-english; do timeout 200 node scripts/$s.mjs > ../f-p2-$s.txt 2>&1; echo "$s exit $?" >> ../f-p2.txt; done; rm -f unity
+cd ..; ./nt.sh p2 physics > n-p2-physics.log 2>&1; echo "p2 physics exit $?" >> n-sum.txt

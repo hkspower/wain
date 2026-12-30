@@ -1,0 +1,6 @@
+// The number each car carries in the game: cars.ts plateReg over the colours tuneFor gives it.
+import { readFileSync, writeFileSync } from "node:fs"; import { pathToFileURL } from "node:url"; const R = "/home/user/wain/";
+const src = readFileSync(R + "src/game/cars.ts", "utf8"); const i = src.indexOf("function plateReg("), j = src.indexOf("\n}\n", i) + 2; const reg = new Function("return (" + src.slice(i, j).replace("(colors: CarColors): string", "(colors)") + ")")();
+const m = await import(pathToFileURL(R + "src/game/mods.ts").href); const out = {}; console.log(Object.keys(m).filter((k) => /tune|garage|build|roster/i.test(k)).join(" "));
+for (const c of m.CARS) { const t = m.tuneFor ? m.tuneFor({ kd: 0, cars: [c.id], car: c.id, builds: {} }) : null; const col = t?.colors ?? { body: t?.body ?? c.color, accent: t?.accent ?? c.accent, style: t?.style ?? c.style }; out[c.id] = { name: c.name, reg: reg({ body: c.color, accent: c.accent ?? 0x007a3d, style: c.style }), tuned: reg(col), keys: t ? [t.body, t.color, t.accent, t.style, t.paint].join(",") : "", raw: [c.color, c.accent, c.style].join(","), roster: m.SHOWROOM_ROSTER.has(c.id) }; }
+for (const [k, v] of Object.entries(out)) console.log(k, JSON.stringify(v)); writeFileSync("/tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/hudart/regs.json", JSON.stringify(out));

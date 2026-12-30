@@ -1,0 +1,22 @@
+// quick look: every wing on every new car, numbers only; writes triangles for the raster
+import { readFileSync, writeFileSync } from "node:fs";
+import { Skin, findSeat, fitWing, BODY, GLASS, LAMP, DARK, surfaceKind, LEFT_BEHIND, isWingNode } from "../repo/src/game/wingfit.ts";
+const NC={SCALAR:1,VEC2:2,VEC3:3},T={5120:[Int8Array,127],5121:[Uint8Array,255],5122:[Int16Array,32767],5123:[Uint16Array,65535],5125:[Uint32Array,1],5126:[Float32Array,1]};
+export function glb(path){const b=readFileSync(path);const n=b.readUInt32LE(12);const j=JSON.parse(b.subarray(20,20+n));const o=20+n+8;
+ const acc=(i)=>{const a=j.accessors[i],v=j.bufferViews[a.bufferView],[C,m]=T[a.componentType],c=NC[a.type],s=v.byteStride??C.BYTES_PER_ELEMENT*c,out=new Float64Array(a.count*c);const base=o+(v.byteOffset??0)+(a.byteOffset??0);const dv=new DataView(b.buffer,b.byteOffset);const g={5120:"getInt8",5121:"getUint8",5122:"getInt16",5123:"getUint16",5125:"getUint32",5126:"getFloat32"}[a.componentType];
+  for(let k=0;k<a.count;k++)for(let q=0;q<c;q++){let x=dv[g](base+k*s+q*C.BYTES_PER_ELEMENT,true);out[k*c+q]=a.normalized?Math.max(-1,x/m):x}return out};return{j,acc}}
+export function car(path){const{j,acc}=glb(path);const tri=[],kind=[];const walk=(i,t,s)=>{const nd=j.nodes[i];const T2=(nd.translation??[0,0,0]).map((v,k)=>v*s[k]+t[k]),S2=(nd.scale??[1,1,1]).map((v,k)=>v*s[k]);const nm=(nd.name??"").trim().toLowerCase();if(isWingNode(nd.name??"")||nm.startsWith("wheel"))return;
+ if(nd.mesh!==undefined)for(const p of j.meshes[nd.mesh].primitives){const P=acc(p.attributes.POSITION),I=acc(p.indices),m=(p.material!==undefined?j.materials[p.material].name??"":"").split(".")[0];
+  const two=p.material!==undefined&&j.materials[p.material].doubleSided;const lb=path.includes("demon")&&LEFT_BEHIND["whole-demon"];
+  for(let q=0;q<I.length;q+=3){const v=[0,1,2].flatMap(e=>[0,1,2].map(c=>P[I[q+e]*3+c]*S2[c]+T2[c]));
+   if(lb&&m==="carbon"&&[0,3,6].every(e=>Math.abs(Math.abs(v[e])-lb[0])<lb[1]&&v[e+1]>lb[2]&&v[e+2]<lb[3]))continue;
+   const up=(v[5]-v[2])*(v[6]-v[0])-(v[3]-v[0])*(v[8]-v[2])>0;const kd=surfaceKind(m,up||two); tri.push(...v);kind.push(kd)}}
+ for(const c of nd.children??[])walk(c,T2,S2)};for(const r of j.scenes[0].nodes)walk(r,[0,0,0],[1,1,1]);return{tri:new Float32Array(tri),kind:new Uint8Array(kind)}}
+export function wings(path="../repo/public/models/wings.glb"){const{j,acc}=glb(path);const out=[];for(const w of j.nodes[0].children){const nd=j.nodes[w];if(!nd.extras)continue;const parts=[];for(const c of nd.children){const r=j.nodes[c];for(const p of j.meshes[r.mesh].primitives)parts.push({role:r.extras.role,material:j.materials[p.material].name,position:Float32Array.from(acc(p.attributes.POSITION)),normal:Float32Array.from(acc(p.attributes.NORMAL)),uv:Float32Array.from(acc(p.attributes.TEXCOORD_0)),index:acc(p.indices)})}out.push({name:nd.name,...nd.extras,parts})}return out}
+if(process.argv[1].endsWith("fit1.mjs")){const W=wings();const dump={};
+for(const c of ["mini","ford","dodge","supra","r34","porsche","bugatti","r35","demon"]){const{tri,kind}=car(`../repo/public/models/whole-${c}.glb`);const t0=performance.now();const s=new Skin(tri,kind),seat=findSeat(s);
+ console.log(`== ${c} ${seat.place} tail ${s.tail.toFixed(2)} half ${s.half.toFixed(3)} edge0 ${seat.edge(0).toFixed(3)} edge.5 ${seat.edge(.5).toFixed(3)} front0 ${seat.front(0).toFixed(3)} front.45 ${seat.front(.45).toFixed(3)} reach ${seat.reach.toFixed(2)}  ${(performance.now()-t0).toFixed(0)}ms`);dump[c]={};
+ for(const w of W){const t=performance.now();const f=fitWing(w,s,seat);if(!f){console.log("  ",w.name,"NO FIT");continue}let lo=9,hi=-9,mx=0;const all=[];for(const p of f.parts)for(let i=0;i<p.position.length;i+=3){const z=p.position[i+2]+(p.moving?f.pivot[2]:0),y=p.position[i+1]+(p.moving?f.pivot[1]:0);lo=Math.min(lo,z);hi=Math.max(hi,y);mx=Math.max(mx,Math.abs(p.position[i]))}
+  console.log("  ",w.name.padEnd(9),`hs ${f.hs.toFixed(2)} wide ${mx.toFixed(3)} top ${hi.toFixed(2)} back ${(lo-s.tail).toFixed(2)} lift ${f.lift.toFixed(3)} foot ${f.feet[0]?`x${f.feet[0].x.toFixed(2)} y${f.feet[0].y.toFixed(3)} z${f.feet[0].z.toFixed(2)} pitch ${(f.feet[0].pitch*57.3).toFixed(0)}`:""} ${(performance.now()-t).toFixed(0)}ms`);
+  dump[c][w.name]=f.parts.map(p=>({m:p.material,t:Array.from(p.index,i=>[p.position[i*3],p.position[i*3+1]+(p.moving?f.pivot[1]:0),p.position[i*3+2]+(p.moving?f.pivot[2]:0)].map(v=>+v.toFixed(4)))}))}}
+writeFileSync("fit1.json",JSON.stringify(dump))}

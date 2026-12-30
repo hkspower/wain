@@ -1,0 +1,20 @@
+const { chromium } = require("playwright");
+(async () => {
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"] });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const p = await ctx.newPage(); p.setDefaultTimeout(400000);
+  await p.goto("http://localhost:3000/race", { waitUntil: "networkidle", timeout: 400000 });
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("gulf-road-nights-onboarded", "2"); localStorage.setItem("gulf-road-nights-coach", "3"); });
+  await p.reload({ waitUntil: "networkidle" });
+  await p.click("text=START ENGINE");
+  await p.waitForFunction(() => !!window.__grnEngine, null, { timeout: 400000 });
+  await p.waitForTimeout(3000);
+  console.log("btns", JSON.stringify(await p.evaluate(() => [...document.querySelectorAll("button")].map(b => (b.getAttribute("aria-label")||b.textContent||"").trim().slice(0,30)).filter(Boolean).slice(0,40))));
+  await p.evaluate(() => document.querySelector('button[aria-label="Open the full map"]').click());
+  await p.getByLabel("Open the full map").click({ timeout: 5000 }).catch(()=>{});
+  await p.waitForTimeout(2500);
+  await p.screenshot({ path: process.argv[2] + "/map-phone.png" });
+  const info = await p.evaluate(() => { const c = document.querySelector('[data-testid="road-map"]'); if (!c) return "no map"; const r = c.getBoundingClientRect(); return [r.width, r.height, r.top]; });
+  console.log("map box", JSON.stringify(info));
+  await b.close();
+})().catch(e => { console.error("FAIL", e.message.slice(0, 200)); process.exit(1); });

@@ -1,0 +1,21 @@
+const { chromium } = require("playwright");
+(async () => {
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-sandbox"] });
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+  const p = await ctx.newPage(); p.setDefaultTimeout(400000);
+  await p.goto("http://localhost:3000/race", { waitUntil: "networkidle", timeout: 400000 });
+  await p.evaluate(() => { localStorage.clear(); localStorage.setItem("gulf-road-nights-onboarded", "2"); localStorage.setItem("gulf-road-nights-coach", "3"); });
+  await p.reload({ waitUntil: "networkidle" });
+  await p.click("text=START ENGINE");
+  await p.waitForFunction(() => !!window.__grnEngine, null, { timeout: 400000 });
+  const btn = p.getByLabel("Open the full map");
+  await btn.waitFor({ timeout: 300000 });
+  await p.waitForFunction(() => { const b = document.querySelector('[aria-label="Open the full map"]'); return b && !b.disabled; }, null, { timeout: 300000 });
+  console.log("button enabled");
+  await btn.click();
+  await p.waitForTimeout(2500);
+  let open = await p.evaluate(() => !!document.querySelector('[aria-label="Open the full map"]') === false);
+  console.log("after click, minimap button gone:", open);
+  await p.screenshot({ path: process.argv[2] + "/fullmap-try2.png" });
+  await b.close();
+})().catch(e => { console.error("FAIL", e.message.slice(0, 300)); process.exit(1); });

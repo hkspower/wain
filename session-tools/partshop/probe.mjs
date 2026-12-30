@@ -1,0 +1,13 @@
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const b = await chromium.launch({ args: ["--use-gl=angle","--enable-webgl","--no-sandbox","--disable-dev-shm-usage"] });
+const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+p.setDefaultTimeout(120000);
+await p.goto("http://localhost:3000/race", { waitUntil: "networkidle" });
+await p.evaluate(() => { localStorage.clear(); localStorage.setItem("gulf-road-nights-onboarded","2"); localStorage.setItem("gulf-road-nights-coach","3"); });
+await p.reload({ waitUntil: "networkidle" });
+await p.waitForTimeout(2000);
+const btns = await p.evaluate(() => [...document.querySelectorAll("button,a")].map(b => (b.innerText||"").trim()).filter(Boolean).slice(0, 40));
+console.log(JSON.stringify(btns));
+await p.screenshot({ path: process.argv[2] });
+await b.close();

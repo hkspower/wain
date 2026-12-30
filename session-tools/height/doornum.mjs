@@ -1,0 +1,14 @@
+import { chromium } from "playwright-core";
+import { existsSync } from "node:fs";
+const exe = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/usr/bin/chromium"].find((p) => existsSync(p));
+const browser = await chromium.launch({ executablePath: exe, args: ["--use-gl=angle", "--enable-webgl", "--no-sandbox", "--disable-dev-shm-usage"] });
+const page = await browser.newPage();
+page.setDefaultTimeout(180000);
+await page.goto("http://localhost:3000/race", { waitUntil: "networkidle" });
+await page.evaluate(() => { localStorage.clear(); localStorage.setItem("gulf-road-nights-onboarded", "2"); localStorage.setItem("gulf-road-nights-coach", "3"); });
+await page.reload({ waitUntil: "networkidle" });
+await page.click("text=START ENGINE");
+await page.waitForFunction(() => !!window.__grnDebug, null, { timeout: 180000 });
+const r = await page.evaluate(() => ["anniversary-30","zeta-300","gulf-coupe-rs","wain-special","sharq-hatch","kaiju-r"].map((id) => [id, window.__grnShowroom.doorNumber(id)]));
+console.log(JSON.stringify(r));
+await browser.close();

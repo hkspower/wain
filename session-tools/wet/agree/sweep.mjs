@@ -1,0 +1,10 @@
+import {lap} from "../lap.mjs";import * as M from "../model.mjs";const {V}=M;const Yl=c=>Math.round(.2126*c[0]+.7152*c[1]+.0722*c[2]);
+const v=27.8,back=6.3+v*.02+v*(1/5.5-1/60),up=2.8+v*.007,pix=2*Math.tan(28.5*Math.PI/180)/1080;
+const pts=[[4578,1.75],[5335,-4],[3858,4],[3436,4]];
+const views=pts.map(([s,lt])=>{const t=M.tang(s),P=M.pose(s,-1.75,.02),e=V.add(V.add(P,t,-back),[0,1,0],up);return{s,lt,e,P,w:{rig:M.rig(2.5),lamps:M.lampsNear(s),pools:M.lampsNear(s,0),heads:M.heads(P,t)}};});
+const D=lap("dry",M.now(0),[.5,2.5],194,8);
+const run=(k,m)=>{const r=lap(k,m,[.5,2.5],194,8);const q=r.rad.map((x,i)=>x/D.rad[i]).sort((a,b)=>a-b);console.log("   ratio p10/50/90",q[q.length*.1|0].toFixed(2),q[q.length>>1].toFixed(2),q[q.length*.9|0].toFixed(2),"| moon ahead 8/14/22/35/60 m:",views.map(({s,lt,e,P,w})=>s+": "+[8,14,22,35,60].map(d=>{const p=M.pose(s+d,lt,.02);p[1]=P[1];return Yl(M.point(p,e,{...w,T:M.tang(s+d),P0:M.pose(s+d,0,.02)},m,pix,.65,1,20).rgb);}).join(" ")).join("  | "));};
+run("dry",M.now(0));run("wet now",M.now(1));run("shower now",M.now(.7));
+for(const rough of [.6,.65,.7,.75])for(const pool of [1,.7])run(`rough ${rough} pool ${pool}`,{rough,albedo:1,env:1,pool});
+run("E sp.35",{rough:.35,albedo:1,env:1,sp:.35});run("B full",{rough:.35,albedo:.6,env:1,sp:.35,pool:.6});
+run("shower rough 1-.3w",{rough:1-.3*.7,albedo:1,env:1});

@@ -1,0 +1,30 @@
+import { chromium } from "/home/user/wain/node_modules/playwright/index.mjs";
+const out = "/tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/shop-review/";
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--use-gl=angle","--no-sandbox","--disable-dev-shm-usage"], headless: true });
+for (const [w,h,tag] of [[390,844,"phone"],[1280,800,"desk"]]) {
+  const page = await b.newPage({ viewport: { width: w, height: h } });
+  page.setDefaultTimeout(180000);
+  await page.goto("http://localhost:3000/race", { waitUntil: "networkidle" });
+  await page.evaluate(() => { localStorage.clear();
+    localStorage.setItem("gulf-road-nights-onboarded","2"); localStorage.setItem("gulf-road-nights-coach","3");
+    const g = JSON.parse(localStorage.getItem("gulf-road-nights-garage")||"{}");
+    localStorage.setItem("gulf-road-nights-garage", JSON.stringify({ kd: 1000, owned:["exhaust-square"], equipped:{paint:"paint-white",glow:"glow-none",exhaust:"exhaust-square"} }));
+  });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.click("text=START ENGINE");
+  await page.waitForFunction(() => !!window.__grnDebug, null, { timeout: 180000 });
+  await page.waitForTimeout(2500);
+  await page.keyboard.press("Escape"); await page.waitForTimeout(800);
+  await page.click("button:has-text('GARAGE')"); await page.waitForTimeout(1500);
+  await page.screenshot({ path: out+tag+"-0-open.png" });
+  await page.click("[data-garage-tab='performance']"); await page.waitForTimeout(1500);
+  await page.screenshot({ path: out+tag+"-1-grid.png" });
+  const sq = page.locator("[data-part='exhaust-square']"); await sq.scrollIntoViewIfNeeded(); await page.waitForTimeout(800);
+  await page.screenshot({ path: out+tag+"-2-exhaust-equipped.png" });
+  await page.locator("[data-part='exhaust-race']").click(); await page.waitForTimeout(1200);
+  await page.screenshot({ path: out+tag+"-3-selected-race.png" });
+  await page.locator("[data-part='exhaust-ti']").click(); await page.waitForTimeout(1200);
+  await page.screenshot({ path: out+tag+"-4-unaffordable-ti.png" });
+  await page.close();
+}
+await b.close();

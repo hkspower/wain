@@ -1,0 +1,6 @@
+// The live pages as a release folder: page html and flight data under .next/server/app, every script and stylesheet they name under .next/static.
+import { mkdirSync, writeFileSync } from "node:fs"; import { dirname, join } from "node:path"; const base = "https://www.nightracergame.com", out = process.argv[2]; const seen = new Set(), put = (p, b) => { mkdirSync(dirname(join(out, p)), { recursive: true }); writeFileSync(join(out, p), b); };
+const pages = ["/", "/en", "/race", "/hub", "/about", "/en/about", "/explore", "/en/explore"]; const files = new Set();
+for (const u of pages) { const h = await (await fetch(base + u)).text(), r = await (await fetch(base + u, { headers: { RSC: "1" } })).text(), n = u === "/" ? "index" : u.slice(1); put(`.next/server/app/${n}.html`, h); put(`.next/server/app/${n}.rsc`, r); for (const m of (h + r).matchAll(/static\/(?:chunks|css|media)\/[\w./()%-]+?\.(?:js|css|woff2)/g)) files.add(decodeURIComponent(m[0])); }
+for (const f of files) { const r = await fetch(`${base}/_next/${f}`); if (r.ok) put(`.next/${f}`, Buffer.from(await r.arrayBuffer())); else console.log(r.status, f); }
+put("server.js", "// stand-in\n"); console.log(pages.length, "pages", files.size, "files");

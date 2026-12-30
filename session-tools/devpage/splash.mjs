@@ -1,0 +1,10 @@
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const b = await chromium.launch({ args: ["--no-sandbox"] });
+const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+await p.goto("http://localhost:3000/dev/cars", { waitUntil: "domcontentloaded" });
+const s = p.locator('[aria-label="Startup"]');
+await s.waitFor({ state: "attached", timeout: 15000 });
+console.log("splash attached", await s.count());
+await p.screenshot({ path: process.argv[2] });
+await b.close();

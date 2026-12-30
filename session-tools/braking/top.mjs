@@ -1,0 +1,1 @@
+process.argv[1] = "x"; const { run } = await import("./pull2.mjs"); const { CARS } = await import("/home/user/wain/src/game/mods.ts"); const o = []; for (const c of CARS) { const t = globalThis.tune(c.id), r = run(t, 0, t.topSpeedKmh + 5, { cap: 1 }); o.push(`${c.id} ${r.kmh.toFixed(0)}/${t.topSpeedKmh} in ${r.T.toFixed(0)} s`); } console.log(o.join("\n"));

@@ -1,0 +1,10 @@
+import { createRequire } from "node:module";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const b = await chromium.launch({ args: ["--no-sandbox"] });
+const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
+p.setDefaultTimeout(120000);
+await p.goto("http://localhost:3000/race", { waitUntil: "domcontentloaded" });
+await p.waitForTimeout(700);
+await p.screenshot({ path: process.argv[2] });
+console.log(await p.locator('[aria-label="Startup"]').count());
+await b.close();

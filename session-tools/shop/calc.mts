@@ -1,0 +1,7 @@
+// What each car does stock and with everything the shop sells today: 0-100, 0-200, top, grip, brakes.
+import * as M from "./repo/src/game/mods.ts"; import * as A from "./repo/src/game/accel.ts";
+const g = (car: string, own: string[], eq: Record<string, string>) => { const b = M.freshBuild(car); for (const id of own) if (!b.owned.includes(id)) b.owned.push(id); Object.assign(b.equipped, eq); return M.computeEffects({ kd: 0, cars: [car], car, builds: { [car]: b } } as any, car); };
+const OLD = { own: ["ecu", "weight", "coilovers", "rack", "spoiler", "nos", "engine-v8-40fp", "twin-turbo", "exhaust-ti", "intake", "brakes-carbon", "tires-slick", "diff-clutch", "carbon-full", "gearbox-close"], eq: { engine: "engine-v8-40fp", aspiration: "twin-turbo", exhaust: "exhaust-ti", intake: "intake", brakes: "brakes-carbon", tires: "tires-slick", diff: "diff-clutch", carbon: "carbon-full", gearbox: "gearbox-close" } };
+const row = (n: string, f: any) => console.log(n.padEnd(34), "pwr", (f.accelMult * (1 + f.boostMult)).toFixed(2), "0-100", A.zeroTo100For(f).toFixed(2), "gov", f.topSpeedKmh, "brk", f.brakeForce.toFixed(1), "grip", f.gripAccel.toFixed(1), "df", f.downforce.toFixed(1), "trac", f.tractionMult.toFixed(2));
+console.log(Object.keys(A).join(" "));
+for (const c of M.CARS) { if (!M.SHOWROOM_ROSTER.has(c.id) && c.id !== "wain-special") continue; row(c.id + " stock " + c.price, g(c.id, [], {})); row("   all old parts", g(c.id, OLD.own, OLD.eq)); }

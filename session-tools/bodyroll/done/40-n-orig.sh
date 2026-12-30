@@ -1,0 +1,1 @@
+cd /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/bodyroll; cp repo/tests/lib/*.mjs orig/tests/lib/; for t in physics mods dynamics motion; do timeout 900 ./nt.sh orig $t > n-orig-$t.log 2>&1; echo "orig $t exit $?" >> n-sum.txt; done

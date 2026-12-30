@@ -1,0 +1,10 @@
+import { drawShareCard, shareLines } from "/home/user/wain/src/game/sharecard.ts";
+const calls = [];
+const ctx = new Proxy({}, { get: (t, k) => (k === "createLinearGradient" ? () => ({ addColorStop() {} }) : (...a) => { if (k === "fillText") calls.push(a[0]); }), set: (t, k, v) => { t[k] = v; return true; } });
+const r = { kind: "drift", carName: "Kaiju R", carNameAr: "كايجو آر", value: "4,820", playerName: "Sara", date: "2026-12-03" };
+drawShareCard(ctx, r);
+const want = shareLines(r);
+const ok = [want.title, want.value, want.car, want.sub, want.game].every((t) => calls.includes(t));
+console.log("drawn text:", calls);
+console.log(ok ? "all five lines drawn" : "MISSING a line");
+process.exit(ok ? 0 : 1);

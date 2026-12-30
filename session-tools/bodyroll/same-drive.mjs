@@ -1,0 +1,4 @@
+// The lean is a picture: the same driving must put the car in exactly the same place before and after.
+const { e, tuneOf, set, place, step } = await import("./drive.mjs"); const { createHash } = await import("node:crypto"); const h = createHash("sha1");
+for (const id of ["jahra-pickup", "sahara-v12", "zeta-300-gtr", "black-demon"]) { set(tuneOf(id)); place(120, 2600); for (let i = 0; i < 1800; i++) { const t = i / 60; step({ throttle: Math.sin(t) > -0.4 ? 1 : 0, brake: Math.sin(t * 0.7) > 0.93 ? 1 : 0, steer: Math.sin(t * 2.3) * Math.sin(t * 0.31) }); if (i % 60 === 0) h.update([e.player.s, e.player.lat, e.player.speed, e.heading, e.slipVel, e.driftYaw].map((x) => x.toFixed(9)).join()); } console.log(id, e.player.s.toFixed(6), e.player.lat.toFixed(6), e.player.speed.toFixed(6)); }
+console.log(h.digest("hex")); process.exit(0);

@@ -1,0 +1,6 @@
+const R = process.argv[2]; const { Track, DRIFT_PLAZA } = await import(`${R}/src/game/track.ts`); const THREE = await import("three");
+const t = new Track(); const a = new THREE.Vector3(), b = new THREE.Vector3(); const L = t.length; const k = (s) => { t.tangentAt(s, a); t.tangentAt(s + 8, b); return -Math.asin(Math.max(-1, Math.min(1, a.z * b.x - a.x * b.z))) / 8; };
+console.log("lap", L.toFixed(0), "m"); const rows = []; for (let s = 0; s < L; s += 10) rows.push([s, k(s)]);
+// corners: runs where |k| over 1/900
+let cur = null; const cs = []; for (const [s, c] of rows) { if (Math.abs(c) > 1 / 700) { if (cur && Math.sign(c) === Math.sign(cur.k)) { cur.to = s; if (Math.abs(c) > Math.abs(cur.k)) { cur.k = c; cur.at = s; } } else { if (cur) cs.push(cur); cur = { from: s, to: s, k: c, at: s }; } } else if (cur) { cs.push(cur); cur = null; } } if (cur) cs.push(cur);
+for (const c of cs) { const R = 1 / Math.abs(c.k); const f = (g) => (Math.sqrt(g * 9.81 * R) * 3.6).toFixed(0); console.log(`${String(c.from).padStart(5)}..${String(c.to).padStart(5)} m  tightest R ${R.toFixed(0).padStart(4)} m at ${c.at}  ${c.k > 0 ? "right" : "left "}  speed for 1.0 g ${f(1)}  1.5 g ${f(1.5)}  2 g ${f(2)} km/h   at 300 km/h: ${((300 / 3.6) ** 2 / R / 9.81).toFixed(1)} g`); }

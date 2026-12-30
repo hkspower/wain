@@ -1,0 +1,12 @@
+import { chromium } from "playwright-core";
+const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--use-gl=angle","--enable-webgl","--no-sandbox"], headless: true });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+const p = await ctx.newPage(); p.setDefaultTimeout(120000);
+await p.addInitScript(() => { localStorage.setItem("gulf-road-nights-onboarded","2"); localStorage.setItem("gulf-road-nights-coach","3"); });
+await p.goto("http://localhost:3000/race", { waitUntil: "networkidle" });
+await p.waitForFunction(() => JSON.parse(localStorage.getItem("gulf-road-nights-cloud") ?? "{}").lastSync > 0, null, { timeout: 60000 });
+await p.locator("button", { hasText: "SETTINGS" }).first().click();
+await p.waitForSelector("[data-account]");
+await p.getByRole("button", { name: /I ALREADY HAVE AN ACCOUNT/ }).click();
+await p.screenshot({ path: process.argv[2] + "/account-m.png" });
+await b.close();

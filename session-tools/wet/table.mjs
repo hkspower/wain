@@ -1,0 +1,17 @@
+import * as M from "./model.mjs";const {V}=M;const Yl=c=>Math.round(.2126*c[0]+.7152*c[1]+.0722*c[2]);
+const v=27.8,back=6.3+v*.02+v*(1/5.5-1/60),up=2.8+v*.007,pix=2*Math.tan(28.5*Math.PI/180)/1080;
+export const cands={"dry":M.now(0),"wet now":M.now(1),"A r.65 c.6 p.6":{rough:.65,albedo:.6,env:1,pool:.6},"B r.60 c.6 p.6":{rough:.6,albedo:.6,env:1,pool:.6},"C r.55 c.6 p.6":{rough:.55,albedo:.6,env:1,pool:.6},"D r.60 c.6 p.5":{rough:.6,albedo:.6,env:1,pool:.5}};
+const view=(s,h,car=-1.75)=>{const t=M.tang(s),P=M.pose(s,car,.02),eye=V.add(V.add(P,t,-back),[0,1,0],up);return{t,P,eye,rig:M.rig(h),lamps:M.lampsNear(s),pools:M.lampsNear(s,0),heads:M.heads(P,t)};};
+const pt=(w,s,lat,m,e=.65,lift=1)=>{const p=M.pose(s,lat,.02);p[1]=w.P[1];return M.point(p,w.eye,{...w,T:M.tang(s),P0:M.pose(s,0,.02)},m,pix,e,lift,40);};
+// 1. radiance table, a straight where the key is well off the view. find s whose heading is ~90deg from the key at 2.5h
+const key=M.rig(2.5).key.d,L=M.track.length;const face=s=>V.dot(M.tang(s),V.norm([key[0],0,key[2]]));
+let best=0,bv=9;for(let s=0;s<L;s+=42){const f=Math.abs(face(s));const st=V.dot(M.tang(s),M.tang(s+60));if(st>.999&&f<bv){bv=f;best=s;}}
+console.log("side-on straight s",best,"face",bv.toFixed(2));
+const lampS=Math.round(best/42)*42, sg=Math.round(best/42)%2===0?1:-1;
+for(const [n,cs,s,lat] of [["under a lamp (pool centre), 15 m ahead of the car",lampS-15,lampS,sg*4.6],["between lamps, middle of road, 20 m ahead",lampS+1,lampS+21,0],["headlamp beam, own lane, 25 m, between pools",lampS-25+21,lampS+21,-1.75],["headlamp beam, own lane, 12 m",lampS-12+21,lampS+21,-1.75]]){console.log("\n"+n);const w=view(cs,2.5);for(const k in cands){const o=pt(w,s,lat,cands[k]);console.log("  "+k.padEnd(16),"rad",o.rad.toFixed(3),"luma",String(Yl(o.rgb)).padStart(3),`(${o.p10}-${o.p90})`," ",M.fmt(o.terms));}}
+// heading straight at the key
+let hb=0,hv=-9;for(let s=0;s<L;s+=42){const f=face(s);if(V.dot(M.tang(s),M.tang(s+60))>.998&&f>hv){hv=f;hb=s;}}
+console.log("\ndriving toward the moon, s",hb,"face",hv.toFixed(3));const w=view(hb,2.5);for(const d of [4,14,35]){for(const k in cands){const o=pt(w,hb+d,1.75,cands[k]);console.log("  "+d+" m "+k.padEnd(16),"rad",o.rad.toFixed(3),"luma",String(Yl(o.rgb)).padStart(3),`(${o.p10}-${o.p90})`," ",M.fmt(o.terms));}}
+console.log("\nthe picture's own place (s 1300) from the chase camera, 2.5 h, and the picture's exposure against the player's");const c=view(1300,2.5);for(const k of ["dry","wet now","A r.65 c.6 p.6","B r.60 c.6 p.6"])console.log("  "+k.padEnd(16),[4,8,14,22,35,60].map(d=>Yl(pt(c,1300+d,1.75,cands[k]).rgb)).join(" "),"| at .78:",[4,8,14,22,35,60].map(d=>Yl(pt(c,1300+d,1.75,cands[k],.78,.694).rgb)).join(" "));
+// how much of the lap: share of road samples over 160 and over 200 by place
+for(const h of [.5,2.5,4.5]){const row={};for(const k in cands)row[k]=[0,0,0];let n=0;for(let s=0;s<L;s+=388){const q=view(s,h);for(const k in cands){let a=0,b=0;for(const d of [8,14,22,35])for(const lt of [-1.75,1.75]){const y=Yl(M.point((()=>{const p=M.pose(s+d,lt,.02);p[1]=q.P[1];return p;})(),q.eye,{...q,T:M.tang(s+d),P0:M.pose(s+d,0,.02)},cands[k],pix,.65,1,8).rgb);if(y>160)a++;if(y>200)b++;}if(a>=4)row[k][0]++;if(b>=4)row[k][1]++;if(b)row[k][2]++;}n++;}console.log("hour",h,"share of the lap where half the road ahead is >160 / >200 / any >200:",Object.entries(row).map(([k,r])=>k+" "+r.map(x=>(100*x/n).toFixed(0)).join("/")).join("   "));}

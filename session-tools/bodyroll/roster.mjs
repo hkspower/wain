@@ -1,0 +1,2 @@
+const M = await import(process.cwd()+"/src/game/mods.ts");
+for (const c of M.CARS) { const {looks,desc,...r}=c; console.log(c.id.padEnd(16), JSON.stringify({name:c.name,style:c.style,kit:c.kit,grip:c.grip,top:c.topSpeedKmh,drive:c.drive,trike:c.trike,prem:c.premium, w:c.widthM, h:c.heightM, l:c.lengthM, body:c.body, keys:Object.keys(c).join(",").slice(0,200)}), (M.rollMaxFor(c.style,c.kit)*57.2958).toFixed(2)); }

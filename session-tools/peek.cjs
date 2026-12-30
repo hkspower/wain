@@ -1,0 +1,27 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle','--enable-webgl','--no-sandbox','--disable-dev-shm-usage'] });
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
+  const p = await ctx.newPage(); p.setDefaultTimeout(300000);
+  await p.addInitScript(() => { localStorage.setItem('gulf-road-nights-onboarded','2'); localStorage.setItem('gulf-road-nights-coach','3'); });
+  await p.goto('http://localhost:3000/race', { waitUntil: 'domcontentloaded' });
+  await p.getByText(/START ENGINE|CONTINUE/).first().click();
+  await p.waitForFunction(() => !!window.__grnDebug, null, { timeout: 300000 });
+  await p.evaluate(() => window.__grnEngine?.skipCinematic?.());
+  const btn = p.locator('button[aria-label="Open the full map"]');
+  await btn.waitFor({ state: 'attached' });
+  await p.waitForFunction(() => { const b = document.querySelector('button[aria-label="Open the full map"]'); return b && !b.disabled; });
+  const box = await btn.boundingBox();
+  const cx = box.x + box.width/2, cy = box.y + box.height/2;
+  const closeSel = 'button[aria-label="Close"], button:has-text("CLOSE")';
+  const before = await p.locator(closeSel).count();
+  await p.mouse.move(cx, cy); await p.mouse.down();
+  await p.waitForTimeout(600);
+  const during = await p.locator(closeSel).count();
+  await p.mouse.up();
+  await p.waitForTimeout(400);
+  const after = await p.locator(closeSel).count();
+  console.log(JSON.stringify({ before, during, after }));
+  await p.screenshot({ path: 'peek-after.png' });
+  await b.close();
+})();

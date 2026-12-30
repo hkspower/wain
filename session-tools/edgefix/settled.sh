@@ -1,0 +1,9 @@
+#!/bin/bash
+cd /home/user/wain
+rm -rf /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/settled_after /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/settled_base; mkdir -p /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/settled_after /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/settled_base
+OUT=/tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/settled_after VIEWS=side,quarter timeout 2400 node /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/edgecmp/car-views-settled.mjs > /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/settled_after/run.log 2>&1; echo "after rc=$?" >> /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/edgefix/settled.txt
+git show HEAD:src/game/cars.ts > src/game/cars.ts; git show HEAD:src/game/models.ts > src/game/models.ts
+sleep 5; curl -s -o /dev/null --max-time 300 http://localhost:3000/race
+OUT=/tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/settled_base VIEWS=side,quarter timeout 2400 node /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/edgecmp/car-views-settled.mjs > /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/settled_base/run.log 2>&1; echo "base rc=$?" >> /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/edgefix/settled.txt
+cp /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/edgefix/cars.cur.ts src/game/cars.ts; cp /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/edgefix/models.cur.ts src/game/models.ts
+echo DONE >> /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/edgefix/settled.txt

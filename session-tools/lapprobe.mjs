@@ -1,0 +1,22 @@
+import { chromium } from "playwright-core";
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--use-gl=angle","--enable-webgl","--no-sandbox","--disable-dev-shm-usage"] });
+const page = await b.newPage({ viewport: { width: 900, height: 560 } });
+page.setDefaultTimeout(180000);
+await page.goto("http://localhost:3000/race", { waitUntil: "networkidle" });
+await page.evaluate(() => { localStorage.clear(); localStorage.setItem("gulf-road-nights-onboarded","2"); localStorage.setItem("gulf-road-nights-coach","3"); });
+await page.reload({ waitUntil: "networkidle" });
+await page.click("text=START ENGINE");
+await page.waitForFunction(() => !!window.__grnDebug, null, { timeout: 180000 });
+const r = await page.evaluate(() => {
+  const e = window.__grnEngine; e.setPaused(true); e.locked = false;
+  const kd = () => JSON.parse(localStorage.getItem("gulf-road-nights-garage") ?? "{}").kd ?? 10;
+  const laps = []; const prev = e.events.onLap; e.events.onLap = (ms, c) => { laps.push(c ?? null); prev?.(ms, c); };
+  const cross = (dirty) => { e.player.s = e.track.length - 5; e.player.lat = 0; e.heading = 0; e.player.speed = 30; e.lapDistance = e.track.length; e.lapDirty = dirty;
+    for (let i = 0; i < 30; i++) { e.setTouchInput({ throttle: 0.5, steer: 0 }); e.update(1 / 60); } };
+  const k0 = kd(); cross(false); const k1 = kd(); cross(true); const k2 = kd();
+  return { k0, k1, k2, laps };
+});
+console.log(JSON.stringify(r));
+await page.waitForTimeout(300);
+console.log(await page.evaluate(() => document.body.innerText.match(/CLEAN LAP[^\n]*|LAP —[^\n]*/g)));
+await b.close();

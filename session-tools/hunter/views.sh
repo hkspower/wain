@@ -1,0 +1,3 @@
+#!/bin/bash
+cd /home/user/wain; rm -f /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/hunter/v2/*.png
+for v in hero rear side; do timeout 400 python3.13 tools/blender/render_flagship.py --dir /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/newcars-nr --only demon-hunter --preview --force --skin 0.010 --shot $v --keep-blend /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/hunter/hunter-$v.blend --out /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/hunter/v2 > /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/hunter/v2-$v.log 2>&1; done

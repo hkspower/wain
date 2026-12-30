@@ -1,0 +1,3 @@
+#!/bin/bash
+cd /home/user/wain; python3.13 tools/blender/render_signs.py --faces /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/signshot/faces --out /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/signshot/final --views line --width 2560 --height 1440 --samples 96 > /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/signshot/final.log 2>&1
+[ -s /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/signshot/final/signs-line.png ] && mv /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/signshot/final/signs-line.png /tmp/claude-0/-home-user-wain/493a9b01-a6b4-55a1-a160-46d1c90a07e9/scratchpad/signshot/final/signs.png

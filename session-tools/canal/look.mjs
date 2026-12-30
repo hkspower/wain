@@ -1,0 +1,28 @@
+import { chromium } from "playwright-core";
+import { existsSync, writeFileSync } from "node:fs";
+const exe = ["/opt/pw-browsers/chromium-1243/chrome-linux64/chrome", "/usr/bin/chromium"].find((p) => existsSync(p));
+const browser = await chromium.launch({ executablePath: exe, args: ["--use-gl=angle", "--enable-webgl", "--no-sandbox", "--disable-dev-shm-usage"] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 640 } });
+page.setDefaultTimeout(180000);
+await page.goto("http://localhost:3000/race", { waitUntil: "networkidle" });
+await page.evaluate(() => { localStorage.clear(); localStorage.setItem("gulf-road-nights-onboarded", "2"); localStorage.setItem("gulf-road-nights-coach", "3"); });
+await page.reload({ waitUntil: "networkidle" });
+await page.click("text=START ENGINE");
+await page.waitForFunction(() => !!window.__grnDebug, null, { timeout: 180000 });
+await page.waitForTimeout(2000);
+const img = await page.evaluate(() => {
+  const e = window.__grnEngine; const THREE = window.__grnThree;
+  e.setPaused(true);
+  const sc = e.scene ?? e.world?.scene;
+  let canal = null; sc.traverse((o) => { if (o.name === "canal-bridge") canal = o; });
+  const p = new THREE.Vector3(); canal.getWorldPosition(p);
+  const cam = e.camera;
+  cam.position.set(p.x + 4, p.y + 9, p.z - 40);
+  cam.lookAt(p.x, p.y + 2, p.z);
+  cam.updateMatrixWorld(true);
+  e.renderer.render(sc, cam);
+  return e.renderer.domElement.toDataURL("image/png");
+});
+writeFileSync(process.env.OUT, Buffer.from(img.split(",")[1], "base64"));
+console.log("ok");
+await browser.close();

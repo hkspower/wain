@@ -1,0 +1,31 @@
+const { chromium } = require("playwright");
+(async () => {
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--no-sandbox"] });
+  const page = await b.newPage({ viewport: { width: 1280, height: 720 } });
+  const errs = []; page.on("pageerror", e => errs.push(String(e).slice(0, 200))); page.on("console", m => { if (m.type() === "error") errs.push(m.text().slice(0, 200)); });
+  page.setDefaultTimeout(240000);
+  await page.goto("http://localhost:3010/race", { waitUntil: "networkidle", timeout: 240000 });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem("gulf-road-nights-onboarded", "2"); localStorage.setItem("gulf-road-nights-coach", "3"); });
+  await page.reload({ waitUntil: "networkidle" });
+  await page.click("text=START ENGINE");
+  await page.waitForFunction(() => !!window.__grnEngine, null, { timeout: 240000 });
+  await page.evaluate(() => {
+    const e = window.__grnEngine;
+    localStorage.setItem("gulf-road-nights-garage", JSON.stringify({ car: "zeta-300", cars: ["zeta-300"], owned: [], kd: 99999, equipped: { paint: "paint-red", glow: "glow-none" } }));
+    e.applyGarage();
+  });
+  await page.waitForTimeout(8000);
+  const v = await page.evaluate(() => { const u = window.__grnEngine.carBody?.userData; return { verdict: u?.wholeCarVerdict, whole: u?.wholeCar, wheelR: u?.wheelR, plan: u?.wheelPlan, kids: window.__grnEngine.carBody?.children.length }; });
+  console.log(JSON.stringify(v));
+  await page.screenshot({ path: process.argv[2] + "/whole-drive.png" });
+  await page.evaluate(() => window.__grnEngine.setPaused?.(false));
+  await page.keyboard.down("w");
+  await page.waitForTimeout(9000);
+  await page.keyboard.down("a");
+  await page.waitForTimeout(1500);
+  const d = await page.evaluate(() => { const w = window.__grnEngine.carBody.userData.wheels; return { spin: w.map(x => +x.rotation.x.toFixed(1)), steer: w.map(x => +x.rotation.y.toFixed(2)), speed: Math.round(window.__grnEngine.player.speed * 3.6) }; });
+  console.log("drive", JSON.stringify(d));
+  await page.screenshot({ path: process.argv[2] + "/whole-drive2.png" });
+  console.log("errors:", errs.length, errs.slice(0, 3).join(" | "));
+  await b.close();
+})().catch(e => { console.error("FAIL", e.message.slice(0, 300)); process.exit(1); });

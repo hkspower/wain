@@ -1,0 +1,378 @@
+# ------------------------------------------------------------------ water and shore
+# Replaces the old "Dark sea" block. Everything is in metres through `m`, so a scale model frames alike.
+rng = random.Random(11)
+def rgb(c):
+    return (c[0], c[1], c[2], 1.0)
+def new_mat(name):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    return mat, nt, nt.nodes["Principled BSDF"], nt.nodes["Material Output"]
+
+# --- geography: one signed distance to the sea wall, shared by Python and by the shaders ---------
+# The towers' own island becomes the head of a promontory (Ras Ajuza); a neck joins it to a rounded
+# cape (Kuwait City) that lies behind the towers and a little to the right of the camera's view.
+Lx, Ly = compass(LAND_BEARING).x, compass(LAND_BEARING).y     # towards the land
+HEAD_A, HEAD_B = 55.0 * m, 81.0 * m      # head ellipse (x, y): the model's island is 40 x 66, so a 15 m ring of promenade
+NECK_R, D0, CAPE_R = 36.0 * m, 190.0 * m, 900.0 * m
+ZT = 2.7 * m                             # ground level: just over the model's island rim (2.6 m), under its plaza (3.2 m)
+def smin(a, b, k_):                      # the same formula as the Math node's SMOOTH_MIN
+    h = max(k_ - abs(a - b), 0.0) / k_
+    return min(a, b) - h * h * h * k_ / 6.0
+def shore(x, y):                         # > 0 over the sea, < 0 on land, 0 on the sea wall's top edge
+    u, v = x * Lx + y * Ly, y * Lx - x * Ly
+    head = (math.hypot(x / HEAD_A, y / HEAD_B) - 1.0) * HEAD_A
+    neck = math.hypot(min(u, 0.0), v) - NECK_R
+    cape = math.hypot(min(u - (D0 + CAPE_R), 0.0), v) - CAPE_R
+    return smin(smin(head, neck, 40.0 * m), cape, 70.0 * m)
+def shore_nodes(nt):
+    s = node(nt, "ShaderNodeSeparateXYZ", ins={0: node(nt, "ShaderNodeNewGeometry").outputs["Position"]})
+    x, y = s.outputs["X"], s.outputs["Y"]
+    def hyp(a, b):
+        return calc(nt, "SQRT", calc(nt, "ADD", calc(nt, "MULTIPLY", a, a), calc(nt, "MULTIPLY", b, b)))
+    u = calc(nt, "ADD", calc(nt, "MULTIPLY", x, Lx), calc(nt, "MULTIPLY", y, Ly))
+    v = calc(nt, "SUBTRACT", calc(nt, "MULTIPLY", y, Lx), calc(nt, "MULTIPLY", x, Ly))
+    head = calc(nt, "MULTIPLY", calc(nt, "SUBTRACT", hyp(calc(nt, "DIVIDE", x, HEAD_A), calc(nt, "DIVIDE", y, HEAD_B)), 1.0), HEAD_A)
+    neck = calc(nt, "SUBTRACT", hyp(calc(nt, "MINIMUM", u, 0.0), v), NECK_R)
+    cape = calc(nt, "SUBTRACT", hyp(calc(nt, "MINIMUM", calc(nt, "SUBTRACT", u, D0 + CAPE_R), 0.0), v), CAPE_R)
+    return calc(nt, "SMOOTH_MIN", calc(nt, "SMOOTH_MIN", head, neck, 40.0 * m), cape, 70.0 * m)
+def grad(x, y, e=0.5):
+    gx, gy = shore(x + e, y) - shore(x - e, y), shore(x, y + e) - shore(x, y - e)
+    l = math.hypot(gx, gy) or 1.0
+    return gx / l, gy / l
+def project(x, y):
+    for _ in range(10):
+        d_ = shore(x, y)
+        gx, gy = grad(x, y)
+        x, y = x - d_ * gx, y - d_ * gy
+    return x, y
+# Walk the sea wall from far inland on one flank, round the cape and the promontory, to far inland on the other.
+BACK = D0 + CAPE_R + 3000.0 * m
+x, y = project(BACK * Lx + CAPE_R * Ly, BACK * Ly - CAPE_R * Lx)
+wall = []                                # (x, y, outward normal x, y, distance along the wall)
+run = 0.0
+for _ in range(20000):
+    gx, gy = grad(x, y)
+    wall.append((x, y, gx, gy, run))
+    ds = 2.5 * m if math.hypot(x, y) < 460.0 * m else 25.0 * m
+    x, y = project(x + gy * ds, y - gx * ds)
+    run += ds
+    if x * Lx + y * Ly > BACK and y * Lx - x * Ly > 0.0:
+        break
+print(f"[towers] sea wall {len(wall)} points, {run:.0f} m")
+
+def add_mesh(name, verts, faces, mats, face_mat=None, uvs=None):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    for mat in mats:
+        me.materials.append(mat)
+    if face_mat:
+        me.polygons.foreach_set("material_index", face_mat)
+    if uvs:
+        me.uv_layers.new(name="UVMap").data.foreach_set("uv", [c for p in uvs for c in p])
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    sc.collection.objects.link(ob)
+    return ob
+
+# --- the sea ----------------------------------------------------------------------
+sea, nt, sb, out = new_mat("sea")
+pos = node(nt, "ShaderNodeNewGeometry").outputs["Position"]
+dist = node(nt, "ShaderNodeCameraData").outputs["View Distance"]
+d = shore_nodes(nt)
+# Two scales of wave in world metres: a long low swell and a short chop, each stretched along its crests.
+wind = math.atan2(compass(WIND_BEARING).y, compass(WIND_BEARING).x)
+def waves(size_along, size_across, turn, detail):
+    mp = node(nt, "ShaderNodeMapping", {"vector_type": "TEXTURE"}, {"Vector": pos, "Rotation": (0.0, 0.0, wind + turn), "Scale": (size_along, size_across, size_across)})
+    return node(nt, "ShaderNodeTexNoise", {"noise_dimensions": "3D"}, {"Vector": mp.outputs["Vector"], "Scale": 1.0, "Detail": detail, "Roughness": 0.55, "Distortion": 0.3}).outputs["Fac"]
+swell = waves(11.0 * m, 4.0 * m, 0.0, 2.0)
+chop = waves(1.5 * m, 0.6 * m, math.radians(38.0), 3.0)
+# Far away the waves are smaller than a pixel: fade the bump out and let roughness stand in for it,
+# which keeps the sun's glitter path wide and smooth instead of noisy. A night photograph is a long
+# exposure, which blurs the chop: less bump and more roughness, so the lamps draw soft streaks.
+calm = 0.35 if night else 1.0
+b1 = node(nt, "ShaderNodeBump", ins={"Height": swell, "Distance": 0.40 * m, "Strength": smooth(nt, dist, 500.0 * m, 5000.0 * m, 1.0, 0.0)})
+b2 = node(nt, "ShaderNodeBump", ins={"Height": chop, "Distance": 0.08 * m, "Strength": smooth(nt, dist, 90.0 * m, 900.0 * m, calm, 0.0), "Normal": b1.outputs["Normal"]})
+rough = smooth(nt, dist, 90.0 * m, 1800.0 * m, 0.13 if night else 0.05, 0.28 if night else 0.24)
+# Body colour: turquoise over the sandy shallows by the wall, deep blue-green offshore, in uneven patches.
+patch = node(nt, "ShaderNodeTexNoise", ins={"Vector": pos, "Scale": 1.0 / (55.0 * m), "Detail": 3.0}).outputs["Fac"]
+shallow = calc(nt, "MULTIPLY", smooth(nt, d, 3.0 * m, 170.0 * m, 1.0, 0.0), smooth(nt, patch, 0.30, 0.70, 0.45, 1.0))
+cr = node(nt, "ShaderNodeValToRGB", ins={0: shallow})
+dim = 0.10 if night else (0.75 if morning else 1.0)
+stops = [(0.0, (0.006, 0.050, 0.080)), (0.45, (0.012, 0.120, 0.140)), (0.85, (0.045, 0.290, 0.260)), (1.0, (0.150, 0.340, 0.260))]
+cr.color_ramp.elements[0].position, cr.color_ramp.elements[1].position = stops[0][0], stops[-1][0]
+for p_, c_ in stops[1:-1]:
+    cr.color_ramp.elements.new(p_)
+for el, (p_, c_) in zip(cr.color_ramp.elements, stops):
+    el.color = rgb([ch * dim for ch in c_])
+# A broken line of foam where the water meets the rocks.
+fn = node(nt, "ShaderNodeTexNoise", ins={"Vector": pos, "Scale": 1.0 / (1.6 * m), "Detail": 2.0}).outputs["Fac"]
+foam = calc(nt, "MULTIPLY", smooth(nt, d, 4.5 * m, 8.0 * m, 0.5, 0.0), smooth(nt, fn, 0.40, 0.70))
+nt.links.new(blend(nt, foam, cr.outputs["Color"], rgb([0.60 * max(dim, 0.25)] * 3)), sb.inputs["Base Color"])
+nt.links.new(lerp(nt, foam, rough, 0.5), sb.inputs["Roughness"])
+nt.links.new(b2.outputs["Normal"], sb.inputs["Normal"])
+sb.inputs["IOR"].default_value = 1.333
+bpy.ops.mesh.primitive_plane_add(size=1000.0 * H, location=(0, 0, 0))
+bpy.context.active_object.data.materials.append(sea)
+
+# --- land: ground, parapet, rock armour -----------------------------------------------------------
+# Ground: zoned by distance from the wall. Promenade paving, then lawn, then the Gulf Road, then the city.
+ground, nt, gb, out = new_mat("ground")
+pos = node(nt, "ShaderNodeNewGeometry").outputs["Position"]
+w_in = calc(nt, "MULTIPLY", shore_nodes(nt), -1.0)
+gn = node(nt, "ShaderNodeTexNoise", ins={"Vector": pos, "Scale": 1.0 / (6.0 * m), "Detail": 4.0}).outputs["Fac"]
+paving = node(nt, "ShaderNodeTexBrick", ins={"Vector": pos, "Scale": 1.0 / (2.4 * m), "Color1": rgb((0.56, 0.50, 0.42)), "Color2": rgb((0.47, 0.42, 0.36)), "Mortar": rgb((0.30, 0.27, 0.24)), "Mortar Size": 0.012}).outputs["Color"]
+lawn = blend(nt, gn, rgb((0.045, 0.110, 0.022)), rgb((0.090, 0.170, 0.040)))
+road = blend(nt, gn, rgb((0.030, 0.030, 0.032)), rgb((0.050, 0.050, 0.052)))
+city = blend(nt, gn, rgb((0.300, 0.250, 0.190)), rgb((0.420, 0.370, 0.300)))
+gcol = blend(nt, smooth(nt, w_in, 9.0 * m, 10.0 * m), paving, lawn)
+gcol = blend(nt, smooth(nt, w_in, 30.0 * m, 30.6 * m), gcol, road)
+gcol = blend(nt, smooth(nt, w_in, 52.0 * m, 52.6 * m), gcol, city)
+nt.links.new(gcol, gb.inputs["Base Color"])
+gb.inputs["Roughness"].default_value = 0.85
+# The ground is one polygon inside the wall's parapet.
+INSET = 0.45 * m
+rim = [(x - gx * INSET, y - gy * INSET, ZT) for x, y, gx, gy, _ in wall]
+add_mesh("ground", rim, [list(range(len(rim) - 1, -1, -1))], [ground])
+
+# Rock: grey armour stone, each boulder its own shade, dark and glossy where the sea wets it.
+rock, nt, rb, out = new_mat("rock")
+geo = node(nt, "ShaderNodeNewGeometry")
+rn = node(nt, "ShaderNodeTexNoise", ins={"Vector": geo.outputs["Position"], "Scale": 1.0 / (0.5 * m), "Detail": 5.0}).outputs["Fac"]
+shade = lerp(nt, 0.5, rn, geo.outputs["Random Per Island"])
+rcol = blend(nt, shade, rgb((0.105, 0.098, 0.090)), rgb((0.360, 0.330, 0.290)))
+wet = smooth(nt, node(nt, "ShaderNodeSeparateXYZ", ins={0: geo.outputs["Position"]}).outputs["Z"], 0.25 * m, 0.9 * m, 1.0, 0.0)
+nt.links.new(blend(nt, wet, rcol, blend(nt, 0.3, rgb((0.020, 0.024, 0.018)), rcol)), rb.inputs["Base Color"])
+nt.links.new(lerp(nt, wet, 0.88, 0.38), rb.inputs["Roughness"])
+nt.links.new(node(nt, "ShaderNodeBump", ins={"Height": rn, "Distance": 0.06 * m, "Strength": 1.0}).outputs["Normal"], rb.inputs["Normal"])
+concrete, nt, cb, out = new_mat("concrete")
+cb.inputs["Base Color"].default_value = (0.50, 0.48, 0.44, 1)
+cb.inputs["Roughness"].default_value = 0.8
+# The wall in section, lofted along the outline: parapet inside face, top, outside face, then the
+# armour slope down under the water. (offset out from the wall, height, material)
+SLOPE_OUT, SLOPE_TOP, SLOPE_FOOT = 8.5 * m, 2.1 * m, -1.5 * m
+section = [(-INSET, ZT, 0), (-INSET, ZT + 0.85 * m, 0), (0.0, ZT + 0.85 * m, 0), (0.0, SLOPE_TOP, 1), (SLOPE_OUT, SLOPE_FOOT, 1)]
+V, F, FM = [], [], []
+for x, y, gx, gy, _ in wall:
+    V += [(x + gx * o, y + gy * o, z) for o, z, _ in section]
+ns = len(section)
+for i in range(len(wall) - 1):
+    for j in range(ns - 1):
+        a = i * ns + j
+        F.append((a, a + ns, a + ns + 1, a + 1))
+        FM.append(section[j + 1][2])
+add_mesh("seawall", V, F, [concrete, rock], FM)
+# Boulders on the slope: four rows near the towers, big sparse low-poly ones along the far coast.
+def ico(subdiv):                         # a unit icosphere's points and triangles, to stamp out as boulders
+    b_ = bmesh.new()
+    bmesh.ops.create_icosphere(b_, subdivisions=subdiv, radius=1.0)
+    b_.verts.index_update()
+    vs, fs = [v_.co.copy() for v_ in b_.verts], [tuple(v_.index for v_ in f.verts) for f in b_.faces]
+    b_.free()
+    return vs, fs
+ICO = {True: ico(2), False: ico(1)}
+V, F = [], []
+nrock = 0
+for i in range(len(wall) - 1):
+    x0, y0, gx, gy, s0 = wall[i]
+    x1, y1, _, _, s1 = wall[i + 1]
+    near = math.hypot(x0, y0) < 320.0 * m
+    if not near and math.hypot(x0, y0) > 1100.0 * m:
+        continue
+    step = 1.9 * m if near else 3.6 * m
+    for k_ in range(int(s0 / step) + 1, int(s1 / step) + 1):          # every `step` metres of wall
+        t = (k_ * step - s0) / (s1 - s0)
+        for row in range(4 if near else 3):
+            o = (0.8 + row * (2.1 if near else 2.9) + rng.uniform(-0.5, 0.5)) * m
+            r = rng.uniform(0.75, 1.25) * (1.0 + 0.12 * row) * (1.0 if near else 1.5) * m
+            px = x0 + (x1 - x0) * t + gx * o + rng.uniform(-0.5, 0.5) * m
+            py = y0 + (y1 - y0) * t + gy * o + rng.uniform(-0.5, 0.5) * m
+            pz = SLOPE_TOP + (SLOPE_FOOT - SLOPE_TOP) * o / SLOPE_OUT + rng.uniform(0.0, 0.35) * r
+            mat4 = Matrix.Translation((px, py, pz)) @ Euler([rng.uniform(0.0, 6.283) for _ in range(3)]).to_matrix().to_4x4() @ Matrix.Diagonal((r, r * rng.uniform(0.65, 0.95), r * rng.uniform(0.5, 0.75), 1.0))
+            vs, fs = ICO[near]
+            base = len(V)
+            V.extend(mat4 @ (v_ * rng.uniform(0.8, 1.2)) for v_ in vs)           # knock the corners about
+            F.extend((a + base, b + base, c + base) for a, b, c in fs)
+            nrock += 1
+add_mesh("rocks", V, F, [rock])
+print(f"[towers] {nrock} boulders, {len(F)} faces")
+
+# --- corniche furniture: date palms and lamp posts, each kind one merged mesh ---------------------
+def along(offset_in, spacing, max_r, phase=0.0, min_r=0.0):
+    """Points every `spacing` metres along the wall, `offset_in` metres inland of it."""
+    pts = []
+    for i in range(len(wall) - 1):
+        x0, y0, gx, gy, s0 = wall[i]
+        x1, y1, _, _, s1 = wall[i + 1]
+        for k_ in range(int((s0 - phase) / spacing) + 1, int((s1 - phase) / spacing) + 1):
+            t = (k_ * spacing + phase - s0) / (s1 - s0)
+            px, py = x0 + (x1 - x0) * t - gx * offset_in, y0 + (y1 - y0) * t - gy * offset_in
+            if min_r <= math.hypot(px, py) < max_r and shore(px, py) < -0.6 * offset_in:
+                pts.append((px, py, gx, gy))
+    return pts
+
+bark, nt, kb, out = new_mat("bark")
+kb.inputs["Base Color"].default_value = (0.11, 0.08, 0.055, 1)
+kb.inputs["Roughness"].default_value = 0.95
+# Fronds: a strip with the leaflets cut out of it by alpha, so a 20-quad frond reads as a feather.
+frond, nt, fb, out = new_mat("frond")
+uv = node(nt, "ShaderNodeSeparateXYZ", ins={0: node(nt, "ShaderNodeUVMap").outputs["UV"]})
+across = calc(nt, "ABSOLUTE", uv.outputs["Y"])
+leaflet = calc(nt, "GREATER_THAN", calc(nt, "FRACT", calc(nt, "MULTIPLY", calc(nt, "ADD", uv.outputs["X"], calc(nt, "MULTIPLY", across, 0.45 * m)), 4.5 / m)), 0.45)
+nt.links.new(calc(nt, "MAXIMUM", leaflet, calc(nt, "LESS_THAN", across, 0.10)), fb.inputs["Alpha"])
+nt.links.new(blend(nt, across, rgb((0.060, 0.105, 0.030)), rgb((0.035, 0.085, 0.022))), fb.inputs["Base Color"])
+fb.inputs["Roughness"].default_value = 0.45
+V, F, FM, UV = [], [], [], []
+def quad(a, b, c, d_, mat_i, uvs=((0, 0),) * 4):
+    F.append((a, b, c, d_))
+    FM.append(mat_i)
+    UV.extend(uvs)
+def palm(px, py, height):
+    lean = rng.uniform(0.0, 6.283)
+    bend = rng.uniform(0.0, 0.09) * height
+    rings = []
+    for k_ in range(6):                                  # trunk: five tapering six-sided segments
+        t = k_ / 5.0
+        cx, cy, r = px + math.cos(lean) * bend * t * t, py + math.sin(lean) * bend * t * t, (0.30 - 0.11 * t) * m
+        rings.append(len(V))
+        V.extend((cx + math.cos(a * 1.0472) * r, cy + math.sin(a * 1.0472) * r, ZT + height * t) for a in range(6))
+    for k_ in range(5):
+        for a in range(6):
+            b = (a + 1) % 6
+            quad(rings[k_] + a, rings[k_] + b, rings[k_ + 1] + b, rings[k_ + 1] + a, 0)
+    top = Vector((px + math.cos(lean) * bend, py + math.sin(lean) * bend, ZT + height))
+    nfr = 22
+    for i in range(nfr):                                 # crown: young fronds upright, old ones hanging
+        phi = i * 2.39996 + rng.uniform(-0.3, 0.3)
+        elev = math.radians(78.0 - 110.0 * (i / (nfr - 1)) ** 0.9 + rng.uniform(-8.0, 8.0))
+        droop = math.radians(rng.uniform(55.0, 95.0))
+        length = rng.uniform(3.3, 4.6) * m
+        side = Vector((-math.sin(phi), math.cos(phi), 0.0))
+        p = top.copy()
+        base = len(V)
+        for k_ in range(6):
+            t = k_ / 5.0
+            e = elev - droop * t ** 1.5
+            dirv = Vector((math.cos(phi) * math.cos(e), math.sin(phi) * math.cos(e), math.sin(e)))
+            up = side.cross(dirv)
+            wdt = 0.62 * m * math.sin(math.pi * (0.12 + 0.88 * t)) ** 0.7
+            V.extend((tuple(p - side * wdt * 0.9 + up * wdt * 0.42), tuple(p), tuple(p + side * wdt * 0.9 + up * wdt * 0.42)))
+            p += dirv * (length / 5.0)
+        for k_ in range(5):
+            a, u0, u1 = base + k_ * 3, k_ / 5.0 * length, (k_ + 1) / 5.0 * length
+            quad(a, a + 1, a + 4, a + 3, 1, ((u0, -1), (u0, 0), (u1, 0), (u1, -1)))
+            quad(a + 1, a + 2, a + 5, a + 4, 1, ((u0, 0), (u0, 1), (u1, 1), (u1, 0)))
+palm_pts = along(6.5 * m, 15.0 * m, 175.0 * m) + along(13.0 * m, 19.0 * m, 950.0 * m, min_r=175.0 * m) + along(41.0 * m, 23.0 * m, 950.0 * m, phase=9.0 * m, min_r=230.0 * m)
+for px, py, _, _ in palm_pts:
+    palm(px + rng.uniform(-1.5, 1.5) * m, py + rng.uniform(-1.5, 1.5) * m, rng.uniform(7.0, 11.0) * m)
+add_mesh("palms", V, F, [bark, frond], FM, UV)
+print(f"[towers] {len(palm_pts)} palms, {len(F)} faces")
+
+# Lamp posts: a 9 m pole with two arms along the promenade. The heads glow at night; the light they
+# cast comes from point lamps that share one datablock, so the light tree samples them cheaply.
+pole, nt, pb, out = new_mat("pole")
+pb.inputs["Base Color"].default_value = (0.10, 0.11, 0.12, 1)
+pb.inputs["Metallic"].default_value = 0.6
+pb.inputs["Roughness"].default_value = 0.5
+SODIUM = (1.0, 0.60, 0.24)
+glow, nt, eb, out = new_mat("lamp-head")
+eb.inputs["Base Color"].default_value = (0.75, 0.75, 0.72, 1)
+eb.inputs["Emission Color"].default_value = rgb(SODIUM)
+eb.inputs["Emission Strength"].default_value = 60.0 if night else 0.0
+glow.cycles.emission_sampling = "NONE"
+V, F, FM = [], [], []
+def box(cx, cy, cz, hx, hy, hz, ax, ay, mat_i):          # a box with its x axis along the unit vector (ax, ay)
+    b = len(V)
+    for sx, sy, sz in ((-1, -1, -1), (1, -1, -1), (1, 1, -1), (-1, 1, -1), (-1, -1, 1), (1, -1, 1), (1, 1, 1), (-1, 1, 1)):
+        V.append((cx + ax * sx * hx - ay * sy * hy, cy + ay * sx * hx + ax * sy * hy, cz + sz * hz))
+    for f in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+        F.append(tuple(b + i for i in f))
+        FM.append(mat_i)
+LAMP_H = 9.0 * m
+lamp_pts = along(3.5 * m, 30.0 * m, 175.0 * m, phase=7.0 * m) + along(4.0 * m, 34.0 * m, 950.0 * m, phase=5.0 * m, min_r=175.0 * m) + along(47.0 * m, 42.0 * m, 950.0 * m, phase=20.0 * m, min_r=230.0 * m)
+for px, py, gx, gy in lamp_pts:
+    tx, ty = -gy, gx                                     # along the wall
+    box(px, py, ZT + LAMP_H / 2, 0.09 * m, 0.09 * m, LAMP_H / 2, tx, ty, 0)
+    box(px, py, ZT + LAMP_H, 1.25 * m, 0.05 * m, 0.05 * m, tx, ty, 0)
+    for sgn in (-1.0, 1.0):
+        box(px + tx * sgn * 1.3 * m, py + ty * sgn * 1.3 * m, ZT + LAMP_H - 0.02 * m, 0.38 * m, 0.16 * m, 0.07 * m, tx, ty, 1)
+add_mesh("lamps", V, F, [pole, glow], FM)
+if night:
+    lamp_light = bpy.data.lights.new("corniche", "POINT")
+    lamp_light.energy, lamp_light.color, lamp_light.shadow_soft_size = 2600.0 * m * m, SODIUM, 0.25 * m
+    for px, py, _, _ in lamp_pts:
+        if math.hypot(px, py) < 520.0 * m:
+            lo = bpy.data.objects.new("corniche", lamp_light)
+            sc.collection.objects.link(lo)
+            lo.location = (px, py, ZT + LAMP_H - 0.35 * m)
+print(f"[towers] {len(lamp_pts)} lamp posts")
+
+# --- the city behind: boxes on a street grid, low by the shore and rising inland ------------------
+# Windows come from the walls' UVs, which are in metres: a 3.1 x 3.4 m grid, each cell lit or dark by
+# white noise. u also carries the building's number (x 256), so every building gets its own pattern.
+city_m, nt, yb, out = new_mat("city")
+uv = node(nt, "ShaderNodeSeparateXYZ", ins={0: node(nt, "ShaderNodeUVMap").outputs["UV"]})
+u_, v_ = calc(nt, "DIVIDE", uv.outputs["X"], 3.1 * m), calc(nt, "DIVIDE", uv.outputs["Y"], 3.4 * m)
+fu, fv = calc(nt, "FRACT", u_), calc(nt, "FRACT", v_)
+win = calc(nt, "MULTIPLY", calc(nt, "MULTIPLY", calc(nt, "GREATER_THAN", fu, 0.2), calc(nt, "LESS_THAN", fu, 0.8)), calc(nt, "MULTIPLY", calc(nt, "GREATER_THAN", fv, 0.3), calc(nt, "LESS_THAN", fv, 0.82)))
+win = calc(nt, "MULTIPLY", win, calc(nt, "GREATER_THAN", v_, 1.0))          # no windows on the roof (v < 0) or the ground floor
+cell = node(nt, "ShaderNodeTexWhiteNoise", {"noise_dimensions": "2D"}, {"Vector": node(nt, "ShaderNodeCombineXYZ", ins={"X": calc(nt, "FLOOR", u_), "Y": calc(nt, "FLOOR", v_)}).outputs["Vector"]})
+bld = node(nt, "ShaderNodeTexWhiteNoise", {"noise_dimensions": "1D"}, {"W": calc(nt, "FLOOR", calc(nt, "DIVIDE", uv.outputs["X"], 256.0 * m))})
+tone = node(nt, "ShaderNodeSeparateXYZ", ins={0: bld.outputs["Color"]})
+glass = calc(nt, "GREATER_THAN", tone.outputs["X"], 0.72)                  # about one building in four is curtain wall
+wallc = blend(nt, glass, blend(nt, tone.outputs["Y"], rgb((0.40, 0.34, 0.27)), rgb((0.62, 0.60, 0.56))), rgb((0.36, 0.46, 0.54)))
+nt.links.new(blend(nt, calc(nt, "MULTIPLY", win, 0.8), wallc, rgb((0.07, 0.10, 0.13))), yb.inputs["Base Color"])
+nt.links.new(lerp(nt, calc(nt, "MAXIMUM", win, glass), 0.85, 0.14), yb.inputs["Roughness"])
+nt.links.new(calc(nt, "MULTIPLY", glass, 0.75), yb.inputs["Metallic"])     # curtain walls mirror the sky
+if night:
+    lit = calc(nt, "MULTIPLY", win, calc(nt, "GREATER_THAN", cell.outputs["Value"], 0.66))
+    rnd = node(nt, "ShaderNodeSeparateXYZ", ins={0: cell.outputs["Color"]})
+    nt.links.new(blend(nt, rnd.outputs["Y"], rgb((1.0, 0.62, 0.28)), rgb((0.80, 0.90, 1.0))), yb.inputs["Emission Color"])
+    nt.links.new(calc(nt, "MULTIPLY", lit, calc(nt, "MULTIPLY_ADD", rnd.outputs["Z"], 2.6, 0.4)), yb.inputs["Emission Strength"])
+    city_m.cycles.emission_sampling = "NONE"             # the windows are seen, not sampled as lights
+V, F, FM, UV = [], [], [], []
+nb = 0
+def building(cx, cy, hw, hd, height, yaw):
+    global nb
+    b, ca, sa = len(V), math.cos(yaw), math.sin(yaw)
+    foot = [(cx + ca * sx * hw - sa * sy * hd, cy + sa * sx * hw + ca * sy * hd) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    V.extend([(x, y, ZT) for x, y in foot] + [(x, y, ZT + height) for x, y in foot])
+    for k_ in range(4):
+        j = (k_ + 1) % 4
+        u0 = (nb * 256.0 + k_ * 64.0) * m
+        u1 = u0 + 2.0 * (hw if k_ % 2 == 0 else hd)
+        quad(b + k_, b + j, b + 4 + j, b + 4 + k_, 0, ((u0, 0), (u1, 0), (u1, height), (u0, height)))
+    quad(b + 4, b + 5, b + 6, b + 7, 0, ((nb * 256.0 * m, -9.0 * m),) * 4)
+    nb += 1
+CELL = 62.0 * m
+yaw0 = math.atan2(Ly, Lx)
+for iu in range(int((D0 + 200.0 * m) / CELL), int((D0 + CAPE_R + 2600.0 * m) / CELL)):
+    for iv in range(-int(CAPE_R / CELL), int(CAPE_R / CELL) + 1):
+        uu, vv = (iu + rng.uniform(-0.25, 0.25)) * CELL, (iv + rng.uniform(-0.25, 0.25)) * CELL
+        cx, cy = uu * Lx - vv * Ly, uu * Ly + vv * Lx
+        inland = -shore(cx, cy)
+        if inland < 230.0 * m or rng.random() < 0.42:
+            continue
+        tall = min(1.0, (inland - 230.0 * m) / (1300.0 * m))
+        height = rng.uniform(8.0, 17.0) + rng.random() ** 2.5 * 95.0 * tall
+        if inland > 700.0 * m and vv < 0.0 and rng.random() < 0.06:      # a few glass towers, the Sharq side
+            height = rng.uniform(140.0, 300.0)
+        hw = rng.uniform(9.0, 22.0) * (0.75 if height > 80.0 else 1.0)
+        building(cx, cy, hw * m, rng.uniform(9.0, 22.0) * m, height * m, yaw0 + rng.uniform(-0.12, 0.12))
+add_mesh("city", V, F, [city_m], FM, UV)
+print(f"[towers] {nb} buildings")
+
+# The model's own island: its rim is now inside the ground, and its plaza takes the promenade's paving colour.
+for o in towers:
+    for c in [o] + list(o.children_recursive):
+        if c.type != "MESH":
+            continue
+        bb = [c.matrix_world @ Vector(p_) for p_ in c.bound_box]
+        ext = [max(p_[i] for p_ in bb) - min(p_[i] for p_ in bb) for i in range(3)]
+        if ext[2] < 4.0 * m and max(ext[0], ext[1]) > 60.0 * m:
+            for slot in c.material_slots:
+                pbsdf = slot.material.node_tree.nodes["Principled BSDF"]
+                pbsdf.inputs["Base Color"].default_value = (0.42, 0.38, 0.32, 1)
+                pbsdf.inputs["Roughness"].default_value = 0.8
+                print("[towers] plaza paving on", c.name, slot.material.name)
+print(f"[towers] shore built: {nrock} boulders, {len(palm_pts)} palms, {len(lamp_pts)} lamp posts, {nb} buildings")
