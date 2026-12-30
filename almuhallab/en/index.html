@@ -456,13 +456,12 @@
     .cloud.times > div { grid-template-columns: 1fr auto; }
     @media (max-width: 640px) {
       .mails .times > div { grid-template-columns: 1fr; padding-bottom: 0; }
-      .mails dd a { display: inline-block; padding: 8px 0 12px; }
+      .mails dd a { padding: 8px 0 12px; }
     }
     .tech { line-height: var(--lh-text); direction: ltr; unicode-bidi: isolate; }
     @media (min-width: 1001px) {
       .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: center; }
       .duo > :first-child { padding-inline-end: 32px; }
-      .duo h1 { font-size: clamp(34px, 4.1vw, 44px); }
       .term { padding-block: 32px; }
       .chip { padding-inline: 12px; }
     }

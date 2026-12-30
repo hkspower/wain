@@ -36,7 +36,6 @@ TURNED = (
     ("transform-origin: right center;", "transform-origin: left center;"),
     # each half of the claim on a line of its own, as in Arabic: the English is longer
     ("font-size: clamp(30px, 9vw, 46px);", "font-size: clamp(26px, 8.4vw, 42px);"),
-    (".duo h1 { font-size: clamp(38px, 4.6vw, 46px); }", ".duo h1 { font-size: clamp(34px, 4.1vw, 44px); }"),
 )
 
 

@@ -352,7 +352,7 @@
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
     .row .note { margin: 0; }
     .find { max-width: 480px; flex-wrap: nowrap; }
-    .find input { flex: 1; min-width: 0; }
+    .find input { flex: 1; }
     /* no tab is open until the script has drawn it: marked open in the markup, the
        first one showed for half a second on a slow phone before the tab asked for,
        and then jumped as its figures arrived. The footer waits with it. */
@@ -506,7 +506,6 @@
     .verdict { padding: var(--in); margin-bottom: 12px; }
     .verdict h3 { margin: 0 0 12px; font-size: var(--t-name); }
     .verdict .check:not(.ok, .bad) { --line: 0px; padding: 0; color: var(--muted); }
-    #xbrl-audit .check { margin-top: 12px; }
     .verdict .row { margin: 16px 0 0; }
     .verdict .btn { flex: 1; padding-inline: 12px; white-space: nowrap; }
     @media (min-width: 1001px) {

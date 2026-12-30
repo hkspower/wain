@@ -585,7 +585,7 @@
     /* an address is long and is copied whole: on a phone it has a line of its own, a finger high */
     @media (max-width: 640px) {
       .mails .times > div { grid-template-columns: 1fr; padding-bottom: 0; }
-      .mails dd a { display: inline-block; padding: 8px 0 12px; }
+      .mails dd a { padding: 8px 0 12px; }
     }
     .tech { line-height: var(--lh-text); direction: ltr; unicode-bidi: isolate; }
 
@@ -593,7 +593,6 @@
       /* two halves: the card's edge is the middle of the page */
       .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: center; }
       .duo > :first-child { padding-inline-end: 32px; }
-      .duo h1 { font-size: clamp(38px, 4.6vw, 46px); }     /* its second line fills the column and never breaks */
       .term { padding-block: 32px; }
       .chip { padding-inline: 12px; }
     }
