@@ -425,7 +425,10 @@
     .work .dom { margin-right: var(--in); }
     .work .state { margin-inline-end: var(--in); color: var(--muted); font-size: var(--t-cap); font-weight: 700; }
     @media (max-width: 374px), (min-width: 641px) and (max-width: 760px) {
-      .work .dom, .work .state { grid-column: 1 / -1; justify-self: start; margin: 0 var(--in); }
+      .work .dom { grid-column: 1 / -1; justify-self: start; margin: 0 var(--in); }
+    }
+    @media (max-width: 374px), (min-width: 641px) and (max-width: 1000px) {
+      .work .state { grid-column: 1 / -1; justify-self: start; margin: 0 var(--in); }
     }
     .mails { margin-top: 12px; }
     .work p { grid-column: 1 / -1; margin: 0; padding-inline: var(--in); color: var(--muted); }

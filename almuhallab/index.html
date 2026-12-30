@@ -552,7 +552,10 @@
     .work .state { margin-inline-end: var(--in); color: var(--muted); font-size: var(--t-cap); font-weight: 700; }
     /* where a card has no room for both in one line, the address stands under the name */
     @media (max-width: 374px), (min-width: 641px) and (max-width: 760px) {
-      .work .dom, .work .state { grid-column: 1 / -1; justify-self: start; margin: 0 var(--in); }
+      .work .dom { grid-column: 1 / -1; justify-self: start; margin: 0 var(--in); }
+    }
+    @media (max-width: 374px), (min-width: 641px) and (max-width: 1000px) {      /* and these names are longer */
+      .work .state { grid-column: 1 / -1; justify-self: start; margin: 0 var(--in); }
     }
     .mails { margin-top: 12px; }
     .work p { grid-column: 1 / -1; margin: 0; padding-inline: var(--in); color: var(--muted); }
