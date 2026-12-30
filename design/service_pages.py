@@ -40,7 +40,7 @@ SERVED = [(PAGE["web"], ["تطوير المواقع", "Websites"]), (PAGE["mobil
 # what the company built for itself, shown on the page of the service it proves: the first page's own cards
 WORK = {"sporta": ("سبورتا", "Sporta", "A sportswear shop in Kuwait that delivers within 24 hours."),
         "wain": ("وين", "Wain", "The best places in Kuwait: food, coffee, beaches and markets."),
-        "q-arena": ("Q Arena", "Q Arena", "A group quiz game for phones.")}
+        "q-arena": ("Q Arena", "Q Arena", "A group quiz game for phones, coming soon.")}
 PROOF = {"web": (("sporta", "wain"), ["مشروعان نملكهما ونديرهما بأنفسنا.", "Two projects we own and run ourselves."]),
          "mobile": (("q-arena",), ["مشروع نملكه ونديره بأنفسنا.", "A project we own and run ourselves."])}
 AGENT = re.search(r'AGENT_URL = "([^"]+)"', HOME)[1]
@@ -48,8 +48,6 @@ AGENT = re.search(r'AGENT_URL = "([^"]+)"', HOME)[1]
 OWN = """
     /* two languages in one page; the button in the bar swaps them */
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
-    /* on a phone the order button takes its place once the page has moved */
-    @media (max-width: 640px) { .bar-actions .lang { padding-inline: 8px; min-width: 44px; } html.scrolled .bar-actions .lang { display: none; } }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--amber); color: var(--black); }
     .skip:focus { top: 8px; }
     .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
@@ -308,10 +306,13 @@ SCRIPT = """
     var root = document.documentElement, header = document.querySelector("header"), space = document.querySelector(".mast-space");
     var swaps = document.querySelectorAll("[data-lang-swap]"), menu = document.querySelector(".menu"), key = "alm-lang", saved = null, named = document.title;
     try { saved = localStorage.getItem(key); } catch (e) {}
+    /* and so is the first page the links go back to */
+    var homes = [].map.call(document.querySelectorAll('a[href="/"], a[href^="/#"]'), function (a) { return [a, a.getAttribute("href").slice(1)]; });
     /* the message that opens in WhatsApp is in the language the page is read in */
     var ways = document.querySelectorAll('a[href^="https://wa.me/"]');
     function speak(l) {
       root.setAttribute("data-lang", l); root.lang = l; document.title = l === "ar" ? named : document.body.dataset.title; root.dir = l === "ar" ? "rtl" : "ltr";
+      homes.forEach(function (h) { h[0].setAttribute("href", (l === "en" ? "/en/" : "/") + h[1]); });
       ways.forEach(function (a) { a.href = "https://wa.me/96565894110?text=" + encodeURIComponent(document.body.dataset[l]); });
       swaps.forEach(function (b) {
         var full = b.closest(".menu");

@@ -4,7 +4,7 @@
     python3 design/work_covers.py       # needs Pillow
 
 `design/work/` holds each project's own picture, as its site or its owner gave it. On the
-company page two places are wide and two are narrow (the owner's request, 2026-12-23,
+company page three places are wide and three are narrow (the owner's request, 2026-12-23,
 «improve images layout»), and what is in a picture says which it takes: a scene the wide
 one, a logo on a plain ground the narrow one. Nothing is drawn here. A cover keeps its
 project's own logo and colour, and loses what cannot be read at its size: the small print
@@ -23,7 +23,7 @@ def ground(colour, size, picture, width):
     """A picture in the middle of a plain ground of its own colour."""
     o = Image.new("RGB", size, colour)
     p = picture.resize((width, round(picture.height * width / picture.width)), Image.LANCZOS)
-    o.paste(p, ((size[0] - p.width) // 2, (size[1] - p.height) // 2))
+    o.paste(p, ((size[0] - p.width) // 2, (size[1] - p.height) // 2), p if p.mode == "RGBA" else None)
     return o
 
 
@@ -31,11 +31,15 @@ def main():
     src = lambda name: Image.open(HERE / "work" / name)
     sporta, wain, racer = (src(n).convert("RGB") for n in ("sporta.png", "wain.jpg", "night-racers.jpg"))
     arena = Image.alpha_composite(Image.new("RGBA", src("q-arena.png").size, (0, 0, 0, 255)), src("q-arena.png")).convert("RGB")
+    saud = src("saud.webp").convert("RGBA")
     covers = {
         "sporta": ground(sporta.getpixel((5, 5)), NARROW, sporta.crop((276, 149, 918, 353)), 660),
         "wain": ground((207, 18, 38), WIDE, wain, 1080),
         "night-racers": racer.crop((0, 129, 1092, 630)),
         "q-arena": ground((0, 0, 0), NARROW, arena, 640),
+        # one logo for the game and the series, each on a ground of the logo's own colours
+        "saud-the-fighter": ground(saud.getpixel((110, 170))[:3], NARROW, saud, 440),
+        "saud-anime": ground((0, 0, 0), WIDE, saud, 470),
     }
     for name, im in covers.items():
         out = SITE / f"{name}.webp"

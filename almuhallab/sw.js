@@ -3,10 +3,11 @@
    other same-origin files are served from cache and refreshed in the background. */
 "use strict";
 
-var CACHE = "nokhatha-v53";
+var CACHE = "nokhatha-v54";
 var ASSETS = [
   "./",
   "index.html",
+  "en/",
   "404.html",
   "nokhatha.html",
   "nokha1.html",
@@ -27,6 +28,8 @@ var ASSETS = [
   "work/wain.webp",
   "work/night-racers.webp",
   "work/q-arena.webp",
+  "work/saud-the-fighter.webp",
+  "work/saud-anime.webp",
   "fonts/alexandria-arabic.woff2",
   "fonts/alexandria-latin.woff2",
 ];

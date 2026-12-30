@@ -238,7 +238,7 @@
     .marks li { display: flex; align-items: center; gap: 4px; }
     .marks .ic { --s: 16; }
     @media (hover: hover) {
-      .work:hover { --edge: var(--text); }
+      a.work:hover { --edge: var(--text); }
     }
     .scene { display: block; width: 100%; height: var(--pic); padding: var(--pad); border-bottom: 1px solid var(--rule); background: var(--grey); stroke: var(--text); fill: none; stroke-width: var(--pen, 1.75px); stroke-linecap: round; stroke-linejoin: round; }
     .scene * { vector-effect: non-scaling-stroke; }
@@ -348,6 +348,8 @@
       .brand .logo { width: 192px; }
       html.scrolled .brand .logo { width: 128px; }
       .menu { display: block; }
+      .bar-actions .lang { min-width: 44px; padding-inline: 8px; }
+      html.scrolled .bar-actions .lang { display: none; }
       .bar-actions { gap: 0; }
       .bar-actions > .primary { transition: opacity var(--fast) var(--ease), visibility var(--fast); }
       html.ordering .bar-actions > .primary { opacity: 0; visibility: hidden; }
@@ -375,7 +377,7 @@
       .end .send { font-size: var(--t-lead); }
     }
     @media (max-width: 374px) {
-      .bar-actions .btn { padding-inline: 16px; }
+      .bar-actions .btn:not(.lang) { padding-inline: 16px; }
       .send { font-size: var(--t-body); }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -388,10 +390,6 @@
       h2, .card, .drop, footer { break-inside: avoid; }
     }
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
-    @media (max-width: 640px) {
-      .bar-actions .lang { padding-inline: 8px; min-width: 44px; }
-      html.scrolled .bar-actions .lang { display: none; }
-    }
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--amber); color: var(--black); }
     .skip:focus { top: 8px; }
     .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
@@ -689,10 +687,13 @@
     var root = document.documentElement, header = document.querySelector("header"), space = document.querySelector(".mast-space");
     var swaps = document.querySelectorAll("[data-lang-swap]"), menu = document.querySelector(".menu"), key = "alm-lang", saved = null, named = document.title;
     try { saved = localStorage.getItem(key); } catch (e) {}
+    /* and so is the first page the links go back to */
+    var homes = [].map.call(document.querySelectorAll('a[href="/"], a[href^="/#"]'), function (a) { return [a, a.getAttribute("href").slice(1)]; });
     /* the message that opens in WhatsApp is in the language the page is read in */
     var ways = document.querySelectorAll('a[href^="https://wa.me/"]');
     function speak(l) {
       root.setAttribute("data-lang", l); root.lang = l; document.title = l === "ar" ? named : document.body.dataset.title; root.dir = l === "ar" ? "rtl" : "ltr";
+      homes.forEach(function (h) { h[0].setAttribute("href", (l === "en" ? "/en/" : "/") + h[1]); });
       ways.forEach(function (a) { a.href = "https://wa.me/96565894110?text=" + encodeURIComponent(document.body.dataset[l]); });
       swaps.forEach(function (b) {
         var full = b.closest(".menu");

@@ -14,6 +14,9 @@
   <link rel="preload" as="font" type="font/woff2" href="fonts/alexandria-arabic.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="fonts/alexandria-latin.woff2" crossorigin />
   <link rel="canonical" href="https://www.almuhallab-code.com/" />
+  <link rel="alternate" hreflang="ar" href="https://www.almuhallab-code.com/" />
+  <link rel="alternate" hreflang="en" href="https://www.almuhallab-code.com/en/" />
+  <link rel="alternate" hreflang="x-default" href="https://www.almuhallab-code.com/" />
   <!-- Share card: every link to this site that lands in واتساب — the company's
        main channel — Instagram, LinkedIn or a rich search result renders this.
        Without it a share is a naked URL. og.png is drawn by design/og_image.py
@@ -463,7 +466,7 @@
     .marks .ic { --s: 16; }
     .asks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .asks .btn { flex: 1 1 auto; padding-inline: 12px; white-space: nowrap; }
-    @media (hover: hover) { .svc:hover, .work:hover { --edge: var(--text); } }
+    @media (hover: hover) { .svc:hover, a.work:hover { --edge: var(--text); } }
     /* the picture you press grows into its place, and the one it replaces takes its own */
     ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--slow); animation-timing-function: var(--ease); }
     @media (min-width: 641px) {
@@ -549,6 +552,9 @@
     @media (max-width: 374px), (min-width: 641px) and (max-width: 760px) {
       .work .dom { grid-column: 1 / -1; justify-self: start; margin: 0 var(--in); }
     }
+    /* no address yet: where the work stands, in the same place */
+    .work .state { margin-inline-end: var(--in); color: var(--muted); font-size: var(--t-cap); font-weight: 700; }
+    .mails { margin-top: 12px; }
     .work p { grid-column: 1 / -1; margin: 0; padding-inline: var(--in); color: var(--muted); }
 
     /* ═══════ what a visitor asks before they order ═══════ */
@@ -725,6 +731,9 @@
       .brand .logo { width: 192px; }
       html.scrolled .brand .logo { width: 128px; }
       .menu { display: block; }
+      /* the other language stands here until the page has moved, and the order button takes its place */
+      .bar-actions .lang { min-width: 44px; padding-inline: 8px; }
+      html.scrolled .bar-actions .lang { display: none; }
       .bar-actions { gap: 0; }                  /* the menu's target is wider than its icon: that is the gap */
       .bar-actions > .primary { transition: opacity var(--fast) var(--ease), visibility var(--fast); }
       html.ordering .bar-actions > .primary { opacity: 0; visibility: hidden; }
@@ -768,7 +777,7 @@
 
     /* the narrowest phones: logo, action and menu still on one line */
     @media (max-width: 374px) {
-      .bar-actions .btn { padding-inline: 16px; }
+      .bar-actions .btn:not(.lang) { padding-inline: 16px; }
       .say { min-height: 4em; }                        /* all eight choices are a fourth line here */
       .send { font-size: var(--t-body); }              /* its words stay on one line, and an address is whole */
       .svc:not([open], .svcs:not(:has([open])) > :first-child) .chev { display: none; }
@@ -829,6 +838,7 @@
       <a href="#process">كيف نعمل</a>
     </nav>
     <div class="bar-actions">
+      <a class="btn lang" href="/en/" lang="en" hreflang="en" aria-label="Show this page in English">EN</a>
       <a class="btn primary" href="#order">اطلب الآن</a>
       <!-- phones only: the links move into this menu. A native <details>, so it opens
            with the script blocked. -->
@@ -841,7 +851,7 @@
           <a class="go" href="#process">كيف نعمل <small dir="ltr">Process</small></a>
           <a class="go" href="#contact">تواصل معنا <small dir="ltr">Contact</small></a>
           <a class="btn primary send" href="https://wa.me/96565894110" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg> راسلنا على واتساب</a>
-          <p class="also"><a href="https://instagram.com/almuhallab.code" dir="ltr">@almuhallab.code</a><a href="mailto:hello@almuhallab-code.com" dir="ltr">hello@almuhallab-code.com</a></p>
+          <p class="also"><a href="/en/" lang="en" hreflang="en" dir="ltr">English</a><a href="https://instagram.com/almuhallab.code" dir="ltr">@almuhallab.code</a><a href="mailto:hello@almuhallab-code.com" dir="ltr">hello@almuhallab-code.com</a></p>
         </nav>
       </details>
     </div>
@@ -1015,7 +1025,7 @@
     <!-- the owner's own businesses, each under its own cover -->
     <section class="block" id="own">
       <h2 class="section" id="work">أعمالنا</h2>
-      <p class="sub">أربعة مشاريع نملكها ونديرها بأنفسنا.</p>
+      <p class="sub">ستة مشاريع نملكها ونديرها بأنفسنا.</p>
       <div class="works">
         <a class="card work" href="https://www.sporta.com.kw" rel="noopener"><img src="work/sporta.webp" width="1050" height="729" loading="lazy" decoding="async" alt="" />
           <h3>سبورتا</h3><span class="dom" dir="ltr">sporta.com.kw</span><p>متجر ملابس رياضية في الكويت، يوصل خلال 24 ساعة.</p></a>
@@ -1024,7 +1034,26 @@
         <a class="card work" href="https://www.nightracergame.com" rel="noopener"><img src="work/night-racers.webp" width="1092" height="501" loading="lazy" decoding="async" alt="" />
           <h3>متسابقو الليل</h3><span class="dom" dir="ltr">nightracergame.com</span><p>لعبة سباق على شارع الخليج، بلا تنزيل ولا حساب.</p></a>
         <a class="card work" href="https://playqarena.com" rel="noopener"><img src="work/q-arena.webp" width="1050" height="729" loading="lazy" decoding="async" alt="" />
-          <h3>Q Arena</h3><span class="dom" dir="ltr">playqarena.com</span><p>لعبة أسئلة جماعية للجوال.</p></a>
+          <h3>Q Arena</h3><span class="dom" dir="ltr">playqarena.com</span><p>لعبة أسئلة جماعية للجوال، قريباً.</p></a>
+        <div class="card work"><img src="work/saud-the-fighter.webp" width="1050" height="729" loading="lazy" decoding="async" alt="" />
+          <h3>Saud the Fighter</h3><span class="state">قيد التطوير</span><p>لعبة كيك بوكسينغ.</p></div>
+        <div class="card work"><img src="work/saud-anime.webp" width="1200" height="550" loading="lazy" decoding="async" alt="" />
+          <h3>Saud Anime</h3><span class="state">قيد الإنتاج</span><p>مسلسل أنمي.</p></div>
+      </div>
+      <div class="card drops mails">
+        <details class="drop" id="mails">
+          <summary><h3>بريد كل مشروع</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
+          <div class="body">
+            <dl class="cloud times">
+              <div><dt>سبورتا</dt><dd><a href="mailto:cs@sporta.com.kw" dir="ltr">cs@sporta.com.kw</a></dd></div>
+              <div><dt>وين</dt><dd><a href="mailto:info@wainkw.com" dir="ltr">info@wainkw.com</a></dd></div>
+              <div><dt>متسابقو الليل</dt><dd><a href="mailto:nightracers@almuhallab-code.com" dir="ltr">nightracers@almuhallab-code.com</a></dd></div>
+              <div><dt>Q Arena</dt><dd><a href="mailto:qarena@almuhallab-code.com" dir="ltr">qarena@almuhallab-code.com</a></dd></div>
+              <div><dt>Saud the Fighter</dt><dd><a href="mailto:saud@almuhallab-code.com" dir="ltr">saud@almuhallab-code.com</a></dd></div>
+              <div><dt>Saud Anime</dt><dd><a href="mailto:saud@almuhallab-code.com" dir="ltr">saud@almuhallab-code.com</a></dd></div>
+            </dl>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -1173,6 +1202,8 @@
     /* html.js turns on what only works with a script: the choices in the order card. */
     var root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     root.classList.add("js");
+    /* the service pages open in the language this page is read in */
+    try { localStorage.setItem("alm-lang", root.lang); } catch (e) {}
     if (!still) root.classList.add("motion");
 
     /* Everything on this page that follows the scroll is asked once a frame, in two
@@ -1332,18 +1363,20 @@
     var order = (function () {
       var card = document.getElementById("order"), say = card.querySelector(".say"), said = card.querySelector(".said");
       var tip = card.querySelector(".tip"), told = card.querySelector("[role=status]"), send = card.querySelector(".send");
-      var chips = [].slice.call(card.querySelectorAll(".chip")), shown = "أريد", timer;
+      var chips = [].slice.call(card.querySelectorAll(".chip")), timer;
+      /* the words the sentence is made with: /en/ says them its own way (design/en_page.py) */
+      var WANT = "أريد", AND = " و", HELLO = "السلام عليكم، ", OPEN = "أريد التواصل معكم بخصوص مشروع", shown = WANT;
       /* every other way to WhatsApp on the page: once something is chosen it carries it too */
       var ways = [].filter.call(document.querySelectorAll('a[href^="https://wa.me/"]'), function (a) { return a !== send; }).map(function (a) { return [a, a.href]; });
       function chosen() { return chips.filter(function (c) { return c.getAttribute("aria-pressed") === "true"; }).map(function (c) { return c.dataset.say; }); }
       /* the first `n` letters of the sentence, what was chosen in amber */
       function write(words, n) {
-        said.textContent = "أريد".slice(0, n);
-        n -= 4;
+        said.textContent = WANT.slice(0, n);
+        n -= WANT.length;
         words.forEach(function (w, i) {
           if (n <= 0) return;
-          said.append((i ? " و" : " ").slice(0, n));
-          n -= i ? 2 : 1;
+          said.append((i ? AND : " ").slice(0, n));
+          n -= i ? AND.length : 1;
           if (n <= 0) return;
           var b = document.createElement("b");
           b.textContent = w.slice(0, n);
@@ -1351,14 +1384,14 @@
           n -= w.length;
         });
       }
-      function sentence(words) { return "أريد" + (words.length ? " " + words.join(" و") : ""); }
+      function sentence(words) { return WANT + (words.length ? " " + words.join(AND) : ""); }
       function update() {
         var words = chosen(), all = sentence(words), from = 0;
         while (from < shown.length && shown[from] === all[from]) from++;
         clearInterval(timer);
         tip.hidden = words.length > 0;
         told.textContent = words.length ? all + "." : "";
-        send.href = "https://wa.me/96565894110?text=" + encodeURIComponent("السلام عليكم، " + (words.length ? all : "أريد التواصل معكم بخصوص مشروع") + ".");
+        send.href = "https://wa.me/96565894110?text=" + encodeURIComponent(HELLO + (words.length ? all : OPEN) + ".");
         ways.forEach(function (w) { w[0].href = words.length ? send.href : w[1]; });
         /* the largest size at which the whole of it fits, before a letter is typed */
         write(words, all.length);

@@ -2,7 +2,7 @@
 
 > شركة برمجة وأنظمة في الكويت. A software company in Kuwait: web development,
 > mobile apps, custom software, AI solutions, UI/UX and logo design, cloud and
-> games. It also runs four businesses of its own, and النوخذة, its unified system.
+> games. It also runs six projects of its own, and النوخذة, its unified system.
 
 ## Contact — these are the only real channels
 - WhatsApp: +965 6589 4110
@@ -10,8 +10,8 @@
 - Email: hello@almuhallab-code.com
 
 ## Pages
-- [الرئيسية / Home](https://www.almuhallab-code.com/): the seven services, the company's own businesses,
-  how we work, contact.
+- [الرئيسية / Home](https://www.almuhallab-code.com/) in Arabic, [in English](https://www.almuhallab-code.com/en/): the seven services,
+  the company's own projects, how we work, contact.
 - [تصميم مواقع / Websites](https://www.almuhallab-code.com/%D8%AA%D8%B5%D9%85%D9%8A%D9%85-%D9%85%D9%88%D8%A7%D9%82%D8%B9/): no templates. Arabic and English.
 - [تطبيقات الجوال / Mobile apps](https://www.almuhallab-code.com/%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%88%D8%A7%D9%84/): iPhone and Android. Arabic and English.
 - [موظف ذكاء اصطناعي / AI employee](https://www.almuhallab-code.com/%D9%85%D9%88%D8%B8%D9%81-%D8%B0%D9%83%D8%A7%D8%A1-%D8%A7%D8%B5%D8%B7%D9%86%D8%A7%D8%B9%D9%8A/): answers a shop's customers. Arabic and English.
@@ -22,11 +22,13 @@
   المركز المالي, صافي (portfolios), XBRL (the Kuwaiti annual filing, aligned with
   the Ministry of Commerce and Industry's framework), and التوصيل (delivery).
 
-## The company's own businesses
+## The company's own projects
 - سبورتا (Sporta), sporta.com.kw: a sportswear shop in Kuwait.
 - وين (Wain), wainkw.com: places in Kuwait, from food to beaches.
 - متسابقو الليل (Night Racers), nightracergame.com: a street-racing game in the browser.
-- Q Arena, playqarena.com: a group quiz game for phones.
+- Q Arena, playqarena.com: a group quiz game for phones, coming soon.
+- Saud the Fighter: a kickboxing game, in development.
+- Saud Anime: an anime series, in production.
 
 ## Facts worth stating plainly
 - النوخذة costs 0 KWD and works with no internet connection.

@@ -22,10 +22,13 @@ BASE = "https://www.almuhallab-code.com"
 # operator screen, a redirect stub, or the not-found page.
 INDEXABLE = [
     ("index.html", "/", "1.0"),
+    ("en/index.html", "/en/", "0.9"),                       # written by design/en_page.py
     ("nokhatha.html", "/nokhatha.html", "0.8"),
     ("nizam.html", "/nizam.html", "0.6"),
 ] + [(f"{slug}/index.html", f"/{quote(slug)}/", "0.8")       # written by design/service_pages.py
      for slug in ("تصميم-مواقع", "تطبيقات-الجوال", "موظف-ذكاء-اصطناعي", "تصميم-شعار")]
+# the first page and its English half name each other, as the pages themselves do
+ALTERNATES = "".join(f'    <xhtml:link rel="alternate" hreflang="{l}" href="{BASE}{p}"/>\n' for l, p in (("ar", "/"), ("en", "/en/"), ("x-default", "/")))
 PRIVATE = ["admin.html", "404.html", "safi.html", "xbrl.html",
            "delivery.html", "nokha1.html"]
 
@@ -78,6 +81,7 @@ def sitemap_xml() -> str:
         rows.append(
             "  <url>\n"
             f"    <loc>{BASE}{path}</loc>\n"
+            + (ALTERNATES if path in ("/", "/en/") else "") +
             f"    <lastmod>{day}</lastmod>\n"
             "    <changefreq>monthly</changefreq>\n"
             f"    <priority>{priority}</priority>\n"
@@ -88,7 +92,7 @@ def sitemap_xml() -> str:
             "     redirect stubs and 404 are noindex and stay out: a sitemap listing\n"
             "     pages you have told robots to ignore is a contradiction search\n"
             "     engines hand straight back to you. -->\n"
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
             + "\n".join(rows) + "\n</urlset>\n")
 
 
@@ -99,7 +103,7 @@ def llms_txt() -> str:
 
 > شركة برمجة وأنظمة في الكويت. A software company in Kuwait: web development,
 > mobile apps, custom software, AI solutions, UI/UX and logo design, cloud and
-> games. It also runs four businesses of its own, and النوخذة, its unified system.
+> games. It also runs six projects of its own, and النوخذة, its unified system.
 
 ## Contact — these are the only real channels
 - WhatsApp: +965 6589 4110
@@ -107,8 +111,8 @@ def llms_txt() -> str:
 - Email: hello@almuhallab-code.com
 
 ## Pages
-- [الرئيسية / Home]({BASE}/): the seven services, the company's own businesses,
-  how we work, contact.
+- [الرئيسية / Home]({BASE}/) in Arabic, [in English]({BASE}/en/): the seven services,
+  the company's own projects, how we work, contact.
 - [تصميم مواقع / Websites]({BASE}/{quote("تصميم-مواقع")}/): no templates. Arabic and English.
 - [تطبيقات الجوال / Mobile apps]({BASE}/{quote("تطبيقات-الجوال")}/): iPhone and Android. Arabic and English.
 - [موظف ذكاء اصطناعي / AI employee]({BASE}/{quote("موظف-ذكاء-اصطناعي")}/): answers a shop's customers. Arabic and English.
@@ -119,11 +123,13 @@ def llms_txt() -> str:
   المركز المالي, صافي (portfolios), XBRL (the Kuwaiti annual filing, aligned with
   the Ministry of Commerce and Industry's framework), and التوصيل (delivery).
 
-## The company's own businesses
+## The company's own projects
 - سبورتا (Sporta), sporta.com.kw: a sportswear shop in Kuwait.
 - وين (Wain), wainkw.com: places in Kuwait, from food to beaches.
 - متسابقو الليل (Night Racers), nightracergame.com: a street-racing game in the browser.
-- Q Arena, playqarena.com: a group quiz game for phones.
+- Q Arena, playqarena.com: a group quiz game for phones, coming soon.
+- Saud the Fighter: a kickboxing game, in development.
+- Saud Anime: an anime series, in production.
 
 ## Facts worth stating plainly
 - النوخذة costs 0 KWD and works with no internet connection.
