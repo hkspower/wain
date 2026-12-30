@@ -422,6 +422,23 @@ article p.card-desc { display: none; }
 @media (min-width: 64rem) { .universal-grid[data-row-fit] > :nth-child(-n+4) { display: flex; } }
 @media (min-width: 96rem) { .universal-grid[data-row-fit] > :nth-child(-n+5) { display: flex; } }
 @media (min-width: 112.5rem) { .universal-grid[data-row-fit] > :nth-child(-n+6) { display: flex; } }
+/* The related row of a product keeps two full rows on a phone. */
+@media (max-width: 47.99rem) { .universal-grid.related-grid[data-row-fit] > :nth-child(-n+4) { display: flex; } }
+
+/* ==== PRODUCT PAGE 1224 ==== */
+/* The quantity and Add on one row, Add taking the rest of it; Buy now across the next. (Two loose buttons left half the row
+   empty on a computer and broke onto two lines on a tablet.) */
+.buy-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+.buy-row > .buy-wide { grid-column: 1 / -1; }
+/* The brand plate is as wide as the one photograph above it: 4/5 of the stage's height (ProductGallery.jsx, the md:h clamp). */
+@media (min-width: 48rem) {
+  .plate-narrow { width: calc(clamp(22rem, calc(100svh - 21rem), 44rem) * 0.8); max-width: 100%; margin-inline: auto; }
+}
+/* A maker's logo, once it has been read (BrandMark.jsx). */
+.brand-mark:not([data-tone]) { opacity: 0; }
+.brand-mark[data-tone='white'] { filter: brightness(0) invert(1); }
+.brand-mark[data-tone='chip'] { background: #f4f4f5; border-radius: 0.375rem; padding: 0.1875rem 0.375rem; }
+/* ==== end PRODUCT PAGE 1224 ==== */
 
 /* THE CARD'S CONTROLS (save, add, the counter). Quiet outlines at rest: a solid orange bar on every card out-shouted the photographs and
    the prices, and nothing on the page led. Orange marks what matters: the bag icon, a saved heart, and the button under the pointer.

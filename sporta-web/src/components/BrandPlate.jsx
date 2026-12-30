@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { useTheme } from '../lib/theme'
 import { brandLogoUrl } from '../lib/brands'
+import BrandMark from './BrandMark'
 import { IconArrowRight, IconShield } from './icons'
 
 // The brand plate that sits directly under the product photograph (BRAND PLATE 1220).
@@ -24,7 +25,9 @@ import { IconArrowRight, IconShield } from './icons'
 //
 // THE MAKER'S MARK arrives WITH the product (joined into ?r=products), so this component fetches nothing. Its box is fixed
 // (96x24, object-contain): a brand logo has no fixed shape, and a box sized by the picture would move the row when it loads.
-export default function BrandPlate({ detail, brand }) {
+// `narrow`: from 768px one photograph is drawn narrower than its column (its height is held to the screen), and the plate takes
+// the photograph's width, so the two read as one block (.plate-narrow in index.css, the gallery stage's own formula).
+export default function BrandPlate({ detail, brand, narrow = false }) {
   const { lang, t } = useLang()
   const { theme } = useTheme()
   const dark = theme === 'dark'
@@ -52,7 +55,7 @@ export default function BrandPlate({ detail, brand }) {
   )
 
   return (
-    <section aria-label={t.spec.plate} data-brand-plate={brand ? 'brand' : 'seller'} className="mt-4 overflow-hidden rounded-2xl border border-black/10 bg-white">
+    <section aria-label={t.spec.plate} data-brand-plate={brand ? 'brand' : 'seller'} className={`mt-4 overflow-hidden rounded-2xl border border-black/10 bg-white ${narrow ? 'plate-narrow' : ''}`}>
       {brand ? (
         <div className="grid grid-cols-2">
           {/* BRAND: the whole cell is the link, 44 px or more, with the arrow at its end (mirrored in Arabic). */}
@@ -66,7 +69,7 @@ export default function BrandPlate({ detail, brand }) {
             <span className="eyebrow text-slate-600">{t.spec.brand}</span>
             <span className="flex min-w-0 items-center justify-between gap-2">
               {logo ? (
-                <img src={logo} alt={brand.name[lang]} width="96" height="24" loading="lazy" decoding="async" className="h-6 w-24 max-w-full shrink-0 object-contain object-left rtl:object-right" />
+                <BrandMark key={logo} src={logo} alt={brand.name[lang]} width="96" height="24" loading="lazy" decoding="async" className="h-6 w-24 max-w-full shrink-0 object-contain object-left rtl:object-right" />
               ) : (
                 <span className="min-w-0 break-words text-base font-extrabold leading-tight text-slate-900">{brand.name[lang]}</span>
               )}

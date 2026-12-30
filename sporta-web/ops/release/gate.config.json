@@ -369,6 +369,7 @@
       "app-feel-1220",
       "shop-front-1223",
       "brand-plate-1220",
+      "product-page-1224",
       "tile-label-1211",
       "shop-settle-1211",
       "hero-slim-1211",
@@ -2365,6 +2366,21 @@
         "@storefront-css",
         "@storefront-src",
         "@admin-addon"
+      ]
+    },
+    {
+      "name": "product-page-1224",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 77,
+      "parse": "auto",
+      "measuredSec": 60,
+      "quick": false,
+      "triggers": [
+        "@storefront-js",
+        "@storefront-css",
+        "@storefront-src"
       ]
     },
     {
