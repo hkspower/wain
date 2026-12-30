@@ -29,6 +29,9 @@ ap.add_argument("--width", type=int, default=2560)
 ap.add_argument("--height", type=int, default=1440)
 ap.add_argument("--samples", type=int, default=96)
 ap.add_argument("--preview", action="store_true")
+ap.add_argument("--road-texture", choices=("flat", "textured"), default="flat",
+                help="flat: wet asphalt, one colour and no normal map (no stretched streaks, the default); "
+                     "textured: the road model's own colour, roughness and bump maps")
 ap.add_argument("--pitch", type=float, default=0.0, help="body pitch in degrees, positive = nose down (the first car)")
 ap.add_argument("--roll", type=float, default=0.0, help="body roll in degrees (the first car); positive leans to the car's right")
 ap.add_argument("--yaw", type=float, default=0.0, help="body yaw in degrees off the road's axis, a drift angle (the first car)")
@@ -73,7 +76,24 @@ for o in road:
         for m in o.data.materials:
             node = m.node_tree.nodes.get("Principled BSDF") if m and m.node_tree else None
             if node is not None and (o.name == "road"):
-                node.inputs["Roughness"].default_value = min(node.inputs["Roughness"].default_value, 0.5)
+                # The road's bump map is stretched along the whole length of the road, so in the
+                # foreground it draws long wavy streaks. Keep a little grain, not the stretch.
+                if args.road_texture == "textured":
+                    node.inputs["Roughness"].default_value = min(node.inputs["Roughness"].default_value, 0.5)
+                    continue
+                # Wet asphalt, as the Night Racer look sheet has it: a flat colour (#1A1D24) and a
+                # flat normal, so nothing is stretched along the road. Lines and studs keep their own
+                # materials; only the carriageway changes. The road is a dark, slightly glossy surface,
+                # with the reflections of the lamps kept low so the colour stays dark.
+                for link in list(m.node_tree.links):
+                    if link.to_node is node and link.to_socket.name in ("Base Color", "Normal", "Roughness"):
+                        m.node_tree.links.remove(link)
+                node.inputs["Base Color"].default_value = (0.0103, 0.0116, 0.0137, 1.0)  # #1A1D24 in linear
+                node.inputs["Roughness"].default_value = 0.6
+                node.inputs["Specular IOR Level"].default_value = 0.2
+                for nm in m.node_tree.nodes:
+                    if nm.type == "NORMAL_MAP":
+                        nm.inputs["Strength"].default_value = 0.0
 
 # The cars: nose toward +Y (the render convention puts the nose at -Y), on their lanes.
 cars = []
@@ -150,7 +170,7 @@ for c in cars:
     cx = (c["min"].x + c["max"].x) / 2
     nose = c["max"].y
     for dx in (-0.62, 0.62):
-        spot(f"Head{c['id']}{dx}", Vector((cx + dx, nose - 0.1, 0.62)), Vector((cx + dx * 1.6, nose + 30.0, 0.0)), 1800, 30, (1.0, 0.95, 0.86))
+        spot(f"Head{c['id']}{dx}", Vector((cx + dx, nose - 0.1, 0.62)), Vector((cx + dx * 1.6, nose + 30.0, 0.0)), 700, 30, (1.0, 0.95, 0.86))
 mid_y = sum((c["min"].y + c["max"].y) / 2 for c in cars) / len(cars)
 area("Fill", Vector((0, mid_y, 30.0)), Vector((0, mid_y, 0)), 900, 40, (0.55, 0.65, 1.0))
 # Softboxes on the cars, so black paint has something to reflect: a key from the

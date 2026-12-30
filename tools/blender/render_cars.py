@@ -106,6 +106,14 @@ ap.add_argument("--edges", action="store_true",
 ap.add_argument("--finish", choices=("gloss", "game"), default="game",
                 help="game: each car in the finish the game gives it (default); "
                      "gloss: every car's paint is the game's gloss recipe (studio.GLOSS)")
+ap.add_argument("--coat", type=float, default=1.0,
+                help="multiply every paint's clear-coat weight by this (1.0 keeps the game's coat); "
+                     "lower it to take the sharp hot reflections off the paint in the render")
+ap.add_argument("--coat-roughness", type=float, default=None,
+                help="set every paint's clear-coat roughness to at least this (e.g. 0.12 for a softer sheen)")
+ap.add_argument("--rim-only", action="store_true",
+                help="the front-left wheel on its own, as a product shot: the rest of the car is taken out, "
+                     "and the paint, rim and tyre materials are the game's own")
 ap.add_argument("--only", default="", help="comma-separated car ids")
 ap.add_argument("--preview", action="store_true", help="640x360 at 32 samples, for a look")
 ap.add_argument("--exposure", type=float, default=None,
@@ -707,6 +715,18 @@ def render_car(rec):
     )
     bpy.context.view_layer.update()
     painted = apply_finish(args.finish)
+    if args.coat != 1.0 or args.coat_roughness is not None:
+        # Reflection control for the render only: the game's paint is not changed.
+        for m in bpy.data.materials:
+            if not (m.name == "paint" or m.name.startswith("paint.")) or not m.node_tree:
+                continue
+            node = m.node_tree.nodes.get("Principled BSDF")
+            if node is None:
+                continue
+            node.inputs["Coat Weight"].default_value *= args.coat
+            if args.coat_roughness is not None:
+                node.inputs["Coat Roughness"].default_value = max(
+                    node.inputs["Coat Roughness"].default_value, args.coat_roughness)
     if args.lamp_boost != 1.0:
         for m in bpy.data.materials:
             if m.name.startswith("taillamp") and m.node_tree:
@@ -784,7 +804,45 @@ def render_car(rec):
         mx.z += lift
     mats = len(bpy.data.materials)
     images = len(bpy.data.images)
+    if args.rim_only:
+        keep = bpy.data.objects.get("wheel-front-left")
+        if keep is None:
+            raise RuntimeError(f"{cid} has no wheel-front-left object: import it with import_blend_cars.py --whole")
+        for o in list(bpy.data.objects):
+            if o.type == "MESH" and o is not keep:
+                bpy.data.objects.remove(o, do_unlink=True)
+        bpy.context.view_layer.update()
+        pts = [keep.matrix_world @ Vector(c) for c in keep.bound_box]
+        mn = Vector(map(min, *pts))
+        mx = Vector(map(max, *pts))
+        for mi, mm in enumerate(keep.data.materials):
+            log(f"{cid}: rim-only slot {mi} = {mm.name if mm else None} ({sum(1 for pg in keep.data.polygons if pg.material_index == mi)} faces)")
+        # The tyre's colour comes in through a mix with white vertex colours, which
+        # makes it look like plastic. For the product shot, dark rubber.
+        for m in keep.data.materials:
+            if m is None or not m.node_tree or not m.name.startswith("tire"):
+                continue
+            node = m.node_tree.nodes.get("Principled BSDF")
+            if node is None:
+                continue
+            for link in list(m.node_tree.links):
+                if link.to_node is node and link.to_socket.name == "Base Color":
+                    m.node_tree.links.remove(link)
+            node.inputs["Base Color"].default_value = (0.035, 0.035, 0.038, 1.0)
+            node.inputs["Roughness"].default_value = 0.7
+            node.inputs["Metallic"].default_value = 0.0
     studio(mn, mx, cid)
+    if args.rim_only:
+        # Outside the wheel, a little above the hub and forward of it, looking at its centre.
+        aim = (mn + mx) / 2
+        radius = max((mx - mn).x, (mx - mn).y, (mx - mn).z) / 2
+        v = studio_def.view_dir(35.0, 12.0)
+        dist = 7.0 * radius
+        rig_cam = sc.camera
+        rig_cam.location = (aim.x + v[0] * dist, aim.y + v[1] * dist, aim.z + v[2] * dist)
+        rig_cam.rotation_euler = (aim - Vector(rig_cam.location)).to_track_quat("-Z", "Y").to_euler()
+        rig_cam.data.lens = 50.0
+        log(f"{cid}: rim-only camera at {tuple(round(c, 2) for c in rig_cam.location)}, wheel radius {radius:.3f} m")
     exposure = (studio_def.NIGHT_EV if args.night else studio_def.exposure_for(cid)) if args.exposure is None else args.exposure
     configure(sc, out_png, exposure)
     log(f"{cid}: {len(imported)} objects, {tris} polys, {mats} materials, {images} images, "

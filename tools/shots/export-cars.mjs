@@ -248,7 +248,11 @@ for (const id of todo) {
     const pending = () => {
       const v = group.userData.shellSwap ?? {};
       const out = [];
-      if (!(v.all !== undefined || ["body", "canopy", "roof"].every((k) => v[k] !== undefined))) out.push("shells");
+      // A whole-model car (src/game/wholecar.ts) has no lofted shells to swap: it is one
+      // imported file, and it is complete when that file has arrived. Waiting for shell
+      // verdicts it never writes timed every such car out.
+      if (group.userData.wholeCar) { if (group.userData.wholeCarVerdict === undefined) out.push("whole model"); }
+      else if (!(v.all !== undefined || ["body", "canopy", "roof"].every((k) => v[k] !== undefined))) out.push("shells");
       group.traverse((o) => {
         if (!o.isMesh) return;
         if (authoredWheel.has(o.userData.wheelPart) && (o.parent?.userData.spokes ?? 0) > 0 && !o.geometry.userData.authored)
@@ -264,7 +268,23 @@ for (const id of todo) {
     // A timeout is a failure, not a car: a 404'd wheel file or a hung
     // driver load would otherwise export silently with procedural parts.
     if (still.length) throw new Error(`${id}: still pending after ${waited} ms: ${[...new Set(still)].join(", ")}`);
-    const verdict = { ...(group.userData.shellSwap ?? {}) };
+    if (group.userData.wholeCar && group.userData.wholeCarVerdict !== "loaded") throw new Error(`${id}: ${group.userData.wholeCar}: ${group.userData.wholeCarVerdict}`);
+    const verdict = group.userData.wholeCar ? { whole: group.userData.wholeCarVerdict } : { ...(group.userData.shellSwap ?? {}) };
+    // The game's own materials on a whole-model car carry no names (wholecar.ts swaps them in
+    // by the names in the file). Named here as every other car's are, so a renderer can find
+    // the paint, the glass, the tyres and the lamps.
+    if (group.userData.wholeCar) {
+      const named = new Map([[group.userData.bodyMat, "paint"], [group.userData.headMat, "headlamp-lens"], [group.userData.tailMat, "taillamp-lens"]]);
+      group.traverse((o) => {
+        if (!o.isMesh) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          if (!m || m.name) continue;
+          if (named.has(m)) m.name = named.get(m);
+          else if (m.isMeshPhysicalMaterial && m.transparent) m.name = "glass";
+          else if (m.isMeshStandardMaterial && m.color.getHex() === 0x2a2a2c) m.name = "tire";
+        }
+      });
+    }
     const lengthM = group.userData.lengthM;
     // Strip what is for the game's renderer, not a camera.
     const drop = [];

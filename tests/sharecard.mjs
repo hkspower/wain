@@ -21,7 +21,7 @@ console.log(`format  "${sample}" ` + check(/^[A-Za-z0-9_-]{22}$/.test(sample), "
 const fixed = newShareId(() => new Uint8Array(16).fill(255));
 console.log(`encode  all-ones -> ${fixed} ` + check(fixed === "_____________________w", `encoding changed: ${fixed}`));
 
-const base = { kind: "lap", carName: "Black Demon", carNameAr: "الشيطان الأسود", value: "1:02.4", date: "2026-12-03" };
+const base = { kind: "lap", carName: "Demon Hunter", carNameAr: "صائد الشياطين", value: "1:02.4", date: "2026-12-03" };
 const anon = shareLines(base);
 const named = shareLines({ ...base, playerName: "  Sara  " });
 console.log(`text    ${anon.title} | ${anon.value} | ${anon.sub}`);

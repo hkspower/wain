@@ -134,8 +134,8 @@ export const PARTS: Part[] = [
   { id: "intake", cat: "intake", name: "Cold Intake", ar: "فلتر مفتوح", price: 250, desc: "+5% power, 3 points more than the stock filter. Open cone and a growl you can hear." },
   // Brakes — exclusive tiers
   { id: "brakes-sport", cat: "brakes", name: "Sport Brakes", ar: "بريكات رياضية", price: 500, desc: "+6 braking on top of your car's own, fade resistance ×1.4, ABS kept." },
-  { id: "brakes-race", cat: "brakes", name: "Racing Brakes", ar: "بريكات سباق", price: 1000, desc: "+12 braking on top of your car's own, fade ×2.1, but NO ABS: push too hard and the wheels lock." },
-  { id: "brakes-carbon", cat: "brakes", name: "Carbon Ceramic", ar: "بريكات سيراميك", price: 1800, desc: "+18 braking on top of your car's own, fade ×3.4, the heat never wins. No ABS: you are the anti-lock." },
+  { id: "brakes-race", cat: "brakes", name: "Racing Brakes", ar: "بريكات سباق", price: 1000, desc: "+12 braking on top of your car's own, fade ×2.1, but NO ABS: turn hard while braking and the wheels lock." },
+  { id: "brakes-carbon", cat: "brakes", name: "Carbon Ceramic", ar: "بريكات سيراميك", price: 1800, desc: "+18 braking on top of your car's own, fade ×3.4, the heat never wins. No ABS: brake in a straight line, then turn." },
   // Tyres — exclusive tiers (grip + curve stability)
   { id: "tires-sport", cat: "tires", name: "Sport Tyres", ar: "تواير رياضية", price: 400, desc: "+1.5 grip and 14% less slide in long bends. A calmer car on the sweepers." },
   { id: "tires-race", cat: "tires", name: "Racing Tyres", ar: "تواير سباق", price: 900, desc: "+3 grip and 27% less slide. Serious bite through every corner." },
@@ -952,14 +952,17 @@ export const CARS: CarModel[] = [
     // the prize, and only then does the road show you what was behind
     // it.
     id: "black-demon",
+    // Demon Hunter: the whole body is a model of its own, built on this car's three wheels by
+    // tools/blender/build_demon_hunter.py.
+    whole: "whole-demon",
     // Rear-drive and blown: it makes more power than it can put down, which is what a hypercar without four driven wheels does.
     zeroTo100s: 2.6,
     // A mouth and two ducts, all honeycomb, no brightwork anywhere on it.
     face: { w: 1.22, h: 0.24, pattern: "honeycomb", pitch: 0.038, surround: "carbon", ducts: true, lower: true, badge: false },
     drive: "rwd",
     finish: "gloss",
-    name: "Black Demon",
-    ar: "الشيطان الأسود",
+    name: "Demon Hunter",
+    ar: "صائد الشياطين",
     cls: "supercar",
     kit: "attack",
     style: "gtr",
@@ -992,13 +995,13 @@ export const CARS: CarModel[] = [
     rims: "black",
     livery: "demon",
     // THREE WHEELS. One on the centreline steering, two at the back
-    // driving. The rear pair are 1.4 times the fleet's wheel (0.475 m
-    // rolling, 0.95 m across) and the front one 0.86 times it (0.29 m):
-    // the rears stand taller than the body behind them. Nothing else in
-    // the game is shaped like this, which is the point of the car you
-    // cannot buy until everything else is already yours.
+    // driving. The front one is the giant, 1.72 times the fleet's wheel
+    // (0.583 m rolling, 1.17 m across), and the rear pair are 1.4 times
+    // it (0.475 m). Nothing else in the game is shaped like this, which
+    // is the point of the car you cannot buy until everything else is
+    // already yours.
     trike: true,
-    desc: "Rear-drive, blown 5.7, and the fastest thing on the corniche. Black paint, black glass, black wheels and the horned mark on all four sides. The showroom will not sell it until the Zeta 300 GTR is already yours.",
+    desc: "Rear-drive, blown 5.7, and the fastest thing on the corniche. Black paint, black glass, black wheels and the horned mark on all four sides. The showroom will not sell it until the Kaiju R is already yours.",
     factoryBuild: [
       "twin-turbo",
       "intake",
@@ -1530,20 +1533,6 @@ export const CARS: CarModel[] = [
 ];
 
 /**
- * Cars designed but not in the game yet. Kept out of CARS on purpose: the
- * garage, the showroom, the rivals and the API read CARS, so nothing here
- * can be bought, raced or shown until it is moved into CARS with a model
- * and its stats.
- */
-export const UPCOMING_CARS: { id: string; name: string; status: string }[] = [
-  {
-    id: "demon-hunter",
-    name: "Demon Hunter",
-    status: "hidden: no model and no stats yet",
-  },
-];
-
-/**
  * The three bands, in the words the showroom uses for them.
  *
  * Read from the cheap end, the fleet now runs five basic, four high
@@ -1649,8 +1638,8 @@ export function forSale(car: CarModel, owned: string[], beaten = rivalsBeaten())
  * and keeps driving it. To put a car back on sale, add its id here.
  */
 export const SHOWROOM_ROSTER: ReadonlySet<string> = new Set([
-  // The eight cars that wear the new imported bodies (their records set whole:). Sharq Hatch is the free car.
-  "sharq-hatch", "jahra-pickup", "hawally-2t", "zeta-300", "kaiju-r", "falcon-720", "sahara-v12", "zeta-300-gtr",
+  // The nine cars that wear the new bodies (their records set whole:). Sharq Hatch is the free car.
+  "black-demon", "sharq-hatch", "jahra-pickup", "hawally-2t", "zeta-300", "kaiju-r", "falcon-720", "sahara-v12", "zeta-300-gtr",
 ]);
 
 export function onShowroom(car: { id: string }, owned: readonly string[]): boolean {
@@ -2078,6 +2067,8 @@ export interface TuneEffects {
   /** The fitted engine. The sim reads its torque curve every frame and
    *  the sound engine reads its cylinder count — see engines.ts. */
   engine: EngineSpec;
+  /** The engine the car was built with: what its gearbox is cut for. */
+  ownEngine: EngineSpec;
   /** Tank size, litres — the car's, not the engine's. */
   tankLitres: number;
   /** Overall length in metres — the shell is fitted to it. */
@@ -2154,6 +2145,14 @@ export interface TuneEffects {
   /** How much of the bodywork is cloth rather than steel. */
   carbon: CarbonLevel;
   bodyStyle: "sedan" | "zx" | "gtr" | "rx7" | "hatch" | "pony" | "pickup" | "super" | "suv";
+}
+
+/** A car as the showroom sells it, with nothing bought. */
+export function showroomTune(carId: string): TuneEffects {
+  return computeEffects(
+    { kd: 0, cars: [carId], car: carId, builds: { [carId]: freshBuild(carId) } },
+    carId
+  );
 }
 
 /** The numbers a car actually races with: its own base, plus the parts
@@ -2433,6 +2432,7 @@ export function computeEffects(
     rollDegPerG,
     crashResist,
     engine,
+    ownEngine: getEngine(car.engine),
     tankLitres: car.tankLitres,
     lengthM: car.lengthM,
     widthMul: car.widthMul ?? 1,

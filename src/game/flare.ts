@@ -106,7 +106,8 @@ const glf = (n: number): string => {
 export const BLOOM = {
   threshold: 1.0,
   knee: 0.5,
-  strength: 0.48,
+  // Was 0.48. The halo a lens throws is a fraction of the light, not a second lamp beside it.
+  strength: 0.28,
   lumaWeight: 0.5,
   cap: 5,
 } as const;
@@ -235,18 +236,18 @@ export const BRIGHT_PASS_FRAG = /* glsl */ `
  * reads it.
  */
 export const HEAD_FLARE = {
-  /** Halo diameter, metres, before the per-lamp size. Unchanged. */
-  haloSize: 0.85,
+  /** Halo diameter, metres, before the per-lamp size. Was 0.85. */
+  haloSize: 0.7,
   /** As built: what a rival, a showroom car or the menu starts from. */
-  haloOpacity: 0.5,
-  /** At night on the player's car (applyDaylight). Unchanged. */
-  nightHalo: 0.9,
-  /** Star diameter, metres. Was 1.7. */
-  starSize: 1.2,
-  /** As built. Was 0.62. */
-  starOpacity: 0.42,
-  /** At night on the player's car. Was 0.9, the same as the halo. */
-  nightStar: 0.55,
+  haloOpacity: 0.34,
+  /** At night on the player's car (applyDaylight). Was 0.9. */
+  nightHalo: 0.52,
+  /** Star diameter, metres. Was 1.7, then 1.2. */
+  starSize: 0.95,
+  /** As built. Was 0.62, then 0.42. */
+  starOpacity: 0.24,
+  /** At night on the player's car. Was 0.9, the same as the halo, then 0.55. */
+  nightStar: 0.28,
   /** cos(angle off the lamp's axis) where the flare starts to show and
    *  where it is whole: gone past 84 degrees, whole inside 53. */
   facing: [0.1, 0.6] as const,
@@ -256,6 +257,21 @@ export const HEAD_FLARE = {
   flashBack: 1,
   /** The most of the viewport's height the star may span. */
   capFrac: 0.14,
+} as const;
+
+/**
+ * A street lamp's own glow, at the lens 12 m up: the corona under it and the star a lens throws.
+ * The star's core stays white, because at range it is the lamp head; what came down is how far
+ * both reach. At 2.8 and 2.6 m they were eight times the size of the 0.3 m lens they come from,
+ * and with the bloom on top every lamp down the road was a white cross in a ball of fog.
+ */
+export const LAMP_GLOW = {
+  /** Corona diameter, metres, and its opacity at full dark. Were 2.8 and 0.85. */
+  coronaSize: 1.9,
+  corona: 0.46,
+  /** Star diameter, metres, and its opacity at full dark. Were 2.6 and 0.55. */
+  starSize: 1.6,
+  star: 0.4,
 } as const;
 
 /** How much of a lamp's flare shows at `cosOff`, the cosine of the angle

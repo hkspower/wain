@@ -54,8 +54,14 @@ export function revFraction(speedKmh: number): number {
  * that cannot accelerate through 55 km/h. So the engine keeps the gear
  * with hysteresis and asks for the revs in THAT gear, and this stays the
  * one place the arithmetic lives.
+ *
+ * `land` is where the engine sits as the gear is taken, 0..1. It is the
+ * engine's business (engines.ts landingRev), the way the change UP is:
+ * a 1.6 that only pulls near its redline comes with a box that keeps it
+ * there. Left at 0, every gear starts from the 12%.
  */
-export function revFractionIn(gear: number, speedKmh: number): number {
+export function revFractionIn(gear: number, speedKmh: number, land = 0): number {
   const g = Math.min(Math.max(gear, 0), GEARS.length - 2);
-  return Math.min(1, Math.max(0.12, (speedKmh - GEARS[g]) / (GEARS[g + 1] - GEARS[g])));
+  const through = (speedKmh - GEARS[g]) / (GEARS[g + 1] - GEARS[g]);
+  return Math.min(1, Math.max(0.12, land, land + (1 - land) * through));
 }

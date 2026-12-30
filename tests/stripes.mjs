@@ -305,11 +305,11 @@ for (const wear of ["extruded", "loft"]) {
   await measure("pony (twin) + carbon", { style: "pony", kit: "sport", stripes: "twin", accent: 0xf04b16, body: 0xf2f2ee, carbon: "full" }, RUNS.twin, wear);
 }
 
-// The Black Demon wears the bar like any gtr: its bonnet run and its boot
+// The Demon Hunter wears the bar like any gtr: its bonnet run and its boot
 // run. Its mark was on the lid for a while and the boot run was left off to
 // keep it off the green; the mark is on the tail now, so the run is back.
 for (const wear of ["extruded", "loft"]) {
-  console.log(`the Black Demon, on the ${wear === "loft" ? "loft" : "extrusion"}`);
+  console.log(`Demon Hunter, on the ${wear === "loft" ? "loft" : "extrusion"}`);
   const car = createCar({ body: 0x0b0a0d, accent: 0x007a3d, style: "gtr", kit: "attack", raceKit: true, livery: "demon" });
   // Refitted, the stripes are laid again: the old ones must have gone.
   if (wear === "loft") await wearLoft(car, "gtr");
@@ -320,9 +320,9 @@ for (const wear of ["extruded", "loft"]) {
   const boot = boxes.filter((b) => b.max.z < 0);
   const bonnet = boxes.filter((b) => b.min.z > 0);
   console.log(`  ${boot.length === 1 && bonnet.length >= 1 ? "ok  " : "FAIL"}  ${boxes.length} stripe meshes, ${boot.length} on the boot, ${bonnet.length} on the bonnet`);
-  if (boot.length !== 1) fail.push(`the Black Demon (${wear}) has ${boot.length} boot stripes, not the one run every gtr wears`);
-  if (!bonnet.length) fail.push(`the Black Demon (${wear}) lost its bonnet bar`);
-  if (boxes.length !== 2) fail.push(`the Black Demon (${wear}) wears ${boxes.length} stripe meshes, not its two runs`);
+  if (boot.length !== 1) fail.push(`Demon Hunter (${wear}) has ${boot.length} boot stripes, not the one run every gtr wears`);
+  if (!bonnet.length) fail.push(`Demon Hunter (${wear}) lost its bonnet bar`);
+  if (boxes.length !== 2) fail.push(`Demon Hunter (${wear}) wears ${boxes.length} stripe meshes, not its two runs`);
 }
 
 if (!loftMeasured) fail.push("no car wore the authored loft, so the pass that matters measured nothing");

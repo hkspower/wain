@@ -58,13 +58,15 @@ const slug = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g
 // because "Sahara V12" -> sahara-v12 needs V12 and "Bareed 30
 // Anniversary" -> anniversary-30 reorders.
 {
+  // The one car renamed after saves had stored its id: Demon Hunter was Black Demon.
+  const KEPT = { "black-demon": ["black"] };
   for (const c of CARS) {
     const s = slug(c.name);
     // The id must be built from the words of the name — every part of the
     // id has to appear in it. That catches a rename that leaves the id
     // behind without demanding they match character for character.
     const words = new Set(s.split("-"));
-    const orphans = c.id.split("-").filter((part) => !words.has(part));
+    const orphans = c.id.split("-").filter((part) => !words.has(part) && !KEPT[c.id]?.includes(part));
     check(orphans.length === 0,
       `${c.id}: "${c.name}" has nothing to do with ${orphans.join(", ")} — the id and the badge disagree`);
   }

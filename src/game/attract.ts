@@ -654,6 +654,12 @@ export function buildAttract(
       return r > 0.05 ? r : rig.wheelR;
     });
     if (rig.wheelRs[0]) rig.wheelR = rig.wheelRs[0];
+    // A finished model's wheels come with its file, after the car is handed over: it says their
+    // size itself, once it is in.
+    built.userData.onWholeCar = () => {
+      rig.wheelRs = rig.wheels.map((w) => (built.userData.wheelR as number) * ((w.userData.rMul as number | undefined) ?? 1));
+      rig.wheelR = rig.wheelRs[0];
+    };
     rig.holder.add(built);
   };
   /** Scratch for the drivers' look target. One per scene, not one per

@@ -116,6 +116,37 @@ export function brakeCeiling(
   return flat * Math.sqrt(1 - H.trailBrakeK * latDemand * latDemand);
 }
 
+/** 0..brakeFadeMax: the share of the pads' force heat has taken. */
+function fadeAt(temp: number): number {
+  return (
+    Math.min(1, Math.max(0, (temp - H.brakeFadeStart) / (H.brakeFadeFull - H.brakeFadeStart))) *
+    H.brakeFadeMax
+  );
+}
+
+/** m/s² the engine holds the car back with, off the throttle and in gear. */
+function engineBraking(throttle: number, speed: number): number {
+  return (1 - throttle) * H.engineBrakeK * Math.min(1, speed / 12);
+}
+
+/**
+ * Where on the pedal the tyres reach the edge, right now: 0.5 is half
+ * way down, and past 1 the pads cannot reach it at all.
+ *
+ * The same ceiling, heat and engine braking solveBrakes is about to use,
+ * because it answers the question before that one — how far down a foot
+ * should go (pedal.ts) — and a second copy of the sum would put the foot
+ * somewhere the tyres are not.
+ */
+export function pedalAtLimit(
+  s: BrakeState,
+  i: Pick<BrakeInput, "speed" | "latDemand" | "grip" | "throttle" | "tune">
+): number {
+  const ceiling = brakeCeiling(i.tune, Math.min(1, Math.max(0, i.latDemand)), i.grip) * H.brakeLockMargin;
+  const pads = i.tune.brakeForce * (1 - fadeAt(s.temp));
+  return Math.max(0, ceiling - engineBraking(i.throttle, i.speed)) / Math.max(1e-3, pads);
+}
+
 export function solveBrakes(s: BrakeState, i: BrakeInput): BrakeResult {
   const { dt, tune } = i;
   const brake = Math.min(Math.max(i.brake, 0), 1);
@@ -124,11 +155,7 @@ export function solveBrakes(s: BrakeState, i: BrakeInput): BrakeResult {
   // --- Fade. Heat is what the discs absorbed; it leaves with the air
   // over them, so a car that keeps moving cools and a car crawling on
   // hot brakes does not.
-  const fade =
-    Math.min(
-      1,
-      Math.max(0, (s.temp - H.brakeFadeStart) / (H.brakeFadeFull - H.brakeFadeStart))
-    ) * H.brakeFadeMax;
+  const fade = fadeAt(s.temp);
   // Pad force after heat. The tyre's share of the ceiling is untouched:
   // fade is the pads giving up, not the road.
   const padForce = tune.brakeForce * (1 - fade);
@@ -140,8 +167,7 @@ export function solveBrakes(s: BrakeState, i: BrakeInput): BrakeResult {
   // which end of the driveshaft a retarding torque came from. Ask for
   // more than it can transmit and it locks, whether that was your foot
   // or your downshift.
-  const engineBrake =
-    (1 - i.throttle) * H.engineBrakeK * Math.min(1, i.speed / 12);
+  const engineBrake = engineBraking(i.throttle, i.speed);
 
   // --- What the driver is asking for, against what the road will give.
   const demand = brake * padForce + engineBrake;

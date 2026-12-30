@@ -447,7 +447,8 @@ export const HANDLING = {
   understeerK: 0.315,
   /** Cornering grip, as a multiple of what the car's own figure gives.
    *  Applied where the lateral grip is read (engine.ts), so the cards
-   *  and the brake and traction ceilings are untouched. */
+   *  and the traction ceiling are untouched. The brake ceiling does take
+   *  it: the stops every car is balanced around were measured with it. */
   cornerGripScale: 1.25,
   /** Front tires scrub speed when held near the cornering limit. */
   cornerScrubK: 0.3,

@@ -52,6 +52,9 @@ await page.evaluate(() => {
   localStorage.clear();
   localStorage.setItem("gulf-road-nights-onboarded", "2");
   localStorage.setItem("gulf-road-nights-coach", "3");
+  // The free car: it has a bonnet, a driver behind the glass and nothing in the way of either.
+  // The car a new save starts in has a tyre where the bonnet camera would be; it comes last.
+  localStorage.setItem("gulf-road-nights-garage", JSON.stringify({ kd: 0, cars: ["wain-special"], car: "wain-special", builds: {} }));
 });
 await page.reload({ waitUntil: "networkidle" });
 await page.click("text=START ENGINE");
@@ -241,6 +244,41 @@ console.log(
     ring.length === 6 && ring[5] === ring[0] && new Set(ring).size === 5,
     `C walks ${ring.join(" → ")}, which is not a ring of five`
   )}  ${ring.slice(0, 5).join(" → ")} → back`
+);
+
+// A car whose body is a finished model says where its own cameras go, and
+// says it in the model's file, which can land after the race has begun. The
+// shot is changed BEFORE it lands: this used to leave the camera behind the
+// car for the rest of the race, in a view called cockpit.
+const late = await page.evaluate(async () => {
+  const e = window.__grnEngine;
+  const THREE = window.__grnThree;
+  e.setPaused(true);
+  localStorage.setItem("gulf-road-nights-garage", JSON.stringify({ kd: 0, cars: ["black-demon"], car: "black-demon", builds: {} }));
+  e.setView("bonnet");
+  e.applyGarage();
+  const early = !e.carBody.userData.wholeCarVerdict;
+  for (let i = 0; i < 1200 && !e.carBody.userData.wholeCarVerdict; i++) await new Promise((r) => setTimeout(r, 100));
+  const want = e.carBody.userData.viewPoints ?? {};
+  const pos = new THREE.Vector3();
+  const out = [];
+  for (const v of ["bonnet", "bumper", "cockpit"]) {
+    if (v !== "bonnet") e.setView(v);
+    for (let i = 0; i < 40; i++) { e.player.speed = 100 / 3.6; e.setTouchInput({ steer: 0, throttle: 0.5, brake: 0 }); e.update(1 / 60); }
+    e.carBody.updateMatrixWorld(true);
+    pos.copy(e.camera.position);
+    e.carBody.worldToLocal(pos);
+    out.push({ v, off: want[v] ? +pos.distanceTo(new THREE.Vector3(...want[v])).toFixed(3) : null, at: pos.toArray().map((x) => +x.toFixed(2)) });
+  }
+  e.setView("chase");
+  return { early, verdict: e.carBody.userData.wholeCarVerdict, out };
+});
+console.log(
+  `its own   ${check(
+    late.verdict === "loaded" && late.out.every((o) => o.off !== null && o.off < 0.06),
+    `Demon Hunter's cameras are not where its model puts them: ${late.out.map((o) => `${o.v} ${o.off} m off, at ${o.at}`).join("; ")}`
+  )}  Demon Hunter's three, ${late.early ? "asked for before its file landed" : "its file was already here"}: ` +
+    late.out.map((o) => `${o.v} ${o.at}`).join(", ")
 );
 
 await browser.close();

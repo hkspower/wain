@@ -139,7 +139,7 @@ const needle = await page.evaluate(async () => {
   drive(600, { throttle: 1, brake: 0, steer: 0 });
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const fast = { rpm: rpmText(), angle: angle(), speed: e.player.speed };
-  return { idle, launched, fast };
+  return { idle, launched, fast, hold: e.tune.engine.peakAt - 0.12 };
 });
 console.log(
   `\nneedle     idle ${needle.idle.rpm} rpm at ${needle.idle.angle} deg (${needle.idle.speed.toFixed(1)} m/s)`
@@ -152,7 +152,7 @@ console.log(
 );
 console.log(
   `clutch     ${check(
-    needle.launched.rpm > needle.idle.rpm + 800 && needle.launched.speed < 4,
+    needle.launched.angle - needle.idle.angle >= 0.8 * 252 * needle.hold && needle.launched.speed < 4,
     `flooring it from rest took the needle from ${needle.idle.rpm} to ${needle.launched.rpm} rpm ` +
       `at ${needle.launched.speed.toFixed(1)} m/s`
   )}  flat out from rest: ${needle.idle.rpm} -> ${needle.launched.rpm} rpm with the car ` +
@@ -286,7 +286,7 @@ const sweep = await page.evaluate(() => {
 });
 const allowed = 252 * sweep.hold * (14 / Math.E) / 60 + 1.5;
 console.log(
-  `\nsweep      ${check(sweep.worst <= allowed && sweep.top - sweep.low > 60,
+  `\nsweep      ${check(sweep.worst <= allowed && sweep.top - sweep.low >= 0.8 * 252 * sweep.hold,
     `a throttle blip moved the drawn needle ${sweep.worst.toFixed(1)} deg in one frame (allowed ${allowed.toFixed(1)}), ` +
     `swinging ${(sweep.top - sweep.low).toFixed(0)} deg in all`)}  ` +
     `blip from rest: worst frame ${sweep.worst.toFixed(1)} deg of a ${(sweep.top - sweep.low).toFixed(0)}-deg swing ` +

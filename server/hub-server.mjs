@@ -48,6 +48,17 @@ const PORT = Number(process.env.PORT || process.env.HUB_PORT || 8787);
 const TICK_MS = 100;
 const MAX_NAME = 24;
 const MAX_CHAT = 200;
+/**
+ * What the chat carries. "open" is free text. "quick" passes only the
+ * lines on the game's own quick-chat wheel (QUICK_CHAT in RaceClient.tsx),
+ * which is a chat with nothing in it to moderate: a hub with nobody
+ * watching it should run that way.
+ */
+const CHAT_MODE = process.env.HUB_CHAT === "quick" ? "quick" : "open";
+const QUICK_LINES = new Set([
+  "يلا نتسابق · Let's race", "جاهز؟ · Ready?", "جاهز · Ready", "يلا يلا · Go go go",
+  "سيارة حلوة · Nice car", "كل الاحترام · Respect", "آسف · My bad", "نشوفك · Later",
+]);
 
 // One HTTP server hosts both: REST for the Unreal client (and any other
 // engine) and the WebSocket upgrade for the live cruise.
@@ -73,12 +84,14 @@ function failRequest(res, status, body) {
   res.end(body);
 }
 const httpServer = http.createServer((req, res) => {
+  // handleRest is async, so a throw inside it is a rejected promise and not
+  // something a try block around the call can see. Unhandled, a rejection
+  // ends the process, and one request would end the night for everybody.
   const rest = () => {
-    try { handleRest(req, res); }
-    catch (err) {
+    handleRest(req, res).catch((err) => {
       console.warn(`[hub] request error: ${err?.message || err}`);
       failRequest(res, 400, '{"error":"bad request"}');
-    }
+    });
   };
   if (!backend) return rest();
   let pending;
@@ -716,6 +729,9 @@ async function handleRest(req, res) {
   // Routed before the OPTIONS answer below on purpose, so a cross-origin
   // preflight to an admin route gets no CORS grant.
   if (path === "/admin" || path.startsWith("/admin/") || path === "/api/v1/admin" || path.startsWith("/api/v1/admin/")) {
+    // HUB_ADMIN=off: a public hub that should have no panel has none, whatever
+    // the proxy in front of it lets through.
+    if (process.env.HUB_ADMIN === "off") return sendJson(res, 404, { error: "unknown endpoint", see: "/api/v1/status" });
     return handleAdmin(req, res, url, path).catch((err) => {
       console.warn(`[hub] admin error: ${err.message}`);
       if (!res.headersSent) sendAdminJson(res, 500, { error: "internal error" });
@@ -732,7 +748,7 @@ async function handleRest(req, res) {
 
   // Public: the overrides the game applies when it loads. Shipped numbers for
   // any car not listed here.
-  if (path === "/api/v1/tuning" && method === "GET") {
+  if (path === "/api/v1/tuning" && req.method === "GET") {
     return sendJson(res, 200, { apiVersion: API_VERSION, cars: tuning.all() });
   }
 
@@ -1209,8 +1225,10 @@ const MAX_SOCKETS = 400;
 
 /** How many sockets one address may hold. A household on one connection
  *  is a handful of tabs; one address holding all of MAX_SOCKETS refuses
- *  every other player. */
-const MAX_SOCKETS_PER_IP = 8;
+ *  every other player. In public it has to be higher: the phone networks
+ *  put many customers behind one address, and at 8 the ninth player on the
+ *  same network is told the cruise is full (HUB_MAX_PER_IP). */
+const MAX_SOCKETS_PER_IP = Math.max(1, Math.min(MAX_SOCKETS, Number(process.env.HUB_MAX_PER_IP) || 8));
 const socketsByIp = new Map();
 
 // Heartbeat: a socket that has not answered the last ping is gone (a
@@ -1321,7 +1339,13 @@ wss.on("connection", (ws, req) => {
       if (now - p.lastChatAt < 1000) return; // 1 msg/sec
       p.lastChatAt = now;
       const text = String(msg.text ?? "").slice(0, MAX_CHAT).trim();
-      if (text) broadcast({ t: "chat", name: p.name, text });
+      if (!text) return;
+      if (CHAT_MODE === "quick" && !QUICK_LINES.has(text)) {
+        // Told to the sender alone, so a line that went nowhere does not look sent.
+        send(ws, { t: "chat", name: "Hub", text: "رسائل السباق السريعة فقط · Quick messages only for now" });
+        return;
+      }
+      broadcast({ t: "chat", name: p.name, text });
     } else if (msg.t === "team-create") {
       const tname = String(msg.name ?? "").slice(0, MAX_TEAM_NAME).trim();
       // Must match sanitizeTag() in src/game/teams.ts. Arabic letters and
@@ -1552,9 +1576,12 @@ wss.on("connection", (ws, req) => {
   ws.on("error", () => {});
 });
 
-// Track length must match src/game/track.ts so the wrap-around maths
-// agrees with what the clients are driving.
-const TRACK_LENGTH = 7342;
+// Track length must match LAP_LENGTH in src/game/track.ts so the wrap-around
+// maths agrees with what the clients are driving. It sat at 7342 after the
+// lap grew to 8,492 m, and two cars either side of the start line were then
+// more than a kilometre apart to the duel referee: tests/hubonline.mjs reads
+// the game's own number and compares.
+const TRACK_LENGTH = 8492;
 
 /** Signed shortest distance from a to b around the loop. */
 function deltaAhead(from, to) {

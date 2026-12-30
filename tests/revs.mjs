@@ -129,7 +129,7 @@ console.log(`${check(over <= 0 && under >= 0, `the hold bounced: ${over} over, $
     /const rpmFrac = this\.revShown;/.test(src) &&
     /Math\.max\(0, this\.revShown\)\)/.test(src) &&
     /smoothstep\(this\.revShown, HIGH_REV_FROM/.test(src) &&
-    /torqueShape\(this\.tune\.engine, this\.revFrac\)/.test(src);
+    /torqueInGear\(this\.tune\.engine, this\.gearHeld, this\.revFrac, /.test(src);
   console.log(`${check(wired, "engine.ts no longer drives the dial, note and shake through revShown, or the torque moved off revFrac")} wiring       dial, note and shake read revShown; torque reads revFrac`);
 }
 

@@ -53,6 +53,42 @@ the player to its own speed for free.
 npm run test:physics
 ```
 
+## braking.mjs and racebrakes.mjs — the brakes, as a race uses them
+
+The brake solver was right and the car still braked badly, because of what
+reached it. A key and a phone button have two positions, and flat to the
+floor locks any car sold without anti-lock: the 1,000 KD brakes stopped a
+car later than the free ones. The gas went on pushing against the discs,
+which doubled the distance. `src/game/pedal.ts` is the foot in between, and
+these two hold it there.
+
+`braking.mjs` needs no browser. It stops all seventeen cars on every brake
+kit, dry and wet, and fails if a dearer kit ever stops one later; it checks
+that a trigger can still be overdone, that turning hard on the brakes still
+chirps without anti-lock, that a stop is the same length at 30 and 144 fps,
+and that a rival with a lead lifts instead of stabbing its brakes.
+
+`racebrakes.mjs` does it in the running game with real key presses, and
+reads the rear lamps of a rival, a car in traffic and another player as
+each of them brakes. Before this only your own ever lit.
+
+```bash
+npm run test:braking
+npm run test:racebrakes    # needs npm run dev
+```
+
+## gas.mjs — the accelerator, and what a rival does with theirs
+
+No browser. Drives all seventeen cars flat out on the engine's own
+expressions and fails if the pull falls into a hole at a gear change, if a
+car misses the 0-100 on its card, if a turbo cannot be felt, or if a rival
+cannot be raced: the free car driven perfectly must beat the first one, and
+driven badly must not.
+
+```bash
+npm run test:gas
+```
+
 ## fullrace.mjs — a complete race, played end to end
 
 The integration test the others cannot be: boot a brand-new player,

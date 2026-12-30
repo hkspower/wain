@@ -277,11 +277,13 @@ const after = (c) => brightPass(c[0], c[1], c[2]);
   check(HEAD_FLARE.starSize < 1.7 && HEAD_FLARE.nightStar < 0.9 && HEAD_FLARE.starOpacity < 0.62,
     "the star is no smaller or quieter than the 1.7 m / 0.9 / 0.62 it was");
   check(HEAD_FLARE.nightStar < HEAD_FLARE.nightHalo, "the star is as loud as the halo it decorates");
-  check(HEAD_FLARE.haloSize === 0.85 && HEAD_FLARE.haloOpacity === 0.5 && HEAD_FLARE.nightHalo === 0.9,
-    "the halo moved — it is what says a lamp is lit");
+  // The halo says a lamp is lit, so it stays between two bounds: 0.85 m at 0.9 was a ball of fog
+  // round every lamp, and under about 0.35 at night a lit lamp reads as an unlit one.
+  check(HEAD_FLARE.haloSize < 0.85 && HEAD_FLARE.nightHalo <= 0.6 && HEAD_FLARE.nightHalo >= 0.35 && HEAD_FLARE.haloOpacity >= 0.25,
+    "the halo left its bounds: too much is glare, too little and a lamp does not read as lit");
   const was = 0.9 * 1.7 ** 2, now = HEAD_FLARE.nightStar * HEAD_FLARE.starSize ** 2;
   console.log(`           star at night: ${F((1 - HEAD_FLARE.nightStar / 0.9) * 100, 0)}% less at a pixel, ` +
-    `${F((1 - now / was) * 100, 0)}% less light; halo untouched`);
+    `${F((1 - now / was) * 100, 0)}% less light; halo ${F((1 - HEAD_FLARE.nightHalo / 0.9) * 100, 0)}% less`);
 
   // Wired: both sprites patched, each with its night level, read by the clock.
   const cars = readFileSync("src/game/cars.ts", "utf8");

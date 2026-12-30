@@ -42,6 +42,8 @@
  * headers is smooth too. The lope belongs to one engine only.
  */
 
+import { GEARS } from "./gears";
+
 export type EngineLayout = "inline" | "flat" | "vee";
 export type EngineId =
   | "i4-16"
@@ -354,6 +356,69 @@ const NORM: Record<string, number> = Object.fromEntries(
 export function torqueShape(e: EngineSpec, rev: number): number {
   const r = Math.min(1, Math.max(0, rev));
   return rawTorque(e, r) / NORM[e.id];
+}
+
+const LANDING: Partial<Record<EngineId, number[]>> = {};
+
+/**
+ * Where in its rev range an engine lands when it takes this gear, 0..1.
+ *
+ * It was 12% for all of them, which is the bottom of the dial. On an
+ * engine that pulls from low down that is nothing: the 5.7 pulls hardest
+ * there. On one that makes its power at the top it was a hole in the
+ * road. The free car went from 0.48 g to 0.09 at every change and took
+ * 8.5 s from 80 to 120, and the dearest engine in the shop, which has
+ * nothing at all under 6,500, was given exactly that five times a run.
+ *
+ * So the box is geared for the engine: it lands where the next gear pulls
+ * as hard as the last one was pulling when it was let go, which is the
+ * rule a gearbox is designed by. Never higher than the ratio between the
+ * two gears allows, because that much of the drop is arithmetic. Engines
+ * that already pulled that hard at the bottom land where they always did.
+ */
+export function landingRev(e: EngineSpec, gear: number): number {
+  const g = Math.min(Math.max(gear, 0), GEARS.length - 2);
+  const lands = (LANDING[e.id] ??= GEARS.slice(0, -1).map((from, i) => {
+    if (i === 0) return 0; // first is taken from a standstill, on the clutch
+    const pullAtChange = torqueShape(e, e.shiftAt);
+    const ratio = from / GEARS[i + 1];
+    let r = MIN_REV_FRACTION;
+    while (r < ratio && torqueShape(e, r) < pullAtChange) r += 0.005;
+    return r <= MIN_REV_FRACTION ? 0 : Math.min(r, ratio);
+  }));
+  return lands[g];
+}
+
+const GEAR_MEAN: Partial<Record<EngineId, number[]>> = {};
+/** Mean torqueShape over the revs an engine uses in a gear. */
+function gearMean(e: EngineSpec, gear: number): number {
+  const g = Math.min(Math.max(gear, 0), GEARS.length - 2);
+  const means = (GEAR_MEAN[e.id] ??= GEARS.slice(0, -1).map((_, i) => {
+    const land = landingRev(e, i);
+    if (land === 0) return 1;
+    const N = 128;
+    let sum = 0;
+    for (let k = 0; k < N; k++) sum += torqueShape(e, land + ((1 - land) * (k + 0.5)) / N);
+    return sum / N;
+  }));
+  return means[g];
+}
+
+/**
+ * Torque in a gear, as a multiplier on the car's power, for the engine
+ * fitted to a car that was built with `own`.
+ *
+ * torqueShape averages 1 across the whole dial. An engine that lands half
+ * way up it is only ever in its strong half, and the car it was built for
+ * was solved with that box (accel.ts), so there it reads as it is. Put the
+ * same engine in another car and the box alone would be power: the 1.6
+ * out-pulled the 5.7 at every speed in fifth. So a swap is held to what
+ * the car's own engine averages in that gear. Where the push comes is the
+ * engine's; how much of it there is stays with its powerMult.
+ */
+export function torqueInGear(e: EngineSpec, gear: number, rev: number, own: EngineSpec = e): number {
+  const t = torqueShape(e, rev);
+  return e.id === own.id ? t : (t * gearMean(own, gear)) / gearMean(e, gear);
 }
 
 /** Crank speed at a point in the rev range. */

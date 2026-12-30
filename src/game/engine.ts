@@ -16,7 +16,7 @@ import { currentPaintHex } from "./paints";
 import { buildWorld, areaAt, roadAt, nextAreaAt, AREAS, LANDMARK_S, STREETS, SKY_DOME_RADIUS, WorldHandle } from "./world";
 import { worldDraws } from "./rand";
 import type { Wake } from "./plants";
-import { createCar, setCarNightFloors, crownShell, CROWN, paintMetalness, paintParams, PAINT_UNIFORMS, clearcoatFloorFor, TAIL, setMaxDecalPx, STYLE_REAL, POLICE, policeLamps } from "./cars";
+import { createCar, setCarNightFloors, crownShell, CROWN, paintMetalness, paintParams, PAINT_UNIFORMS, clearcoatFloorFor, TAIL, setBrakeLamps, setMaxDecalPx, STYLE_REAL, POLICE, policeLamps } from "./cars";
 // A patrol car that notices. The law is pure and lives on its own so it
 // can be checked without a renderer, the way policeLamps is.
 import { provokes, patienceAfter, pursuitSpeed, PATIENCE } from "./police";
@@ -76,10 +76,24 @@ import {
   solveBrakes,
   newBrakeState,
   brakeCeiling,
+  pedalAtLimit,
   type BrakeState,
   type BrakeResult,
 } from "./brakes";
+import {
+  PACE,
+  cruisePace,
+  gasCut,
+  leadPace,
+  looksLikeBraking,
+  newFoot,
+  rivalPull,
+  solveFoot,
+  solvePace,
+  type Foot,
+} from "./pedal";
 import { GEARS, revFractionIn, upshiftAt } from "./gears";
+import { pullAt } from "./accel";
 import { newJolt, newSpin, stepJolt, stepSpin } from "./revs";
 import { PAD } from "./pads";
 import { playerId, inviteCode, normaliseCode, isCodeShaped } from "./community";
@@ -92,6 +106,8 @@ import {
 import { loadCrew, type TeamLogo } from "./teams";
 import {
   ENGINES,
+  landingRev,
+  torqueInGear,
   torqueShape,
   firingHz,
   fuelLitresPerSecond,
@@ -102,7 +118,7 @@ import {
   PUMP_MAX_KMH,
   rpmAt,
 } from "./engines";
-import { loadGarage, saveGarage, computeEffects, addKd, fuelOf, setFuel, TuneEffects, CARS, rivalsBeaten, saveRivalsBeaten, EXHAUSTS, FINISHES, rollMaxFor, diveMaxFor, doorNumberFor, WAGERS } from "./mods";
+import { loadGarage, saveGarage, computeEffects, showroomTune, addKd, fuelOf, setFuel, TuneEffects, CARS, rivalsBeaten, saveRivalsBeaten, EXHAUSTS, FINISHES, rollMaxFor, diveMaxFor, doorNumberFor, WAGERS } from "./mods";
 import { levelInfo, recordRace, recordLap, loadProfileStats, LevelInfo } from "./profile";
 import { reportRace } from "./cloud";
 import { num } from "./format";
@@ -735,6 +751,8 @@ interface RemotePlayer {
   accel: number;
   /** Smoothed brake pressure for the rig. */
   brakeVis: number;
+  /** Seconds its brake lamps have left to stay lit. */
+  lamp: number;
 }
 
 interface TrafficCar {
@@ -780,6 +798,8 @@ interface TrafficCar {
   accel: number;
   /** Smoothed brake pressure, so the fold does not snap on and off. */
   brakeVis: number;
+  /** Seconds its brake lamps have left to stay lit. */
+  lamp: number;
   /** Seconds of SIMULATED time since this car's rig was last solved.
    *  Sim time and not wall clock, deliberately: tests drive update(1/60)
    *  in tight loops where each frame takes milliseconds of wall time,
@@ -803,6 +823,12 @@ interface Rival {
   steerVis: number;
   throttleVis: number;
   brakeVis: number;
+  /** On the brakes, and not merely off the gas (pedal.ts solvePace). */
+  braking: boolean;
+  /** The car they brought, as the showroom sells it: what it pulls. */
+  tune: TuneEffects;
+  /** Seconds its brake lamps have left to stay lit. */
+  lamp: number;
 }
 
 /** Traffic drivers are solved inside this range — stalest first, so
@@ -1410,6 +1436,8 @@ export class GameEngine {
   // away — live in drift.ts; this is the state it carries between frames.
   private ds: DriftState = newDriftState();
   private bs: BrakeState = newBrakeState();
+  /** The driver's right foot: what a key or a phone button puts on the pedal. */
+  private foot: Foot = newFoot();
   /** Last frame's brake solve, for the HUD, the squeal and the smoke. */
   private brakeOut: BrakeResult | null = null;
 
@@ -2426,6 +2454,7 @@ export class GameEngine {
       crew: this.tune.crew ?? undefined,
       exhaust: this.tune.exhaust,
     }));
+    this.carBody.userData.onWholeCar = () => this.refitToCar();
     this.playerMesh = new THREE.Group();
     this.playerMesh.add(this.carBody);
     // The contact blob must stay flat on the road — carBody pitches and
@@ -2727,6 +2756,16 @@ export class GameEngine {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.onBlur);
+  }
+
+  /**
+   * A car whose body is a finished model says where its eyes and its lamps are in the model's own
+   * file, which can land after the race has begun. Until then a mounted view had nothing to hang
+   * on, and stayed behind the car for the rest of the race.
+   */
+  private refitToCar(): void {
+    this.buildViewRig();
+    this.fitLampsToCar();
   }
 
   /**
@@ -4042,6 +4081,7 @@ export class GameEngine {
       steerVis: 0,
       accel: 0,
       brakeVis: 0,
+      lamp: 0,
     });
   }
 
@@ -4226,18 +4266,31 @@ export class GameEngine {
     // at the thrust means every consumer agrees — the sim, the sound and
     // the tacho all see a driver whose right foot has stopped mattering.
     if (this.outOfFuel) return 0;
-    const key = this.keys.has("arrowup") || this.keys.has("w") ? 1 : 0;
-    return Math.max(key, this.touch.throttle, this.pad.throttle);
+    // The brake beats the gas, for the same reason in the same place.
+    // Both held is how most people drive a keyboard, and the engine used
+    // to go on pushing against the brakes: 102 m from 200 km/h instead
+    // of 51. Below a jog they still fight, which is a burnout.
+    return this.rawThrottle * (1 - gasCut(this.brake, this.player.speed));
   }
-  /** What the driver is asking for, before the rolling start holds it back. */
+  /** What the driver is asking for, before the rolling start or the brake holds it back. */
   private get rawThrottle(): number {
     const key = this.keys.has("arrowup") || this.keys.has("w") ? 1 : 0;
     return Math.max(key, this.touch.throttle, this.pad.throttle);
   }
+  /** What the driver asks of the brakes, on whatever they are holding.
+   *  How much pedal that is, is solveFoot's to say: see updatePlayer. */
   private get brake(): number {
+    return Math.max(this.brakeButton, this.brakeTrigger);
+  }
+  /** ...on a key or the glass, which have two positions, */
+  private get brakeButton(): number {
     if (this.locked || this.cine) return 0;
     const key = this.keys.has("arrowdown") || this.keys.has("s") ? 1 : 0;
-    return Math.max(key, this.touch.brake, this.pad.brake);
+    return Math.max(key, this.touch.brake);
+  }
+  /** ...and on a trigger, which has all of them. */
+  private get brakeTrigger(): number {
+    return this.locked || this.cine ? 0 : this.pad.brake;
   }
   private get steer(): number {
     if (this.locked || this.cine) return 0;
@@ -4431,6 +4484,7 @@ export class GameEngine {
         steerVis: 0,
         accel: 0,
         brakeVis: 0,
+        lamp: 0,
         rigDt: 0,
         onCall,
         chase: 0,
@@ -4505,6 +4559,9 @@ export class GameEngine {
       steerVis: 0,
       throttleVis: 0,
       brakeVis: 0,
+      braking: false,
+      lamp: 0,
+      tune: showroomTune(def.carId ?? CARS[CARS.length - 1].id),
     };
   }
 
@@ -5171,6 +5228,7 @@ export class GameEngine {
         exhaust: this.tune.exhaust,
       })
     );
+    this.carBody.userData.onWholeCar = () => this.refitToCar();
     this.playerMesh.add(this.carBody);
     const newContact = this.carBody.userData.contact as THREE.Object3D | undefined;
     // Same scale carry as the first build — see the note there.
@@ -6037,7 +6095,7 @@ export class GameEngine {
       }
     }
 
-    let gearRev = revFractionIn(this.gearHeld, kmh);
+    let gearRev = revFractionIn(this.gearHeld, kmh, landingRev(this.tune.engine, this.gearHeld));
     const shifting = this.shiftT > 0;
     if (this.shiftT > 0) {
       const total = this.shiftUp ? HANDLING.shiftUpTime : HANDLING.shiftDownTime;
@@ -6065,7 +6123,7 @@ export class GameEngine {
     const REV_RISE = 2.2;
     const REV_FALL = 1.4;
     const freeRev = IDLE_FRAC + this.throttle * (1 - IDLE_FRAC);
-    const flyTarget = freeRev + (gearRev - freeRev) * (1 - clutch);
+    const flyTarget = freeRev + (gearRev - freeRev) * clutch;
     if (shifting) {
       this.flyRev = gearRev;
     } else {
@@ -6138,7 +6196,7 @@ export class GameEngine {
       }
     }
 
-    const torque = torqueShape(this.tune.engine, this.revFrac);
+    const torque = torqueInGear(this.tune.engine, this.gearHeld, this.revFrac, this.tune.ownEngine);
     // Torque interruption, and only on the way UP. That is the half of a
     // shift a driver feels in their back: the clutch comes out, the car
     // stops pulling for a fifth of a second, and the revs fall because
@@ -6225,11 +6283,8 @@ export class GameEngine {
     // down whatever the road is made of. So a winged car keeps more of
     // its cornering speed in the wet than a road car, which is right and
     // falls out of the ordering rather than needing a rule.
-    const grip = gripAtSpeed(
-      this.tune.gripAccel * HANDLING.cornerGripScale * this.wx.gripMult,
-      this.tune.downforce,
-      p.speed
-    );
+    const tyre = this.tune.gripAccel * this.wx.gripMult;
+    const grip = gripAtSpeed(tyre * HANDLING.cornerGripScale, this.tune.downforce, p.speed);
     // ...and where that grip IS. The load solver ran last frame, on last
     // frame's acceleration, which is the physically correct order: load
     // lags the pedal by the time the springs take to compress.
@@ -6242,8 +6297,13 @@ export class GameEngine {
     // the differential, how many wheels drive, how much of the tyre the
     // corner is already using, and squat. One expression, in grip.ts,
     // because the launch solver has to solve against exactly it.
+    //
+    // On the tyre's own figure, without the cornering scale. The launch
+    // solver has never had that quarter extra, so the cars with the most
+    // power beat their cards by up to 9%, and nothing short of a race
+    // build could spin a wheel or push the tail out on the gas.
     const tractionCap = driveCap({
-      grip,
+      grip: gripAtSpeed(tyre, this.tune.downforce, p.speed),
       speed: p.speed,
       tractionMult: this.tune.tractionMult,
       driveShare: this.tune.driveShare,
@@ -6263,9 +6323,21 @@ export class GameEngine {
     // anti-lock, fade, and the rotation a light rear gives up — is
     // brakes.ts; this is where its answer is applied.
     const brakeCap = brakeCeiling(this.tune, latDemand, grip);
+    // How far down the pedal the driver's foot is. A key says "brake" and
+    // nothing about how hard, and flat to the floor locked every car that
+    // is sold without anti-lock.
+    const edge = { speed: p.speed, latDemand, grip, throttle: this.throttle, tune: this.tune };
+    const press = solveFoot(this.foot, {
+      dt,
+      button: this.brakeButton,
+      trigger: this.brakeTrigger,
+      limit: pedalAtLimit(this.bs, edge),
+      limitStraight: pedalAtLimit(this.bs, { ...edge, latDemand: 0 }),
+      hasAbs: this.tune.hasAbs,
+    });
     const bk = solveBrakes(this.bs, {
       dt,
-      brake: this.brake,
+      brake: press,
       speed: p.speed,
       latDemand,
       grip,
@@ -6680,20 +6752,7 @@ export class GameEngine {
         });
     }
     const brakeLit = this.brake > 0 || this.handbrake;
-    // The levels live in cars.ts (TAIL) beside the materials they are
-    // set on, rather than as six unnamed numbers split across two files.
-    (this.carBody.userData.tailMat as THREE.MeshStandardMaterial).emissiveIntensity = brakeLit
-      ? TAIL.lensBrake
-      : TAIL.lensIdle;
-    // The hot inner element flares with the lens, a step brighter, so the
-    // lamp has a centre rather than being one even slab of red.
-    const tailCore = this.carBody.userData.tailCoreMat as THREE.MeshStandardMaterial | undefined;
-    if (tailCore) tailCore.emissiveIntensity = brakeLit ? TAIL.coreBrake : TAIL.coreIdle;
-    // The glow halos behind the lenses flare with them
-    const tailGlows = this.carBody.userData.tailGlowMats as THREE.MeshBasicMaterial[] | undefined;
-    if (tailGlows) {
-      for (const g of tailGlows) g.opacity = brakeLit ? TAIL.glowBrake : TAIL.glowIdle;
-    }
+    setBrakeLamps(this.carBody, brakeLit);
     // The airbrake, on the same fact the lamps light on, so the wing
     // and the lamps can never disagree about whether the car is braking.
     poseWing(this.carBody, Math.max(this.brake, this.handbrake ? 1 : 0), p.speed, dt);
@@ -6818,6 +6877,9 @@ export class GameEngine {
       // mid-corner when its car dropped out of the budget would be the
       // old nearest-first driver bug on the whole shell.
       this.poseAiBody(t.mesh, t.body, this.aiLatAccel(t.body, t.s, t.speed, 0, dt), t.accel, dt);
+      // The lamps on the back of the car you are closing on. Traffic has
+      // braked for the car in front of it all along and never showed it.
+      this.brakeLamps(t, looksLikeBraking(t.accel, t.speed), dt);
       // Road wheels on the same smoothed steer the driver's hands are
       // on. Out of the driver budget's range the steer is stale, and
       // held — at 120 m and more that is a wheel nobody can see.
@@ -7128,6 +7190,8 @@ export class GameEngine {
       this.v4.copy(this.v1).add(this.v3);
       r.mesh.lookAt(this.v4);
       this.poseAiBody(r.mesh, r.body, this.aiLatAccel(r.body, r.s, r.speed, dt > 0 ? (r.lat - wasLat) / dt : 0, dt), 0, dt);
+      r.braking = false;
+      this.brakeLamps(r, false, dt);
       // Holding formation is still driving: hands on the wheel for the
       // two-shot, feet steady on a cruise throttle — and the road wheels
       // turned the way the hands are, easing into the abreast lane.
@@ -7143,7 +7207,7 @@ export class GameEngine {
     if (r.state === "cruise") {
       // Hang around the player so the chase never gets dull.
       const gap = this.track.deltaAhead(this.player.s, r.s);
-      targetSpeed = gap > 350 ? 18 : gap > 120 ? 26 : 33;
+      targetSpeed = cruisePace(gap);
     } else if (r.state === "battle") {
       const gap = this.track.deltaAhead(this.player.s, r.s);
       // The rival is matched to the player's car. Its own top speed alone
@@ -7153,7 +7217,7 @@ export class GameEngine {
       const matchTop = Math.min(top, this.topSpeedRef * 1.02);
       if (gap > 0) {
         // Rival leads: let the player claw back unless they're slow.
-        targetSpeed = matchTop * (gap > 120 ? 0.86 : 0.97);
+        targetSpeed = matchTop * leadPace(gap);
       } else {
         // Chasing — capped below the player's ~92 m/s ceiling so a clean
         // driver can hold a lead against every rival, boss included.
@@ -7184,7 +7248,23 @@ export class GameEngine {
     }
 
     const prevSpeed = r.speed;
-    r.speed += THREE.MathUtils.clamp(targetSpeed - r.speed, -22 * dt, 13 * dt);
+    if (r.state === "defeated") {
+      r.speed = targetSpeed;
+      r.braking = r.speed > 0.5;
+    } else {
+      // Down to the target the way a driver gets there: off the gas for a
+      // little, on the brakes for a lot. It used to shed 22 m/s² for
+      // either, which is 2.2 g of braking to lose two km/h.
+      const pull = rivalPull(
+        pullAt(r.tune, r.speed),
+        pullAt(this.tune, r.speed),
+        this.rivalIndex / (RIVALS.length - 1)
+      );
+      const pace = solvePace(r.speed, targetSpeed, r.braking, pull, dt);
+      r.speed = pace.speed;
+      r.braking = pace.braking;
+    }
+    this.brakeLamps(r, r.braking, dt);
 
     // Lane choice: dodge traffic ahead.
     if (r.state !== "defeated") {
@@ -7229,8 +7309,7 @@ export class GameEngine {
     this.animateRivalDriver(r, longAccel, dt);
     // After the driver, so the road wheels take this frame's steer and
     // not last frame's — and the wing the brake pressure the driver's
-    // foot was just solved with. On a rival the airbrake is the only
-    // brake tell there is: their lamps are never driven.
+    // foot was just solved with, which is what their lamps light on too.
     spinWheels(r.mesh, r.speed, dt, -r.steerVis * HANDLING.roadWheelLock);
     poseWing(r.mesh, r.brakeVis, r.speed, dt);
   }
@@ -7290,6 +7369,20 @@ export class GameEngine {
     }
   }
 
+  /**
+   * The rear lamps of a car that is not the player's.
+   *
+   * Nothing drove them. A rival slowing in front of you, a car in traffic
+   * closing on a slower one and another player standing on the brakes all
+   * looked exactly like a car holding its speed, at night, on a game
+   * about following somebody. Held for a beat so a tap is a flash and not
+   * one frame of one.
+   */
+  private brakeLamps(c: { mesh: THREE.Object3D; lamp: number }, braking: boolean, dt: number): void {
+    c.lamp = braking ? PACE.lampHold : Math.max(0, c.lamp - dt);
+    setBrakeLamps(c.mesh, c.lamp > 0);
+  }
+
   private updateRemotes(dt: number): void {
     if (this.remotes.size === 0) return;
     const now = performance.now();
@@ -7322,6 +7415,15 @@ export class GameEngine {
       // and no road in it at all.
       const steerWant = this.aiSteerWant(r.s, r.lat, r.snapLat);
       r.steerVis += (steerWant - r.steerVis) * Math.min(1, dt * RIG.rival.steerRate);
+      // Their braking, from the snapshot difference: slowing by more than
+      // a lifted throttle would. Smoothed, because snapshots arrive at the
+      // network's rate rather than the frame's, and an unsmoothed brake
+      // would step once per packet. Out here and not with the figure: a
+      // car with an imported body has no figure, and its wing never moved.
+      const theyBrake = looksLikeBraking(r.accel, r.snapSpeed);
+      const wantBrake = theyBrake ? Math.min(1, -r.accel / RIG.rival.brakeScale) : 0;
+      r.brakeVis += (wantBrake - r.brakeVis) * Math.min(1, dt * RIG.rival.pedalRate);
+      this.brakeLamps(r, theyBrake, dt);
       if (rig) {
         // The glance. The rival's driver turns to look at you when you
         // pull alongside, and remote drivers did not — a cruiser running
@@ -7351,14 +7453,6 @@ export class GameEngine {
         // settled on — the road's curvature and the lane blend, the
         // only kinematics we have off the wire.
         const remLat = r.body.latAccel;
-        // ...and their braking, from the snapshot difference. Smoothed,
-        // because snapshots arrive at the network's rate rather than the
-        // frame's, and an unsmoothed brake would step once per packet.
-        const wantBrake =
-          r.accel < RIG.rival.brakeAccel
-            ? Math.min(1, -r.accel / RIG.rival.brakeScale)
-            : 0;
-        r.brakeVis += (wantBrake - r.brakeVis) * Math.min(1, dt * RIG.rival.pedalRate);
         solveDriverRig(
           rig,
           r.steerVis,
@@ -7665,7 +7759,10 @@ export class GameEngine {
     if (!d) return;
     const seat = (this.carBody.userData.driver as DriverRig | undefined)?.group.position;
     let pos: [number, number, number];
-    if (this.view === "bumper") pos = [0, 0.44, d.nose - 0.08];
+    // A car can say where its own cameras go: a giant tyre stands where every other car has a bonnet.
+    const own = (this.carBody.userData.viewPoints as Partial<Record<string, [number, number, number]>> | undefined)?.[this.view];
+    if (own) pos = [own[0], own[1], own[2]];
+    else if (this.view === "bumper") pos = [0, 0.44, d.nose - 0.08];
     else if (this.view === "bonnet") pos = [0, d.hoodY + 0.16, d.nose - 0.95];
     else {
       // Cockpit: measured off the STEERING WHEEL, not off the seat node.
@@ -8249,6 +8346,9 @@ export class GameEngine {
       const wheels = this.carBody.userData.wheels as THREE.Object3D[] | undefined;
       const plan = this.carBody.userData.wheelPlan as { front: number } | undefined;
       const wR = (this.carBody.userData.wheelR as number | undefined) ?? 0.33;
+      // Each tyre at its own radius. A three-wheeler's are not one size, and one radius for all
+      // of them laid the smaller tyres' marks under the road.
+      const tyreR = (i: number): number => wR * ((wheels?.[i]?.userData.rMul as number | undefined) ?? 1);
       const hubs = this.smokeHubs;
       let nHub = 4;
       let nf = 2;
@@ -8271,7 +8371,7 @@ export class GameEngine {
       // or with the wheels locked.
       if (!burnout) {
         const allFour = this.ds.spinT > 0 || locked;
-        for (let i = allFour ? 0 : nf; i < nHub; i++) this.laySkid(i, hubs[i].x, hubs[i].y - wR + 0.012, hubs[i].z);
+        for (let i = allFour ? 0 : nf; i < nHub; i++) this.laySkid(i, hubs[i].x, hubs[i].y - tyreR(i) + 0.012, hubs[i].z);
       }
       // Time-budgeted so density is refresh-rate independent. A spin is
       // four tyres sliding rather than two, so it pours accordingly —
@@ -8330,29 +8430,31 @@ export class GameEngine {
         // plume this block was rebuilt to get rid of, back again through
         // the hub's index.
         const seq = this.smokeSeq++;
-        let hub: THREE.Vector3;
+        let which: number;
         if (spinning) {
           // Every tyre is sliding, so each hub in turn rather than rolled
           // for: FL, FR, RL, RR — two arches and two arches, which is what
           // four wheels look like. A trike's one front takes its third,
           // not the half an axle-by-axle split would hand it.
-          hub = hubs[seq % nHub];
+          which = seq % nHub;
         } else {
           // Which axle by its share; which of its tyres by turns, so
           // both sides of the car smoke alike.
           const front = frontShare >= 1 || (frontShare > 0 && Math.random() < frontShare);
-          hub = front ? hubs[seq % nf] : hubs[nf + (seq % (nHub - nf))];
+          which = front ? seq % nf : nf + (seq % (nHub - nf));
         }
+        const hub = hubs[which];
+        const back = 0.9 * tyreR(which);
         // Which side of the car this hub is on, so the puff comes off the
         // outside of the tyre rather than out of the middle of it.
         const o = Math.sign((hub.x - px) * sx + (hub.z - pz) * sz);
         this.smokeFx.spawn(
           // Just behind the contact patch (0.9 of a wheel radius back from
           // the hub), 8 cm outboard, and a little scatter.
-          hub.x - fwd.x * 0.9 * wR + sx * o * 0.08 + (Math.random() - 0.5) * 0.24,
+          hub.x - fwd.x * back + sx * o * 0.08 + (Math.random() - 0.5) * 0.24,
           // Born at the tyre's sidewall, not at its shoulder: 0.18-0.30 m.
           0.18 + Math.random() * 0.12,
-          hub.z - fwd.z * 0.9 * wR + sz * o * 0.08 + (Math.random() - 0.5) * 0.24,
+          hub.z - fwd.z * back + sz * o * 0.08 + (Math.random() - 0.5) * 0.24,
           (sx * out * (1.6 + Math.random() * 1.4) + (Math.random() - 0.5) * 0.8) * sideways -
             fwd.x * kick * straight +
             this.smokeTan.x * speed * SMOKE_WAKE,
@@ -8699,10 +8801,10 @@ export class GameEngine {
     const wantThrottle =
       accel > R.throttleAccel
         ? Math.min(1, accel / R.throttleScale)
-        : r.speed > 1
+        : r.speed > 1 && accel > R.brakeAccel
           ? R.cruiseThrottle
           : 0;
-    const wantBrake = accel < R.brakeAccel ? Math.min(1, -accel / R.brakeScale) : 0;
+    const wantBrake = r.braking ? Math.min(1, -accel / R.brakeScale) : 0;
     r.throttleVis += (wantThrottle - r.throttleVis) * lagK(R.pedalRate, dt);
     r.brakeVis += (wantBrake - r.brakeVis) * lagK(R.pedalRate, dt);
 
@@ -9517,7 +9619,7 @@ export class GameEngine {
       hour: this.timeHours,
       racingOpen: this.racingOpen(),
       rivalDist,
-      canSizeUp: !!this.rival && !this.inBattle && !this.cine && !this.locked &&
+      canSizeUp: !!this.rival && !this.inBattle && !this.duel && !this.cine && !this.locked &&
         Math.abs(this.track.deltaAhead(this.player.s, this.rival.s)) <= SIZE_UP_RANGE,
       canFlash,
       battle:

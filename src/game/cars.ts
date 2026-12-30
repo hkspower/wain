@@ -255,9 +255,31 @@ export const TAIL = {
    *  decides whether the back of the car is a pair of lamps or one
    *  bright smear. */
   glowColor: 0xff2a0a,
-  glowIdle: 0.16,
-  glowBrake: 0.5,
+  glowIdle: 0.1,
+  glowBrake: 0.32,
 } as const;
+
+/**
+ * A car's rear lamps, on the brakes or off them: the lens, the hot element
+ * behind it and the halo it throws, together, on any car createCar built.
+ *
+ * Here beside the levels because every car on the road needs it. It was
+ * written out in the player's update and nowhere else, so the player's own
+ * lamps were the only ones in the game that ever lit.
+ */
+export function setBrakeLamps(car: THREE.Object3D, on: boolean): void {
+  const u = car.userData as {
+    tailMat?: THREE.MeshStandardMaterial;
+    tailCoreMat?: THREE.MeshStandardMaterial;
+    tailGlowMats?: THREE.MeshBasicMaterial[];
+  };
+  if (u.tailMat) u.tailMat.emissiveIntensity = on ? TAIL.lensBrake : TAIL.lensIdle;
+  // A step brighter than the lens, so the lamp has a centre rather than
+  // being one even slab of red. On an imported body the two are one
+  // material, and it takes this level.
+  if (u.tailCoreMat) u.tailCoreMat.emissiveIntensity = on ? TAIL.coreBrake : TAIL.coreIdle;
+  for (const g of u.tailGlowMats ?? []) g.opacity = on ? TAIL.glowBrake : TAIL.glowIdle;
+}
 
 let goldRimMat: THREE.MeshStandardMaterial | null = null;
 function getGoldRimMat(): THREE.MeshStandardMaterial {
@@ -340,14 +362,19 @@ function headlightStarTexture(): THREE.CanvasTexture {
 const contactGeoCache = new Map<string, THREE.PlaneGeometry>();
 const contactMatCache = new Map<string, THREE.MeshBasicMaterial>();
 function contactPlane(
-  style: BodyStyle,
+  /** What the plane is shared by: a silhouette, or a finished model's name. */
+  style: string,
   bodyW: number,
   bodyL: number,
   /** Where each tyre stands: [x across, z along, radius multiplier]. */
-  wheels: ReadonlyArray<readonly [number, number, number]>
+  wheels: ReadonlyArray<readonly [number, number, number]>,
+  /** How far past the body the shadow runs out: to the sides, and to the front and back. */
+  reach: readonly [number, number] = [CONTACT_REACH_M, CONTACT_REACH_M],
+  /** How round its corners are, against the shorter side. */
+  corner = 0.28
 ): { geo: THREE.PlaneGeometry; mat: THREE.MeshBasicMaterial } {
-  const w = bodyW + CONTACT_REACH_M * 2;
-  const l = bodyL + CONTACT_REACH_M * 2;
+  const w = bodyW + reach[0] * 2;
+  const l = bodyL + reach[1] * 2;
   // The geometry is the body's, so it is the silhouette's. The material is
   // the wheels' too: this was keyed by silhouette alone, and a three-wheeler
   // is a gtr — whichever of the Black Demon and the Zeta 300 GTR was built
@@ -369,7 +396,8 @@ function contactPlane(
       map: contactShadowTexture(
         bodyW / 2 / w,
         bodyL / 2 / l,
-        wheels.map(([x, z, k]) => [x / w, 0.5 - z / l, k] as const)
+        wheels.map(([x, z, k]) => [x / w, 0.5 - z / l, k] as const),
+        corner
       ),
       transparent: true,
       opacity: contactStrength,
@@ -465,9 +493,10 @@ function contactShadowTexture(
   /** One patch per tyre: its centre across the plane (a fraction of the
    *  width, from the middle) and along it (0..1 from the nose), and how
    *  much bigger than the fleet's tyre it is. */
-  patches: ReadonlyArray<readonly [number, number, number]>
+  patches: ReadonlyArray<readonly [number, number, number]>,
+  corner = 0.28
 ): THREE.CanvasTexture {
-  const key = [bodyU, bodyV].map((n) => n.toFixed(3)).join("/") + "|" +
+  const key = [bodyU, bodyV, corner].map((n) => n.toFixed(3)).join("/") + "|" +
     patches.map((p) => p.map((n) => n.toFixed(3)).join(",")).join(";");
   const hit = contactTexCache.get(key);
   if (hit) return hit;
@@ -506,7 +535,7 @@ function contactShadowTexture(
   const bx = (S - bw) / 2;
   const by = (S - bh) / 2;
   sx.beginPath();
-  sx.roundRect(bx, by, bw, bh, Math.min(bw, bh) * 0.28);
+  sx.roundRect(bx, by, bw, bh, Math.min(bw, bh) * corner);
   sx.fill();
 
   // The tyres. Darkest and tightest: a contact patch is the one place
@@ -7345,17 +7374,22 @@ export function createCar(colors: CarColors): THREE.Group {
   // A finished imported model is the whole car: it skips the profile-and-trim build.
   if (colors.whole) {
     return createWholeCar({
-      whole: colors.whole, body: colors.body ?? 0x808080, lengthM: colors.lengthM, name: colors.name,
+      whole: colors.whole, body: colors.body ?? 0x808080, lengthM: colors.lengthM, name: colors.name, trike: colors.trike,
       // The game's own wheel, in the car's rim finish (5-spoke, 6-spoke or steel by finish and style).
       makeWheel: colors.wholePackWheels
         ? undefined
-        : (side) => buildWheel(colors.rims ?? "silver", side, {
+        : (side) => buildWheel(colors.goldRims ? "gold" : colors.rims ?? "silver", side, {
             detailed: !colors.simple, rimK: rimScaleFor(colors), style: colors.style, sticker: colors.tyreSticker,
           }),
       onWheels: (g) => {
         g.userData.rimK = rimScaleFor(colors);
         upgradeWheels(g);
       },
+      // Room to fade out in at both ends: a nose tyre that stands ahead of the body has its patch
+      // there too, and at the fleet's own reach it was cut off in a straight line. The patches are
+      // fractions of the plane, so on a longer one they are asked for smaller.
+      groundShadow: (w, l, tyres) =>
+        contactPlane(colors.whole!, w, l, tyres.map(([x, z, k]) => [x, z, k * 0.8] as const), [CONTACT_REACH_M, 1.3], 0.1),
     });
   }
   const group = new THREE.Group();

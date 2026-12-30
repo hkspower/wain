@@ -209,7 +209,8 @@ const byId = (id) => DIFFS.find((d) => d.id === id);
       check(dead.length === 0, `bought nothing: ${dead.join(", ")}`)
   );
   const vague = PARTS.filter(
-    (p) => p.cat === "diff" && p.price > 0 && !/out-pull the tires/.test(p.desc)
+    // Either wording: what matters is that the condition is said.
+    (p) => p.cat === "diff" && p.price > 0 && !/out-pulls? the tyres|power beats grip/.test(p.desc)
   );
   console.log(
     `every priced diff states the condition  ` +

@@ -329,9 +329,11 @@ const wheels = await page.evaluate(async () => {
   const expected = (30 / radius) * 0.5;
 
   // Locked: no anti-lock, pedal buried. The car is still moving; the
-  // wheels must not be.
+  // wheels must not be. Buried on a trigger: a key or a button stops at
+  // the edge, because it cannot be let up a little (pedal.ts).
   reset();
   e.tune.hasAbs = false;
+  e.pad.brake = 1;
   e.player.speed = 30;
   for (let i = 0; i < 40; i++) {
     e.player.speed = 30;
@@ -346,6 +348,7 @@ const wheels = await page.evaluate(async () => {
   }
   const locked = angles()[0] - a0[0];
   const lockAmt = e.bs.lock;
+  e.pad.brake = 0;
   e.tune.hasAbs = e.__absStock ?? true;
 
   // Burnout: the driven axle spins, the front wheels do not.

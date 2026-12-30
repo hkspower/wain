@@ -82,6 +82,9 @@ await page.evaluate(() => {
   localStorage.clear();
   localStorage.setItem("gulf-road-nights-onboarded", "2");
   localStorage.setItem("gulf-road-nights-coach", "3");
+  // The car these laws were written on. A new save starts in Demon Hunter, a finished model whose
+  // file lands later and which has no shells to swap and no driver (tests/demon.mjs and tests/demonhunter.mjs measure it).
+  localStorage.setItem("gulf-road-nights-garage", JSON.stringify({ kd: 0, cars: ["wain-special"], car: "wain-special", builds: {} }));
 });
 await page.reload({ waitUntil: "networkidle" });
 await page.click("text=START ENGINE");

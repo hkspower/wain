@@ -83,7 +83,9 @@ const CSP = [
   `img-src 'self' data: blob: ${CDN}`,
   `font-src 'self' data: ${CDN}`,
   `media-src 'self' blob: ${CDN}`,
-  `connect-src 'self' ${CDN} wss://www.nightracergame.com`,
+  // blob: is how a picture packed inside a .glb reaches the loader (it unpacks it and fetches it).
+  // Without it every model's own textures were refused in production and nowhere else: blank plates.
+  `connect-src 'self' blob: ${CDN} wss://www.nightracergame.com`,
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",

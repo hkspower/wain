@@ -63,8 +63,13 @@ export function textTexture(
   c.height = height;
   const ctx = c.getContext("2d")!;
   const run = () => {
+    // Every paint starts from a clean context. The second one, when the fonts land, used to start
+    // from what the first left behind, and a painter that scales the context (the district signs, x2)
+    // was scaled twice: the sign showed the top left quarter of itself.
+    ctx.save();
     ctx.clearRect(0, 0, width, height);
     paint(ctx);
+    ctx.restore();
   };
   run();
   const tex = new THREE.CanvasTexture(c);

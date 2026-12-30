@@ -64,6 +64,8 @@ await page.evaluate((crew) => {
   localStorage.setItem("gulf-road-nights-onboarded", "2");
   localStorage.setItem("gulf-road-nights-coach", "3");
   localStorage.setItem("gulf-road-nights-crew", JSON.stringify(crew));
+  // A car the crew's mark goes on. A new save starts in Demon Hunter, a finished model that wears its own.
+  localStorage.setItem("gulf-road-nights-garage", JSON.stringify({ kd: 0, cars: ["wain-special"], car: "wain-special", builds: {} }));
 }, CREW);
 // No hub is running and none is needed. That is the point.
 await page.reload({ waitUntil: "networkidle" });

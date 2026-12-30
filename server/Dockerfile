@@ -27,7 +27,7 @@ RUN npm install ws@8
 # from server/package.json, production only (PGlite is a test dependency).
 COPY server/package.json server/package-lock.json server/
 RUN cd server && npm ci --omit=dev && npm cache clean --force
-COPY server/hub-server.mjs server/admin-auth.mjs server/admin-panel.mjs server/admin-cli.mjs server/
+COPY server/hub-server.mjs server/admin-auth.mjs server/admin-panel.mjs server/admin-cli.mjs server/car-availability.mjs server/car-tuning.mjs server/
 COPY server/backend server/backend
 # The backend reads prices, rivals, wagers and quests from the game's own
 # source at startup (catalogue.mjs, career.mjs); nothing else from src/.

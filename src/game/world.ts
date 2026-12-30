@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { LAMP_GLOW } from "./flare";
 import { pointGlowTexture, poolGlowTexture } from "./glow";
 import {
   Track,
@@ -6306,7 +6307,7 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
     // a cone is nothing but its own near walls.
     probeHide.push(cones);
     // LED coronas under every lens
-    // Tight: 2.8 m. A 4.6 m round corona was all you saw of a head up
+    // Tight: LAMP_GLOW.coronaSize. A 4.6 m round corona was all you saw of a head up
     // close. The points sit 1.5 cm below the lens, and a point sprite is
     // depth-tested at its centre's depth, so the near half of the housing
     // — up to 18 cm closer to the camera than the point, from any side —
@@ -6314,7 +6315,7 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
     // with a hard edge above it, which is what reads as a cutoff lantern
     // rather than a bulb. The arm and lid carry the fixture's shape at
     // distance, where the corona alone used to be the whole silhouette.
-    const lampCoronas = coronaPoints(lampPositions, 0xdbe7ff, 2.8);
+    const lampCoronas = coronaPoints(lampPositions, 0xdbe7ff, LAMP_GLOW.coronaSize);
     lampCoronaPts = lampCoronas;
     probeHide.push(lampCoronas);
     scene.add(lampCoronas);
@@ -6344,9 +6345,9 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
         // the core clips. The sprite is hidden from the paint probe
         // (probeHide), so car reflections don't carry the x10.
         color: new THREE.Color(0xe6eeff).multiplyScalar(10),
-        size: 2.6,
+        size: LAMP_GLOW.starSize,
         transparent: true,
-        opacity: 0.55,
+        opacity: LAMP_GLOW.star,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         sizeAttenuation: true,
@@ -8279,10 +8280,12 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
      */
     setWetness(w: number) {
       const wet = THREE.MathUtils.clamp(w, 0, 1);
-      // 1.0 dry down to 0.35 soaked. Not to zero: standing water is a
+      // 1.0 dry down to 0.7 soaked. Not to zero: standing water is a
       // mirror, wet asphalt is not, and a road at roughness 0 stops
       // reading as a road at all.
-      roadMat.roughness = 1 - 0.65 * wet;
+      // 0.65 made it a mirror for the moon: a white sheet, 200 of 255 and over, wherever the moon
+      // stood ahead of the car (a quarter of the lap had one). At 0.3 none of the lap goes over 200.
+      roadMat.roughness = 1 - 0.3 * wet;
       // ...and it returns more of the sky and the lamps as it does.
       roadMat.envMapIntensity = 1.15 + 1.35 * wet;
     },
@@ -8775,7 +8778,7 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
         lampStreaks.visible = lampLevel > 0.02;
       }
       if (lampCoronaPts) {
-        (lampCoronaPts.material as THREE.PointsMaterial).opacity = 0.85 * lampLevel;
+        (lampCoronaPts.material as THREE.PointsMaterial).opacity = LAMP_GLOW.corona * lampLevel;
         lampCoronaPts.visible = lampLevel > 0.02;
       }
       // Paint and sign faces stop glowing once the sun is lighting them
@@ -8928,7 +8931,7 @@ export function buildWorld(scene: THREE.Scene, track: Track): WorldHandle {
       }
       if (glintMat) {
         glintMat.opacity =
-          (0.55 + Math.sin(time * 9.1) * 0.06 + Math.sin(time * 15.9) * 0.04) * lampLevel;
+          (LAMP_GLOW.star + Math.sin(time * 9.1) * 0.03 + Math.sin(time * 15.9) * 0.02) * lampLevel;
       }
     },
   };

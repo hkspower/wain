@@ -31,6 +31,33 @@ export interface WholeCarColors {
   makeWheel?: (side: number) => THREE.Group;
   /** Called once the wheels are in place, with the car's group (for the authored-wheel upgrade). */
   onWheels?: (group: THREE.Group) => void;
+  /** Three wheels: one on the centreline that steers, two behind that drive. The model names them
+   *  wheel-front-centre, wheel-rear-right and wheel-rear-left. Said here rather than read off the
+   *  file, because the engine takes the wheels array the moment the car is built. */
+  trike?: boolean;
+  /** The game's own ground shadow: a dark lid the size of the body and a patch under every tyre
+   *  ([x, z, size against the fleet's]). For a model that states its footprint. */
+  groundShadow?: (width: number, length: number, tyres: ReadonlyArray<readonly [number, number, number]>) => { geo: THREE.PlaneGeometry; mat: THREE.MeshBasicMaterial };
+}
+
+/** What a model can say about itself that cannot be read off its meshes (glTF extras on its root
+ *  node, written by tools/blender/build_demon_hunter.py). In the car's own units. */
+interface WholeCarFacts {
+  /** The lines the engine frames views and places light by: nose, tail, bonnet, dash. */
+  dims?: Record<string, number | number[]>;
+  /** Where the exhaust flames come out. */
+  exhaustTips?: Array<[number, number, number]>;
+  /** Where the two headlight beams start. */
+  lampPositions?: Array<[number, number, number]>;
+  /** A thin glowing line round each rim, in this colour. */
+  rimLine?: number;
+  /** Where the mounted cameras sit ("bumper", "bonnet", "cockpit"), for a car whose shape puts
+   *  something in the way of the usual places. */
+  viewPoints?: Record<string, [number, number, number]>;
+  /** How bright the headlamp lenses burn (0.25 is what a model that says nothing gets). */
+  lampGlow?: number;
+  /** The body's width and length on the road, for the ground shadow. */
+  footprint?: [number, number];
 }
 
 /** The game wheel's tyre radius before scaling (cars.ts TIRE_RADIUS). */
@@ -60,12 +87,33 @@ function fetchModel(file: string): Promise<THREE.Group | null> {
 /** The wheels' places in the engine's order: the two steering wheels first (the
  *  one on the -X side, then +X), then the two driven ones. */
 const ORDER = ["wheel-front-right", "wheel-front-left", "wheel-rear-right", "wheel-rear-left"];
+/** A three-wheeler's: the one that steers, then the two driven ones. */
+const ORDER_TRIKE = ["wheel-front-centre", "wheel-rear-right", "wheel-rear-left"];
+
+/** A wheel is built to be seen from one side: the other is an open barrel. One that stands on the
+ *  centreline is seen from both, so it gets a second face, turned the other way, in the same tyre. */
+function addFarFace(wheel: THREE.Group, far: THREE.Group): void {
+  // Hidden rather than taken out: the authored wheel's lettering is fitted to the tyre beside it.
+  far.traverse((o) => { if (o.userData.wheelPart === "tire") o.visible = false; });
+  // The brakes glow and the spokes blur together: the engine drives one material and one mesh a wheel.
+  const [hot, cold] = [wheel.userData.rotorMat, far.userData.rotorMat] as Array<THREE.Material | undefined>;
+  if (hot && cold) far.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material === cold) m.material = hot; });
+  wheel.add(far);
+  const [blur, farBlur] = [wheel.userData.blur, far.userData.blur] as Array<THREE.Mesh | undefined>;
+  if (blur && farBlur) {
+    farBlur.material = blur.material;
+    blur.attach(farBlur);
+    farBlur.visible = true;
+  }
+}
 
 export function createWholeCar(colors: WholeCarColors): THREE.Group {
   const group = new THREE.Group();
   group.rotation.order = BODY_EULER_ORDER;
   // Spin, steer and camber are three writes on each wheel node; the order they compose in keeps the spin on the axle.
-  const wheels: THREE.Group[] = ORDER.map(() => { const w = new THREE.Group(); w.rotation.order = WHEEL_EULER_ORDER; return w; });
+  const order = colors.trike ? ORDER_TRIKE : ORDER;
+  const steered = colors.trike ? 1 : 2;
+  const wheels: THREE.Group[] = order.map(() => { const w = new THREE.Group(); w.rotation.order = WHEEL_EULER_ORDER; return w; });
 
   // A contact shadow under the car, as every other car has. Without it a whole-model car floats:
   // the wheels meet the road, but nothing darkens the tarmac where they touch it.
@@ -115,7 +163,7 @@ export function createWholeCar(colors: WholeCarColors): THREE.Group {
   group.userData.wheelR = 0.33;
   group.userData.lengthM = colors.lengthM ?? 4.5;
   group.userData.wholeCar = colors.whole;
-  group.userData.wheelPlan = { front: 2, wheelbase: 2.5, track: 1.5 };
+  group.userData.wheelPlan = { front: steered, wheelbase: 2.5, track: 1.5 };
 
   const build = (src: THREE.Group | null) => {
     if (!src) {
@@ -145,12 +193,14 @@ export function createWholeCar(colors: WholeCarColors): THREE.Group {
     // rotation.x is the spin and rotation.y the steer.
     let wheelR = 0;
     const centres: THREE.Vector3[] = [];
-    ORDER.forEach((name, i) => {
+    const radii: number[] = [];
+    order.forEach((name, i) => {
       const node = model.getObjectByName(name) as THREE.Mesh | undefined;
       if (!node) return;
       const box = new THREE.Box3().setFromObject(node);
       const c = box.getCenter(new THREE.Vector3());
-      wheelR = Math.max(wheelR, (box.max.y - box.min.y) / 2);
+      radii[i] = (box.max.y - box.min.y) / 2;
+      wheelR = Math.max(wheelR, radii[i]);
       centres[i] = c;
       const g = wheels[i];
       g.position.copy(c);
@@ -162,10 +212,12 @@ export function createWholeCar(colors: WholeCarColors): THREE.Group {
       if (colors.makeWheel) {
         // One of the game's wheels in place of the model's, scaled to the same tyre size,
         // so each car wears its own rim design and finish.
-        const side = c.x > 0 ? 1 : -1;
+        // A wheel on the centreline has no side of its own: it wears its right face, as cars.ts has it.
+        const side = c.x < -0.05 ? -1 : 1;
         const gw = colors.makeWheel(side);
         gw.scale.setScalar((box.max.y - box.min.y) / 2 / GAME_TIRE_RADIUS);
         g.add(gw);
+        if (Math.abs(c.x) < 0.05) addFarFace(gw, colors.makeWheel(-side));
         if (gw.userData.rotorMat) g.userData.rotorMat = gw.userData.rotorMat;
         if (gw.userData.blur) g.userData.blur = gw.userData.blur;
       } else {
@@ -182,13 +234,21 @@ export function createWholeCar(colors: WholeCarColors): THREE.Group {
     group.add(model);
     // Facts the engine reads about the car.
     if (wheelR > 0) group.userData.wheelR = wheelR;
-    const fl = centres[1], fr = centres[0], rl = centres[3], rr = centres[2];
-    if (fl && fr && rl && rr) {
+    const rr = centres[steered], rl = centres[steered + 1];
+    const axle = centres.slice(0, steered);
+    if (rl && rr && axle.length === steered && axle.every(Boolean)) {
       group.userData.wheelPlan = {
-        front: 2,
-        wheelbase: (fl.z + fr.z) / 2 - (rl.z + rr.z) / 2,
+        front: steered,
+        wheelbase: axle.reduce((z, c) => z + c.z, 0) / steered - (rl.z + rr.z) / 2,
         track: Math.abs((rl.x - rr.x)),
       };
+    }
+    // Tyres of different sizes roll at different rates: each says how big it is against wheelR
+    // (spinWheels). And the nose tyre of a three-wheeler stands out past the nose, so it is not part
+    // of the length the card publishes.
+    if (colors.trike) {
+      wheels.forEach((w, i) => { if (radii[i] && wheelR > 0) w.userData.rMul = radii[i] / wheelR; });
+      wheels[0].userData.lengthExempt = true;
     }
     const H = box.max.y - box.min.y;
     group.userData.dims = {
@@ -208,7 +268,48 @@ export function createWholeCar(colors: WholeCarColors): THREE.Group {
       }
     });
     if (lamps.length >= 2) group.userData.lampPositions = lamps;
+    // A wing the model keeps as a part of its own: the engine tilts it, up as an airbrake (aero.ts).
+    const wing = model.getObjectByName("wing");
+    if (wing) group.userData.wing = wing;
+    // What the model says for itself, over what was guessed from its box: a tall wing would put the
+    // bonnet camera through the roof.
+    let facts: WholeCarFacts | undefined;
+    model.traverse((o) => { facts ??= o.userData.facts as WholeCarFacts | undefined; });
+    if (facts) {
+      if (facts.dims) group.userData.dims = { ...group.userData.dims, ...facts.dims };
+      if (facts.viewPoints) group.userData.viewPoints = facts.viewPoints;
+      if (facts.lampGlow !== undefined) headMat.emissiveIntensity = facts.lampGlow;
+      if (facts.footprint && colors.groundShadow) {
+        const { geo, mat } = colors.groundShadow(facts.footprint[0], facts.footprint[1], centres.map((c, i) => [c.x, c.z, radii[i] / GAME_TIRE_RADIUS] as const));
+        contact.geometry.dispose();
+        contact.material.map?.dispose();
+        contact.material.dispose();
+        contact.geometry = geo;
+        contact.material = mat;
+      }
+      if (facts.lampPositions) group.userData.lampPositions = facts.lampPositions.map((p) => new THREE.Vector3(...p));
+      if (facts.exhaustTips) group.userData.exhaustTips = facts.exhaustTips.map((p) => new THREE.Vector3(...p));
+      if (facts.rimLine !== undefined) {
+        // On the wheel itself, so it steers and leans with it. Both faces, where both are seen.
+        const mat = new THREE.MeshStandardMaterial({ color: 0x4a0602, emissive: facts.rimLine, emissiveIntensity: 0.55, roughness: 0.4 });
+        const ring = new THREE.TorusGeometry(0.2205, 0.0026, 6, 48);
+        for (const [i, w] of wheels.entries()) {
+          const r = radii[i] ?? 0;
+          if (!(r > 0)) continue;
+          const faces = Math.abs(w.position.x) < 0.05 ? [1, -1] : [Math.sign(w.position.x)];
+          for (const face of faces) {
+            const line = new THREE.Mesh(ring, mat);
+            line.rotation.y = Math.PI / 2;
+            line.scale.setScalar(r / GAME_TIRE_RADIUS);
+            line.position.x = face * 0.151 * (r / GAME_TIRE_RADIUS);
+            w.add(line);
+          }
+        }
+      }
+    }
     group.userData.wholeCarVerdict = "loaded";
+    // The engine hung its cameras and lamps on this car before any of it had arrived.
+    (group.userData.onWholeCar as (() => void) | undefined)?.();
   };
   if (ready.has(colors.whole)) build(ready.get(colors.whole) ?? null);
   else void fetchModel(colors.whole).then(build);

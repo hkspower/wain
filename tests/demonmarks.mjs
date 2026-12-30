@@ -1,6 +1,11 @@
-// The Black Demon's marks, measured on the body the game wears.
+// The Demon Hunter's marks, measured on the body the game wears.
 //
 //   npm run test:demonmarks      (no browser, no dev server)
+//
+// NOT THE BODY THE GAME DRAWS ANY MORE. The Demon Hunter is Demon Hunter now, a
+// finished model with the marks in it (its record sets whole:), and
+// tests/demonhunter.mjs measures that. This one keeps the lofted body honest
+// for the tools that still build a car without its model.
 //
 // tests/demon.mjs measures the marks in a browser, on a car built a
 // moment ago. That car wears the EXTRUDED body: the authored loft
@@ -191,7 +196,7 @@ const marksOf = (g, tag) => {
 const boxOf = (o) => new THREE.Box3().setFromObject(o);
 
 // ================================================================== run
-console.log("The Black Demon's marks, on the body the game wears.\n");
+console.log("The Demon Hunter's marks, on the body the game wears.\n");
 
 // --- 0. The car the game really has.
 const { g: au, fit } = authored();

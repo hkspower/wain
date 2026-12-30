@@ -24,6 +24,7 @@ ap.add_argument("--samples", type=int, default=96)
 ap.add_argument("--time", choices=("night", "morning", "afternoon"), default="night", help="the light: night (default), morning (low warm sun, soft haze) or afternoon (high sun, blue sky)")
 ap.add_argument("--azimuth", type=float, default=55.0, help="camera angle round the towers, degrees; the land and the sun stay put, and the camera is over water from about -90 to 140")
 ap.add_argument("--lens", type=float, default=50.0, help="focal length in mm on a 36 mm sensor")
+ap.add_argument("--moon", default="141,12", help="the night moon's compass bearing and elevation in degrees: it stays put when the camera moves, so a longer lens may need it lower")
 ap.add_argument("--preview", action="store_true")
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 args = ap.parse_args(argv)
@@ -1002,7 +1003,7 @@ if night:
     # Night over a lit city: a deep blue-grey sky, the city's glow low on the horizon and strongest over the
     # land, a few stars high up where the glow lets them through, and a low summer moon over the open Gulf.
     LAND = compass(LAND_BEARING)
-    MOON = compass(141.0, 12.0)
+    MOON = compass(*(float(v) for v in args.moon.split(",")))
     MOON_LIGHT = 0.02
     def city_glow(tree, direction):
         """The night sky without moon or stars: dark overhead, the city's sodium glow towards the horizon."""

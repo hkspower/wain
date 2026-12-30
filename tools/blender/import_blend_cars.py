@@ -19,6 +19,7 @@ from mathutils import Vector
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", required=True)
 ap.add_argument("--whole", action="store_true", help="name and re-centre the four wheels (wheel-front-left, ...) so the game can spin and steer them")
+ap.add_argument("--save-blend", action="store_true", help="also save <out>/blend/<id>.blend: the same car in the same frame with its four-sided panels kept, for tools/blender/render_flagship.py to smooth (a glTF is triangles only)")
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 args, files = ap.parse_known_args(argv)
 
@@ -87,7 +88,7 @@ for spec in files:
     cid = parts[1] if len(parts) > 1 and parts[1] else slug(re.sub(r"^[0-9a-f]{8}-", "", os.path.splitext(os.path.basename(path))[0]))
     length = float(parts[2]) if len(parts) > 2 and parts[2] else None
     paint_hex = parts[3] if len(parts) > 3 and parts[3] else "#2a2a30"
-    bpy.ops.wm.open_mainfile(filepath=os.path.abspath(path))
+    bpy.ops.wm.open_mainfile(filepath=os.path.abspath(path), use_scripts=False)   # a downloaded pack: never run its scripts
     # Meshes only.
     for o in list(bpy.data.objects):
         if o.type != "MESH":
@@ -173,6 +174,9 @@ for spec in files:
         bpy.ops.object.select_all(action="DESELECT")
         for o in meshes:
             o.select_set(True)
+    if args.save_blend:
+        os.makedirs(os.path.join(args.out, "blend"), exist_ok=True)
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(args.out, "blend", f"{cid}.blend")), compress=True, copy=True)
     glb = os.path.join(args.out, "glb", f"{cid}.glb")
     bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True, export_apply=True,
                               export_yup=True, export_materials="EXPORT")

@@ -85,7 +85,7 @@ const card = () =>
     // The Black Demon's card names this car in its own lock text, so it is
     // skipped: the card wanted is the one that is the GTR.
     const b = [...document.querySelectorAll("button")].find((el) =>
-      el.textContent?.includes(name) && !el.textContent.includes("Black Demon")
+      el.textContent?.includes(name) && !el.textContent.includes("Demon Hunter")
     );
     if (!b) return null;
     return { disabled: b.disabled, text: b.textContent.replace(/\s+/g, " ").trim() };
@@ -140,7 +140,7 @@ console.log(
 
 await page.evaluate((name) => {
   [...document.querySelectorAll("button")]
-    .find((el) => el.textContent?.includes(name) && !el.textContent.includes("Black Demon"))
+    .find((el) => el.textContent?.includes(name) && !el.textContent.includes("Demon Hunter"))
     ?.click();
 }, "Zeta 300 GTR");
 await page.waitForTimeout(600);

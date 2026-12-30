@@ -228,13 +228,16 @@ const extremes = await page.evaluate(() => {
   // and pulses at 14 Hz, so a buried pedal on a stock car reports a
   // lock of zero and SHOULD. The two uprated brake kits delete it,
   // which is the trade they are sold on — hence the race brakes above.
+  // On a trigger, which can bury a pedal; a button stops short (pedal.ts).
   e.player.speed = 40;
+  e.pad.brake = 1;
   drive(24, { throttle: 0, brake: 1, steer: 0 });
   const a0 = wheels.map((w) => w.rotation.x);
   const v0 = e.player.speed;
   drive(20, { throttle: 0, brake: 1, steer: 0 });
   const locked = wheels.map((w, i) => +(w.rotation.x - a0[i]).toFixed(4));
   const lockAmt = +(e.brakeOut?.lock ?? 0).toFixed(2);
+  e.pad.brake = 0;
 
   // ...and a standing burnout: the driven pair turning faster than the
   // pair that is only being pushed.

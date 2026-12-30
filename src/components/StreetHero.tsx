@@ -9,10 +9,12 @@ import { preload } from "react-dom";
 const LANE = 145; // 3.6 m
 const BADGE = 400; // the badge's diameter
 const BADGE_IMAGE = BADGE;
-// How far the lines run past the middle. The odd 27 centres a dash of each dashed
-// line behind the badge, which puts the badge's edge in a gap: no dash pokes out from
-// under it, top or bottom.
+// How far the lines run past the middle.
 const FAR = 2627;
+// The dashed lines start this far above and below the middle and run outwards. The badge's
+// rim is 187.5 out, so it crosses a dashed line 119 up and down: the first dash starts
+// past it and no dash pokes out from under the badge.
+const CLEAR = 142;
 
 /**
  * The homepage hero: a black street seen from straight above, with white lane lines
@@ -39,7 +41,11 @@ export default function StreetHero({ name }: { name: string }) {
         <g stroke="#fff" fill="none" shapeRendering="crispEdges">
           <path d={`M${-2 * LANE} ${-FAR}V${FAR}M${2 * LANE} ${-FAR}V${FAR}`} strokeWidth="8" />
           <path d={`M-6 ${-FAR}V${FAR}M6 ${-FAR}V${FAR}`} strokeWidth="4" />
-          <path d={`M${-LANE} ${-FAR}V${FAR}M${LANE} ${-FAR}V${FAR}`} strokeWidth="6" strokeDasharray="54 46" />
+          <path
+            d={[-LANE, LANE].map((x) => `M${x} ${-CLEAR}V${-FAR}M${x} ${CLEAR}V${FAR}`).join("")}
+            strokeWidth="6"
+            strokeDasharray="54 46"
+          />
         </g>
 
         <image

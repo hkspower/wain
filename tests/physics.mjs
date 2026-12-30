@@ -95,6 +95,7 @@ const stage = (subject = STOCK) => page.evaluate((subject) => {
   // reading (and found a real bug once — see the collision asymmetry).
   for (const t of e.traffic) t.s = e.track.wrap(e.player.s + e.track.length / 2);
   e.setTouchInput({ throttle: 0, brake: 0, steer: 0 });
+  e.pad.brake = 0; e.foot.press = 0;
   e.touch.drift = false;
 }, subject);
 
@@ -301,7 +302,9 @@ const crash = await page.evaluate(() => {
       e.heading = heading;
       e.update(1 / 60);
       frames++;
-      if (e.shake > 0.05) break; // contact registered
+      // The wall itself, and not the camera: an engine near its redline
+      // shakes it by 0.05 too, and that was being read as the contact.
+      if (e.scrapeCooldown > 0) break;
     }
     const speedAfter = e.player.speed, shakePeak = e.shake;
     // Let the rebound act: release the pin and give it a third of a second
@@ -322,17 +325,24 @@ check(Math.abs(crash.plunge.lat) < 5.7, "no rebound off the barrier");
 // The whole reason threshold braking exists. If burying the pedal were
 // also the fastest way to stop, the brake would have one useful position
 // and no technique attached to it.
+//
+// On a TRIGGER, because that is the control that can bury one. A key and a
+// phone button have two positions, and a foot behind them that knows
+// better than to lock the wheels (pedal.ts): the last line here is that
+// foot, on the same car with the same missing anti-lock. The threshold is
+// a hair under the travel the edge is set to.
 await stage();
 const lockup = await page.evaluate(async () => {
   const e = window.__grnEngine;
-  const stop = (pedal, abs) => {
+  const stop = (trigger, abs, button = 0) => {
     e.tune.hasAbs = abs;
-    e.bs.lock = 0; e.bs.temp = 0;
+    e.bs.lock = 0; e.bs.temp = 0; e.foot.press = 0;
     e.player.speed = 36.1;
     e.heading = 0; e.steerSmooth = 0; e.driftYaw = 0;
     let dist = 0, frames = 0, peakLock = 0;
     while (e.player.speed > 0.4 && frames < 60 * 15) {
-      e.setTouchInput({ brake: pedal, throttle: 0, steer: 0 });
+      e.pad.brake = trigger;
+      e.setTouchInput({ brake: button, throttle: 0, steer: 0 });
       e.update(1 / 60);
       peakLock = Math.max(peakLock, e.bs.lock);
       dist += e.player.speed / 60;
@@ -342,14 +352,20 @@ const lockup = await page.evaluate(async () => {
     return { dist: +dist.toFixed(1), lock: +peakLock.toFixed(2) };
   };
   // No anti-lock: threshold (just under the limit) against buried.
-  const threshold = stop(0.62, false);
+  const threshold = stop(0.83, false);
   const buried = stop(1, false);
   const withAbs = stop(1, true);
+  const button = stop(0, false, 1);
+  e.pad.brake = 0;
   e.tune.hasAbs = e.__absStock;
-  return { threshold, buried, withAbs };
+  return { threshold, buried, withAbs, button };
 });
 console.log(`lock-up     threshold ${lockup.threshold.dist} m (lock ${lockup.threshold.lock}), ` +
-  `buried ${lockup.buried.dist} m (lock ${lockup.buried.lock}), ABS ${lockup.withAbs.dist} m`);
+  `buried ${lockup.buried.dist} m (lock ${lockup.buried.lock}), ABS ${lockup.withAbs.dist} m, ` +
+  `a button ${lockup.button.dist} m (lock ${lockup.button.lock})`);
+check(lockup.button.lock < 0.1, "a key or a phone button locks the wheels: it has no other position to be in");
+check(lockup.button.dist < lockup.buried.dist - 2,
+  "braking on a button is no better than standing on a pedal with no anti-lock");
 check(lockup.threshold.lock < 0.1, "threshold braking locks the wheels anyway");
 check(lockup.buried.lock > 0.9, "burying the pedal never locks anything");
 check(lockup.buried.dist > lockup.threshold.dist + 2,
@@ -364,12 +380,13 @@ const lockSteer = await page.evaluate(() => {
   const e = window.__grnEngine;
   const build = (abs) => {
     e.tune.hasAbs = abs;
-    e.bs.lock = 0; e.bs.temp = 0;
+    e.bs.lock = 0; e.bs.temp = 0; e.foot.press = 0;
     e.player.speed = 30; e.heading = 0; e.steerSmooth = 0; e.driftYaw = 0;
     e.ds.lastSteer = 0; e.ds.feintT = 0; // see the trail-brake note below
+    e.pad.brake = 1; // a trigger, all the way: section 8 says why
     for (let i = 0; i < 40; i++) {
       e.player.speed = 30;
-      e.setTouchInput({ steer: 1, brake: 1, throttle: 0 });
+      e.setTouchInput({ steer: 1, throttle: 0 });
       e.update(1 / 60);
       e.player.lat = 0;
     }
@@ -377,6 +394,7 @@ const lockSteer = await page.evaluate(() => {
   };
   const locked = +build(false).toFixed(4);
   const abs = +build(true).toFixed(4);
+  e.pad.brake = 0;
   e.tune.hasAbs = e.__absStock;
   return { locked, abs };
 });

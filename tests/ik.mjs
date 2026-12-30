@@ -15,7 +15,9 @@ const page = await b.newPage({viewport:{width:1280,height:720}});
 page.setDefaultTimeout(120000);
 page.on("pageerror",(e)=>console.log("PAGEERROR:",e.message));
 await page.goto("http://localhost:3000/race",{waitUntil:"networkidle"});
-await page.evaluate(()=>{localStorage.clear();localStorage.setItem("gulf-road-nights-onboarded","2");localStorage.setItem("gulf-road-nights-coach","3");});
+await page.evaluate(()=>{localStorage.clear();localStorage.setItem("gulf-road-nights-onboarded","2");localStorage.setItem("gulf-road-nights-coach","3");
+  // A car with a driver in it. A new save starts in Demon Hunter, a finished model behind black glass, which has none.
+  localStorage.setItem("gulf-road-nights-garage",JSON.stringify({kd:0,cars:["wain-special"],car:"wain-special",builds:{}}));});
 await page.reload({waitUntil:"networkidle"});
 await page.click("text=START ENGINE");
 await page.waitForFunction(()=>!!window.__grnDebug,null,{timeout:120000});
