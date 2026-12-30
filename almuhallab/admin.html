@@ -662,9 +662,27 @@
     return d === 0;
   }
 
+  /* digits typed on an Arabic keyboard are the same digits, in a pass phrase and in a search */
+  function latin(s) { return String(s).replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 1632; })
+    .replace(/[\u06f0-\u06f9]/g, function (d) { return d.charCodeAt(0) - 1776; }); }
+  /* a pass phrase is tried in Latin digits, which is how it is set, then as typed, for one set before that */
+  function opens(typed, rec) {
+    return derive(latin(typed), rec.salt).then(function (h) {
+      if (eq(h, rec.hash)) return true;
+      return latin(typed) !== typed && derive(typed, rec.salt).then(function (g) { return eq(g, rec.hash); });
+    });
+  }
+
   var SES_TTL = 30 * 60 * 1000;                       // admin sessions are short
-  function sesOk() { var s = rd(K.adminSes, null); return !!(s && s.exp && Date.now() < s.exp); }
-  function sesSet(on) { on ? wr(K.adminSes, { exp: Date.now() + SES_TTL }) : localStorage.removeItem(K.adminSes); }
+  /* with the storage full the session cannot be written, and the first press closed the console:
+     the time is then held on the page */
+  var held = 0;
+  function sesOk() { var s = rd(K.adminSes, null); return Date.now() < held || !!(s && s.exp && Date.now() < s.exp); }
+  function sesSet(on) {
+    held = 0;
+    if (!on) localStorage.removeItem(K.adminSes);
+    else if (!wr(K.adminSes, { exp: Date.now() + SES_TTL })) held = Date.now() + SES_TTL;
+  }
 
   var LOCK_MAX = 5, LOCK_MS = 10 * 60 * 1000;
   function lockLeft() { var l = rd(K.adminLock, null); return (l && l.until > Date.now()) ? Math.ceil((l.until - Date.now()) / 60000) : 0; }
@@ -880,7 +898,7 @@
   /* ---------- customers ---------- */
   var custSort = { key: "createdAt", dir: -1 }, selected = {};
   function custList() {
-    var q = el("cust-q").value.trim().toLowerCase();
+    var q = latin(el("cust-q").value.trim().toLowerCase());
     var fs = el("cust-status").value;
     var list = usersArr().filter(function (u) {
       if (fs !== "" && u.status !== fs) return false;
@@ -928,7 +946,7 @@
   /* ---------- operations ---------- */
   var opsSort = { key: "id", dir: -1 }, SOME = 50, opsShown = SOME;
   function renderOps() {
-    var q = el("ops-q").value.trim().toLowerCase(), fs = el("ops-status").value;
+    var q = latin(el("ops-q").value.trim().toLowerCase()), fs = el("ops-status").value;
     var list = ordersArr().filter(function (o) {
       if (fs !== "" && String(o.status) !== fs) return false;
       if (q && (o.customer + " " + o.id).toLowerCase().indexOf(q) < 0) return false;
@@ -1153,13 +1171,13 @@
     e.preventDefault();
     var f = e.target, err = el("pw-err"), rec = rd(K.admin, null);
     if (!rec) return;
-    derive(f.cur.value, rec.salt).then(function (h) {
-      if (!eq(h, rec.hash)) { err.textContent = "كلمة المرور الحالية غير صحيحة."; return; }
+    opens(f.cur.value, rec).then(function (ok) {
+      if (!ok) { err.textContent = "كلمة المرور الحالية غير صحيحة."; return; }
       if (f.nw.value.length < 10) { err.textContent = "الجديدة قصيرة جداً."; return; }
       /* typed unseen: one slip in it, and nobody can open the console again */
-      if (f.nw.value !== f.again.value) { err.textContent = "التأكيد لا يطابق."; return; }
+      if (latin(f.nw.value) !== latin(f.again.value)) { err.textContent = "التأكيد لا يطابق."; return; }
       var s = salt();
-      return derive(f.nw.value, s).then(function (nh) {
+      return derive(latin(f.nw.value), s).then(function (nh) {
         if (!wr(K.admin, { salt: s, hash: nh, iter: ITER, createdAt: rec.createdAt })) { err.textContent = STORAGE_FULL; return; }
         err.textContent = ""; f.reset(); audit("تغيير كلمة مرور المشرف"); toast("تم التغيير"); renderSettings();
       });
@@ -1187,9 +1205,9 @@
 
     if (setupMode) {
       if (pw.length < 10) { err.textContent = "10 أحرف على الأقل."; f.querySelector("button").disabled = false; return; }
-      if (pw !== f.confirm.value) { err.textContent = "التأكيد لا يطابق."; f.querySelector("button").disabled = false; return; }
+      if (latin(pw) !== latin(f.confirm.value)) { err.textContent = "التأكيد لا يطابق."; f.querySelector("button").disabled = false; return; }
       var s = salt();
-      derive(pw, s).then(function (h) {
+      derive(latin(pw), s).then(function (h) {
         wr(K.admin, { salt: s, hash: h, iter: ITER, createdAt: new Date().toISOString() });
         audit("ضبط كلمة مرور المشرف"); sesSet(true); open_();
       }).catch(function () { err.textContent = "تعذّر التشفير في هذا المتصفح."; })
@@ -1198,8 +1216,8 @@
     }
 
     var rec = rd(K.admin, null);
-    derive(pw, rec.salt).then(function (h) {
-      if (eq(h, rec.hash)) {
+    opens(pw, rec).then(function (ok) {
+      if (ok) {
         localStorage.removeItem(K.adminLock); sesSet(true); audit("دخول المشرف"); open_();
       } else { lockFail(); err.textContent = "كلمة المرور غير صحيحة."; }
     }).catch(function () { err.textContent = "تعذّر التحقق."; })
@@ -1207,10 +1225,12 @@
   });
 
   function open_() {
+    shut = false; el("gate-err").textContent = "";
     el("gate").style.display = "none";
     el("shell").classList.add("on");
     renderAll();
   }
+  var shut = false;
   if (sesOk() && !setupMode) open_();
   /* half an hour without a press closes it, on an open page too: left open, it went on showing
      every record and obeying every button. The press that comes after does nothing but close */
@@ -1220,8 +1240,20 @@
     if (e) { e.stopImmediatePropagation(); e.preventDefault(); }
     location.reload();
   }
-  document.addEventListener("click", still, true);
+  document.addEventListener("click", function (e) {
+    /* what was on the screen when it closed is still in the page, and none of it answers */
+    if (shut && el("shell").contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    still(e);
+  }, true);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) still(); });
+  /* left open in front of nobody, with no press and no change of tab, it went on showing every
+     record: the time is looked at each half minute, and the screen is put away */
+  setInterval(function () {
+    if (!el("shell").classList.contains("on") || sesOk()) return;
+    shut = true; el("shell").classList.remove("on"); el("gate").style.display = "";
+    el("gate-form").reset(); setupMode = !rd(K.admin, null); paintGate();
+    el("gate-err").textContent = "أُغلقت اللوحة بعد نصف ساعة بلا ضغط.";
+  }, 30000);
 })();
 </script>
 

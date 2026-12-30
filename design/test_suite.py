@@ -832,6 +832,7 @@ def browser_checks():
         flow_checks(br)
         record_checks(br)
         double_press_checks(br)
+        use_checks(br)
         kept_checks(br)
         found_checks(br)
         console_checks(br)
@@ -4091,6 +4092,144 @@ def double_press_checks(br):
     back = [o["id"] for o in store("delivery-orders-v1") or []]
     check(S, "تراجع after it puts back that order, and all three stand", sorted(back) == ["ORD-0001", "ORD-0002", "ORD-0003"], str(back))
     check(S, "none of the double presses raised an error", not errs, str(errs[:2])); c.close()
+
+
+def use_checks(br):
+    """What a customer met using النوخذة («improve ux ui», 2026-12-30): a pass phrase typed on an
+    Arabic keyboard, an account suspended while signed in, a filing filled across two years, a copy
+    restored over a filing, a courier's English name, a console left open, and a page lost offline."""
+    S = "use"
+    view = dict(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, locale="ar-KW", reduced_motion="reduce")
+    c = br.new_context(service_workers="block", **view)
+    p = c.new_page(); errs = []; p.on("pageerror", lambda e: errs.append(str(e)))
+
+    def go(url):
+        p.goto("about:blank"); p.goto(f"{BASE}/{url}", wait_until="load"); p.wait_for_timeout(150)
+
+    def fresh(url, records=()):
+        go(url); p.evaluate("kv => { localStorage.clear(); for (const [k, v] of kv) localStorage.setItem(k, JSON.stringify(v)); }", list(records)); go(url)
+
+    def settle(js, page=None):
+        # asked by evaluate, again and again: the page's CSP refuses the eval wait_for_function uses
+        g = page or p
+        for _ in range(200):
+            if g.evaluate(js):
+                return True
+            g.wait_for_timeout(100)
+        return False
+
+    said = lambda: p.evaluate("document.getElementById('toast').textContent")
+
+    def sign_in(email, word):
+        go("nokhatha.html#/login")
+        p.fill("#form-login [name=email]", email); p.fill("#form-login [name=password]", word); p.click("#form-login button[type=submit]")
+        return settle("location.hash === '#/dashboard' || document.getElementById('login-error').textContent !== ''") and p.evaluate("location.hash") == "#/dashboard"
+
+    # ── the portal
+    fresh("nokhatha.html#/register")
+    p.fill("#form-register [name=name]", "محمد"); p.fill("#form-register [name=email]", "n@example.com"); p.fill("#form-register [name=password]", "abc\u0661\u0662\u0663\u0664\u0665\u0666")
+    p.click("#form-register button[type=submit]"); settle("location.hash === '#/dashboard'"); p.click("#nav-logout")
+    check(S, "a pass phrase set on an Arabic keyboard signs in with the same digits in Latin", sign_in("n@example.com", "abc123456"))
+    old = "abc\u0661\u0662\u0663\u0664\u0665\u0666"
+    account = {"name": "قديم", "email": "o@example.com", "plan": 0, "status": "active", "createdAt": "2026-12-01T00:00:00Z", "iter": 310000,
+               "salt": "00" * 16, "hash": hashlib.pbkdf2_hmac("sha256", old.encode(), bytes(16), 310000).hex()}
+    fresh("nokhatha.html#/login", [["nokhatha-users-v1", {"o@example.com": account}]])
+    check(S, "an account made before with Arabic digits still opens with them", sign_in("o@example.com", old))
+    session = ["nokhatha-session-v1", {"email": "o@example.com", "exp": 4102444800000}]
+    fresh("nokhatha.html#/dashboard", [["nokhatha-users-v1", {"o@example.com": dict(account, status="suspended")}], session])
+    check(S, "an account suspended while signed in is taken to the sign-in screen, and told why",
+          p.evaluate("location.hash") == "#/login" and "موقوف" in said() and p.evaluate("localStorage.getItem('nokhatha-session-v1')") is None,
+          f"{p.evaluate('location.hash')} {said()}")
+    check(S, "the portal's end has no link to a password box", p.locator('footer a[href="admin.html"]').count() == 0)
+
+    # ── a filing, its years, and a copy restored over it
+    def order(n, day):
+        return {"id": f"ORD-000{n}", "customer": "أ", "amount": 100, "status": 3, "createdAt": f"{day}T09:00:00Z"}
+
+    fresh("nizam.html#/xbrl", [["nokhatha-delivery-orders-v1", [order(1, "2025-03-01"), order(2, "2026-03-01")]]])
+    p.click("#xbrl-derive"); p.wait_for_timeout(250)
+    check(S, "orders of two years are not added into one filing: the year is asked for",
+          p.input_value("[name=revenue]") in ("", "0") and "أكثر من سنة" in said() and p.evaluate("document.activeElement.name") == "periodEnd",
+          f"{p.input_value('[name=revenue]')!r} {said()}")
+    fresh("nizam.html#/position")
+    p.evaluate("Nokhatha.import({draft: null, safi: []}, {merge: true})")
+    go("nizam.html#/xbrl"); p.evaluate("document.querySelectorAll('#xbrl-form details').forEach(d => d.open = true)")
+    p.fill("#xbrl-form [name=cash]", "500"); p.wait_for_timeout(1200); go("nizam.html#/position")
+    copy = json.dumps({"safi": [], "orders": [], "couriers": [], "reports": [], "draft": {"cash": "900", "entity": "الأخرى"}}).encode()
+    p.set_input_files("#backup-file", files=[{"name": "copy.json", "mimeType": "application/json", "buffer": copy}]); p.wait_for_timeout(500)
+    check(S, "a filing in a copy that is not restored over the one being typed is said to be left out", "لم تُستعد" in said(), said())
+
+    fresh("nizam.html#/delivery", [["nokhatha-delivery-couriers-v1", [{"name": "Mohammed Abdulrahman Al-Mutairi", "phone": "99990000"}]],
+                                   ["nokhatha-delivery-orders-v1", [dict(order(1, "2026-12-29"), status=1, courier="Mohammed Abdulrahman Al-Mutairi")]]])
+    way = p.evaluate("[getComputedStyle(document.querySelector('.assign select')).direction, getComputedStyle(document.querySelector('.assign select')).paddingLeft]")
+    check(S, "a courier's English name is read from the left, so it is cut at its end and not its start, clear of the arrow",
+          way[0] == "ltr" and float(way[1][:-2]) >= 32, str(way))
+    check(S, "none of this raised an error", not errs, str(errs[:2])); c.close()
+
+    # ── the console: its pass phrase, its half hour, a full device
+    def console(script=""):
+        c = br.new_context(service_workers="block", **view); p = c.new_page(); p.on("pageerror", lambda e: errs.append(str(e)))
+        p.clock.install(time="2026-12-30T09:00:00Z")
+        if script:
+            p.add_init_script(script)
+        p.goto(f"{BASE}/admin.html", wait_until="load")
+        return c, p
+
+    def enter(p, word, again=False):
+        p.fill("#gate-form [name=pass]", word)
+        if again:
+            p.fill("#gate-form [name=confirm]", word)
+        p.click("#gate-btn")
+        settle("document.getElementById('shell').classList.contains('on') || document.getElementById('gate-err').textContent.includes('غير')", p)
+        return p.is_visible("#shell")
+
+    c, p = console()
+    enter(p, "suite-pass-\u0661\u0662\u0663\u0664", True); p.click("#btn-logout"); p.wait_for_load_state("load"); p.wait_for_timeout(300)
+    check(S, "a console pass phrase set with Arabic digits opens with Latin ones", enter(p, "suite-pass-1234")); c.close()
+    c, p = console()
+    enter(p, "suite-pass-1234", True)
+    p.clock.fast_forward("31:00"); p.wait_for_timeout(400)
+    check(S, "a console left open with nobody pressing is put away after half an hour, and keeps no pass phrase",
+          p.is_visible("#gate") and not p.is_visible("#shell") and p.input_value("#gate-form [name=pass]") == "",
+          f"gate {p.is_visible('#gate')}, shell {p.is_visible('#shell')}")
+    check(S, "and it opens again with the pass phrase", enter(p, "suite-pass-1234")); c.close()
+    c, p = console("const put = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'almuhallab-admin-session-v1') throw new Error('full'); return put.call(this, k, v); };")
+    enter(p, "suite-pass-1234", True); p.locator("#tabs button").nth(1).click(); p.wait_for_timeout(400)
+    check(S, "with the device full the console stays open at the first press", p.is_visible("#shell"))
+    check(S, "none of the console's part raised an error", not errs, str(errs[:2])); c.close()
+
+    # ── a new version arriving on a signal that drops must not take the tools' page with it
+    drop = threading.Event()
+
+    class Half(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            if drop.is_set() and self.path.startswith("/nizam.html"):
+                self.send_response(503); self.end_headers(); return
+            if drop.is_set() and self.path.startswith("/sw.js"):
+                body = re.sub(r'var CACHE = "[^"]+"', 'var CACHE = "nokhatha-next"', (ROOT / "sw.js").read_text()).encode()
+                self.send_response(200); self.send_header("Content-Type", "text/javascript"); self.end_headers(); self.wfile.write(body); return
+            super().do_GET()
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", PORT + 61), functools.partial(Half, directory=str(ROOT)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    c = br.new_context(**view); p = c.new_page()
+    p.goto(f"http://127.0.0.1:{PORT + 61}/nokhatha.html", wait_until="load")
+    kept = "async () => { const r = []; for (const k of await caches.keys()) r.push([k, !!(await (await caches.open(k)).match('nizam.html'))]); return r; }"
+    settle("navigator.serviceWorker.controller !== null", p); p.wait_for_timeout(500)
+    before = p.evaluate(kept)
+    drop.set(); p.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update())")
+    after = []
+    for _ in range(80):
+        after = p.evaluate(kept)
+        if [k for k, _ in after] == ["nokhatha-next"]:
+            break
+        p.wait_for_timeout(250)
+    check(S, "a new version that could not fetch the tools keeps the page the old one had",
+          len(before) == 1 and before[0][1] and after == [["nokhatha-next", True]], f"{before} then {after}")
+    c.close(); srv.shutdown(); srv.server_close()
 
 
 def kept_checks(br):

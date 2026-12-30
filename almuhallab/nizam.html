@@ -405,6 +405,7 @@
        pushed it over the edge */
     .assign { flex-direction: row; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
     .assign select { min-width: 0; height: 40px; padding-block: 4px; font-size: var(--t-small); }
+    select[dir="ltr"] { padding-left: 40px; padding-right: 12px; text-align: right; }   /* its arrow stays on the left, clear of the name */
     /* a finger's size, and 16px: a phone zooms into a field with smaller words in it */
     @media (pointer: coarse) { .assign select { height: 44px; font-size: var(--t-body); } }
     #toast button { min-height: 44px; margin-block: -12px; padding: 0 12px; border: 0; background: none; color: var(--amber);
@@ -1118,7 +1119,8 @@
       t.appendChild(b);
     }
     clearTimeout(tT);
-    tT = setTimeout(hush, label === "تراجع" ? 8000 : act ? 4000 : 2600);
+    /* a long sentence stays long enough to be read */
+    tT = setTimeout(hush, Math.max(label === "تراجع" ? 8000 : act ? 4000 : 2600, Math.min(m.length * 60, 10000)));
   }
   function hush() { el("toast").classList.remove("on", "act", "undo"); }
 
@@ -1533,6 +1535,16 @@
       return s + (o.status === DELIVERED && day >= days[0] && day <= days[1] ? o.amount : 0);
     }, 0);
     var year = days ? (d.period === "FY" ? "السنة" : "الفترة") + " المنتهية في " + dated(days[1]) : "";
+    /* with no year typed, orders of two years and more would be added into one filing: ask for it */
+    var years = {}, ask = "";
+    if (!days) orders().forEach(function (o) {
+      var t = new Date(o.createdAt);
+      if (o.status === DELIVERED && !isNaN(t)) years[today(t).slice(0, 4)] = 1;
+    });
+    if (Object.keys(years).length > 1) {
+      made = 0; ask = "طلباتك من أكثر من سنة، فاكتب «نهاية السنة المالية» أولاً لتُحسب إيراداتها";
+      unfold(xf.periodEnd); xf.periodEnd.focus();
+    }
     [["investments", p.nonCurrentAssets, "الاستثمارات"], ["revenue", made, "الإيرادات"]].forEach(function (x) {
       /* nothing in the records is not a zero: it used to be written over a figure typed by hand */
       if (!x[1]) return;
@@ -1541,10 +1553,10 @@
       put.push({ field: i, was: old, now: now, said: x[2] + " " + kwd(x[1]) + (Number(old) && fils(old - x[1]) ? " بدل " + kwd(old) : "") });
     });
     var none = "لا طلبات مسلّمة في " + year;
-    if (!put.length) { toast(p.revenue ? none : "لا أسهم في صافي ولا طلبات مسلّمة بعد"); return; }
+    if (!put.length) { toast(ask || (p.revenue ? none : "لا أسهم في صافي ولا طلبات مسلّمة بعد")); return; }
     recalc(); if (checked) xvalidate(); saveDraft();
     toast("من سجلاتك: " + put.map(function (x) { return x.said; }).join("، و") +
-      (made ? ". الطلبات: " + (year || "كلها، فنهاية السنة غير محددة") : p.revenue ? ". و" + none : ""), "تراجع", function () {
+      (made ? ". الطلبات: " + (year || "كلها، فنهاية السنة غير محددة") : ask ? ". و" + ask : p.revenue ? ". و" + none : ""), "تراجع", function () {
       /* those two lines, and only while they hold what was put there: whatever was typed
          meanwhile is not taken back with them */
       put.forEach(function (x) { if (x.field.value === x.now) { x.field.value = x.was; x.field.classList.remove("derived"); } });
@@ -1794,10 +1806,16 @@
     var l = cs.map(function (c) { return c.name; });
     return has && l.indexOf(has) < 0 ? l.concat(has) : l;
   }
+  /* a courier's name written in Latin letters is read from the left, or the narrow field cut its
+     first letters off: «…bdulrahman» */
+  function latinName(n) { return /^[^\u0600-\u06ff]*[A-Za-z]/.test(n); }
+  function readsFrom(sel) { sel.dir = latinName(sel.value) ? "ltr" : "rtl"; }
+  el("del-courier").addEventListener("change", function () { readsFrom(this); });
+  el("del-form").addEventListener("reset", function () { setTimeout(function () { readsFrom(el("del-courier")); }); });
   /* a courier is usually chosen after the order arrives, not while it is typed */
   function assign(o, cs) {
     if (o.status >= DELIVERED || !(cs.length || o.courier)) return "";
-    return '<label class="assign">المندوب <select data-assign="' + esc(o.id) + '"><option value="">بلا مندوب</option>' +
+    return '<label class="assign">المندوب <select data-assign="' + esc(o.id) + '"' + (latinName(o.courier) ? ' dir="ltr"' : "") + '><option value="">بلا مندوب</option>' +
       named(cs, o.courier).map(function (n) { return "<option" + (n === o.courier ? " selected" : "") + ' value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("") +
       "</select></label>";
   }
@@ -1821,7 +1839,7 @@
     var cs = couriers();
     var sel = el("del-courier"), keep = sel.value;
     sel.innerHTML = '<option value="">بلا مندوب</option>' + named(cs, keep).map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
-    sel.value = keep;
+    sel.value = keep; readsFrom(sel);
     el("del-couriers").innerHTML = cs.length
       ? cs.map(function (c, i) {
           return '<span class="status">' + ic("delivery") + " <span>" + esc(c.name) + ' · <bdi dir="ltr">' + esc(c.phone) + "</bdi></span>" +
@@ -1868,6 +1886,7 @@
     var f = el("del-form"); f.reset(); fixing = o.id;
     f.courier.innerHTML = '<option value="">بلا مندوب</option>' + named(couriers(), o.courier).map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
     ORDER.forEach(function (k) { f[k].value = o[k]; });
+    readsFrom(f.courier);
     el("del-add-title").textContent = "تعديل طلب " + o.customer; el("del-save").textContent = "حفظ التعديل"; el("del-cancel").hidden = false;
     el("del-add").open = true; show("del-add"); f.customer.focus({ preventScroll: true });
   }
@@ -2476,12 +2495,20 @@
       var mine = holdings(), left = (Array.isArray(data.safi) ? data.safi : []).filter(function (h) {
         return h && mine.some(function (x) { return x.ticker === cleanTicker(h.ticker || "") && (x.qty !== Number(h.qty) || x.cost !== Number(h.cost)); });
       }).map(function (h) { return cleanTicker(h.ticker); });
+      /* a filing in the copy is not put over figures already in the form, and that has to be said */
+      var here = draftOf(), empty = JSON.parse(blank);
       var r = window.Nokhatha.import(data, { merge: true });
       if (!r.ok) { toast(r.error); return; }
+      var passed = !r.value.draft && !!data.draft && typeof data.draft === "object" && Object.keys(data.draft).some(function (k) {
+        var v = data.draft[k];
+        return Object.prototype.hasOwnProperty.call(here, k) && v !== "" && v !== null && String(v) !== String(here[k]) && String(v) !== String(empty[k]);
+      });
       var came = [r.value.added ? ar(r.value.added, "سجل", "سجلان", "سجلات", "سجل واحد") : "", r.value.draft ? "مسودة الميزانية" : ""].filter(Boolean).join(" و");
       var other = !left.length ? "" : left.length > 3 ? ar(left.length, "شركة", "شركتان", "شركات") + " بأرقام أخرى بقيت كما هي عندك"
         : left.join(" و") + (left.length > 1 ? " بأرقام أخرى، وبقيت كما هي عندك" : " بأرقام أخرى، وبقي كما هو عندك");
-      toast(came ? "أُضيف " + came + (other ? ". وفي النسخة " + other : "") : other ? "في النسخة " + other : "كل ما في النسخة موجود عندك",
+      var said = came ? "أُضيف " + came + (other ? ". وفي النسخة " + other : "") : other ? "في النسخة " + other : passed ? "" : "كل ما في النسخة موجود عندك";
+      var kept_out = "مسودة الميزانية في النسخة لم تُستعد لأن في النموذج أرقاماً: اضغط «ابدأ من جديد» ثم استعد النسخة مرة أخرى";
+      toast(passed ? (said ? said + ". و" : "") + kept_out : said,
         other ? "عرض" : "", other && function () { location.hash = "#/safi"; route(); show("safi-list"); });
     };
     rd_.readAsText(file);

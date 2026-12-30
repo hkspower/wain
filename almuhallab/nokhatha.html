@@ -520,7 +520,7 @@
   <footer>
     <div class="foot">
       <p>النوخذة، أحد أنظمة <a href="index.html">المهلب كود</a>. صُنع في الكويت.</p>
-      <nav aria-label="روابط أخرى"><a href="https://wa.me/96565894110" rel="noopener">مساعدة على واتساب</a> <a href="#/pricing">ما يشمله</a> <a href="admin.html">لوحة الإدارة</a></nav>
+      <nav aria-label="روابط أخرى"><a href="https://wa.me/96565894110" rel="noopener">مساعدة على واتساب</a> <a href="#/pricing">ما يشمله</a></nav>
     </div>
   </footer>
 
@@ -607,6 +607,8 @@
         if (!s) return null;
         var u = readUsers()[s.email];
         if (!u) return null;
+        /* suspended in the console while signed in: the session ends here, and they are told why */
+        if (u.status === "suspended") { setSession(null); toast("هذا الحساب موقوف\u00a0— تواصل مع الدعم."); return null; }
         // Accounts created before the system became free may carry a plan index
         // that no longer exists. Storage is untrusted input: clamp on read, or
         // PLANS[u.plan] is undefined and the dashboard throws.
@@ -672,6 +674,9 @@
         delete locks[email]; writeLocks(locks);
       }
 
+      /* a password or an address typed on an Arabic keyboard holds the same digits */
+      function latin(s) { return String(s).replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 1632; })
+        .replace(/[\u06f0-\u06f9]/g, function (d) { return d.charCodeAt(0) - 1776; }); }
       var EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 
       /* ---------- ui helpers ---------- */
@@ -683,7 +688,7 @@
       function toast(msg) {
         toastEl.textContent = msg; toastEl.classList.add("on");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { toastEl.classList.remove("on"); }, 1800);
+        toastTimer = setTimeout(function () { toastEl.classList.remove("on"); }, Math.max(2600, msg.length * 60));
       }
 
       function unitCard(mcp) {
@@ -843,8 +848,9 @@
       document.getElementById("form-register").addEventListener("submit", function (e) {
         e.preventDefault();
         var f = e.target, err = document.getElementById("register-error");
+        f.email.value = latin(f.email.value);
         var email = f.email.value.trim().toLowerCase();
-        var password = f.password.value;
+        var password = latin(f.password.value);
         err.textContent = "";
         if (!valid(f)) return;
         if (!EMAIL_RE.test(email)) { mark(f.email, "اكتب بريداً صحيحاً مثل name@example.com"); f.email.focus(); return; }
@@ -873,8 +879,16 @@
       document.getElementById("form-login").addEventListener("submit", function (e) {
         e.preventDefault();
         var f = e.target, err = document.getElementById("login-error");
+        f.email.value = latin(f.email.value);
         var email = f.email.value.trim().toLowerCase();
-        var password = f.password.value;
+        /* as Latin digits first, which is how an account is made; then as typed, for one made before that */
+        var tries = [latin(f.password.value)];
+        if (tries[0] !== f.password.value) tries.push(f.password.value);
+        function matches(i) {
+          return hashPassword(tries[i], user.salt).then(function (hash) {
+            return safeEqual(hash, user.hash) || (i + 1 < tries.length && matches(i + 1));
+          });
+        }
         err.textContent = "";
         if (!valid(f)) return;
         var lockedFor = lockCheck(email);
@@ -901,13 +915,11 @@
         btn.disabled = true;
         var check;
         if (user.salt && user.hash) {
-          check = hashPassword(password, user.salt).then(function (hash) {
-            return safeEqual(hash, user.hash);
-          });
+          check = matches(0);
         } else if (user.pw) {
           // Legacy prototype account: verify old hash, then upgrade to PBKDF2 in place.
-          var ok = safeEqual(legacyObscure(password), String(user.pw));
-          check = !ok ? Promise.resolve(false) : hashPassword(password, (user.salt = newSalt())).then(function (hash) {
+          var ok = tries.some(function (t) { return safeEqual(legacyObscure(t), String(user.pw)); });
+          check = !ok ? Promise.resolve(false) : hashPassword(tries[0], (user.salt = newSalt())).then(function (hash) {
             user.hash = hash; user.iter = PBKDF2_ITER; delete user.pw;
             users[email] = user; writeUsers(users);
             return true;

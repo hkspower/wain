@@ -3,7 +3,7 @@
    other same-origin files are served from cache and refreshed in the background. */
 "use strict";
 
-var CACHE = "nokhatha-v52";
+var CACHE = "nokhatha-v53";
 var ASSETS = [
   "./",
   "index.html",
@@ -50,7 +50,17 @@ self.addEventListener("install", function (event) {
 
 self.addEventListener("activate", function (event) {
   event.waitUntil(
-    caches.keys().then(function (keys) {
+    // A file the install could not fetch (a signal that drops half way) is carried over from the
+    // copy before it: the old copy was deleted here, and the tools no longer opened offline.
+    caches.open(CACHE).then(function (fresh) {
+      return Promise.all(ASSETS.map(function (url) {
+        return fresh.match(url).then(function (hit) {
+          return hit || caches.match(url).then(function (old) { if (old) return fresh.put(url, old); });
+        });
+      }));
+    }).catch(function () {}).then(function () {
+      return caches.keys();
+    }).then(function (keys) {
       return Promise.all(
         keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })
       );

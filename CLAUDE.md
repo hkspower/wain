@@ -286,6 +286,13 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   An order is known by the moment it came, not its number, since every phone starts at
   `ORD-0001`: a second one with the number takes the next. A share is known by its symbol and
   stays as it is here. What was left alone is said (`kept_checks`).
+- **What using it found** («improve ux ui», pinned by `use_checks`): digits typed on an Arabic
+  keyboard open an account or the console as the Latin ones do (an account made before opens as
+  typed too); an account suspended while signed in is signed out and told why; with no year typed,
+  orders of two years are not added into a filing; a draft in a copy that is not restored is said
+  to be left out; a Latin courier name is read from the left; a console left open is put away
+  after half an hour; and `sw.js` carries over from the old copy any file the new one could not
+  fetch.
 - **A long list opens short, and what leads into it lands on its own record**: the log shows the
   open orders and the latest thirty, the console fifty rows, and the rest at a press.
 - **The console says what it is about to do, and to whom**, then says it was done only after it was
@@ -369,7 +376,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   because otherwise it is the next thing to go quietly blind.
 - Verify in a real browser (Playwright, with `design/_browser.py` to find the preinstalled
   Chromium: its build number changes with the container).
-- `python3 design/test_suite.py` is the full system test — 893 checks (the last one fails if the page's figure differs) covering
+- `python3 design/test_suite.py` is the full system test — 907 checks (the last one fails if the page's figure differs) covering
   token consistency and contrast, SAFI/XBRL/delivery arithmetic, generated
   artefacts, auth, hostile input, storage tampering, offline, layout, and the mobile shell
   (bottom tab bar, 16px inputs, 44px touch targets, [hidden] integrity). Run it
