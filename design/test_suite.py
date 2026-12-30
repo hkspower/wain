@@ -1007,7 +1007,8 @@ def home_checks(pg):
         full: Math.round(r.left) === 0 && Math.round(r.width) === document.documentElement.clientWidth }; }""")
     check(S, "the claim is black on the white page", hero["bg"] == "rgba(0, 0, 0, 0)" and hero["full"]
           and hero["ink"] == "rgb(17, 19, 23)", str(hero))
-    check(S, "and it is set large", hero["size"] >= 56, f'{hero["size"]}px')
+    # reduced by about a fifth (owner, 2026-12-30, «reduce large text and icons»): still the largest words on the page
+    check(S, "and it is set large", hero["size"] >= 44, f'{hero["size"]}px')
     for heading in ("خدماتنا", "أعمالنا", "لماذا المهلب كود", "أسئلة قبل أن تطلب", "عندك فكرة؟"):
         check(S, f"the page carries: {heading}", heading in " ".join(pg.eval_on_selector_all("main h2, footer h2", "n=>n.map(e=>e.innerText)")))
     # المهلب is the company; النوخذة is the unified system it built and runs
@@ -1363,7 +1364,7 @@ def home_checks(pg):
     check(S, "each service drawing is described for screen readers",
           all(c["role"] == "img" and "رسم" in (c["label"] or "") for c in svc), str(svc))
     check(S, "service scenes are all drawn at the one height",
-          len({c["h"] for c in svc}) == 1 and 200 <= svc[0]["h"] <= 240, str([c["h"] for c in svc]))
+          len({c["h"] for c in svc}) == 1 and 150 <= svc[0]["h"] <= 200, str([c["h"] for c in svc]))
     # motion is additive: the parts move, but nothing is hidden until it moves,
     # so reduced motion, print and a screenshot all read the same explanation
     hidden = pg.evaluate("""(() => {

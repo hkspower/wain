@@ -84,7 +84,7 @@ SCALE = """
          Arabic letters are a seventh taller than most faces' at the same size, so 16px here
          is what 18 was */
       --t-cap: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-name: 20px; --t-head: 24px;
-      --t-title: clamp(30px, calc(25px + 1.2vw), 40px);
+      --t-title: clamp(26px, calc(22px + 1vw), 32px);
       /* three line spacings: 1.6 for everything (set on body), these two for what is not */
       --lh-head: 1.5;      /* a heading, a label, a button: the letters are tall, and a line's dots hang to the next */
       --lh-text: 1.75;     /* a paragraph */

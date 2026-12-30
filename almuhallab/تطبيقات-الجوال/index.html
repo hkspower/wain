@@ -128,7 +128,7 @@
       --sans: "Alexandria", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       --t-cap: 13px; --t-small: 14px; --t-body: 16px; --t-lead: 18px; --t-name: 20px; --t-head: 24px;
-      --t-title: clamp(30px, calc(25px + 1.2vw), 40px);
+      --t-title: clamp(26px, calc(22px + 1vw), 32px);
       --lh-head: 1.5;
       --lh-text: 1.75;
       --side: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
@@ -236,7 +236,7 @@
     .hero h1 { margin: 0; }
     .hero .lead { margin: 16px 0 0; max-width: 60ch; font-size: clamp(18px, 1.6vw, 20px); line-height: var(--lh-text); }
     .duo { display: grid; gap: 24px; }
-    .prompt { width: 1.1em; height: 1.1em; margin-inline: -.1em .3em; vertical-align: -.2em; fill: none; stroke: var(--amber); stroke-width: 2.8; }
+    .prompt { width: .85em; height: .85em; margin-inline: -.1em .3em; vertical-align: -.1em; fill: none; stroke: var(--amber); stroke-width: 2.8; }
     .cur { display: inline-block; width: .46em; height: 1em; margin-inline-start: .2em; vertical-align: -.14em; background: var(--amber); }
     .send { display: flex; min-height: 64px; padding-inline: 16px; font-size: var(--t-name); }
     .send .ic { --s: 24; }
@@ -285,7 +285,7 @@
     footer { --ring: var(--amber); border-radius: 32px 32px 0 0; background: var(--black); color: var(--on-black-soft); font-size: var(--t-small); }
     footer > * { width: calc(100% - 2 * var(--side)); max-width: 1020px; margin: 0 auto; }
     .end { display: grid; gap: 20px 24px; padding-block: 40px 24px; }
-    .end h2 { margin: 0; color: var(--on-black); font-size: clamp(32px, 8.4vw, 48px); line-height: inherit; }
+    .end h2 { margin: 0; color: var(--on-black); font-size: clamp(28px, 7vw, 40px); line-height: inherit; }
     .end .tip { margin: 4px 0 0; font-size: var(--t-lead); }
     .channels { border-block: 1px solid var(--ord-4); }
     .channel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 56px; padding: 8px 0; color: inherit; }
@@ -338,7 +338,7 @@
     @media (min-width: 1001px) {
       .end { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 80px 56px; }
       .end > :first-child { grid-column: span 2; }
-      .end h2 { font-size: clamp(46px, 5.3vw, 58px); }
+      .end h2 { font-size: clamp(38px, 4.6vw, 46px); }
       .end .tip { margin-top: 12px; }
       .fbrand { grid-column: auto; display: block; padding: 0; }
       .fbrand p { margin-top: 16px; }
@@ -375,7 +375,7 @@
       .hero { padding-top: 24px; }
       @media (max-height: 700px) {
         .hero { padding-top: 16px; }
-        .hero h1 { font-size: clamp(36px, 9.6vw, 60px); }
+        .hero h1 { font-size: clamp(30px, 8.6vw, 46px); }
         .hero .lead { margin-top: 4px; }
       }
       .hero .lead { margin-top: 8px; }

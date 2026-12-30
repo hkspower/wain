@@ -379,7 +379,7 @@ def page(p):
     b = body(p)
     seen = vocabulary(b + "<script>'scrolled ordering'</script>")      # and the two classes its script puts on the page
     css = bare(shared_css.whole() + HOME[HOME.index(shared_css.CLOSE):HOME.index("</style>")])
-    for larger in (" font-size: clamp(36px, 11.4vw, 60px);", ".duo h1 { font-size: clamp(46px, 5.3vw, 58px); }"):
+    for larger in (" font-size: clamp(30px, 9vw, 46px);", ".duo h1 { font-size: clamp(38px, 4.6vw, 46px); }"):
         assert css.count(larger) == 1, f"the first page's title says its size another way now: {larger}"
         css = css.replace(larger, "")      # these pages' own title is smaller, and OWN says so
     css = still(css)
