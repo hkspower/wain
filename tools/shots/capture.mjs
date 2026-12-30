@@ -119,7 +119,7 @@ for (const shot of list) {
   } else {
     if (!started) {
       await page.click("text=START ENGINE");
-      await page.waitForFunction(() => !!window.__grnDebug, null, { timeout: 180000 });
+      await page.waitForFunction(() => !!window.__grnDebug, null, { timeout: 1200000 });
       // Let the streamed assets land: authored shells, wheels, palm
       // crowns and the reflection probe all arrive after "ready".
       await page.waitForTimeout(4000);
