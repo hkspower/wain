@@ -14,6 +14,10 @@
  *
  *   node website/tools/check-contrast.mjs [http://127.0.0.1:8080/?api=…]
  *
+ * ⚠ يُرسل طلبًا حقيقيًّا إلى الخادم الذي يشير إليه `?api=`، فشغّله على محلّيّ
+ * لا على المنشور. ولكلّ عميلٍ حدٌّ لعدد الطلبات، فالتشغيلات المتكرّرة على
+ * خادمٍ واحدٍ تُرفض بعد حدّها.
+ *
  * يحتاج متصفّحًا: `CHROMIUM_PATH` أو ما يجده Playwright. ويخرج بحالة
  * غير صفرية إن سقط زوجٌ واحد، فيصلح أن يُوضع في مسار نشرٍ آليّ.
  */
@@ -63,15 +67,17 @@ async function sample(page) {
       return cs(document.body).backgroundColor;
     };
 
+    /* الصنفُ الغائب لا يُسقَط بصمت: يُسجَّل غيابه، فيُفشل الحارس إن لم يُقَس
+       الصنف في ثيمةٍ كاملة. وإلّا صار تغيير اسم صنفٍ في الـCSS يُخرج زوجه من
+       الفحص ويبقى الحارس يقول «كلّها فوق الحدّ». */
     const text = (name, sel, bgSel) => {
-      const el = q(sel); if (!el) return;
-      const on = bgSel ? q(bgSel) : el;
-      if (!on) return;
+      const el = q(sel), on = bgSel ? q(bgSel) : el;
+      if (!el || !on) return out.push({ name, missing: true });
       out.push({ name, fg: cs(el).color, bg: bgOf(on), min: 4.5 });
     };
     const edge = (name, sel, bgSel) => {
-      const el = q(sel); if (!el) return;
-      const on = q(bgSel); if (!on) return;
+      const el = q(sel), on = q(bgSel);
+      if (!el || !on) return out.push({ name, missing: true });
       out.push({ name, fg: cs(el).borderTopColor, bg: bgOf(on), min: 3 });
     };
     text('متن الوكيل', '.vo-msg--agent');
@@ -120,13 +126,20 @@ for (const scheme of ['light', 'dark']) {
   const send = await page.$('#voSubmit:not([hidden])');
   if (send) {
     await send.click();
-    await page.waitForSelector('#voDone:not([hidden])', { timeout: 10000 }).catch(() => {});
+    /* الطلب يُرسل إلى الخادم؛ فإن ردّ برفض (٤٢٩ حدّ المحاولات) لم تظهر شاشة
+       التأكيد، ولا تُقاس ألوانها — وهذا يُقال صراحةً، لا يُحمَل على الصنف. */
+    const shown = await page.waitForSelector('#voDone:not([hidden])', { timeout: 10000 }).then(() => true, () => false);
+    if (!shown) console.log('  · شاشة التأكيد لم تظهر: الطلب لم يُقبل (حدّ المحاولات أو خطأ في الخادم)');
     rows.push(...await sample(page));
   }
 
   console.log(`\n══ ${scheme === 'light' ? 'الثيمة الفاتحة' : 'الثيمة الداكنة'} ══`);
   const seen = new Set();
+  const asked = new Set();                             // كلّ صنفٍ طُلب قياسه
+  const measured = new Set();                          // وما قِيس منه فعلًا
   for (const r of rows) {
+    asked.add(r.name);
+    if (r.missing) continue;                           // غائب في هذه الحالة
     const key = r.name + r.fg + r.bg;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -135,12 +148,18 @@ for (const scheme of ['light', 'dark']) {
     const value = ratio(flatten(nums(r.fg), bg), bg);
     const ok = value >= r.min;
     checked += 1;
+    measured.add(r.name);
     if (!ok) failed += 1;
     console.log(`  ${ok ? '✓' : '✗'} ${r.name}: ${value.toFixed(2)} (الحدّ ${r.min})`);
+  }
+  for (const name of asked) {
+    if (measured.has(name)) continue;
+    failed += 1;
+    console.log(`  ✗ ${name}: لم يُقَس في هذه الثيمة — الصنف غاب من الصفحة أو تغيّر اسمه`);
   }
   await ctx.close();
 }
 
 await browser.close();
-console.log(`\n${failed ? `✗ ${failed} من ${checked} دون الحدّ` : `✓ ${checked} زوجًا كلّها فوق الحدّ`}`);
+console.log(`\n${failed ? `✗ ${failed} إخفاقًا: دون الحدّ، أو صنفٌ لم يُقَس` : `✓ ${checked} زوجًا كلّها فوق الحدّ`}`);
 process.exit(failed ? 1 : 0);
