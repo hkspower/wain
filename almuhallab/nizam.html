@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8" />
@@ -699,7 +699,7 @@
       <a class="brand" href="nokhatha.html">
         <div><h1>النوخذة</h1><small>النظام الموحد</small></div>
       </a>
-      <nav class="site">
+      <nav class="site" aria-label="الانتقال بين المواقع">
         <a href="index.html" class="wide">المهلب كود</a>
         <a href="nokhatha.html">الرئيسية</a>
       </nav>
@@ -716,8 +716,8 @@
     </header>
 
     <nav class="tabs" id="tabs" aria-label="الأدوات">
-    <button data-tab="position"><svg class="ic" aria-hidden="true"><use href="#i-blocks"/></svg><span>المركز<span class="wide"> المالي</span></span></button>
-    <button data-tab="safi"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>صافي</button>
+    <button type="button" data-tab="position"><svg class="ic" aria-hidden="true"><use href="#i-blocks"/></svg><span>المركز<span class="wide"> المالي</span></span></button>
+    <button type="button" data-tab="safi"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>صافي</button>
     <details class="plus" id="plus">
       <summary aria-label="إضافة سجل"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></summary>
       <div class="sheet">
@@ -725,9 +725,9 @@
         <a href="#/delivery" data-show="del-add"><span class="ico press"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg></span> طلب جديد</a>
       </div>
     </details>
-    <button data-tab="delivery"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg>التوصيل</button>
-    <button data-tab="xbrl"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg>الميزانية</button>
-    <button data-tab="social" class="wide"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>التواصل</button>
+    <button type="button" data-tab="delivery"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg>التوصيل</button>
+    <button type="button" data-tab="xbrl"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg>الميزانية</button>
+    <button type="button" data-tab="social" class="wide"><svg class="ic" aria-hidden="true"><use href="#i-chat"/></svg>التواصل</button>
     </nav>
   </div>
 
@@ -781,9 +781,9 @@
       <details class="drop adder" id="safi-add">
       <summary><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><h2 id="safi-add-title">إضافة سهم</h2><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <form class="entry" id="safi-form" autocomplete="off">
-        <label>رمز السهم <input name="ticker" required maxlength="12" placeholder="ZAIN"
+        <label>رمز السهم <input type="text" name="ticker" required maxlength="12" placeholder="ZAIN"
           autocapitalize="characters" /></label>
-        <label class="long">اسم الشركة <input name="name" maxlength="80" placeholder="اختياري" /></label>
+        <label class="long">اسم الشركة <input type="text" name="name" maxlength="80" placeholder="اختياري" /></label>
         <label>الكمية <input name="qty" type="number" min="1" max="1000000000" step="1" inputmode="numeric" required placeholder="1000" /></label>
         <label>التكلفة (فلس) <input name="cost" type="number" min="0" max="10000000" step="0.001" inputmode="decimal" required placeholder="850" /></label>
         <label>السعر (فلس) <input name="price" type="number" min="0" max="10000000" step="0.001" inputmode="decimal" required placeholder="900" /></label>
@@ -795,16 +795,16 @@
       <div class="table-wrap cards" id="safi-list">
         <table>
           <thead><tr>
-            <th>الرمز</th><th>الشركة</th><th>الكمية</th><th>التكلفة (فلس)</th><th>السعر (فلس)</th>
-            <th>القيمة (د.ك)</th><th>الربح/الخسارة (د.ك)</th><th>%</th><th></th>
+            <th scope="col">الرمز</th><th scope="col">الشركة</th><th scope="col">الكمية</th><th scope="col">التكلفة (فلس)</th><th scope="col">السعر (فلس)</th>
+            <th scope="col">القيمة (د.ك)</th><th scope="col">الربح/الخسارة (د.ك)</th><th scope="col">%</th><th scope="col"></th>
           </tr></thead>
           <tbody id="safi-rows"></tbody>
         </table>
         <div class="empty" id="safi-empty">المحفظة فارغة&nbsp;— أضف أول سهم من النموذج أعلاه.</div>
       </div>
       <div class="row" id="safi-tools">
-        <button class="btn" id="safi-export"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> تصدير كشف CSV</button>
-        <button class="btn" id="safi-print"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg> طباعة</button>
+        <button type="button" class="btn" id="safi-export"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> تصدير كشف CSV</button>
+        <button type="button" class="btn" id="safi-print"><svg class="ic" aria-hidden="true"><use href="#i-print"/></svg> طباعة</button>
       </div>
     </section>
 
@@ -817,7 +817,7 @@
         وتقدّمه بنفسك عبر بوابة وزارة التجارة والصناعة.
       </p>
       <div class="row">
-        <button class="btn primary" id="xbrl-derive"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> املأ من سجلاتي</button>
+        <button type="button" class="btn primary" id="xbrl-derive"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> املأ من سجلاتي</button>
         <span class="note" style="align-self:center">
           الاستثمارات من صافي، والإيرادات من طلبات السنة المسلّمة.
         </span>
@@ -831,8 +831,8 @@
         <details class="drop part" open>
           <summary><h3>المنشأة والفترة</h3><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="fields" role="group" aria-label="المنشأة والفترة">
-          <label>اسم الشركة كما في السجل <input name="entity" required maxlength="120" placeholder="شركة المهلب القابضة" /></label>
-          <label>رقم السجل التجاري <input name="crn" required maxlength="10" pattern="[0-9]{3,10}" data-say="أرقام فقط، من 3 إلى 10"
+          <label>اسم الشركة كما في السجل <input type="text" name="entity" required maxlength="120" placeholder="شركة المهلب القابضة" /></label>
+          <label>رقم السجل التجاري <input type="text" name="crn" required maxlength="10" pattern="[0-9]{3,10}" data-say="أرقام فقط، من 3 إلى 10"
             inputmode="numeric" placeholder="123456" /></label>
           <label class="long">الكيان القانوني
             <select name="legal">
@@ -935,7 +935,7 @@
       <h2>التقارير المحفوظة</h2>
       <div class="table-wrap cards">
         <table>
-          <thead><tr><th>المنشأة</th><th>السجل</th><th>النهاية</th><th>الأصول</th><th>الإيرادات</th><th>صافي الربح</th><th></th></tr></thead>
+          <thead><tr><th scope="col">المنشأة</th><th scope="col">السجل</th><th scope="col">النهاية</th><th scope="col">الأصول</th><th scope="col">الإيرادات</th><th scope="col">صافي الربح</th><th scope="col"></th></tr></thead>
           <tbody id="xbrl-rows"></tbody>
         </table>
         <div class="empty" id="xbrl-empty">لا توجد تقارير محفوظة بعد.</div>
@@ -950,10 +950,10 @@
       <details class="drop adder" id="del-add">
       <summary><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><h2 id="del-add-title">طلب جديد</h2><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <form class="entry" id="del-form" autocomplete="off">
-        <label>اسم العميل <input name="customer" required maxlength="80" placeholder="أم محمد" /></label>
-        <label>الهاتف <input name="phone" required maxlength="24" pattern="[0-9+ ]{7,15}" data-say="أرقام فقط، من 7 إلى 15 رقماً" inputmode="tel" placeholder="9XXXXXXX" /></label>
-        <label>العنوان <input name="address" required maxlength="160" placeholder="حولي، ق 2" /></label>
-        <label>الطلب <input name="items" required maxlength="160" placeholder="مجبوس ×2" /></label>
+        <label>اسم العميل <input type="text" name="customer" required maxlength="80" placeholder="أم محمد" /></label>
+        <label>الهاتف <input type="text" name="phone" required maxlength="24" pattern="[0-9+ ]{7,15}" data-say="أرقام فقط، من 7 إلى 15 رقماً" inputmode="tel" placeholder="9XXXXXXX" /></label>
+        <label>العنوان <input type="text" name="address" required maxlength="160" placeholder="حولي، ق 2" /></label>
+        <label>الطلب <input type="text" name="items" required maxlength="160" placeholder="مجبوس ×2" /></label>
         <label>المبلغ (د.ك) <input name="amount" type="number" min="0" max="1000000" step="0.001" inputmode="decimal" required placeholder="5.500" /></label>
         <label>المندوب <select name="courier" id="del-courier"><option value="">بلا مندوب</option></select></label>
         <div class="acts"><button class="btn primary" type="submit" id="del-save">إضافة الطلب</button><button class="btn" type="reset" id="del-cancel" hidden>إلغاء</button></div>
@@ -964,15 +964,15 @@
       <details class="drop adder" id="del-couriers-box">
       <summary><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg></span><h2 id="del-couriers-title">المناديب</h2><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <form class="entry" id="del-courier-form" autocomplete="off">
-        <label>الاسم <input name="cname" required maxlength="80" placeholder="سالم" /></label>
-        <label>الهاتف <input name="cphone" required maxlength="24" pattern="[0-9+ ]{7,15}" data-say="أرقام فقط، من 7 إلى 15 رقماً" inputmode="tel" placeholder="9XXXXXXX" /></label>
+        <label>الاسم <input type="text" name="cname" required maxlength="80" placeholder="سالم" /></label>
+        <label>الهاتف <input type="text" name="cphone" required maxlength="24" pattern="[0-9+ ]{7,15}" data-say="أرقام فقط، من 7 إلى 15 رقماً" inputmode="tel" placeholder="9XXXXXXX" /></label>
         <button class="btn" type="submit">إضافة</button>
       </form>
       <div class="row" id="del-couriers"></div>
       </details>
 
       <h2 id="del-log">سجل الطلبات</h2>
-      <div class="row find" id="del-find" hidden><input id="del-q" aria-label="بحث في الطلبات" placeholder="ابحث باسم أو هاتف أو رقم" maxlength="60" autocomplete="off" enterkeyhint="search" /><button class="btn sm" type="button" id="del-q-clear" hidden>مسح</button></div>
+      <div class="row find" id="del-find" hidden><input type="text" id="del-q" aria-label="بحث في الطلبات" placeholder="ابحث باسم أو هاتف أو رقم" maxlength="60" autocomplete="off" enterkeyhint="search" /><button class="btn sm" type="button" id="del-q-clear" hidden>مسح</button></div>
       <div class="row" id="del-filters"></div>
       <div class="orders" id="del-orders"></div>
       <div class="row" id="del-more" hidden><button class="btn" type="button" id="del-older"></button></div>

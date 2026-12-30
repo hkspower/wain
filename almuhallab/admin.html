@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8" />
@@ -379,20 +379,20 @@
       <a class="brand" href="nokhatha.html">
         <div><h1>لوحة الإدارة</h1><small>إدارة النوخذة&nbsp;— المهلب كود</small></div>
       </a>
-      <nav class="site">
+      <nav class="site" aria-label="الانتقال بين المواقع">
         <a href="index.html" class="wide">المهلب كود</a>
         <a href="nokhatha.html" class="wide">النوخذة</a>
       </nav>
-      <button class="btn" id="btn-refresh"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> تحديث</button>
-      <button class="btn" id="btn-logout">خروج</button>
+      <button type="button" class="btn" id="btn-refresh"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg> تحديث</button>
+      <button type="button" class="btn" id="btn-logout">خروج</button>
     </header>
 
     <nav class="tabs" id="tabs" aria-label="أقسام اللوحة">
-    <button data-tab="overview" class="on" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-blocks"/></svg>نظرة عامة</button>
-    <button data-tab="customers"><svg class="ic" aria-hidden="true"><use href="#i-people"/></svg>العملاء</button>
-    <button data-tab="ops"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg>العمليات</button>
-    <button data-tab="finance"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>المالية</button>
-    <button data-tab="settings"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>الإعدادات</button>
+    <button type="button" data-tab="overview" class="on" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-blocks"/></svg>نظرة عامة</button>
+    <button type="button" data-tab="customers"><svg class="ic" aria-hidden="true"><use href="#i-people"/></svg>العملاء</button>
+    <button type="button" data-tab="ops"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg>العمليات</button>
+    <button type="button" data-tab="finance"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>المالية</button>
+    <button type="button" data-tab="settings"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg>الإعدادات</button>
     </nav>
   </div>
 
@@ -408,26 +408,26 @@
     <section class="tab" id="tab-customers">
       <h2>العملاء</h2>
       <div class="toolbar">
-        <input id="cust-q" aria-label="بحث في العملاء" placeholder="بحث بالاسم أو البريد" maxlength="80" />
+        <input type="text" id="cust-q" aria-label="بحث في العملاء" placeholder="بحث بالاسم أو البريد" maxlength="80" />
         <select id="cust-status" aria-label="تصفية حسب الحالة">
           <option value="">كل الحالات</option>
           <option value="active">نشط</option>
           <option value="suspended">موقوف</option>
         </select>
         <span class="spacer"></span>
-        <button class="btn sm" id="bulk-suspend" disabled>إيقاف المحدد</button>
-        <button class="btn sm" id="bulk-activate" disabled>تفعيل المحدد</button>
-        <button class="btn sm danger" id="bulk-delete" disabled>حذف المحدد</button>
+        <button type="button" class="btn sm" id="bulk-suspend" disabled>إيقاف المحدد</button>
+        <button type="button" class="btn sm" id="bulk-activate" disabled>تفعيل المحدد</button>
+        <button type="button" class="btn sm danger" id="bulk-delete" disabled>حذف المحدد</button>
       </div>
       <div class="table-wrap cards">
         <table>
           <thead><tr>
-            <th><input type="checkbox" id="cust-all" aria-label="تحديد كل العملاء" /></th>
-            <th class="sortable" data-sort="name">الاسم</th>
-            <th class="sortable" data-sort="email">البريد</th>
-            <th class="sortable" data-sort="status">الحالة</th>
-            <th class="sortable" data-sort="createdAt">التسجيل</th>
-            <th>إجراءات</th>
+            <th scope="col"><input type="checkbox" id="cust-all" aria-label="تحديد كل العملاء" /></th>
+            <th scope="col" class="sortable" data-sort="name">الاسم</th>
+            <th scope="col" class="sortable" data-sort="email">البريد</th>
+            <th scope="col" class="sortable" data-sort="status">الحالة</th>
+            <th scope="col" class="sortable" data-sort="createdAt">التسجيل</th>
+            <th scope="col">إجراءات</th>
           </tr></thead>
           <tbody id="cust-rows"></tbody>
         </table>
@@ -439,19 +439,19 @@
     <section class="tab" id="tab-ops">
       <h2>الطلبات</h2>
       <div class="toolbar">
-        <input id="ops-q" aria-label="بحث في الطلبات" placeholder="بحث بالعميل أو الرقم" maxlength="80" />
+        <input type="text" id="ops-q" aria-label="بحث في الطلبات" placeholder="بحث بالعميل أو الرقم" maxlength="80" />
         <select id="ops-status" aria-label="تصفية الطلبات حسب الحالة"><option value="">كل الحالات</option></select>
       </div>
       <div class="table-wrap cards">
         <table>
           <thead><tr>
-            <th class="sortable" data-sort="id">الرقم</th>
-            <th class="sortable" data-sort="customer">العميل</th>
-            <th>العنوان</th>
-            <th>الطلب</th>
-            <th class="sortable" data-sort="courier">المندوب</th>
-            <th class="sortable" data-sort="amount">المبلغ (د.ك)</th>
-            <th class="sortable" data-sort="status">الحالة</th>
+            <th scope="col" class="sortable" data-sort="id">الرقم</th>
+            <th scope="col" class="sortable" data-sort="customer">العميل</th>
+            <th scope="col">العنوان</th>
+            <th scope="col">الطلب</th>
+            <th scope="col" class="sortable" data-sort="courier">المندوب</th>
+            <th scope="col" class="sortable" data-sort="amount">المبلغ (د.ك)</th>
+            <th scope="col" class="sortable" data-sort="status">الحالة</th>
           </tr></thead>
           <tbody id="ops-rows"></tbody>
         </table>
@@ -461,7 +461,7 @@
       <h2>أداء المناديب</h2>
       <div class="table-wrap cards">
         <table>
-          <thead><tr><th>المندوب</th><th>الطلبات</th><th>تم التسليم</th><th>قيد التنفيذ</th><th>الإيراد (د.ك)</th></tr></thead>
+          <thead><tr><th scope="col">المندوب</th><th scope="col">الطلبات</th><th scope="col">تم التسليم</th><th scope="col">قيد التنفيذ</th><th scope="col">الإيراد (د.ك)</th></tr></thead>
           <tbody id="courier-rows"></tbody>
         </table>
         <div class="empty" id="courier-empty" hidden>لا يوجد مناديب.</div>
@@ -476,7 +476,7 @@
       <h2>تقارير XBRL</h2>
       <div class="table-wrap cards">
         <table>
-          <thead><tr><th>المنشأة</th><th>الفترة</th><th>نهاية الفترة</th><th>الأصول</th><th>حقوق الملكية</th><th>الإيرادات</th><th>صافي الربح</th></tr></thead>
+          <thead><tr><th scope="col">المنشأة</th><th scope="col">الفترة</th><th scope="col">نهاية الفترة</th><th scope="col">الأصول</th><th scope="col">حقوق الملكية</th><th scope="col">الإيرادات</th><th scope="col">صافي الربح</th></tr></thead>
           <tbody id="xbrl-rows"></tbody>
         </table>
         <div class="empty" id="xbrl-empty" hidden>لا توجد تقارير بعد. تظهر هنا حين تُولَّد من صفحة الميزانية.</div>
@@ -491,9 +491,9 @@
           <h3>البيانات</h3>
           <p class="note">نسخة احتياطية كاملة لكل بيانات النوخذة على هذا الجهاز.</p>
           <div class="rowacts">
-            <button class="btn" id="btn-export"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> تصدير نسخة احتياطية</button>
-            <button class="btn" id="btn-import"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> استيراد</button>
-            <button class="btn danger" id="btn-wipe">مسح كل البيانات</button>
+            <button type="button" class="btn" id="btn-export"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> تصدير نسخة احتياطية</button>
+            <button type="button" class="btn" id="btn-import"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> استيراد</button>
+            <button type="button" class="btn danger" id="btn-wipe">مسح كل البيانات</button>
           </div>
           <h3>سجل الإجراءات</h3>
           <div class="audit" id="audit"></div>

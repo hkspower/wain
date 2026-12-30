@@ -89,7 +89,7 @@ def page(path, title, to, says, link, why):
     icon = "/favicon.svg" if lost else "/icon.svg"
     mark = MARK_LOST if lost else ""
     upgrade = re.search(r"<script>\n  /\* Scheme upgrade\..*?</script>", HOME, re.S)[0]
-    return f"""<!doctype html>
+    return f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <!-- written by design/small_pages.py -->
 <head>

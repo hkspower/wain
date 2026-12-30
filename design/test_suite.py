@@ -1386,7 +1386,7 @@ def home_checks(pg):
     home_src = (ROOT / "index.html").read_text()
     agent_url = re.search(r'var AGENT_URL = "([^"]*)"', home_src).group(1)
     check(S, "البحار is revealed only for an https agent URL",
-          'if (/^https:\\/\\//i.test(url)) { fab.href = url; fab.hidden = false; }' in home_src)
+          'if (/^https:\\/\\//i.test(url)) { fab.href = url; fab.target = "_blank"; fab.rel = "noopener"; fab.hidden = false; }' in home_src)
     if agent_url:
         check(S, "البحار is configured and on screen", agent_url.startswith("https://")
               and pg.eval_on_selector("#callfab", "e=>e.getAttribute('href')") == agent_url

@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8" />
@@ -1159,7 +1159,7 @@
   <!-- Revealed by the script only when an agent URL is set (see AGENT_URL at
        the foot of this file). Ships hidden so no dead control can reach a
        visitor before the agent exists. -->
-  <a class="callfab" id="callfab" hidden rel="noopener" target="_blank"
+  <a class="callfab" id="callfab" hidden
      aria-label="اسأل بصوتك: البحار، مساعد المهلب كود الصوتي. يفتح في نافذة جديدة">
     <span class="halo" aria-hidden="true"></span>
     <svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>
@@ -1257,7 +1257,7 @@
       var fab = document.getElementById("callfab");
       if (!fab) return;
       var url = (AGENT_URL || "").trim();
-      if (/^https:\/\//i.test(url)) { fab.href = url; fab.hidden = false; }
+      if (/^https:\/\//i.test(url)) { fab.href = url; fab.target = "_blank"; fab.rel = "noopener"; fab.hidden = false; }
       /* the placement logic below is wired regardless of configuration: it
          belongs to the control, not to whether a URL happened to be set at
          parse time */

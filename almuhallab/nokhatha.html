@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8" />
@@ -391,14 +391,14 @@
     <a class="brand" href="#/">
       <div><b>النوخذة</b> <small>النظام الموحد من المهلب كود</small></div>
     </a>
-    <nav class="site" id="nav">
+    <nav class="site" id="nav" aria-label="الانتقال بين المواقع">
       <a href="index.html" class="wide">المهلب كود</a>
       <a href="#/" data-route="/" class="wide">الرئيسية</a>
       <a href="#/pricing" data-route="/pricing" class="wide">ما يشمله</a>
       <a href="#/dashboard" data-route="/dashboard" id="nav-dash" hidden>لوحة التحكم</a>
       <a href="#/login" data-route="/login" id="nav-login">تسجيل الدخول</a>
       <a href="#/register" data-route="/register" id="nav-register" class="btn primary">سجّل الآن</a>
-      <button class="btn" id="nav-logout" hidden>خروج</button>
+      <button type="button" class="btn" id="nav-logout" hidden>خروج</button>
     </nav>
   </header>
 
@@ -464,7 +464,7 @@
     <section class="page split" id="page-register">
       <h2 class="title">إنشاء حساب جديد <small>Create account</small></h2>
       <form class="auth card" id="form-register">
-        <label>الاسم الكامل <input name="name" required maxlength="80" autocomplete="name" placeholder="مثال: محمد العلي" /></label>
+        <label>الاسم الكامل <input type="text" name="name" required maxlength="80" autocomplete="name" placeholder="مثال: محمد العلي" /></label>
         <label>البريد الإلكتروني <input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="you@example.com" /></label>
         <div class="field"><label for="pass-new">كلمة المرور</label>
           <span class="pass"><input id="pass-new" name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" placeholder="8 أحرف على الأقل" /><button type="button" aria-pressed="false" aria-label="إظهار كلمة المرور">إظهار</button></span></div>
@@ -506,7 +506,7 @@
           <svg class="ic" aria-hidden="true"><use href="#i-warning"/></svg> <span><b>سجلاتك على هذا الجهاز فقط.</b>
           احفظ نسخة منها من <a href="nizam.html#/position">المركز المالي</a> قبل تغيير الجوال أو مسح المتصفح.</span>
         </div>
-        <button class="btn" id="install" hidden><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> تثبيت التطبيق</button>
+        <button type="button" class="btn" id="install" hidden><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> تثبيت التطبيق</button>
         <!-- an iPhone offers no install button of its own: say where it is. And its app keeps a
              store of its own, apart from Safari's, which Safari empties when the site has not
              been opened for a week -->
