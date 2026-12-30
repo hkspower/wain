@@ -28,15 +28,15 @@ import { useLang } from '../i18n/LanguageContext'
 
 // The sharpest a slide photograph is kept. A full-width desktop hero is ~1280-1536 CSS px wide and a
 // 2x screen draws it at 2560-3072 device px, so 1600 px upscaled into that box looked soft (owner,
-// 2026-12-30: "fix heros images quality"). 2400 px at high quality fits the server's ~900 kB photo cap
+// 2026-12-30: "fix heros images quality"). 3200 px at high quality (the size the older slides already have) fits the server's ~900 kB photo cap
 // for most photographs; a photograph that does not fit steps down through SLIDE_STEPS below.
-const MAX_EDGE = 2400
+const MAX_EDGE = 3200
 const QUALITY = 0.9
 // The server refuses anything over STORE_HERO_MAX (1,200,000 characters of base64, ~900 kB of image).
 // Stay well under it so the JSON that wraps the row can never tip a save over the cap.
 const SLIDE_MAX_CHARS = 1150000
 const SLIDE_STEPS = [
-  { maxEdge: 2400, quality: 0.9 },
+  { maxEdge: 3200, quality: 0.9 },
   { maxEdge: 2000, quality: 0.87 },
   { maxEdge: 1600, quality: 0.84 },
   { maxEdge: 1280, quality: 0.82 },
@@ -437,7 +437,7 @@ function SlideEditor({ slide, onClose, onSaved }) {
                 {preview ? 'Choose a different photo' : 'Choose a photo'}
               </button>
               <p className="text-xs text-slate-500">
-                Landscape, about 2400×1350 or larger. It is downscaled to {MAX_EDGE}px and
+                Landscape, about 3200×1800 or larger. It is downscaled to {MAX_EDGE}px and
                 re-encoded here in your browser before it is sent, so a photo straight off a phone
                 is fine. PNG, JPEG or WebP — never SVG.
               </p>
