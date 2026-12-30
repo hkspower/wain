@@ -278,7 +278,7 @@
     .drop summary:focus-visible { outline-offset: 0; border-radius: 14px; }
     .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
     .drop[open]::details-content { height: auto; overflow-clip-margin: 6px; transition: height var(--slow) var(--ease); }
-    .drop .chev { --s: 20; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
+    .drop .chev { color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
     .drop[open] .chev { transform: rotate(90deg); }
     @media (prefers-reduced-motion: reduce) {
       .drop::details-content { transition: none !important; }
@@ -366,7 +366,7 @@
     .svc summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; align-content: start; }
     .svc .scene { grid-column: 1 / -1; }
     .svc h3 { margin: 0; padding: 12px var(--in); padding-inline-end: 8px; min-height: calc(var(--two) * 1em * var(--lh-head) + 24px); display: flex; align-items: center; font-size: var(--name); }
-    .svc .chev { --s: 20; margin-inline-end: var(--in); color: var(--muted); transform: rotate(-90deg); }
+    .svc .chev { margin-inline-end: var(--in); color: var(--muted); transform: rotate(-90deg); }
     .svc[open] .chev { transform: rotate(90deg); }
     .svc .body { display: grid; gap: 12px; padding: 0 var(--in) var(--in); }
     .svc .body p { margin: 0; line-height: var(--lh-text); }

@@ -216,7 +216,7 @@ DROP = """
     .drop summary:focus-visible { outline-offset: 0; border-radius: 14px; }
     .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
     .drop[open]::details-content { height: auto; overflow-clip-margin: 6px; transition: height var(--slow) var(--ease); }     /* the margin is the keyboard's ring */
-    .drop .chev { --s: 20; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
+    .drop .chev { color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
     .drop[open] .chev { transform: rotate(90deg); }
     @media (prefers-reduced-motion: reduce) { .drop::details-content { transition: none !important; } }     /* alone: a browser that does not know it drops the rule it is in */
     /* a card of questions: a row each, the answer under it */
