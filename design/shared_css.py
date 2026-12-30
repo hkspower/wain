@@ -71,7 +71,7 @@ SCALE = """
       --rule: #dfe2e6; --border: #adb2b8; --border-input: #80858c;
       --over: rgba(26, 48, 76, .14);      /* --rule again, for over a picture: on white the two are one colour */
       /* on black: solid colours, never white at an alpha, so every contrast figure is a real one */
-      --on-black: #ffffff; --on-black-soft: #b8bbc0;
+      --on-black: #ffffff; --on-black-soft: #b8bbc0; --ripple: rgba(255, 255, 255, .4); --scrim: rgba(0, 0, 0, .5);
       /* a gain and a loss, right and wrong, and nothing else */
       --good: #02783d; --danger: #ce1925;
       /* a ramp of greys, for what has an order: the stages of an order, the bars of a chart */
@@ -410,7 +410,7 @@ APP = """
       .plus summary:focus-visible { outline-offset: -1px; }
       .plus summary .ic { --s: 28; transition: transform var(--fast) var(--ease); }
       .plus[open] summary .ic { transform: rotate(45deg); }
-      .plus[open]::before { content: ""; position: fixed; inset: 0; background: rgba(0, 0, 0, .5); }
+      .plus[open]::before { content: ""; position: fixed; inset: 0; background: var(--scrim); }
       .plus .sheet { position: absolute; inset-inline: var(--side); bottom: calc(100% + 40px); }
       .plus .sheet a { display: flex; align-items: center; gap: 12px; min-height: 72px; font-size: var(--t-lead); font-weight: 700; text-decoration: none; }
       body:has(nav.tabs) main { padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }

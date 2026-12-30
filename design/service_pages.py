@@ -48,8 +48,6 @@ AGENT = re.search(r'AGENT_URL = "([^"]+)"', HOME)[1]
 OWN = """
     /* two languages in one page; the button in the bar swaps them */
     html[data-lang="ar"] .en-only, html[data-lang="en"] .ar-only { display: none; }
-    .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--amber); color: var(--black); }
-    .skip:focus { top: 8px; }
     .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
     .crumbs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
     .crumbs li:not(:last-child)::after { content: "/"; margin-inline-start: 12px; color: var(--hint); }      /* it stays on the line it ends */
