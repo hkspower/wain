@@ -402,7 +402,7 @@ await section('the calls made on this device', async () => {
   const rows = p.locator(`${CALLS} li`);
   const said = (await rows.allTextContents().catch(() => [])).map((t) => t.replace(/\s+/g, ' ').trim());
   ok('who, when and what was asked, the latest first',
-    said.length === 4 && said[0] === 'اسأل مرة ثانية: قهوة هاديةشوق · قبل شوي' && said[1].startsWith('اسأل مرة ثانية: بحرسالم'), JSON.stringify(said));
+    said.length === 4 && said[0] === 'سؤال ثاني: قهوة هاديةشوق · قبل شوي' && said[1].startsWith('سؤال ثاني: بحرسالم'), JSON.stringify(said));
   ok('a call nothing was asked on says so, and is not something to press',
     said[2]?.startsWith('مكالمة بدون سؤال') && (await rows.nth(2).locator('button').count()) === 0 && (await rows.nth(0).locator('button').count()) === 1, String(said[2]));
   // The list hears of a call placed from another tab.

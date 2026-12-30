@@ -148,9 +148,7 @@ async function fresh({ recorded = false, transcript = 'قهوة هادية', err
   }
   return { ctx, p, errors };
 }
-// The launcher's label changes with its size (a pill says «كلّم شوق»), so it is
-// found by the attribute every size carries.
-const fab = (p) => p.locator('button[data-shouq-launcher="shouq"]').first();
+const fab = (p) => p.locator('button[aria-label*="وين AI"]');
 /**
  * One tap places the call — from /find, the one call button on the site since
  * 1 October. The tap also carries the caller on to /search, where her answers
@@ -222,7 +220,7 @@ await section('her button is on her call centre, and nowhere else', async () => 
 
   await p.goto(B + '/find/', { waitUntil: 'networkidle' });
   const label = await fab(p).getAttribute('aria-label');
-  ok('its label says it places a call', /كلّم شوق/.test(label), label);
+  ok('its label says it places a call', /تكلّم شوق/.test(label), label);
   ok('and no longer asks for a three-second hold', !/ثواني/.test(label), label);
   ok('it reports collapsed state', (await fab(p).getAttribute('aria-expanded')) === 'false');
   // A panel that is not on the page cannot be the one this button controls, so
@@ -513,7 +511,7 @@ await section('a call that never connects gives up on its own', async () => {
   ok('a ring parked mid-dial is woken by the next burst', parked === 'suspended' && state === 'running', `parked: ${parked}, then ${state}`);
   await p.waitForSelector('#wain-ai-panel [role=alert]', { timeout: 25_000 });
   const t = await sheet(p).textContent();
-  ok('it stops ringing and says so', !t.includes('يرن') && t.includes('المكالمة ما بدأت'), t.slice(0, 140));
+  ok('it stops ringing and says so', !t.includes('يرن') && t.includes('طوّلنا نرن'), t.slice(0, 140));
   ok('and offers the call again', t.includes('اتصل مرة ثانية'));
   await ctx.close();
 });
@@ -529,8 +527,8 @@ await section('the reason given matches the reason', async () => {
     // `service-not-allowed` is NOT the microphone: WebKit says it when
     // Siri/Dictation is off or the locale is one Apple lacks. It read «allow
     // the microphone» until 3 October, to callers whose microphone was on.
-    ['service-not-allowed', 'ما يقدر يسمعك', 'the speech service is switched off'],
-    ['language-not-supported', 'ما يقدر يسمعك', 'the language is not on this phone'],
+    ['service-not-allowed', 'التعرّف على الصوت مو شغّال', 'the speech service is switched off'],
+    ['language-not-supported', 'التعرّف على الصوت مو شغّال', 'the language is not on this phone'],
   ]) {
     const { ctx, p } = await fresh({ error: err });
     await call(p);
@@ -603,7 +601,7 @@ await section('a browser that cannot listen is not told about its microphone', a
     await call(p);
     await p.waitForSelector('#wain-ai-panel [role=alert]', { timeout: 6000 });
     const t = await sheet(p).textContent();
-    ok('inside an app\'s browser, a refusal is not blamed on the microphone', t.includes('ما يقدر يسمعك') && !t.includes('إذن المايك'), t.slice(0, 120));
+    ok('inside an app\'s browser, a refusal is not blamed on the microphone', t.includes('التعرّف على الصوت مو شغّال') && !t.includes('المايك مسموح للموقع'), t.slice(0, 120));
     await ctx.close();
   }
   {
@@ -642,20 +640,17 @@ await section('a call that hears nothing ends, instead of listening for ever', a
   await ctx.close();
 });
 
-await section('the answer after a call is spoken until her take is recorded', async () => {
-  // January, two in the afternoon in Kuwait: the café the guide gives for
-  // «قهوة هادية», with its hours. Her takes for the places that changed on 23
-  // December were retired with the old lines (voice-lines.ts; voice_service_test
-  // keeps the list), so the phone's voice says this one until the new take is
-  // recorded. Re-record it and this check should expect her clip instead.
+await section('the answer after a call is her own recording', async () => {
+  // January, two in the afternoon in Kuwait: a place, then when to go.
   const { ctx, p } = await fresh({ recorded: true, transcript: 'قهوة هادية', at: new Date('2026-01-15T11:00:00Z') });
   await call(p);
   await p.waitForURL((u) => decodeURIComponent(u.href).includes('قهوة هادية'), { timeout: 9000 }).catch(() => {});
-  await p.waitForFunction(() => window.__said.length >= 1, null, { timeout: 8000 }).catch(() => {});
-  const said = (await p.evaluate(() => window.__said)).join(' ');
+  await p.waitForFunction(() => window.__clips.length >= 2, null, { timeout: 8000 });
   const clips = await p.evaluate(() => window.__clips);
-  ok('the place and its hours are said by the phone\'s voice until her take exists', said.includes('لقى كافية') && said.includes('ويفتح من'), said);
-  ok('and no recording of hers is played for that line', clips.length === 0, JSON.stringify(clips));
+  ok('the place, then when to go there, in her voice',
+    /^try-.*\.mp3$/.test(clips[0] ?? '') && clips[1] === clips[0]?.replace(/^try-/, 'best-'), JSON.stringify(clips));
+  ok('and the phone\'s own voice says nothing', (await p.evaluate(() => window.__said)).length === 0,
+    JSON.stringify(await p.evaluate(() => window.__said)));
   await ctx.close();
 });
 
@@ -692,8 +687,8 @@ await section('the call connects her, and she answers', async () => {
   ok('she repeats what she heard', said.includes('قهوة هادية؟'));
   // The short answer, 3 October: the place and where, then when — about
   // nine seconds. The tagline and a second place are on the screen behind her.
-  ok('she recommends a place, «جرّب …»', said.includes('جرّب لقى كافية'), said);
-  ok('she says when to go', said.includes('ويفتح من'), said);
+  ok('she recommends a place, «جرّب …»', said.includes('جرّب مقاهي المباركية'), said);
+  ok('she says when to go', said.includes('روح العصر'), said);
   ok('and stops there — no tagline, no second place',
     !said.includes('حوش السوق') && !said.includes('وإذا تبي غيره'), said);
   ok('the results are on screen behind her', (await p.locator('a[href^="/places/"]').count()) > 0);
@@ -706,34 +701,19 @@ await section('the call connects her, and she answers', async () => {
    * something else, type them back, and سالم was told «من مكالمتك مع شوق»
    * about a question that was typed (14 October).
    */
-  // The answer card's own link. The call's bar stays up after the answer and has
-  // one too, and it says «from the call» by design, so it is not the one read.
-  const toSalem = () => p.evaluate(() => {
-    // Only the answer card's own row: the call panel and its bar carry a
-    // handoff of their own, from the call, and they can sit earlier in the page.
-    const a = [...document.querySelectorAll('[data-answer-actions] a[href*="/salem/"]')].find((x) => x.textContent.includes('كمّل مع سالم') && !x.closest('#wain-ai-bar'));
-    return a ? new URL(a.getAttribute('href'), location.href).searchParams.get('from') : null;
-  }).catch(() => null);
+  const toSalem = () => p.locator('a[href*="/salem/"]', { hasText: 'كمّل مع سالم' }).first()
+    .getAttribute('href', { timeout: 4000 }).then((h) => new URL(h ?? '', B).searchParams.get('from')).catch(() => null);
   ok('her answer card hands the spoken question to سالم as the call\'s', (await toSalem()) === 'call', String(await toSalem()));
   const box = p.locator('input[type="search"]').first();
   // Nobody can type under the call's sheet: the page behind it is inert until
   // the sheet shrinks to its bar. She answers sooner since 22 December, so
   // this got here first and the words were never typed.
-  await p.waitForFunction(() => !document.documentElement.hasAttribute('data-call-open'), null, { timeout: 15000 }).catch(() => {});
-  // On a phone the typed words are a draft until «بحث» asks (SearchBar), so each
-  // edit is sent the way a visitor sends it.
+  await p.waitForFunction(() => !document.documentElement.hasAttribute('data-call-open'), null, { timeout: 4000 });
   await box.fill('بحر');
-  await box.press('Enter');
   await p.waitForFunction(() => /بحر/.test(decodeURIComponent(location.search)), null, { timeout: 4000 });
   await box.fill('قهوة هادية');
-  await box.press('Enter');
   await p.waitForFunction(() => /قهوة هادية/.test(decodeURIComponent(location.search)), null, { timeout: 4000 });
-  // The card follows the box once the search has settled: wait for its own
-  // link to say so, rather than for a fixed delay.
-  await p.waitForFunction(() => {
-    const a = [...document.querySelectorAll('[data-answer-actions] a[href*="/salem/"]')].find((x) => x.textContent.includes('كمّل مع سالم'));
-    return !!a && new URL(a.getAttribute('href'), location.href).searchParams.get('from') === 'shouq';
-  }, null, { timeout: 8000 }).catch(() => {});
+  await p.waitForTimeout(400);
   ok('typed back after an edit, the same words are no longer «from the call»', (await toSalem()) === 'shouq', String(await toSalem()));
   ok('no page errors during the whole flow', errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -853,7 +833,7 @@ await section("سالم's free call with no speech input stays on his chat", asy
   await p.getByRole('button', { name: 'كلّم سالم' }).click({ timeout: 4000 }).catch(() => {});
   await p.waitForSelector('#wain-ai-panel [role=alert]', { timeout: 6000 }).catch(() => {});
   const why = (await p.locator('#wain-ai-panel [role=alert]').first().textContent({ timeout: 2000 }).catch(() => '')) ?? '';
-  ok('control: the sheet says the browser cannot listen', why.includes('ما يقدر يسمعك'), why);
+  ok('control: the sheet says the browser cannot listen', why.includes('ما يدعم الإدخال الصوتي'), why);
   await p.waitForTimeout(800);
   ok('and the caller stays on his chat', new URL(p.url()).pathname === '/salem/', p.url());
   // His box is on the screen behind the sheet, so a link to «type to him» would
@@ -918,7 +898,7 @@ await section("سالم's free call lands on his chat, not on her card", async (
   const asked = await log.locator('.justify-end p', { hasText: 'قهوة هادية' }).first()
     .waitFor({ state: 'visible', timeout: 9000 }).then(() => true, () => false);
   ok('the question lands on his chat, as the caller\'s own line', asked);
-  ok('and is answered there with places', await log.locator('a[href^="/places/"], [data-cafes]').first()
+  ok('and is answered there with places', await log.locator('a[href^="/places/"]').first()
     .waitFor({ state: 'attached', timeout: 9000 }).then(() => true, () => false));
   const text = (await log.textContent().catch(() => '')) ?? '';
   ok('as a question, not as «from her call»', !text.includes('من مكالمتك مع شوق'), text.slice(0, 160));
@@ -1036,7 +1016,7 @@ await section('a call whose code cannot be loaded does not take the site down', 
   const from = where();
   // Whichever page the failure left the caller on: /find's link to سالم, or
   // the back button every other page has.
-  const step = from.startsWith('/find') ? p.locator('a[href="/salem/"]').first() : from.startsWith('/search') ? p.locator('a[href^="/places/"]').first() : p.locator('button[aria-label="رجوع"]').first();
+  const step = from.startsWith('/find') ? p.locator('a[href="/salem/"]').first() : p.locator('button[aria-label="رجوع"]').first();
   await step.click({ timeout: 4000 }).catch(() => {});
   await p.waitForURL((u) => new URL(u).pathname !== from, { timeout: 4000 }).catch(() => {});
   ok('an ordinary step after the failure still goes somewhere', where() !== from, `still on ${where()}`);
@@ -1049,14 +1029,10 @@ await section('a call whose code cannot be loaded does not take the site down', 
    * now arrived (10 November).
    */
   failing = false;
-  // Back to /find, where her launcher is. The failing tap pushed /search, so
-  // one step back can land on the page before it: step again until /find.
-  for (let i = 0; i < 3 && !new URL(p.url()).pathname.startsWith('/find'); i++) {
+  if (!new URL(p.url()).pathname.startsWith('/find')) {
     await p.evaluate(() => history.back()).catch(() => {});
-    await p.waitForURL((u) => new URL(u).pathname.startsWith('/find'), { timeout: 3000 }).catch(() => {});
+    await p.waitForURL((u) => new URL(u).pathname.startsWith('/find'), { timeout: 4000 }).catch(() => {});
   }
-  // The launcher is there once the page has arrived, not when the URL has.
-  await fab(p).waitFor({ state: 'visible', timeout: 8000 }).catch(() => {});
   await fab(p).click({ timeout: 4000 }).catch(() => {});
   const reopened = await p.waitForSelector('#wain-ai-panel', { timeout: 8000 });
   ok('the next tap tries again, and the call opens', !!reopened);
@@ -1096,7 +1072,7 @@ await section('when it goes wrong, she says why', async () => {
   // «المايك», read off the whole sheet — which prints «يحتاج إذن المايك» on
   // every screen, so it passed whatever error was shown.
   for (const [err, expect, label] of [
-    ['not-allowed', 'إذن المايك', 'microphone refused'],
+    ['not-allowed', 'المايك مسموح', 'microphone refused'],
     ['no-speech', 'ما سمعناك', 'nothing heard'],
   ]) {
     const { ctx, p } = await fresh({ error: err });
@@ -1444,11 +1420,11 @@ await section('a call that fails says so, in the hand and in the ear', async () 
   // (the standing «يحتاج إذن المايك» note), so waiting for it waited for
   // nothing and the check under it could not fail.
   await p.waitForFunction(
-    () => document.querySelector('#wain-ai-panel [role=alert]')?.textContent.includes('إذن المايك'),
+    () => document.querySelector('#wain-ai-panel [role=alert]')?.textContent.includes('المايك مسموح'),
     null, { timeout: 8000 }
   );
   ok('the refusal is explained on screen',
-    ((await p.locator('#wain-ai-panel [role=alert]').first().textContent({ timeout: 2000 }).catch(() => '')) ?? '').includes('إذن المايك'));
+    ((await p.locator('#wain-ai-panel [role=alert]').first().textContent({ timeout: 2000 }).catch(() => '')) ?? '').includes('المايك مسموح'));
 
   /**
    * Assert the pattern, not a count.

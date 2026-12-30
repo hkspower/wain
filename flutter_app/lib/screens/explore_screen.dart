@@ -90,7 +90,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  countAr(openPlaces.length, kPlacesCount),
+                  '${countAr(openPlaces.length, kPlacesCount)}',
                   style: wainText(WainText.xs, color: WainColors.ink500),
                 ),
                 const SizedBox(height: 8),

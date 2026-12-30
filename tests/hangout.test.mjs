@@ -470,7 +470,7 @@ console.log("\n── the calendar entry ──");
   ok("«باچر» with a day gets an entry, at the default evening hour, flagged",
     H.hasCalendarEntry("tomorrow", "2026-10-03") &&
       H.calendarEntry({ place, when: "tomorrow", day: "2026-10-03", phrase: "باچر", url, mapsUrl: "m", now }).ics.includes("DTSTART:20261004T170000Z") &&
-      H.calendarEntry({ place, when: "tomorrow", day: "2026-10-03", phrase: "باچر", url, mapsUrl: "m", now }).ics.replace(/\r\n /g, "").includes("ما حدّدت ساعة"));
+      H.calendarEntry({ place, when: "tomorrow", day: "2026-10-03", phrase: "باچر", url, mapsUrl: "m", now }).ics.replace(/\r\n /g, "").includes("افتراضية"));
   ok("«عقب المغرب» says the hour is approximate",
     H.calendarEntry({ place, when: "sunset", day: "2026-10-03", phrase: "عقب المغرب", url, mapsUrl: "m", now }).ics.replace(/\r\n /g, "").includes("تقريبي"));
   ok("«الحين» and «بعد ساعة» get none, nor does a link with no day",

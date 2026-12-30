@@ -776,19 +776,16 @@ await section('the still map speaks of places, and leads to our own', async () =
     await p.waitForSelector(`${MAP} iframe`, { state: 'attached' });
     return p.evaluate((sel) => {
       const m = document.querySelector(sel);
-      // On the one screen the list's map opens in place (a button, «حرّك الخريطة»);
-      // an answer's map is a link to the app's own map, «كبّر الخريطة».
-      const big = [...m.querySelectorAll('a')].find((a) => a.textContent.includes('كبّر الخريطة'));
-      const move = [...m.querySelectorAll('button')].some((b) => b.textContent.includes('حرّك الخريطة'));
-      return { big: big ? decodeURIComponent(big.getAttribute('href')) : null, move, away: m.querySelectorAll('a[href^="http"]').length, title: m.querySelector('iframe')?.title ?? '' };
+      const big = [...m.querySelectorAll('a')].find((a) => a.textContent.includes('الخريطة الكبيرة'));
+      return { big: big ? decodeURIComponent(big.getAttribute('href')) : null, away: m.querySelectorAll('a[href^="http"]').length, title: m.querySelector('iframe')?.title ?? '' };
     }, MAP);
   };
   const home = await read('/');
-  ok('beside the whole list: the app\'s own map, in place or by link, and no other site', (home.big === '/map/' || home.move) && home.away === 0, JSON.stringify(home));
+  ok('beside the whole list: «الخريطة» of the app, and no other site', home.big === '/map/' && home.away === 0, JSON.stringify(home));
   ok('its streets are named for places, not for a search', home.title === 'خريطة الأماكن', home.title);
   const asked = await read('/search/?q=' + encodeURIComponent('قهوة'));
   ok('beside an answer: the same question on it', asked.big === '/map/?q=قهوة', JSON.stringify(asked));
-  await p.locator(`${MAP} a`, { hasText: 'كبّر الخريطة' }).click();
+  await p.locator(`${MAP} a`, { hasText: 'الخريطة الكبيرة' }).click();
   await p.waitForSelector('[data-map-view] [data-card]', { state: 'attached' });
   ok('and it opens there, in the app', (await p.evaluate(() => decodeURIComponent(location.pathname + location.search))) === '/map/?q=قهوة');
   await p.goto(B + '/', { waitUntil: 'networkidle' });
@@ -798,7 +795,7 @@ await section('the still map speaks of places, and leads to our own', async () =
   ok('the one that moves counts places too', /خريطة [٠-٩]+ مكان/.test(label ?? ''), label);
   // A shortlist is on no other map of ours.
   await p.goto(B + '/pick/?p=kuwait-towers,souq-al-mubarakiya,marina-beach&when=tomorrow', { waitUntil: 'networkidle' });
-  ok('/pick offers no map its places are not on', (await p.locator('a', { hasText: 'كبّر الخريطة' }).count()) === 0);
+  ok('/pick offers no map its places are not on', (await p.locator('a', { hasText: 'الخريطة الكبيرة' }).count()) === 0);
   await ctx.close();
 });
 

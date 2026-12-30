@@ -8,6 +8,7 @@ import 'package:wain/data/facts.dart';
 import 'package:wain/data/facts.g.dart';
 import 'package:wain/data/places.g.dart';
 import 'package:wain/data/text_kit.dart';
+import 'package:wain/data/told.dart';
 import 'package:wain/map/wain_map.dart';
 import 'package:wain/theme/app_theme.dart' show kFontFamily;
 import 'package:wain/widgets/facts.dart';

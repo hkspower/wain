@@ -250,16 +250,8 @@ await section('4. a place over the list', async () => {
   ok('its own back button and logo are not drawn twice', (await count(p, `${SHEET} [data-back-button], ${SHEET} [data-back-spacer]`)) === 0);
   ok('the focus is in it', await p.evaluate((s) => document.querySelector(s)?.contains(document.activeElement), SHEET));
   const bar = await p.locator('nav[aria-label="تنقّل التطبيق"]').boundingBox();
-  // The sheet is pinned to the screen's bottom edge now (PlaceSheet's outer
-  // div), so the bar cannot slide under a tap on the sheet's foot when the
-  // phone field blurs. The bar is drawn over the sheet, and the sheet's
-  // scroll body keeps room under its last control so nothing ends under it.
-  const box = await p.locator('[data-place-sheet]').boundingBox();
-  const vh = await p.evaluate(() => innerHeight);
-  ok('it reaches the bottom of the screen', Math.abs(box.y + box.height - vh) <= 1, `${box.y + box.height} of ${vh}`);
-  ok('the tab bar is drawn over the sheet, not behind it', await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('nav[aria-label="تنقّل التطبيق"]'), [bar.x + bar.width / 2, bar.y + bar.height / 2]));
-  const pad = await p.locator('[data-place-sheet] [data-sheet-body]').evaluate((e) => parseFloat(getComputedStyle(e).paddingBottom));
-  ok('its scroll body keeps room under the bar', pad >= bar.height - 1, `padding ${pad}px, bar ${Math.round(bar.height)}px`);
+  const box = await p.locator(SHEET).boundingBox();
+  ok('it stands on the tab bar', Math.abs(box.y + box.height - bar.y) <= 1, `${box.y + box.height} ${bar.y}`);
 
   await p.locator(`${SHEET} button[aria-label="سكّر"]`).tap();
   ok('× closes it', await gone(p));

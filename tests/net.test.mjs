@@ -131,7 +131,7 @@ const said = await p.evaluate(() => {
     other: d({ code: 'invalid', message: 'a rule' }, 'FALLBACK'),
   };
 });
-ok('offline says there is no connection', said.offline.includes('ما فيه نت'), said.offline);
+ok('offline says there is no connection', said.offline.includes('اتصال بالإنترنت'), said.offline);
 ok('a timeout says it took too long', said.timeout.includes('طوّل'), said.timeout);
 ok('a dropped connection is recognised from the browser wording', said.network.includes('انقطع'), said.network);
 ok('a server refusal keeps the caller sentence', said.other === 'FALLBACK', said.other);

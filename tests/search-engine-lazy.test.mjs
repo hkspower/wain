@@ -6,7 +6,7 @@ import { makeCheck, makeSection } from './harness/check.mjs';
  *
  * The owner kept the 178K first-load budget (9 December) when the engine and
  * its word tables took /search to 180.3K, so the engine is a runtime import()
- * now (WainApp.tsx and WainAiCall.tsx import search and answer-order on use). Two things that change could break, and
+ * now (SearchClient.tsx imports search and answer-order on use). Two things that change could break, and
  * this file holds both:
  *
  *  - a shared /search?q=… link must still answer, with no dead end («ما لقينا

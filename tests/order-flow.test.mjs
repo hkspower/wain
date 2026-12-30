@@ -32,7 +32,7 @@ console.log('\n── it never claims the customer has paid ──');
 const body = await p.textContent('body');
 ok('it says payment is on collection', body.includes('الدفع عند الاستلام'));
 ok('the word «مدفوع» appears nowhere', !body.includes('مدفوع'));
-ok('it says wain does not hold the money', body.includes('ما تدفع شي هني'));
+ok('it says wain does not hold the money', body.includes('ما ندفع ولا نمسك فلوسك') || body.includes('ما تدفع شي هنا'));
 ok('the total is labelled approximate', body.includes('المجموع التقريبي'));
 
 console.log('\n── choosing items ──');

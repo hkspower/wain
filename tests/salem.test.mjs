@@ -120,7 +120,7 @@ await section('/salem works with nothing behind it but the page', async () => {
   ok('and its heading is his name', heading?.trim() === 'سالم', String(heading));
   ok('and says he is ready, not connecting or unavailable',
     await p.locator('header', { hasText: 'جاهز' }).isVisible() && !(await p.locator('text=مو متاحة').count()));
-  ok('he greets first, in words this page owns', await p.locator('[role="log"] >> text=أدوّر لك وين تطلع').isVisible());
+  ok('he greets first, in words this page owns', await p.locator('[role="log"] >> text=أدوّر لك بين أماكن وين').isVisible());
   ok('the box is usable from the first frame', await p.locator('#salem-q').isEnabled({ timeout: 3000 }).catch(() => false));
   // The starters arrive with the help module (none is in the HTML).
   ok('the starters are offered', await p.getByRole('button', { name: 'قهوة هادية', exact: true }).waitFor({ timeout: 4000 }).then(() => true).catch(() => false));
@@ -148,7 +148,7 @@ await section('/salem works with nothing behind it but the page', async () => {
   console.log('\n── a miss is said, with a way on ──');
   const cards = await p.locator('[role="log"] a[href^="/places/"]').count();
   await ask(p, 'زززققق');
-  ok('a question nothing matches says so', await p.locator('[role="log"] p', { hasText: 'ما لقيت لك شي' }).count() === 1);
+  ok('a question nothing matches says so', await p.locator('[role="log"] p', { hasText: 'ما لقيت شي يطابق' }).count() === 1);
   ok('and draws no cards for it', (await p.locator('[role="log"] a[href^="/places/"]').count()) === cards);
 
   ok('still no socket, and no request to any voice host, after all of it',
@@ -690,7 +690,7 @@ await section('he answers what is said, not only what is searched', async () => 
   ok('«وين الثاني؟» shows the second café on the map', second === coffee[1], `${second} vs ${coffee.join(',')}`);
 
   await ask(p, 'زززققق');
-  ok('a word that matches nothing still says so', (await lastSaid(p)).includes('ما لقيت لك شي'));
+  ok('a word that matches nothing still says so', (await lastSaid(p)).includes('ما لقيت شي'));
   // A chip still on screen belongs to the answer it came with, and acts on
   // it — whatever the memory holds (a miss used to wipe it; it keeps it now).
   before = await pages();
@@ -737,7 +737,7 @@ await section('thanks, counts, «no» and a miss keep the answer (14 October)', 
 
   await ask(p, 'كم سعره؟');
   said = await lastSaid(p);
-  ok('«كم سعره؟» says the guide has no price, only its band', said.includes('ما عندي أسعار') && said.includes('بالضبط'), said);
+  ok('«كم سعره؟» says the guide has no price, only its band', said.includes('ما عندي أسعاره بالضبط'), said);
 
   const before = await cards();
   await ask(p, 'مو هذي');
@@ -747,7 +747,7 @@ await section('thanks, counts, «no» and a miss keep the answer (14 October)', 
 
   await ask(p, 'زززققق');
   said = await lastSaid(p);
-  ok('a miss after an answer says the answer is still there', said.includes('ما لقيت لك شي') && said.includes('اللي قبل باقية'), said);
+  ok('a miss after an answer says the answer is still there', said.includes('ما لقيت شي') && said.includes('اللي قبل باقية'), said);
   await ask(p, 'غيره');
   said = await lastSaid(p);
   ok('…and «غيره» typed after it goes on with that answer, not «عن شنو؟»', said.includes('وهذي غيرها') && !said.includes('عن شنو'), said);
@@ -2475,7 +2475,7 @@ await section('a near miss offers what he meant', async () => {
   ok('and the cards before it stay', (await c.p.locator('[role="log"] a[href^="/places/"]').count()) === cards);
   await c.ctx.close();
   await ask(p, 'بوظة');
-  ok('a miss with no near word keeps today\'s line, no button', (await lastSaid(p)).startsWith('ما لقيت لك شي') &&
+  ok('a miss with no near word keeps today\'s line, no button', (await lastSaid(p)).startsWith('ما لقيت شي يطابق هذا') &&
     !(await p.locator('[role="log"] div[data-line]').last().locator('button').count()));
   await ctx.close();
 });

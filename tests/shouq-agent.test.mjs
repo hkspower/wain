@@ -618,7 +618,7 @@ await section('a microphone that cannot be had is SAID, not swallowed', async ()
      small UI — and the sheet, meanwhile, would sit there looking connected. The
      preflight turns each into the sentence the local path already uses. */
   for (const [name, want, label] of [
-    ['NotAllowedError', 'إذن المايك', 'refused'],
+    ['NotAllowedError', 'ما وصلنا صوتك', 'refused'],
     ['NotFoundError', 'ما لقينا مايك', 'absent'],
     ['NotReadableError', 'المايك مشغول', 'held by another app'],
   ]) {
@@ -648,7 +648,7 @@ await section('a microphone that cannot be had is SAID, not swallowed', async ()
     await w.waitForSelector('#wain-ai-panel [role="alert"]', { timeout: 8000 }).catch(() => {});
     const wt = (await w.locator('#wain-ai-panel').textContent().catch(() => '')) ?? '';
     ok('inside an app\'s browser, a refused microphone is not blamed on the microphone',
-      wt.includes('ما يقدر يسمعك') && !wt.includes('المايك مسموح'), wt.slice(0, 140));
+      wt.includes('التعرّف على الصوت مو شغّال') && !wt.includes('المايك مسموح'), wt.slice(0, 140));
     ok('and typing to سالم is offered instead', (await w.locator('#wain-ai-panel a[href="/salem/"]', { hasText: 'اكتب لسالم' }).count()) === 1);
     await wctx.close();
   }
@@ -702,7 +702,7 @@ const startWidget = async (page) => {
   await start.click().catch(() => {});
 };
 const refusalSaid = (page) => page.waitForFunction(
-  () => [...document.querySelectorAll('#wain-ai-panel [role="alert"]')].some((e) => e.textContent.includes('دليل وين')),
+  () => document.querySelector('#wain-ai-panel [role="alert"]')?.textContent.includes('دليل وين'),
   null, { timeout: 6000 }
 ).then(() => true, () => false);
 
@@ -726,7 +726,7 @@ await section('out of credits: the call says so, and the next one is ours', asyn
   await start.waitFor({ timeout: 8000 }).catch(() => {});
   await start.click().catch(() => {});
   const said = await q.waitForFunction(
-    () => [...document.querySelectorAll('#wain-ai-panel [role="alert"]')].some((e) => e.textContent.includes('دليل وين')),
+    () => document.querySelector('#wain-ai-panel [role="alert"]')?.textContent.includes('دليل وين'),
     null, { timeout: 6000 }
   ).then(() => true, () => false);
   ok('the sheet says she is not available and what the next call does', said,
@@ -773,7 +773,7 @@ await section('«not available» at the door is the account too, and the next ca
   await start.click().catch(() => {});
   const alert = await n.waitForSelector('#wain-ai-panel [role="alert"]', { timeout: 6000 })
     .then((h) => h.textContent(), () => '');
-  ok('the sheet says she is not available, and what the next call does', (alert ?? '').includes('الخدمة مو متاحة الحين'), alert ?? '');
+  ok('the sheet says she is not available, and what the next call does', (alert ?? '').includes('شوق مو متاحة الحين'), alert ?? '');
   ok('the device remembers it, for both agents', await n.evaluate(() => Number(localStorage.getItem('wain:agent-off')) > 0).catch(() => false));
   const again = n.locator('#wain-ai-panel').getByRole('button', { name: 'اتصل مرة ثانية' });
   await again.click({ timeout: 4000 }).catch(() => {});
@@ -805,7 +805,7 @@ await section('a bundle that arrives and does not run: she is not available HERE
   const b = await bctx.newPage();
   await dial(b);
   const said = await b.waitForFunction(
-    () => [...document.querySelectorAll('#wain-ai-panel [role="alert"]')].some((e) => e.textContent.includes('دليل وين')),
+    () => document.querySelector('#wain-ai-panel [role="alert"]')?.textContent.includes('دليل وين'),
     null, { timeout: 6000 }
   ).then(() => true, () => false);
   ok('the bundle did run, and threw', await b.evaluate(() => window.__widgetRan === true));
@@ -981,10 +981,6 @@ await section('her search on the screen behind the call is not read aloud over h
   // silence above was the call's, not a voice that was never on.
   await v.getByRole('button', { name: 'إنهاء المكالمة' }).first().click({ timeout: 4000 }).catch(() => {});
   await v.locator('#wain-ai-panel button[aria-label="إغلاق"]').click({ timeout: 4000 }).catch(() => {});
-  // Read-aloud is opt-in (off until the visitor switches it on), so the control switches it on.
-  await v.evaluate(() => localStorage.setItem('wain-voice-enabled', '1')).catch(() => {});
-  // The preference is read when the page starts, so the page starts again with it.
-  await v.reload({ waitUntil: 'networkidle' }).catch(() => {});
   await v.locator('input[type="search"]').first().fill('بحر', { timeout: 4000 }).catch(() => {});
   ok('control: off the call, the same page reads its answer aloud',
     await v.waitForFunction(() => window.__said.length > 0, null, { timeout: 6000 }).then(() => true, () => false));

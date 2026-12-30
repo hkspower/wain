@@ -305,7 +305,7 @@ void main() {
     await t.pump();
     await t.pump();
     expect(store.count, 0);
-    expect(find.textContaining('مو متاحة الحين'), findsOneWidget);
+    expect(find.textContaining('مو متاحة حالياً'), findsOneWidget);
   });
 
   testWidgets('«طلباتي» reads a db order\'s status back, and shows it', (
