@@ -15,13 +15,20 @@ knet_require_https();
 // no KNET payment starts. A broken CBK file is a sign the payment setup is being edited; stopping is safer than
 // sending a card to a gateway the shop did not choose. A missing CBK file is fine (no T-Pay on this shop).
 (static function (): void {
-    $p = null;
+    // A lookup that THROWS (a malformed private-config path, or no resolver on a private-config install) is a broken
+    // setup, not an absent CBK file: stop the payment, as before. Only a path that resolves to no file carries on.
     try {
         $p = knet_config_path('tpay', dirname(__DIR__) . '/pay/config.php');
     } catch (Throwable $e) {
         $p = null;
     }
-    if ($p === null || !is_file($p)) return;
+    if ($p === null) {
+        http_response_code(503);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Payments are temporarily unavailable. Please try again shortly.\n";
+        exit;
+    }
+    if (!is_file($p)) return;
     $c = null;
     // Output buffered: a byte before <?php in the file (a BOM) would be sent before any header.
     ob_start();
