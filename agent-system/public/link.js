@@ -27,6 +27,19 @@ const ICON_X = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" ' +
   const who = document.getElementById('lkWho');
   const toasts = document.getElementById('toasts');
 
+  /* شعار الصفحة: إن تعذّر تحميله يُبدَّل بالعلامة. كان هذا `onerror` في الوسم،
+     والـCSP (script-src 'self') يمنع الأحداث المضمّنة، فما عمل التبديل قطّ.
+     فيُربط هنا، ويُفحص `complete` لأن الخطأ قد يقع قبل تشغيل هذا الملف. */
+  const logo = document.querySelector('.lk-top img');
+  const swapLogo = () => {
+    logo.src = '/assets/mawsool-mark-light.png';
+    logo.width = 38; logo.height = 34;
+  };
+  if (logo) {
+    logo.addEventListener('error', swapLogo, { once: true });
+    if (logo.complete && logo.naturalWidth === 0) swapLogo();
+  }
+
   let ctx = null;
 
   function toast(msg, kind) {
