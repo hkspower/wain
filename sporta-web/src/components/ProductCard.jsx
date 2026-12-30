@@ -232,6 +232,11 @@ export default function ProductCard({ product, priority = 0 }) {
             // On this line, not beside the price: chip and price together are wider than a small phone's card.
             <span className="new-chip shrink-0 rounded-sm bg-brand-bright px-1.5 py-0.5 text-xs font-extrabold uppercase leading-none text-ink">{t.spec.newItem}</span>
           )}
+          {product.on_sale && !soldOut && (
+            // SALE (PROMOTIONS 1224): the same line as NEW, drawn the other way round (an orange outline on the dark card), so a
+            // sale and a new piece never read as one thing. Only while the price is cut: a sold-out card says so instead.
+            <span className="sale-chip shrink-0 rounded-sm border border-brand-bright px-1.5 py-0.5 text-xs font-extrabold uppercase leading-none text-brand-bright">{t.spec.saleItem}</span>
+          )}
           <bdi className="truncate">{kicker}</bdi>
         </p>
         <Link to={`/product/${product.slug}`} className="-my-1.5 py-1.5 transition group-hover:text-accent">

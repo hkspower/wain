@@ -119,6 +119,7 @@ export const translations = {
       care: 'Care', careValue: 'Cold machine wash · do not tumble dry · do not iron',
       soldOut: 'Sold out', lastOne: 'Last one', onlyLeft: 'Only {n} left',
       newItem: 'New',
+      saleItem: 'Sale',
       sizesShipped: 'Stocked in these sizes only',
       authentic: 'Authentic · sold by Sporta',
       // The brand plate under the product photo (BRAND PLATE 1220).
@@ -909,6 +910,7 @@ export const translations = {
       care: 'العناية', careValue: 'غسل بماء بارد · بدون مجفّف · بدون كي',
       soldOut: 'نفدت الكمية', lastOne: 'آخر قطعة', onlyLeft: 'بقي {n} فقط',
       newItem: 'جديد',
+      saleItem: 'تخفيض',
       sizesShipped: 'متوفر بهذه المقاسات فقط',
       authentic: 'أصلي · يُباع من سبورتا',
       plate: 'العلامة التجارية والبائع', brand: 'العلامة التجارية', soldBy: 'البائع', moreFrom: 'المزيد من {brand}' },

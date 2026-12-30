@@ -2910,6 +2910,22 @@
       ]
     },
     {
+      "name": "sale-chip",
+      "needs": "rig+browser",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 19,
+      "parse": "auto",
+      "measuredSec": 30,
+      "quick": false,
+      "note": "SALE CHIP 1224: a product on sale carries a Sale chip (ar: تخفيض) on the card's kicker line, beside New; the line keeps the same height in every card; no other card gets it. 390 px ar + en, 1280 px en. Sets and restores its own sale on the rig. 19 checks, 0 FAIL.",
+      "triggers": [
+        "src/components/ProductCard.jsx",
+        "src/i18n/translations.js",
+        "scripts/sale-chip-1224-test.mjs"
+      ]
+    },
+    {
       "name": "info-bar",
       "needs": "rig+browser",
       "parallelSafe": false,
