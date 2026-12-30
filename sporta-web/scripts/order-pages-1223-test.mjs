@@ -395,7 +395,7 @@ const SWITCHES = [
   ['/src/lib/backend.js', 'categoriesOnce = phpContent()', "categoriesOnce = (globalThis.__opm === 'content-twice' ? phpGet('content') : phpContent())"],
   ['/src/pages/PaymentResult.jsx', "const fresh = stands && view.note === 'unfulfilled'", "const fresh = stands && (view.note === 'unfulfilled' || globalThis.__opm === 'stale-next')"],
   ['/src/pages/PaymentResult.jsx', "const settled = kind !== 'review'", "const settled = kind !== 'review' || globalThis.__opm === 'review-approved'"],
-  ['/src/pages/PaymentResult.jsx', "const retry = kind === 'failed' || kind === 'cancelled' || kind === 'unpaid' || kind === 'error'", "const retry = kind === 'failed' || kind === 'cancelled' || kind === 'unpaid' || kind === 'error' || (globalThis.__opm === 'review-retry' && kind === 'review')"],
+  ['/src/pages/PaymentResult.jsx', "const retry = kind === 'failed' || kind === 'cancelled' || kind === 'error'", "const retry = kind === 'failed' || kind === 'cancelled' || kind === 'error' || (globalThis.__opm === 'review-retry' && kind === 'review')"],
   ['/src/pages/PaymentResult.jsx', 'const trackTo = orderPath(`/track?id=${encodeURIComponent(shown)}`, lang)', "const trackTo = orderPath(globalThis.__opm === 'bare-track' ? '/track' : `/track?id=${encodeURIComponent(shown)}`, lang)"],
   ['/src/pages/PaymentResult.jsx', '<Sentence text={R.steps.payCash} amount={formatKWD(amount, lang)} />', "<Sentence text={R.steps.payCash} amount={formatKWD(globalThis.__opm === 'due-subtotal' ? inv?.subtotal : amount, lang)} />"],
   ['/src/pages/TrackOrder.jsx', "const asked = orderInAddress(params, ['id', 'trackid'])", "const asked = orderInAddress(params, globalThis.__opm === 'no-id' ? ['trackid'] : globalThis.__opm === 'no-trackid' ? ['id'] : ['id', 'trackid'])"],
@@ -1003,10 +1003,10 @@ try {
     ['declined, then taken on a second try and not written down', landing(CB.lost2), 'review', { number: true, order: true, again: true, noRecord: true }],
     ['a second payment on a refunded order', landing(CB.second), 'review', { number: true, order: true, again: true, noRecord: true }],
     ['"review" for an order the shop does not know', `/payment/result?status=review&trackid=${ID.none}`, 'review', { number: true, again: true }],
-    ['"success" typed over an unpaid order', `/payment/result?status=success&trackid=${ID.unpaid}`, 'unpaid', { retry: true, again: true, number: true }],
-    ['"cancelled" typed over an unpaid order', `/payment/result?status=cancelled&trackid=${ID.unpaid}`, 'unpaid', { retry: true, again: true, number: true }],
+    ['"success" typed over an unpaid order', `/payment/result?status=success&trackid=${ID.unpaid}`, 'unpaid', { retry: false, again: true, number: true }],
+    ['"cancelled" typed over an unpaid order', `/payment/result?status=cancelled&trackid=${ID.unpaid}`, 'unpaid', { retry: false, again: true, number: true }],
     ['"success" typed over a declined order', `/payment/result?status=success&trackid=${ID.declined}`, 'failed', { retry: true, number: true }],
-    ["the bank refused to start, naming the order", `/payment/result?status=error&reason=bank_error&order=${ID.unpaid}&payid=100202999111`, 'unpaid', { retry: true, again: true, number: true }],
+    ["the bank refused to start, naming the order", `/payment/result?status=error&reason=bank_error&order=${ID.unpaid}&payid=100202999111`, 'unpaid', { retry: false, again: true, number: true }],
     ['the bank refused to start, naming nothing', '/payment/result?status=error&reason=bank_error', 'error', { retry: true }],
     ["the bank's answer could not be read", '/payment/result?status=review&trackid=&payid=&ref=&reason=invalid_track_id', 'review', { trackAny: true }],
     ['a T-Pay payment the shop could not look up', landing(CB.unknown), 'review', { trackAny: true }],
@@ -1695,7 +1695,7 @@ try {
     is(z.server === 'review/knet/en' && z.r.state === 'review' && /Do not pay again/.test(z.r.msg) && !z.r.actions.some((a) => a.retry) && z.r.summary && z.st.bag.length === 1 && z.st.recent.length === 0 && z.st.attempt?.id === z.track,
       'a real payment the shop must check (the bank took another amount): "We are checking your payment. Do not pay again", no retry', [z.server, z.r.state, z.r.msg])
     const e = await viaBank('errorleg', { bag: [bagLine(PA, 1)] }); await e.s.close()
-    is(e.server === 'pending/knet/en' && e.r.state === 'unpaid' && e.r.id === e.track && e.r.actions.some((a) => a.retry) && e.r.actions.some((a) => a.again) && e.st.attempt?.id === e.track && e.f.lang === 'en',
+    is(e.server === 'pending/knet/en' && e.r.state === 'unpaid' && e.r.id === e.track && !e.r.actions.some((a) => a.retry) && e.r.actions.some((a) => a.again) && e.st.attempt?.id === e.track && e.f.lang === 'en',
       'the bank refuses to start and names the order: "Payment not completed" with the order number; trying again is the same order', [e.server, e.r.state, e.r.url, e.st.attempt])
   }
   // THE LANGUAGE: two ways back from the bank carry neither the order nor the language
@@ -1703,7 +1703,7 @@ try {
   {
     const a = await lost('errorbare')
     is(!/lang=/.test(a.r.url) && !/trackid=\w|order=\w/.test(a.r.url) && a.server === 'pending/knet/en', 'the bank refuses to start and names nothing: the address the shopper lands on has no order and no language', a.r.url)
-    is(a.f.lang === 'en' && a.f.dir === 'ltr' && a.r.h1 === T.en.result.states.unpaid.title && a.r.actions.some((x) => x.retry) && a.st.lang === null && a.fr.every((x) => x.lang === 'en'),
+    is(a.f.lang === 'en' && a.f.dir === 'ltr' && a.r.h1 === T.en.result.states.unpaid.title && !a.r.actions.some((x) => x.retry) && a.st.lang === null && a.fr.every((x) => x.lang === 'en'),
       'and the result page is still in the language of the checkout (English, through ?lang=en, nothing saved), from its first frame; nothing is stored as a choice', [a.f.lang, a.r.h1, a.st.lang])
     is(a.r.state === 'unpaid' && a.r.id === a.track && a.r.wa === `https://wa.me/${WA}?text=${encodeURIComponent(R('en').waText.replace('{id}', a.track))}` && a.st.bag.length === 1 && a.st.attempt?.id === a.track,
       'it knows which order was sent all the same: the number to quote is on the page and in the WhatsApp message, and what the page says is what the server knows of that order', [a.r.state, a.r.id, a.track])

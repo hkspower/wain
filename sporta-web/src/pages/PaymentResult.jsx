@@ -204,7 +204,9 @@ function Result({ kind, words, id, chat, data, t, lang, again }) {
   // The total is named for what the money did: paid, still to be handed to the driver, or neither.
   const totalLabel = kind === 'paid' ? R.totalPaid : view?.due ? R.totalCash : t.cart.total
   const time = fresh ? deliveryTime(shipping, inv?.address?.governorate, lang) : ''
-  const retry = kind === 'failed' || kind === 'cancelled' || kind === 'unpaid' || kind === 'error'
+  // Not for 'unpaid': a card order still waiting for its money may be paid at the bank already (a late callback),
+  // so "Try again" would start a second payment for the same order. Its own button is "Check again".
+  const retry = kind === 'failed' || kind === 'cancelled' || kind === 'error'
   // Being checked, and the shop's own record says so. While only the address says it (the record still reads "not
   // paid"), the tracker would tell the shopper the opposite of this page, so it is not offered: asking again is.
   const held = kind === 'review' && row?.payment_status === 'review'
