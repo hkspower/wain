@@ -93,5 +93,5 @@ try {
   await browser.close()
 }
 
-console.log(JSON.stringify(report, null, 1))
+for (const line of report) console.log(JSON.stringify(line))
 console.log('HERO_PROBE_DONE')
