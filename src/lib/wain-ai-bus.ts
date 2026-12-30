@@ -13,8 +13,9 @@ import type { Phase } from "@/components/WainAiCall";
  * Two window events between the button that starts a call and the call itself,
  * because the two cannot be in the same React tree.
  *
- * The button lives where a call is offered — /find's phone, and سالم's header
- * on /salem (since 7 October). The call cannot live on either page:
+ * The button lives where a call is offered — her call centre (/callcenter and
+ * /find), with one for سالم on his card there, and سالم's header on /salem
+ * (since 7 October). The call cannot live on any of those pages:
  * `open_place` is a route change, the `<elevenlabs-convai>` element is created
  * imperatively inside `WainAiCall`, and a call a page owned would be torn down
  * by its own tool mid-sentence. So the call stays in the root layout and the
@@ -69,8 +70,8 @@ export function takeRequestedMode(): CallMode | null {
 
 /**
  * Whose call the tap asked for, once — and null when no tap asked for one, so a
- * redial from the sheet keeps the persona of the call it is redialling. The
- * tap that starts a call on /salem names سالم; the one on /find names شوق.
+ * redial from the sheet keeps the persona of the call it is redialling. Each
+ * launcher names its own.
  */
 export function takeRequestedPersona(): CallPersona | null {
   const persona = requestedPersona;
@@ -87,6 +88,16 @@ export function takeRequestedPersona(): CallPersona | null {
 export function callActive(): boolean {
   if (lastPhase !== "idle" && lastPhase !== "ended" && lastPhase !== "error") return true;
   return Date.now() - requestedAt < 3000;
+}
+
+/**
+ * A question sent to /search by a tap that places no call: a key of her call
+ * centre's pad, or a row of its recent calls. callActive() answers true for a
+ * moment, for the same reason as above: the box taking focus as the page lands
+ * would open a phone's keyboard over the answer that was asked for.
+ */
+export function noteAsked(): void {
+  requestedAt = Date.now();
 }
 
 /**

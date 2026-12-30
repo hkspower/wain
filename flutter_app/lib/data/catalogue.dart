@@ -23,7 +23,15 @@ Category? getCategory(String id) {
   return null;
 }
 
-List<Place> featuredPlaces() => kPlaces.where((p) => p.featured).toList();
+/// The places there is something to go to. One that has closed is found by its
+/// name and offered nowhere: not in a list, on the map, as a pick or beside
+/// another place (models.dart has the rule).
+final List<Place> openPlaces = [
+  for (final p in kPlaces)
+    if (p.closed == null) p,
+];
+
+List<Place> featuredPlaces() => openPlaces.where((p) => p.featured).toList();
 
 SearchIndex? _index;
 SearchIndex get searchIndex => _index ??= SearchIndex.build();
@@ -35,12 +43,12 @@ List<Place> relatedPlaces(Place place) {
   double d(Place p) =>
       distanceKm((lat: place.lat, lng: place.lng), (lat: p.lat, lng: p.lng));
   final same =
-      kPlaces
+      openPlaces
           .where((p) => p.category == place.category && p.slug != place.slug)
           .toList()
         ..sort((a, b) => d(a).compareTo(d(b)));
   final other =
-      kPlaces
+      openPlaces
           .where((p) => p.slug != place.slug && p.category != place.category)
           .toList()
         ..sort((a, b) => d(a).compareTo(d(b)));
@@ -70,6 +78,9 @@ List<Place> filterPlaces(
   final q = _fold(query);
   return all.where((p) {
     if (category != null && p.category != category) return false;
+    if (p.closed != null) {
+      return q.isNotEmpty && _fold('${p.nameAr} ${p.name}').contains(q);
+    }
     if (q.isEmpty) return true;
     final hay = _fold(
       '${p.nameAr} ${p.name} ${p.areaAr} ${p.area} ${p.taglineAr}',

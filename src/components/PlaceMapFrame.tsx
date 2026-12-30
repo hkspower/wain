@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import MapPin, { pinHeadroom, PIN_EDGE_PX } from "@/components/MapPin";
-import PlaceIcon from "@/components/PlaceIcon";
+import { PinRing } from "@/components/LogoPin";
+import MapPin, { PinShape } from "@/components/MapPin";
+import { PIN_EDGE_PX, pinHeadroom, pinSide, pinTip } from "@/lib/map-marks";
 import { IconPinSolid } from "@/components/icons";
 import type { Place } from "@/lib/places";
 import { calloutSide, embedUrl, pinShiftCap, project, spreadPins } from "@/lib/map-frame";
@@ -17,8 +18,8 @@ import { IconMap } from "@/components/icons";
  *
  * Showing only the one pin answered "where is it" and stopped there, while the
  * page went on to suggest three other places with no hint of whether they were
- * next door or across the country. They are drawn smaller and lighter so the
- * place you came for still reads first.
+ * next door or across the country. They are drawn smaller, and only this place
+ * stands on the ring, so the place you came for still reads first.
  *
  * The frame is fitted to all of them, and its shape is applied to the
  * container — see lib/map-frame for why those two must agree exactly.
@@ -28,8 +29,8 @@ import { IconMap } from "@/components/icons";
  *
  * This is the main pin's diameter, not a neighbour's: it is the biggest thing
  * on the frame, and at 32 a neighbour was landing on top of the very place the
- * page is about. The halo around it is wider still, but a halo is translucent
- * and a pin overlapping it reads fine — a pin overlapping the pin does not.
+ * page is about. The ring under it is not counted: a neighbour over its edge
+ * reads fine, and a pin over the pin does not.
  */
 const PIN_PX = 40;
 const NEAR_PIN_PX = 26;
@@ -93,7 +94,7 @@ export default function PlaceMapFrame({
             // the top edge that lose their heads without this.
             headroom: pinHeadroom(NEAR_PIN_PX),
             // And room at the sides and the foot, in pixels: see PIN_EDGE_PX.
-            side: NEAR_PIN_PX / 2 + PIN_EDGE_PX,
+            side: pinSide(NEAR_PIN_PX) + PIN_EDGE_PX,
             // An approximate place is a round head CENTRED on its point, so
             // half of it hangs below the coordinate; the foot covers that too.
             foot: NEAR_PIN_PX / 2 + PIN_EDGE_PX,
@@ -132,20 +133,23 @@ export default function PlaceMapFrame({
     // The place the page is about. Not a link — you are already on it —
     // and not a plain dot either: it is the answer to the question the
     // page asks, so it is the largest thing on the frame and the only one
-    // that is always haloed.
+    // that always stands on the ring.
     if (i === 0) {
+      const approx = !!p.coordsUnverified;
+      const tip = approx ? { x: PIN_PX / 2, y: PIN_PX / 2 } : pinTip(PIN_PX);
       return (
-        <span key={p.slug} style={style} className="absolute z-30 -translate-x-1/2 -translate-y-1/2">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 size-[4.5rem] -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full bg-coral-600/25 motion-reduce:animate-none"
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 size-14 -translate-x-1/2 -translate-y-1/2 rounded-full bg-coral-600/15"
-          />
-          <span className="relative grid size-10 place-items-center rounded-full border-2 border-white bg-coral-700 text-white shadow-xl ring-1 ring-ink-900/10">
-            <PlaceIcon slug={p.slug} className="size-5" />
+        <span
+          key={p.slug}
+          // Over its neighbours (100 and up in MapPin), under one that is picked:
+          // at z-30 a place next door stood on the pin the page is about.
+          style={{ ...style, zIndex: 500, translate: `${-tip.x}px ${-tip.y}px` }}
+          className="absolute"
+          data-subject=""
+          data-approx={approx ? "" : undefined}
+        >
+          <PinRing size={PIN_PX} approx={approx} pulse />
+          <span className="relative grid place-items-center text-white drop-shadow-md" style={{ width: PIN_PX, height: PIN_PX }}>
+            <PinShape slug={p.slug} size={PIN_PX} approx={approx} />
           </span>
           <span className="sr-only">{p.nameAr} — هنا</span>
         </span>
@@ -220,6 +224,10 @@ export default function PlaceMapFrame({
         <>
           {online && f && (
             <iframe
+              // A new frame for a new area: see SearchMap. A phone turned with a
+              // place open added steps to the history, and × went back through
+              // those and left the place on the screen.
+              key={embedUrl(f)}
               src={embedUrl(f)}
               title={`خريطة ${place.nameAr}`}
               loading="lazy"
@@ -228,7 +236,7 @@ export default function PlaceMapFrame({
               // See SearchMap: scripts only, no same-origin, no top navigation.
               sandbox="allow-scripts"
               referrerPolicy="no-referrer"
-              className="pointer-events-none absolute inset-0 block h-full w-full border-0"
+              className="map-tone pointer-events-none absolute inset-0 block h-full w-full border-0"
             />
           )}
 
@@ -259,7 +267,7 @@ export default function PlaceMapFrame({
               onTouchStart={live.warm}
               onPointerDown={live.warm}
               disabled={live.loading}
-              className="absolute bottom-3 right-3 z-30 flex min-h-tap items-center gap-1.5 rounded-full border border-line-control bg-white/95 px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-sm transition hover:text-sea-700 disabled:opacity-60"
+              className="absolute bottom-3 right-3 z-30 flex min-h-tap items-center gap-1.5 rounded-full border border-line-control bg-white/95 px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-sm transition hover:text-ink-900 disabled:opacity-60"
             >
               <IconMap className="size-3.5" />
               {live.loading ? "لحظة…" : "حرّك الخريطة"}
@@ -268,7 +276,7 @@ export default function PlaceMapFrame({
 
           {live.failed && (
             <p className="absolute bottom-3 left-3 z-30 rounded-full bg-white/95 px-2.5 py-1 text-2xs text-ink-600">
-              ما قدرنا نحمّل الخريطة المتحركة
+              الخريطة المتحركة ما فتحت
             </p>
           )}
         </>

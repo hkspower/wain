@@ -60,7 +60,11 @@ class ApiResult {
   /// A refusal worth sending again: the server unable to reach its own
   /// database, or a gateway in front of it — never a rule it applied.
   bool get retryable =>
-      !ok && (error == 'db_unavailable' || status == 502 || status == 503 || status == 504);
+      !ok &&
+      (error == 'db_unavailable' ||
+          status == 502 ||
+          status == 503 ||
+          status == 504);
 }
 
 /// One action, one request. Throws nothing: a transport failure is an
@@ -109,7 +113,9 @@ class OrderApi {
       );
     }
     return ApiResult.fail(
-      res.statusCode == 404 || res.statusCode == 405 ? 'not_installed' : 'bad_reply',
+      res.statusCode == 404 || res.statusCode == 405
+          ? 'not_installed'
+          : 'bad_reply',
       res.statusCode,
     );
   }
@@ -136,7 +142,8 @@ class OrderApi {
       'note_ar': input.noteAr.trim(),
     };
     var r = await call('order_place', body);
-    if (!r.ok && (r.error == 'network' || r.error == 'timeout' || r.retryable)) {
+    if (!r.ok &&
+        (r.error == 'network' || r.error == 'timeout' || r.retryable)) {
       r = await call('order_place', body);
     }
     return r;
@@ -158,16 +165,16 @@ class OrderApi {
 String describeApiFailure(ApiResult r, String fallback) {
   switch (r.error) {
     case 'network':
-      return 'انقطع الاتصال. تأكد من الشبكة وجرّب مرة ثانية.';
+      return 'الاتصال انقطع. تأكد من النت وجرّب مرة ثانية.';
     case 'timeout':
       return 'طوّل الرد. جرّب مرة ثانية.';
     case 'disabled':
     case 'not_installed':
     case 'db_unavailable':
     case 'db_error':
-      return 'الخدمة مو متاحة حالياً. جرّب بعد شوي.';
+      return 'الخدمة مو متاحة الحين. جرّب بعد شوي.';
     case 'rate_limited':
-      return 'طلبات كثيرة بسرعة. استنى شوي وجرّب مرة ثانية.';
+      return 'محاولات وايد ورا بعض. انطر دقيقة وجرّب مرة ثانية.';
     default:
       return fallback;
   }

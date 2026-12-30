@@ -6,7 +6,7 @@ import { makeCheck, makeSection } from './harness/check.mjs';
  *
  * The owner kept the 178K first-load budget (9 December) when the engine and
  * its word tables took /search to 180.3K, so the engine is a runtime import()
- * now (SearchClient.tsx imports search and answer-order on use). Two things that change could break, and
+ * now (WainApp.tsx and WainAiCall.tsx import search and answer-order on use). Two things that change could break, and
  * this file holds both:
  *
  *  - a shared /search?q=… link must still answer, with no dead end («ما لقينا
@@ -61,7 +61,7 @@ await section('an engine chunk that fails leaves a retry, and the retry answers'
   p.on('pageerror', (e) => errors.push(String(e)));
   await p.route('**/_next/static/chunks/**/*.js', (route) => route.abort());
   await p.fill('input[type="search"], input#q, input[role="combobox"]', 'قهوة');
-  const retry = p.locator('[data-engine-retry]');
+  const retry = p.locator('[data-again]');
   const shown = await retry.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
   ok('a failed engine chunk shows a retry', shown);
   ok('the box still works after the failure', (await p.locator('input[role="combobox"], input[type="search"]').first().isEditable().catch(() => false)));

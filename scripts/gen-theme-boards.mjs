@@ -44,14 +44,15 @@ const colour = (name) => {
   return v.replace(/\/\*.*$/, "").trim();
 };
 
-/** Ramps in the order the site thinks about them, not alphabetically. */
+/** Ramps in the order the site thinks about them, not alphabetically. Each note
+ *  is that colour's one job, as theme.css puts it. */
 const RAMPS = [
-  { id: "sand", note: "paper and the warm neutrals", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] },
-  { id: "sea", note: "Kuwait's water: links, tiles, the place header", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] },
-  { id: "sun", note: "heat, and the home picture's sun", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] },
-  { id: "coral", note: "every call to act", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] },
-  { id: "palm", note: "green, used sparingly — status and outdoors", steps: [400, 500, 600, 700, 800] },
-  { id: "ink", note: "type, from hint to headline", steps: [400, 500, 600, 700, 800, 900] },
+  { id: "sand", note: "the page, panels and dividers; gold from 400", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] },
+  { id: "sea", note: "water, and the one big box on a page", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] },
+  { id: "sun", note: "what is chosen or pointed at, and the ground behind a drawing", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] },
+  { id: "coral", note: "the logo, the map pins and what went wrong", steps: [50, 100, 200, 300, 400, 500, 600, 700, 800, 900] },
+  { id: "palm", note: "placing a call, and a job done", steps: [400, 500, 600, 700, 800] },
+  { id: "ink", note: "what is written, and what you press", steps: [400, 500, 600, 700, 800, 900] },
 ];
 
 /** The type scale, px and leading, as the site declares it. */
@@ -83,9 +84,9 @@ const HEAD = `<!doctype html>
 <body>
 <x-dc>
 <helmet>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700&display=swap">
   <style>
-    body { margin: 0; font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; }
+    body { margin: 0; font-family: "Rubik", system-ui, sans-serif; }
     .lbl { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: ${colour("ink-400")}; }
     .cap { font-size: 13px; color: ${colour("ink-500")}; line-height: 1.6; }
     .hex { font-size: 9px; color: ${colour("ink-400")}; font-variant-numeric: tabular-nums; }
@@ -144,8 +145,8 @@ ${["line", "line-strong", "line-control"].map((n) => `    <div style="display:fl
 
 /* Type --------------------------------------------------------------------- */
 const type = sheet(940, 800,
-  [heading("Type · IBM Plex Sans Arabic",
-    "Weight 400 is <code>IBMPlexSansArabic</code> with no <code>-Regular</code> suffix; every other weight is <code>Family-Style</code>. Three floors are enforced by audit: text never below 11px, tap targets never below 44px, fields never below 16px."),
+  [heading("Type · Rubik",
+    "One family in three weights, 400, 600 and 700: the ones the site loads. Three floors are enforced by audit: text never below 11px, tap targets never below 40px under a finger (24px under a mouse), fields never below 16px."),
    `  <div style="display:flex; flex-direction:column; gap:12px;">`,
    ...scale.slice().reverse().map((s) => `    <div style="display:flex; align-items:baseline; gap:20px; border-bottom:1px solid ${colour("line")}; padding-bottom:10px;">
       <span class="hex" style="width:112px; flex:none;">text-${s.name} · ${s.size}px · ${s.leading}</span>
@@ -155,30 +156,47 @@ const type = sheet(940, 800,
   ].join("\n"));
 
 /* Surfaces ----------------------------------------------------------------- */
-const surfaces = sheet(1180, 730,
+/** The logo in a white box: its red sinks into the sea. */
+const boxed = (w) =>
+  `<span style="display:flex; background:#ffffff; border-radius:15px; padding:9px 14px;">${logoWord(w, "light")}</span>`;
+const ground = (name, use, inner) => `    <div style="border-radius:20px; overflow:hidden; border:1px solid ${colour("line")}; background:#ffffff;">
+      <div style="height:150px; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; gap:18px; ${inner.style}">
+        ${inner.html}
+      </div>
+      <div style="padding:9px 13px; display:flex; justify-content:space-between; align-items:center;">
+        <span class="hex">${name}</span>
+        <span dir="rtl" style="font-size:12px; font-weight:600; color:${colour("ink-900")};">${use}</span>
+      </div>
+    </div>`;
+const surfaces = sheet(1180, 510,
   [heading("Surfaces · where the mark has to survive",
-    "The place hero's ground and a place's tile: one of each since 22 December, where there was one per category. The logo is judged here rather than on white: this is the ground it lands on, at 88px, at its smallest (56px), and as the pin alone."),
+    "The grounds the site has, since 23 December: every place on the same sun, one big box in the sea's blue, black for what you press. The logo is judged here rather than on white: at 88px, at its smallest (56px), and as the pin alone."),
    `  <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:14px;">`,
-   `    <div style="border-radius:15px; overflow:hidden; border:1px solid ${colour("line")};">
-      <div style="height:104px; background:linear-gradient(160deg, ${colour("hero-1")}, ${colour("hero-2")} 55%, ${colour("hero-3")}); display:flex; align-items:center; justify-content:center; gap:18px;">
-        ${mark("dark")}
-      </div>
-      <div style="padding:9px 11px; background:${colour("sea-100")}; display:flex; justify-content:space-between; align-items:center;">
-        <span dir="rtl" style="font-size:12px; font-weight:600; color:${colour("sea-700")};">أبراج الكويت</span>
-        <span class="hex">sea-100 · sea-700</span>
-      </div>
-    </div>`,
+   ground("sun-100 · ink-900 · sea-400", "راس صفحة المكان", {
+     style: `background:${colour("sun-100")};`,
+     html: `<span style="position:absolute; left:-10px; right:-10px; top:104px; height:80px; background:${colour("sea-400")}; border-top:5px solid ${colour("ink-900")};"></span>
+        <span style="position:relative; display:flex; align-items:center; gap:18px; margin-bottom:46px;">${mark("light")}</span>`,
+   }),
+   ground("sea-400", "الصندوق الكبير", {
+     style: `background:${colour("sea-400")};`,
+     html: `${boxed(88)}
+        ${boxed(56)}`,
+   }),
+   ground("ink-900", "الأزرار", {
+     style: `background:${colour("ink-900")};`,
+     html: mark("dark"),
+   }),
+   ground("coral-600", "صورة الرابط", {
+     style: `background:${colour("coral-600")};`,
+     html: mark("white"),
+   }),
    `  </div>`,
-   `  <div style="display:flex; gap:26px; align-items:center; border-top:1px solid ${colour("line")}; padding-top:18px;">
-    <div style="display:flex; align-items:center; gap:14px; background:${colour("sand-50")}; border:1px solid ${colour("line")}; border-radius:15px; padding:12px 16px;">
+   `  <div style="display:flex; gap:26px; align-items:center; border-top:1px solid ${colour("line")}; padding-top:22px;">
+    <div style="display:flex; align-items:center; gap:14px; background:${colour("sand-50")}; border:1px solid ${colour("line")}; border-radius:20px; padding:12px 16px;">
       ${mark("light")}
-      <span class="hex">on paper</span>
+      <span class="hex">sand-50, the page</span>
     </div>
-    <div style="display:flex; align-items:center; gap:14px; background:${colour("ink-900")}; border-radius:15px; padding:12px 16px;">
-      ${mark("dark")}
-      <span class="hex" style="color:${colour("sand-200")};">on ink</span>
-    </div>
-    <span class="cap" style="max-width:36ch;">The owner's own, since 22 December. The red is lighter on a dark ground, because #d01227 sinks into it. Keep the width of the pin's eye clear on every side; under 56px wide it is the pin alone.</span>
+    <span class="cap" style="max-width:56ch;">The owner's own, since 22 December. The red is lighter on black, because #d01227 sinks into it, and on red the whole of it is white. Keep the width of the pin's eye clear on every side; under 56px wide it is the pin alone.</span>
   </div>`,
   ].join("\n"));
 
@@ -209,6 +227,6 @@ if (CHECK) {
 } else {
   console.log(
     `gen-theme-boards: ${RAMPS.reduce((n, r) => n + r.steps.length, 0)} swatches, ` +
-    `${scale.length} type steps, one place ground ✓`,
+    `${scale.length} type steps, five grounds ✓`,
   );
 }

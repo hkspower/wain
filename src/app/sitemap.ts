@@ -10,7 +10,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/`, priority: 1 },
     { url: `${BASE}/explore/`, priority: 0.9 },
     { url: `${BASE}/search/`, priority: 0.6 },
-    { url: `${BASE}/find/`, priority: 0.5 },
+    // Not /find/, which is the same screen and names this one as its own.
+    { url: `${BASE}/callcenter/`, priority: 0.5 },
     { url: `${BASE}/salem/`, priority: 0.5 },
     { url: `${BASE}/add/`, priority: 0.8 },
     { url: `${BASE}/about/`, priority: 0.5 },

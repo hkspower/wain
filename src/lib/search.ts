@@ -56,8 +56,9 @@ export interface SearchHit {
    * which counts every reading.
    */
   tokens: string[];
-  /** Words this document answers only through a guess at what was typed
-   * (see isGuess): searched and offered, never claimed as answered. */
+  /** Words this document answers only as the nearest thing to what was typed —
+   * its NEAREST kind, a Latin word read loosely, a name two letters off:
+   * offered, never claimed as answered. */
   guessed?: string[];
 }
 
@@ -132,8 +133,12 @@ export function tokenize(value: string): string[] {
   return normalise(value)
     .split(/[^\p{L}\p{N}]+/u)
     .filter((t) => t.length > 1 && !STOP.has(t))
-    .map((t) => (t.length > 3 && t.startsWith("ال") ? t.slice(2) : t));
+    .map((t) => dropAl(dropAl(t)));
 }
+/** Without its «ال». Twice, because «ألعاب» loses the one it begins with, so
+ *  «الألعاب» has to as well: one found the theme park and the other nothing
+ *  (23 December). */
+const dropAl = (t: string) => (t.length > 3 && t.startsWith("ال") ? t.slice(2) : t);
 
 /** How people actually phrase things → the vocabulary the data uses. */
 export const SYNONYMS: Record<string, string[]> = {
@@ -287,6 +292,7 @@ export const SYNONYMS: Record<string, string[]> = {
   // it — what the asker wants is somewhere open late, which the catalogue
   // does carry as «سهرة».
   غبقة: ["سهرة", "مطاعم"],
+  غبقات: ["سهرة", "مطاعم"],
 
   // «نلعب» is what a parent says; «ألعاب» is what the catalogue says.
   نلعب: ["ألعاب", "عيال", "عائله"],
@@ -371,8 +377,10 @@ export const SYNONYMS: Record<string, string[]> = {
   موعد: ["هدوء"],
   // «ربع» is what a Kuwaiti calls the friend group; «شباب» is how the same
   // outing gets described to anyone else.
-  شباب: ["ربع", "سهرة"],
-  اصحاب: ["ربع", "سهرة"],
+  // None of these is «سهرة»: «طلعة مع ربعي بالليل» was a tower that is lit at
+  // night, and shut (23 December).
+  شباب: ["ربع"],
+  اصحاب: ["ربع"],
   ربيع: ["ربع"],
   // Shopping, by what you are shopping FOR rather than where.
   ملابس: ["ماركات", "تسوق", "مول"],
@@ -382,6 +390,11 @@ export const SYNONYMS: Record<string, string[]> = {
   // topic and not filler: «ما عندي «أشتري» بالضبط» was said in front of the
   // right souq, twenty times in 4,793 measured turns (2 December).
   أشتري: ["تسوق"],
+  أركض: ["مشي", "رياضة"],
+  ركض: ["مشي", "رياضة"],
+  جري: ["مشي", "رياضة"],
+  مسرحية: ["مسرح"],
+  مسرحيات: ["مسرح"],
   // سوق الجمعة really is where secondhand books are sold, and «عتيق» is the
   // tag it already carries for exactly that stall row.
   كتب: ["عتيق", "مساومة"],
@@ -414,10 +427,7 @@ export const SYNONYMS: Record<string, string[]> = {
   حقه: ["شيشة"],
   شيشه: ["شيشة"],
   // A Latin keyboard is a supported way in — the index already carries every
-  // place's English name — and these have no Arabic stem to fold to, so each
-  // spelling needs its own entry.
-  shisha: ["شيشة"],
-  sheesha: ["شيشة"],
+  // place's English name. «shisha» and «sheesha» are read by their sounds.
   hookah: ["شيشة"],
   narghile: ["شيشة"],
 
@@ -441,25 +451,11 @@ export const SYNONYMS: Record<string, string[]> = {
   seafood: ["سمك", "بحري"],
   cheap: ["رخيص"],
   food: ["مطاعم", "اكل"],
-  // Arabizi — Arabic typed on a Latin keyboard, digits for the letters it
-  // lacks (٣ ع, ٧ ح, ٩ ص/ق). «kahwa», «ba7ar», «mat3am» each found nothing
-  // (8 October); the words they spell are all in the catalogue.
-  kahwa: ["قهوه"],
-  gahwa: ["قهوه"],
-  qahwa: ["قهوه"],
-  "9ahwa": ["قهوه"],
-  ba7ar: ["بحر", "شاطئ", "شواطئ", "ساحل"],
-  ba7r: ["بحر", "شاطئ", "شواطئ", "ساحل"],
-  bahar: ["بحر", "شاطئ", "شواطئ", "ساحل"],
-  bahr: ["بحر", "شاطئ", "شواطئ", "ساحل"],
-  mat3am: ["مطعم", "مطاعم"],
-  mata3em: ["مطاعم"],
-  // 2 December, off measured turns: the Arabizi and the English that were
-  // strangers. «hungry» had «am» beside it prefix-matching «amricani»;
+  // Arabic typed on a Latin keyboard («kahwa», «ba7ar», «mat3am») is read by
+  // its sounds: SOUNDS below.
+  // 2 December, off measured turns: English words that were strangers.
+  // «hungry» had «am» beside it prefix-matching «amricani»;
   // «aquarium» and «bridge» name a place whose English name says neither.
-  "3yal": ["عيال"],
-  samak: ["سمك"],
-  karak: ["كرك"],
   hungry: ["مطاعم", "اكل"],
   eat: ["مطاعم", "اكل"],
   aquarium: ["أسماك"],
@@ -552,19 +548,21 @@ export const SYNONYMS: Record<string, string[]> = {
   // catalogue has one tag, «عيال»; «يهال» is «جهال» as it is said here.
   اهل: ["عوائل", "عائله"],
   اهلي: ["عوائل", "عائله"],
-  يهال: ["عيال"],
-  ياهل: ["عيال"],
-  جهال: ["عيال"],
-  بزارين: ["عيال"],
-  صغار: ["عيال"],
+  // «عوائل» beside it since 23 December: a restaurant for families was said
+  // not to be for «يهال».
+  يهال: ["عيال", "عوائل"],
+  ياهل: ["عيال", "عوائل"],
+  جهال: ["عيال", "عوائل"],
+  بزارين: ["عيال", "عوائل"],
+  صغار: ["عيال", "عوائل"],
   خطيبتي: ["موعد", "هدوء"],
   خطيبي: ["موعد", "هدوء"],
   بنات: ["ربع"],
   // «مع ربعي», «وين أروح مع خوياي» — the friend group with «my» on it, which
   // the bare words above never reached (8 October: «ما لقيت شي»).
-  ربعي: ["ربع", "سهرة"],
-  ربعنا: ["ربع", "سهرة"],
-  اصحابي: ["ربع", "سهرة"],
+  ربعي: ["ربع"],
+  ربعنا: ["ربع"],
+  اصحابي: ["ربع"],
   خوياي: ["ربع"],
   اخوياي: ["ربع"],
   بروحي: ["هدوء"],
@@ -585,6 +583,11 @@ export const SYNONYMS: Record<string, string[]> = {
   هادئ: ["هدوء"],
   رايق: ["هدوء"],
   ملاهي: ["ترفيهية", "ألعاب"],
+  // The rink and the track that opened in حديقة الشهيد in October 2026.
+  سكيتنج: ["تزلج"],
+  سكيتينج: ["تزلج"],
+  كارتنج: ["كارتينج"],
+  كارتنق: ["كارتينج"],
   سائح: ["سياحة", "معلم"],
   سياح: ["سياحة", "معلم"],
   سواح: ["سياحة", "معلم"],
@@ -618,7 +621,7 @@ export const SYNONYMS: Record<string, string[]> = {
    * nothing to land on: 40 of 4,793 measured turns fell to one literal
    * posting in prose («اسبح», on a single beach), to the fuzzy pass, or to
    * «ما لقيت شي». Every value below is a term the index holds; a verb is
-   * keyed once, as «I» (weOf). «سي» is «sea» in Arabic letters — «سي فود»,
+   * keyed once, as «I» (formsOf). «سي» is «sea» in Arabic letters — «سي فود»,
    * «سي فيو» — and a two-letter word with a meaning gets no prefix guess.
    *
    * Left out, each measured: «مسبح» (it has its own posting, and an entry
@@ -634,7 +637,7 @@ export const SYNONYMS: Record<string, string[]> = {
   قماش: ["أقمشة"],
   دلة: ["دلال"],
   مجاني: ["مجاناً", "مجانية"],
-  قهاوي: ["قهوه", "مقاهي"],
+  قهاوي: ["قهوه", "مقاهي", "كافيهات"],
   تاورز: ["ابراج"],
   اكواريوم: ["أسماك"],
   مأكولات: ["مطاعم", "اكل"],
@@ -656,7 +659,7 @@ export const SYNONYMS: Record<string, string[]> = {
   sunset: ["غروب"],
   romantic: ["موعد", "هدوء"],
   date: ["موعد"],
-  ice: ["ايس"],
+  ice: ["ايس", "جليد"],
   cream: ["كريم"],
   icecream: ["ايس", "كريم"],
   summer: ["صيف", "مكيّف"],
@@ -668,6 +671,173 @@ export const SYNONYMS: Record<string, string[]> = {
   shawarma: ["شاورما"],
   quiet: ["هدوء"],
   free: ["مجاناً", "مجانية"],
+
+  /* ── 23 December: 561 questions, as Kuwaitis ask them ────────────────────
+   *
+   * Collected from what people type (search titles and captions) and run at
+   * four clocks. Same rule: the THING is in the guide under another word,
+   * and every value is a term the index holds. A drink any café makes is a
+   * café; what only some make («ماتشا») is in NEAREST, which owns up to it. */
+
+  // Hungry («يوعان» is «جوعان» as it is said here), and feeding a guest.
+  يوعان: ["مطاعم", "اكل"],
+  جوعان: ["مطاعم", "اكل"],
+  يوع: ["مطاعم", "اكل"],
+  أعشي: ["عشا", "مطاعم"],
+  أعزم: ["عزايم", "مطاعم"],
+  عازمني: ["عزايم", "مطاعم"],
+  خطار: ["سياحة", "معلم"],
+  // Who it is for: a couple, a gathering, a birthday, somebody elderly.
+  متزوجين: ["موعد", "هدوء"],
+  زوارة: ["عزايم", "عوائل"],
+  يمعة: ["ربع"],
+  مناسبات: ["عزايم", "عوائل"],
+  مناسبة: ["عزايم", "عوائل"],
+  ميلاد: ["عوائل", "عزايم"],
+  مراهقين: ["ألعاب", "عيال"],
+  شيبان: ["هدوء"],
+  عجوز: ["هدوء"],
+  ستر: ["هدوء"],
+  friends: ["ربع"],
+  couples: ["موعد", "هدوء"],
+  teenagers: ["ألعاب", "عيال"],
+  // Dishes by their own names: what is in them is not a thing to lack.
+  لحم: ["مطاعم", "اكل"],
+  دياي: ["مطاعم", "اكل"],
+  دجاج: ["مطاعم", "اكل"],
+  مموش: ["اكل", "كويتي"],
+  مطبق: ["اكل", "كويتي"],
+  تكة: ["مشاوي"],
+  لبناني: ["شامي"],
+  بيرقر: ["برجر"],
+  همبرغر: ["برجر"],
+  همبرقر: ["برجر"],
+  // Coffee, by what is ordered.
+  لاتيه: ["قهوه"],
+  كابتشينو: ["قهوه"],
+  اسبريسو: ["قهوه"],
+  سبانش: ["قهوه"],
+  v60: ["قهوه", "مختصة"],
+  حليب: ["كرك"],
+  استكانة: ["چاي"],
+  جيلاتو: ["كريم"],
+  سريع: ["سريعة", "وجبات"],
+  صور: ["تصوير"],
+  // Somewhere to sit and work: quiet, with coffee.
+  أدرس: ["هدوء", "كافيهات"],
+  دراسة: ["هدوء", "كافيهات"],
+  مذاكرة: ["هدوء", "كافيهات"],
+  أذاكر: ["هدوء", "كافيهات"],
+  اختبارات: ["هدوء", "كافيهات"],
+  لابتوب: ["هدوء", "كافيهات"],
+  أشتغل: ["هدوء", "كافيهات"],
+  study: ["هدوء", "كافيهات"],
+  جلسة: ["جلسات"],
+  قعدة: ["جلسات"],
+  قعدات: ["جلسات"],
+  أشرب: ["قهوه", "كافيهات"],
+  // The outing itself.
+  أمشي: ["ممشى", "مشي"],
+  أفرفر: ["سواقة"],
+  كشخة: ["راقي"],
+  أفخم: ["فخم", "راقي"],
+  كشتات: ["صحراء", "طبيعه"],
+  أخيم: ["صحراء", "طبيعه"],
+  مخيمات: ["صحراء", "طبيعه"],
+  شتوية: ["شتاء"],
+  شروق: ["شاطئ", "شواطئ"],
+  أقرا: ["هدوء"],
+  نفسيتي: ["هدوء"],
+  // «طبيعه» is every open-air place (SETTING_WORDS), so on its own it sent
+  // «خضرة وهوا» to a fairground.
+  شجر: ["حدائق", "طبيعه"],
+  خضرة: ["حدائق", "طبيعه"],
+  زرع: ["حدائق", "طبيعه"],
+  قرش: ["قروش"],
+  للشوي: ["شواء"],
+  فيلم: ["سينما"],
+  أفلام: ["سينما"],
+  film: ["سينما"],
+  بحرية: ["بحر"],
+  قديم: ["تراث"],
+  تراثي: ["تراث"],
+  تراثيه: ["تراث"],
+  هديه: ["هدايا"],
+  لوحات: ["فن"],
+  رسم: ["فن"],
+  لبس: ["ملابس", "تسوق"],
+  أدفى: ["داخلي", "مكيف"],
+  cafes: ["قهوه", "كافيهات"],
+  weekend: ["نهايه", "اسبوع"],
+  indoor: ["داخلي", "مكيف"],
+  outdoor: ["برا", "خارجي"],
+  play: ["ألعاب"],
+  بلاجات: ["شاطئ", "بحر"],
+  // Round the clock is somewhere that stays up; and the money there is.
+  24: ["سهرة"],
+  مفلس: ["رخيص"],
+  جيب: ["رخيص"],
+  دينار: ["رخيص"],
+  دينارين: ["رخيص"],
+  دنانير: ["رخيص"],
+  sea: ["بحر", "شاطئ"],
+  winter: ["شتاء"],
+  tourist: ["سياحة", "معلم"],
+  pictures: ["تصوير"],
+  aesthetic: ["تصوير"],
+  kuwaiti: ["كويتي"],
+};
+
+/**
+ * Plain English, for the half of the country that types it: each word is read
+ * as the Arabic it stands for, with that word's own synonyms. «where to buy
+ * gold» was «ما لقيت شي», with two gold markets in the guide (23 December).
+ * Two are glued as the guide writes them («وعطور»), or they reach no term.
+ */
+const ENGLISH: Record<string, string> = {
+  ذهب: "gold", بهارات: "spices spice", عتيق: "antiques antique vintage books bookstore", وسجاد: "carpets carpet rugs", مشاوي: "grill grilled bbq barbecue kebab kebabs",
+  شامي: "lebanese", هندي: "indian", مصري: "egyptian", حلويات: "desserts sweets", قهوة: "latte espresso cappuccino",
+  حديقة: "garden gardens picnic", حيوانات: "animals animal", علوم: "science", فن: "gallery painting paintings", مسرح: "theatre theater opera music concert concerts",
+  ألعاب: "games game rides", سباحة: "swimming swim pool", شاطئ: "beaches sand", قوارب: "boats boat yacht", إطلالة: "views view skyline",
+  تصوير: "photography photos photo instagrammable", غروب: "sunrise", عيال: "child baby toddler", عوائل: "families", ربع: "group", هادي: "calm peaceful relax relaxing",
+  رخيص: "budget affordable", فخم: "luxury fancy", برا: "outside", داخلي: "inside", متأخر: "late", صبح: "morning", فطور: "brunch", ملابس: "clothes shoes",
+  وعطور: "perfume perfumes", هدايا: "souvenir souvenirs gift gifts", تراث: "heritage old traditional", تاريخ: "history historical historic", سياحة: "tourism sightseeing attractions",
+  مشي: "walk walking run running jogging", رياضة: "sports", طبيعة: "nature trees", حرف: "handicrafts crafts", سدو: "weaving",
+  تزلج: "skating skate rink", كارتينج: "karting karts kart gokart gokarts", ثلج: "snow",
+  معرض: "exhibition exhibitions", مكيف: "hot rain dusty airconditioned ac",
+  قروش: "shark sharks", سمك: "fish shrimp prawns",
+};
+for (const [ar, en] of Object.entries(ENGLISH)) for (const w of en.split(" ")) SYNONYMS[w] ??= [ar, ...(SYNONYMS[ar] ?? [])];
+
+/**
+ * What the guide does not have and its nearest kind, which is offered with
+ * «ما عندي «ماتشا» بالضبط» in front of it. As a synonym the word would be
+ * claimed: nobody told the guide who makes matcha. Left alone it was a miss,
+ * or a stray word of prose — «محل دونات» was answered with an old hospital.
+ */
+export const NEAREST: Record<string, string> = {
+  ماتشا: "قهوه",
+  matcha: "قهوه",
+  دونات: "حلا",
+  كيك: "حلا",
+  كنافة: "حلويات",
+  فلافل: "شامي",
+  falafel: "شامي",
+  كشري: "مصري",
+  سندويش: "سناك",
+  بخور: "بهارات",
+  cake: "حلا",
+  chocolate: "حلا",
+  steak: "مشاوي",
+  arcade: "ملاهي",
+  arcades: "ملاهي",
+  bakery: "حلا",
+  قارب: "قوارب",
+  يخت: "قوارب",
+  طراد: "قوارب",
+  بشت: "أقمشة",
+  بشوت: "أقمشة",
+  دشداشة: "أقمشة",
 };
 
 /**
@@ -706,23 +876,34 @@ export function variantsOf(token: string): string[] {
  * answered with مزارع الوفرة on «للناس».
  */
 function synonymsOf(token: string): string[] {
-  return (
-    SYNONYM_LOOKUP.get(token) ??
-    SYNONYM_LOOKUP.get(weOf(token)) ??
-    declitic(token).flatMap((t) => SYNONYM_LOOKUP.get(t) ?? [])
-  );
+  const of = (t: string) => [t, ...formsOf(t)].map((f) => SYNONYM_LOOKUP.get(f)).find(Boolean);
+  return of(token) ?? declitic(token).flatMap((t) => of(t) ?? []);
 }
 
 /**
- * «نشوف» is «أشوف» said by two people. The tables hold a verb once, in the
- * «I» form a token folds to («اشوف»), and the «we» form is read off it here —
- * the first tables listed both by hand («أروح، نروح», «أتغدى، نتغدى») and
- * every verb added since was missing one of the two (2 December: «نبغى
- * نتعشى» said «ما عندي «نبغى» بالضبط»). Only a lookup: a «ن» word that is no
- * verb of the tables' («نباتي», «نخيل») gives a key nothing holds.
+ * «نشوف», «تشوفون», «يشوفها» are «أشوف», said by somebody else and done to
+ * something. The tables hold a verb once, in the «I» form a token folds to
+ * («اشوف»), and every other person is read off it here, with what it is done
+ * to on its end. Until 23 December only «ن» was, and «أوديهم», «آخذه», «تبي»
+ * and «تحب» were things the guide owned up to not having: «ما عندي «أسويه»
+ * بالضبط» (73 of 485 questions quoted a verb back). A noun loses «his/our/
+ * your» the same way: «عياله», «ربعنا». Only a lookup, so a word that merely
+ * starts with one of these letters («تمر», «نخيل») gives a key nothing holds —
+ * tests/shouq-battery.test.mjs checks that of every word the guide uses.
  */
-function weOf(token: string): string {
-  return token[0] === "ن" ? "ا" + token.slice(1) : token;
+const ENDS = ["", "ه", "ها", "هم", "نا", "ك", "ج", "كم", "ني", "ن", "ون", "ين", "وا", "ونه", "ونها", "ونهم"];
+function formsOf(token: string): string[] {
+  const out: string[] = [];
+  const ending = (t: string, ends: string[]) =>
+    ends.flatMap((e) => (t.endsWith(e) && t.length - e.length > 1 ? [t.slice(0, t.length - e.length)] : []));
+  // Two letters are half a word: «أب», on its way to «أبراج», was «أبي».
+  if (token.length > 2 && /^[انتي]/.test(token)) {
+    // «ناكل» is «آكل»: the alif of the «I» form is already there.
+    for (const v of ending("ا" + token.slice(token[1] === "ا" ? 2 : 1), ENDS)) out.push(v, v + "ي");
+  }
+  // «تغديت», «تعشينا»: the past of a verb the tables hold.
+  if (token.length > 4) out.push(...ending(token, ["ت", "نا"]));
+  return [...out, ...ending(token, ENDS.slice(1, 8)).filter((t) => t.length > 2)];
 }
 
 /**
@@ -742,25 +923,27 @@ function weOf(token: string): string {
  */
 export function declitic(token: string): string[] {
   const out: string[] = [];
-  const add = (t: string) => {
+  const add = (t: string): void => {
     if (t.length > 1 && !out.includes(t) && t !== token) out.push(t);
+    if (dropAl(t) !== t) add(dropAl(t));
   };
-  for (const p of ["بهال", "عهال", "بال", "وال", "فال", "كال", "لل", "عال", "هال"]) {
-    if (token.startsWith(p) && token.length > p.length + 1) add(token.slice(p.length));
+  // «بلسالميه», «علبحر»: the alif is what a thumb leaves out (23 December). Not
+  // before two letters: «علمي» is science, and was a water park, on «مي».
+  for (const p of ["بهال", "عهال", "بال", "وال", "فال", "كال", "لل", "عال", "هال", "بل", "عل"]) {
+    if (token.startsWith(p) && token.length > p.length + (/^[بع]ل$/.test(p) ? 2 : 1)) add(token.slice(p.length));
   }
   for (const p of ["و", "ب", "ل", "ك", "ف"]) {
-    if (token.startsWith(p) && token.length > 3) {
-      const rest = token.slice(1);
-      add(rest);
-      if (rest.startsWith("ال") && rest.length > 3) add(rest.slice(2));
-    }
+    if (token.startsWith(p) && token.length > 3) add(token.slice(1));
   }
   return out;
 }
 
-/** Bounded Levenshtein — returns maxDist+1 as soon as it is exceeded. */
+/** Bounded edit distance — returns maxDist+1 as soon as it is exceeded. Two
+ *  letters swapped are one slip: «مطمع» was two from «مطعم» and one from
+ *  «مجمع», and asked for a restaurant it was given a mall (23 December). */
 function editDistance(a: string, b: string, max: number): number {
   if (Math.abs(a.length - b.length) > max) return max + 1;
+  let before: number[] = [];
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
     const cur = [i];
@@ -769,12 +952,14 @@ function editDistance(a: string, b: string, max: number): number {
       const v = Math.min(
         prev[j] + 1,
         cur[j - 1] + 1,
-        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+        a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? before[j - 2] + 1 : Infinity
       );
       cur.push(v);
       if (v < best) best = v;
     }
     if (best > max) return max + 1;
+    before = prev;
     prev = cur;
   }
   return prev[b.length];
@@ -893,10 +1078,14 @@ export function buildDocs(list: Place[] = snapshot): SearchDoc[] {
   const areas = new Map<string, { ar: string; en: string; n: number }>();
 
   const docs: SearchDoc[] = list.map((p) => {
-    byCategory.set(p.category, (byCategory.get(p.category) ?? 0) + 1);
-    const a = areas.get(p.areaAr) ?? { ar: p.areaAr, en: p.area, n: 0 };
-    a.n += 1;
-    areas.set(p.areaAr, a);
+    // A place that has closed is still found by its name, and counts for nothing:
+    // الدوحة, whose one park was pulled down, is an area we have no place in.
+    if (!p.closed) {
+      byCategory.set(p.category, (byCategory.get(p.category) ?? 0) + 1);
+      const a = areas.get(p.areaAr) ?? { ar: p.areaAr, en: p.area, n: 0 };
+      a.n += 1;
+      areas.set(p.areaAr, a);
+    }
     const cat = categories.find((c) => c.id === p.category);
     return {
       id: `place:${p.slug}`,
@@ -952,11 +1141,11 @@ export function buildDocs(list: Place[] = snapshot): SearchDoc[] {
     {
       id: "page:explore",
       kind: "page",
-      title: "استكشف الكويت",
+      title: "كل الأماكن",
       subtitle: "صفحة",
       url: "/explore/",
-      keywords: ["explore", "كل الأماكن", "تصفح"],
-      body: "استكشف كل الأماكن في الكويت مع البحث والتصنيفات",
+      keywords: ["explore", "استكشف", "تصفح"],
+      body: "كل الأماكن في الكويت مع البحث والتصنيفات",
     },
     {
       id: "page:about",
@@ -1009,12 +1198,11 @@ export function buildIndex(list: Place[] = snapshot): SearchIndex {
   });
 
   const avgLen = docLen.reduce((a, b) => a + b, 0) / (docLen.length || 1);
-  // Taken from the area docs' own titles rather than a hand-written list, so
-  // adding a place in a new area protects that area's name automatically.
+  // Taken from the places' own areas rather than a hand-written list, so
+  // adding a place in a new area protects that area's name automatically. A
+  // place that has closed is in one all the same.
   const areaTerms = new Set<string>();
-  for (const doc of docs) {
-    if (doc.kind === "area") for (const t of tokenize(doc.title)) areaTerms.add(t);
-  }
+  for (const doc of docs) if (doc.area) for (const t of tokenize(doc.area)) areaTerms.add(t);
   const categoryTerms = new Map<string, CategoryId>();
   for (const c of categories) {
     for (const t of [...tokenize(c.ar), ...tokenize(c.en)]) categoryTerms.set(t, c.id);
@@ -1080,6 +1268,10 @@ export const ELSEWHERE_IN_KUWAIT = new Set(
     "الرميثية", "العديلية", "الدسمة", "الدعية", "بنيدر", "الخالدية", "قرطبة", "حطين", "المهبولة",
     "العبدلي", "الزور", "النويصيب", "الرقعي", "الفردوس", "اشبيلية", "غرناطة", "الصليبخات", "صبحان",
     "المطلاع", "المنصورية", "بوبيان",
+    // 23 December: each was «ما عندي «بالمسايل» بالضبط، بس هذا أقرب شي»
+    // and a café in another town.
+    // Not «الظهر», which is also noon.
+    "المسايل", "العقيلة", "الرحاب",
   ]
     /* One word each, deliberately.
      *
@@ -1115,6 +1307,9 @@ function candidates(term: string, index: SearchIndex): { term: string; boost: nu
   for (const stripped of declitic(term)) {
     if (index.postings.has(stripped)) found.push({ term: stripped, boost: 0.95 });
   }
+  // …and the guide's own words glued: «ونادي رياضي» is the only «نادي» it has,
+  // and «نادي» was answered with a quiet place, «هادي» (23 December).
+  if (!found.length && term.length > 3) for (const p of ["و", "ب", "ال", "بال", "وال", "لل"]) if (index.postings.has(p + term)) found.push({ term: p + term, boost: 0.95 });
   if (found.length) return found;
 
   /* A word the synonym table knows is not a typo, and must not be read as
@@ -1192,8 +1387,8 @@ export const FILLER = [
   // prefix-matched «amricani»; «abi» and «wen» are «أبي» and «وين» typed on
   // a Latin keyboard. Not «it/is» for the chat (its WHERE reads them) nor
   // «kuwait», which emptied «abraj el kuwait».
-  "am", "im", "an", "best", "good", "nice", "place", "places", "spot", "can", "any", "find", "what",
-  "show", "need", "you", "my", "we", "abi", "wen", "wain", "ween",
+  "am", "im", "an", "time", "does", "best", "good", "nice", "place", "places", "spot", "can", "any", "find", "what",
+  "show", "need", "you", "my", "we", "yalla", "yala", "ma3a",
   /* What is said around a question rather than in it (8 October, read off
    * سالم's answers while the agent was out of credits). «والله زهقان» was
    * not topicless — «والله» was a word to search — and answered with the
@@ -1219,12 +1414,12 @@ export const FILLER = [
    * «عند، صوب، جهة، يم، منطقة». Asking: «وش، ايش، شو، فين، أين، ماذا، هل».
    * Wanting and going, in Kuwaiti, in the Levant's and Egypt's words, and in
    * the MSA a speech recogniser writes («بدي» prefix-matched «بديكور»,
-   * «كويس» fuzzed onto «كويت»). A verb is here once, as «I»: see weOf().
+   * «كويس» fuzzed onto «كويت»). A verb is here once, as «I»: see formsOf().
    * None has a posting except «منطقة», which every area document carries as
    * a keyword — that is what made it outweigh the area's own name.
    * Not «بعد» (a when-word; to سالم it is also «more») nor «اللي/هذا» (his
    * pointing words), and «أشتري» is a topic the guide has: SYNONYMS. */
-  "عند", "صوب", "جهة", "يم", "منطقة", "وش", "ايش", "شو", "فين", "أين", "ماذا", "هل", "بالضبط", "يقع", "يوجد",
+  "عند", "صوب", "جهة", "يم", "منطقة", "أي", "وش", "ايش", "شو", "فين", "أين", "ماذا", "هل", "بالضبط", "يقع", "يوجد",
   "أشوف", "أزور", "أسوي", "آخذ", "ودني", "ودنا", "خذني", "أنا", "احنا", "يعني", "شسمه",
   "عايز", "عاوز", "بدي", "ابغا", "أريد", "أرغب", "أبحث", "يمكنني", "كويس", "مكانا",
   // Not knowing where to go, said in front of a wish to go out: «مادري وين
@@ -1232,7 +1427,7 @@ export const FILLER = [
   // أدري» is two tokens, and queryTokens() takes the «ما» off it. «تنصحني»
   // is filler and no wish by itself: to سالم «تنصحني فيه؟» is about the
   // place on screen, and as a wish it replaced his list with the hour's pick.
-  "مادري", "أدري", "أعرف", "محتار", "زهقانين", "أغير", "تنصح", "تنصحني", "تنصحيني",
+  "مادري", "أدري", "أعرف", "أحتاج", "أحضر", "أجيب", "أحتفل", "أفاجئ", "محتار", "زهقانين", "أغير", "تنصح", "تنصحني", "تنصحيني",
   // «وين ألقى…», «وين ألاقي…» — «where do I find». tokenize() takes the
   // verb's «أل» for the article, so these are what is left of the two.
   "قي", "اقي",
@@ -1249,6 +1444,26 @@ export const FILLER = [
   "شوي", "شويه", "بس", "كل", "ولا", "أحسن", "أفضل", "أحلى",
   // Quoted back as missing (review, December): «عندي ضيوف», «مو لازم يكون رخيص».
   "عندي", "يكون",
+  /* 23 December, off 561 questions as Kuwaitis ask them: each of these was
+   * searched, or said back as a thing the guide does not have. Verbs once,
+   * as «I» (formsOf reads «نقعد», «يحبون», «تقولين» off them). */
+  "أحب", "أقدر", "أقول", "أعطي", "أسأل", "أسولف", "أفكر", "أشم", "أجي", "أوصل", "بغيت",
+  "قول", "قولي", "اسمع", "اسمعي", "شوف", "شوفي", "دليني", "عطيني", "خل", "خلنا", "شرايك", "شرايج", "شرايكم",
+  "يبيله", "يصلح", "ينفع", "يناسب", "رحت", "له", "لي", "لنا", "يا", "ربي", "ناس", "دنيا", "احد",
+  "ثاني", "ثانية", "بصراحة", "صراحة", "بكل", "لازم", "إذا", "عشان", "علشان", "نفس", "هذا", "هذي", "أول", "آخر", "مرة", "فيها", "فيهم",
+  "قاعد", "قاعدين", "جوني", "جايين", "تعبان", "تعبانة", "ميت", "ميتين", "طالب", "طالبة", "طالع", "طالعين",
+  "لين", "نص", "صوت", "كوب", "أفتح", "أسكر", "أبطل", "تو", "توني", "أقصد", "قصدي", "بطني", "يعورني",
+  "انت", "انتي", "انتو", "أنصح", "مثل", "كان", "كانت", "هناك", "هني", "قسم", "خيار", "شغل", "during", "this", "today", "now", "something", "spots",
+  // «wen fi mat3am», «bil salmiya»; and «smoke» is no «سمك» (SOUNDS).
+  "el", "il", "bil", "bel", "fil", "fi", "fe", "smoke", "smoking",
+  // How much, and how good: «حر موت», «مرة هادي», «اقوى كافيه», «خوش مطعم».
+  // («حلو» as dessert is READ_AS's.)
+  "حيل", "كلش", "جداً", "موت", "خوش", "أقوى", "ألذ", "أطيب", "أجمل", "يهبل", "يجنن", "حلو", "حلوة", "زين", "زينة", "خفيف", "خفيفة",
+  "تتفوت", "يسوى", "يستاهل", "فراغ", "محل",
+  // Open now, and what it costs: the guide has neither for certain, and each
+  // was searched — «دخول» and «فاتح» have no posting, so they were quoted.
+  "شغال", "دخول", "دخولية", "أسعاره", "اسعار", "معاي",
+  "or", "by", "sit", "hours", "hour", "price", "open", "hidden", "underrated", "take", "there", "are", "have",
 ];
 
 /**
@@ -1268,12 +1483,12 @@ export const FILLER = [
  * Not idiom-proof: «مو طبيعي» is praise in Kuwaiti and now reads as «not
  * nature». Measured as noise either way.
  */
-export const NEGATORS = ["مو", "ما", "مب", "مش", "بدون", "بلا", "غير", "no", "not", "without"];
+export const NEGATORS = ["مو", "ما", "مب", "مش", "ماهو", "موب", "بدون", "بلا", "غير", "no", "not", "without"];
 /** Skipped between a negator and the word it negates: «ما ابي مول». */
 export const WANT_WORDS = [
   "أبي", "أبغي", "أبا", "نبي", "ودي", "أحب", "فيه", "يبي", "أريد", "عندي", "عندنا", "want", "need",
   // «ما فيها شيشة», «ما تقدر تمشي», «لا تكون زحمة» (2 December).
-  "فيها", "تقدر", "يقدر", "أقدر", "نقدر", "تكون", "يكون",
+  "فيها", "تقدر", "يقدر", "أقدر", "نقدر", "تكون", "يكون", "جو", "ما", "احد", "عندي", "تبي",
 ];
 export const ANTONYMS: Record<string, string[]> = {
   غالي: ["رخيص"],
@@ -1291,6 +1506,9 @@ export const ANTONYMS: Record<string, string[]> = {
   زحام: ["هدوء"],
   expensive: ["رخيص"],
   crowded: ["هدوء"],
+  // «ما تدفع فيها شي», «بدون ما أحد يزعجنا» (23 December).
+  أدفع: ["مجاناً", "مجانية"],
+  أزعج: ["هدوء"],
 };
 
 /**
@@ -1310,6 +1528,14 @@ export const REWRITE: Record<string, string[]> = {
   رطوبة: ["مكيف", "داخلي"],
   غبار: ["مكيف", "داخلي"],
   مغبر: ["مكيف", "داخلي"],
+  // …in the words it is said in here (23 December): «عجاج» and «طوز» are
+  // dust, and each found nothing.
+  عجاج: ["مكيف", "داخلي"],
+  طوز: ["مكيف", "داخلي"],
+  تراب: ["مكيف", "داخلي"],
+  تمطر: ["مكيف", "داخلي"],
+  برد: ["مكيف", "داخلي"],
+  بردان: ["مكيف", "داخلي"],
   // «ولدي عمره عشر سنين ويحب العلوم» — a son or a daughter is «عيال», the
   // tag, at the weight of the typed word; a synonym's 0.55 left the science
   // centre behind an arts centre on «العلوم» alone (2 December).
@@ -1326,6 +1552,12 @@ export const REWRITE: Record<string, string[]> = {
   راي: ["الري"],
   ديرة: ["مدينة الكويت"],
   عاصمة: ["مدينة الكويت"],
+  // Two quarters of the city, and the south by the name people call it:
+  // «العاشرة» is the towns around الفحيحيل (23 December).
+  جبلة: ["مدينة الكويت"],
+  مرقاب: ["مدينة الكويت"],
+  عاشرة: ["الفحيحيل"],
+  مبجر: ["صبح"],
 };
 
 /**
@@ -1341,6 +1573,23 @@ export const ELSEWHERE_PHRASES = [
   ["سعد", "العبدالله"],
   ["صباح", "الناصر"],
   ["عبدالله", "المبارك"],
+  // 23 December. «ضاحية عبدالله السالم» is three words, and the last two are
+  // a museum's name; «بجابر الأحمد» is the town only with its «ب», because
+  // the causeway is «جسر جابر الأحمد» to some.
+  ["ضاحية", "عبدالله", "السالم"],
+  ["ابو", "حليفة"],
+  ["ابو", "الحصاني"],
+  ["ابو", "الحصانية"],
+  ["ابو", "فطيرة"],
+  ["جابر", "العلي"],
+  ["فهد", "الأحمد"],
+  ["غرب", "مشرف"],
+  ["بجابر", "الأحمد"],
+  // …and these two only with it: tours are «الصباحية», and food «شامية».
+  ["بالصباحية"],
+  ["بالشامية"],
+  // An amusement park of its own name, and not a park in حولي.
+  ["حولي", "بارك"],
 ];
 
 /**
@@ -1361,7 +1610,15 @@ export const GOING_OUT = [
    * (isTopicless). A word here is filler too (FILLER_SET), and need not be
    * listed twice. */
   "شنو", "وش", "شو", "ايش", "أكو", "مكان", "أماكن", "شي", "اقترح", "اقترحي", "اقتراح", "متضايق", "أذهب", "اتفسح",
-  "go", "going", "visit", "aro7", "aroo7", "nrou7", "a6la3", "n6la3",
+  "go", "going", "visit", "see", "watch", "gems", "a7la", "ahla", "آمن", "أمان",
+  // 23 December: «وين نقعد», «وين أقضي يومي», «وين تودينا», «شسوي اليوم»,
+  // «شنو الخطة» are the same wish.
+  "أقعد", "أقضي", "أودي", "أسوي", "أغير", "روتين", "أمر", "شسوي", "شنسوي", "خطة", "أدور", "رايح", "رايحة", "رايحين",
+  // «وين فاتح الحين؟»: what is open is where to go.
+  "فاتح", "مبطل",
+  // «خلصت شغل وأبي أفك», «مكان أرتاح فيه», «وين آخذها»; and «you choose»:
+  // «اختاري لي», «رشحي لي», «فاجئيني», «عطيني خيارات».
+  "أفك", "أرتاح", "أستانس", "أتونس", "آخذ", "اختار", "اختاري", "رشح", "رشحي", "فاجئني", "فاجئيني", "فاجئ", "خيارات", "اقتراحات", "متضايج", "fun", "surprise",
 ];
 /**
  * «قريب مني», «وين أقرب مكان» — near WHERE? The page never asks for a
@@ -1391,7 +1648,10 @@ export const NEAR_WORDS = ["قريب", "قريبة", "أقرب", "جنبي", "ne
  */
 export const WHEN_WORDS = [
   "باجر", "باچر", "بكرة", "بكرا", "يوم", "سبت", "اثنين", "ثلاثاء", "اربعاء", "خميس",
-  "عيد", "رمضان", "صايم", "صايمين", "عقب", "قبل", "بعد", "بعدين", "صلاة", "بعدها", "عقبها",
+  "عيد", "رمضان", "صايم", "صايمين", "عقب", "قبل", "بعد", "بعدين", "بعدها", "بعده", "عقبها", "عقبه",
+  // 23 December: «هالحزة» (now), «بالعطلة», «بعد الدوام» — an old hospital,
+  // on «الدوام» in its line — and «أعياد».
+  "حزة", "يومين", "عطلة", "إجازة", "مأجز", "مأجزة", "مأجزين", "دوام", "يومي", "أعياد", "قمر", "أيام", "today", "tomorrow",
 ];
 
 /**
@@ -1410,9 +1670,11 @@ export const WHEN_WORDS = [
  * table «عيالي زهقانين» went empty.
  */
 export const COMPANY_WORDS = [
+  "بالسن", "سن",
   "زوجتي", "زوجي", "مرتي", "ريلي", "حبيبتي", "أمي", "أبوي", "والدة", "والد", "جدتي", "جدي", "يدتي",
   "أختي", "خواتي", "أخوي", "خالي", "خالتي", "عمي", "عمتي",
   "صديقي", "صديقتي", "صديقاتي", "رفيجي", "رفيجتي", "رفيجاتي",
+  "حريم", "موظفيني", "زملائي", "wife", "husband",
 ];
 
 const FILLER_SET = new Set([...FILLER, ...GOING_OUT].map(normalise));
@@ -1423,39 +1685,227 @@ const COMPANY_SET = new Set(COMPANY_WORDS.map(normalise));
 const NEGATOR_SET = new Set(NEGATORS.map(normalise));
 
 /**
- * A question's tokens, as every reading below takes them. «ما أدري» is «I
- * don't know», not a thing ruled out: the negation reading took «أدري» for
- * the unwanted word and left «ما أدري وين أروح» with nothing to search
- * (2 December). The negator in front of «أدري/أعرف» is taken off here.
+ * Arabic on a Latin keyboard, by its consonants. «kahwa», «gahwa», «qahwa»,
+ * «9ahwa», «ba7ar», «ba7r», «bahar» and seven more were listed one spelling at
+ * a time, and the next spelling («ga7wa», «nroo7», «6al3a») found nothing. A
+ * word is read as what it sounds like instead: the digits are the letters
+ * they stand for, a doubled letter is one, and the vowels go, because nobody
+ * agrees on them. A word this table does not have is left as typed, and so is
+ * every word of a place's English name — the battery checks both.
  */
-function queryTokens(query: string): string[] {
-  const raw = tokenize(query);
-  return raw.filter((t, i) => !(NEGATOR_SET.has(t) && /^ا(دري|عرف)$/.test(raw[i + 1] ?? "")));
+export const SOUNDS: Record<string, string> = {
+  khw: "قهوه", shw: "قهوه", bhr: "بحر", mtm: "مطعم", smk: "سمك", smc: "سمك", krk: "كرك", yl: "عيال", hdk: "حديقه",
+  khrb: "غروب", hd: "هادي", hdy: "هادي", mthf: "متحف", rxs: "رخيص", "$$": "شيشه", hlw: "حلو", ll: "ليل", rb: "ربع", bcr: "باجر", bkr: "بكره",
+  rh: "اروح", nrh: "اروح", tl: "اطلع", ntl: "اطلع", kl: "اكل", ym: "يوم", wd: "اودي", hn: "حين", lhn: "حين", b: "ابي", nb: "ابي", wn: "وين",
+  "$n": "شنو", "$ln": "شلون", "$f": "اشوف", "n$f": "اشوف", wl: "ولا", hsn: "احسن", zn: "زين", mkn: "مكان", kd: "قعده", l: "علي",
+};
+const SOUND_LOOKUP = new Map(Object.entries(SOUNDS));
+/**
+ * The sentence before its words: what is only one thing when it is read
+ * whole. Folded, and read by the engine and by the order's asks alike.
+ */
+export function asRead(query: string): string {
+  return READ_AS.reduce((text, [from, to]) => text.replace(from, to), plain(query));
+}
+/** Folded, its marks taken for spaces, a space at each end: «هوا؟» is «هوا»
+ *  to a rule that looks for the word (20 of 868 questions changed with a «؟»
+ *  typed after them, 23 December). */
+export const plain = (query: string) => ` ${normalise(query).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+const READ_AS: [RegExp, string][] = [
+  // «مليت من المولات» rules malls out; «مليت من البيت» is boredom, and
+  // «البيت», with «ال» and no name after it, is home. Every house in the
+  // guide is «بيت» and a name, and «طفشانين من البيت» was بيت لوذان.
+  [/ (?:زهق|طفش|مل[لي]|ملوا)\S* +من +(?!(?:ال)?بيت )/g, " مو "],
+  [/ (?:(?:[وفب]?ال|لل)بيت|(?:من |)بيت(?:ي|نا|هم))(?= )/g, " "],
+  // «ما عندي غير دينارين», «ما أبي غير قهوة»: only that.
+  [/ ما +(?:\S+ +)?غير(?= )/g, " "],
+  // «مكان ما راح له أحد», «ما يعرفه أحد»: somewhere new.
+  [/ ما +(?:راح|يعرف|يدري)\S*(?: +\S+)? +(?:احد|حد|الناس)(?= )/g, " "],
+  // «ما أدري وين أروح», «مع واحد ما أعرفه», «ما تتفوت»: nothing ruled out.
+  [/ ما +(?:[انتي]?(?:دري|عرف)\S*|رحت|تتفوت|جربت|شفت)(?= )/g, " "],
+  // «متى صلاة الظهر»: the hour of a prayer is not a place to be at noon. «عقب
+  // صلاة الجمعة» is when. And where it is prayed is the mosque: «صلاة الجمعة
+  // وين» was a museum.
+  [/ (?:متي|وقت|مواعيد) +(?:ال|)صلاه(?= )/g, " متي اذان"],
+  [/ [وف]?(بعد|عقب|قبل) +(?:ال|)صلاه(?: +(?:ال|)جمعه)?(?= )/g, " $1"],
+  [/ (?:نصلي|(?:ال|لل|ل|)(?:صلاه|مصلي|تراويح))(?: +(?:ال|)(?:جمعه|عيد|قيام|تراويح|فجر|ظهر|عصر|مغرب|عشا)|)(?= )/g, " مسجد"],
+  [/ [اي]صلي +(?:ال|)(?:جمعه|عيد|قيام|تراويح|فجر|ظهر|عصر|مغرب|عشا)(?= )/g, " مسجد"],
+  // Here to see the country: «يزورون الكويت», «أول مرة أشوف الكويت», «ضيوف
+  // من برا الكويت». And where somebody is FROM is not where to go: «عمتي من
+  // البحرين» was the sea city, on «بحر».
+  [/ \S?(?:شوف|زور)\S* +(?:ال)?كويت(?= )| من +(?:برا|بره|خارج)(?: +(?:ال)?(?:كويت|ديره))?(?= )| (?:اول +|)زيار(?:ه|تي|تنا)(?: +(?:ال|لل)كويت)(?= )/g, " سياح "],
+  [/ من +(?:ال)?(?:سعوديه|بحرين|قطر|عمان|امارات|دبي|عراق|مصر|لبنان)(?= )/g, " "],
+  // «مكان يشرح الصدر» is a lovely one. «الشمس قوية» is heat, and «نقعد
+  // بالشمس» is out in it — a palace said «تشتد الشمس».
+  [/ يشرح (?:ال|)صدر(?= )/g, " "],
+  [/ [وف]?(?:ال|)شمس (?:قوي|حار|حرق|تحرق)\S*/g, " حر"],
+  [/ بالشمس(?= )/g, " برا طبيعه"],
+  // «مكان فيه ماي» is water, and the word is the guide's for a month.
+  [/ (فيه|فيها|خضره) +(?:و|)(?:ال|)(?:ماي|مي)(?= )/g, " $1 بحيره"],
+  // «قهوة تركية» is coffee, where «مطعم تركي» is what the guide lacks.
+  [/ (قهوه|قهوتي|شاي) +تركي(?:ه|)(?= )/g, " $1"],
+  // «غروب الشمس» is «غروب»: a mall is where there is no sun. «أسوي شوي» is a
+  // grill and not «a little», and «بعيد عن الزحمة» is quiet.
+  [/ (غروب|شروق) +(?:ال|)شمس(?= )/g, " $1"],
+  [/ (?:[انت]سوي +|ال|[انت])شوي(?= )/g, " شواء"],
+  [/ بعيد(?:ه|) +عن +(?:ال|)(?:زحمه|ازعاج|دوشه|ضجه|ناس)(?= )/g, " هدوء"],
+  [/ (?:ب|)عيد +(?:ال|)ميلاد\S*(?= )/g, " "],
+  // «أكل بحري» is fish. «على الواقف», «بدون ما أنزل من السيارة»: on the go,
+  // and «وأنا بالسيارة» a drive-through.
+  [/ (اكل|اكلات|ماكولات|وجبات|مطعم|مطاعم|غدا|عشا) +بحري(?:ه|)(?= )/g, " $1 سمك"],
+  [/ علي +(?:ال|)واقف(?= )| (?:بدون +|)ما +[انت]نزل +من +(?:ال|)سيار\S*/g, " سريع"],
+  [/ و(?:انا|احنا|حنا) +بالسيار\S*/g, " درايف ثرو"],
+  [/ وحر(?= )/g, " حر"],
+  // The meal that breaks a fast is at sunset, not in the morning.
+  [/ (?:فطور|فطار|[انتي]فطر)(?= (?:\S+ )*(?:رمضان|صايم))/g, " عشا"],
+  // «شي حلو آكله», «خاطري بحلو» is dessert, and «مكان حلو» a nice place: the
+  // word alone says neither, and it was dropped as praise. «ابي اكل حلو» is
+  // either («آكل» and «أكل» fold alike), so it asks for both.
+  [/ (?:حلو|حلي)(?= +[انتي]?اكل)| (?:خاطري|مشته\S*|نفسي)(?: +(?:في|شي|ب|علي))* +(?:|ب|ال|بال)(?:حلو|حلي)(?= )/g, " حلا"],
+  [/ ([نت]?اكل) +حلو(?= )/g, " $1 حلا"],
+  [/ (?:ب|)(?:نحلي|نتحلي|اتحلي)(?= )/g, " حلا"],
+  // «شنو فيه هالأسبوع» is what is on; the word found الخيران, on a best-time
+  // line. «هالويكند» stays: some places are for the weekend.
+  [/ (?:|ب)هال(?:اسبوع|شهر)(?= )/g, " "],
+  // «ما تغديت للحين», «ما كليت شي»: hungry, and not a meal ruled out.
+  [/ (?:ما|لا) +(تغدي|تعشي|تريق|فطر|كل)(?:ت|نا|يت|ينا)(?= )/g, " ابي ا$1"],
+  // «أشم هوا» is going out for air; «أقرا كتاب» is a quiet corner, not a book
+  // fair; and «معرض لوحات» the art, not the fairground.
+  [/ [انت]شم +(?:شوي(?:ه|) +|ال|)هوا(?= )/g, " اطلع"],
+  [/ ([انت]قرا|قرا|قرايه)((?: +\S+)*) +(?:ال|)كتاب(?= )/g, " $1$2"],
+  [/ معرض(?= (?:فن|فني|لوحات|رسم|تشكيلي) )/g, " "],
+  // «من فوق» is a view, fireworks are not rides; «ولا لا؟», «أو لا» asks yes
+  // or no.
+  [/ من +فوق(?= )/g, " اطلاله برج"],
+  [/ (?:ال|)العاب +(?:ال|)ناريه(?= )/g, " "],
+  [/ (?:ولا|او) +لا(?= *$)/g, " "],
+  // «أحسن وقت أزور فيلكا» is فيلكا: «وقت» led with a museum.
+  [/ (?:احسن|احلي|افضل|انسب) +وقت(?= )/g, " "],
+  // «لين الفجر» is all night, and «عيد زواجنا», «ذكرى زواجنا» a date.
+  [/ (?:لين|لي|الي|لحد|حتي) +(?:ال|)(?:فجر|صبح)(?= )/g, " سهره"],
+  [/ (?:ب|)(?:عيد|ذكري) +(?:ال|)زواج\S*(?= )/g, " موعد"],
+  // «شهر العسل» is for two, «آخر الشهر» is when, and «أروح برا الكويت» is to
+  // travel: three words that were looked for.
+  [/ [بف]?شهر +(?:ال|)عسل(?= )/g, " موعد"],
+  [/ (?:[بف]?(?:اخر|اول|نهايه|بدايه) +|)[بف]?(?:ال|)شهر(?= )/g, " "],
+  [/ (?:برا|بره|خارج) +(?:ال|)(?:كويت|ديره|بلد)(?= )/g, " سفر"],
+  // A quick outing is not fast food.
+  [/ (طلعه|مشوار|لفه) +(?:ال|)سريع(?:ه|)(?= )/g, " $1"],
+  // «أسعاره زينة»: said of what it costs.
+  [/ (?:ال)?اسعار\S* +(?:زين|حلو|معقول|مناسب|رخيص)\S*/g, " رخيص"],
+  [/ وي 60(?= )/g, " v60"],
+];
+/** With the index, a name half typed is left alone: «be», «bai», «gul» are on
+ *  their way to «beach», «bait», «gulf», and each was «أبي» or «أكل», so the
+ *  list went empty between two keystrokes. */
+export function fromLatin(t: string, index?: SearchIndex): string {
+  return !/[a-z]/.test(t) || FILLER_SET.has(t) || SYNONYM_LOOKUP.has(t) || NEAREST[t] || index?.terms.some((x) => x.startsWith(t))
+    ? t
+    : (SOUND_LOOKUP.get(sounds(t)) ?? SOUND_LOOKUP.get(sounds(t.replace(/^[aei]l(?=...)/, ""))) ?? t);
+}
+function sounds(t: string): string {
+  return t
+    .replace(/[ae]h$/, "")
+    .replace(/(.)\1+/g, "$1")
+    .replace(/kh|5/g, "x")
+    .replace(/sh/g, "$")
+    .replace(/ch/g, "c")
+    .replace(/[gq8]/g, "k")
+    .replace(/[7]/g, "h")
+    .replace(/6/g, "t")
+    .replace(/9/g, "s")
+    .replace(/[aeiou23]|y$/g, "");
+}
+
+/** «salmiya», «7awally», «fahahil» are areas the guide has, by the English
+ *  name on its places; and «museums» is «museum». */
+function fromEnglish(t: string, index: SearchIndex): string[] {
+  if (!/^(?=.*[a-z])[a-z2-9]{4,}$/.test(t) || SYNONYM_LOOKUP.has(t) || FILLER_SET.has(t)) return [t];
+  const bare = (w: string) => sounds(w).replace(/y/g, "");
+  const known = index.postings.has(t);
+  // «souq sharq» is a place, by its own name.
+  if (index.docs.some((d) => d.kind === "place" && tokenize(d.keywords[0]).includes(t))) return [t];
+  for (const d of index.docs) {
+    const en = d.kind === "area" ? tokenize(d.keywords[0]) : [];
+    if (en.length === 1 && (en[0] === t || (!known && bare(t).length > 2 && bare(en[0]) === bare(t)))) return tokenize(d.title);
+  }
+  const one = t.replace(/s$/, "");
+  return [!known && one !== t && (index.postings.has(one) || SYNONYM_LOOKUP.has(one)) ? one : t];
+}
+
+/** How many, how old, how long: «لعشرة أشخاص», «عمره ست سنين», «ساعتين». Said
+ *  around the question and never what to look for — «ست» prefix-matched
+ *  «الستينات», and a boy of six was sent to a palace (23 December). */
+const COUNTED =
+  /^(?:ال|[ولب])?(?:(?:واحد|وحد|اثن|ثن|ثلاث|اربع|خمس|ست|سبع|ثمان|تسع|عشر)(?:ه|يه|ين|تين)?|اشخاص|شخص(?:ين)?|نفر|انفار|عمر(?:ه|ها|هم|ي)|سن(?:ه|تين|ين|وات)|ساعتين|ساعات)$/;
+const NUMBER = /^\p{N}+$/u;
+export const isCounted = (t: string) => NUMBER.test(t) || COUNTED.test(t);
+/** «زهقان», «طفشانين», «مملين», «ملانة»: bored, however it is said. */
+const BORED = /^(?:زهق|طفش|ملل|ممل|ملان|ملي[تن]|ملوا)/;
+
+/**
+ * A question's tokens, as every reading below takes them.
+ *
+ *  - «الساعة ١٢», «عندي ساعة», «كم الساعة» are the hour and «أشتري ساعة» a
+ *    watch, and each led with قصر السيف, whose tower has a clock; «بعد
+ *    العشا» is when, not dinner.
+ *  - «لا تقولين لي الأفنيوز» rules out what follows: «لا» in front of a verb
+ *    said to her is a negator, and «لا، أبي بحر» is not one. «ومو غالي», «فما
+ *    فيه» are negators with a particle, and «إلا» rules out what follows too.
+ *  - Arabic on a Latin keyboard is read by its sounds (fromLatin).
+ */
+export function queryTokens(query: string, index?: SearchIndex): string[] {
+  const raw = tokenize(asRead(query)).map((t) => fromLatin(t, index));
+  return raw.flatMap((t, i) => {
+    const next = raw[i + 1] ?? "";
+    const prev = raw[i - 1] ?? "";
+    if (t === "الا" || (t === "لا" && /^ت../.test(next)) || (/^[وف]./.test(t) && NEGATOR_SET.has(t.slice(1)))) return ["مو"];
+    if (under(t) === "ساعه" && !raw.some((x) => /^(?:برج|قصر|سيف)$/.test(x))) return [];
+    if (/^(?:بعد|عقب|قبل)$/.test(prev) && /^(?:عشا|عشاء|غدا|غداء|فطور|شغل|مدرسه)$/.test(t)) return [];
+    // «كبير بالسن», «كبار السن»: an age, and not المسجد الكبير.
+    if (/^(?:كبير|كبيره|كبار)$/.test(t) && /^(?:بالسن|سن)$/.test(next)) return [];
+    // Home cooking is food, and not a house.
+    if (t === "بيت" && prev === "اكل") return [];
+    // «آيس لاتيه» is a latte, and «آيس كريم» is not.
+    if (t === "ايس" && SYNONYM_LOOKUP.get(next)?.includes("قهوه")) return [];
+    return [t];
+  });
 }
 
 /**
  * The word under one glued particle, for the tables of words the query drops:
- * «بالعيد», «للعيد», «هاليوم», «وعقب», «برمضان». «ب» only in front of four
- * letters or more, or «بعيد» (far) would be «at Eid».
+ * «بالعيد», «للعيد», «هاليوم», «وعقب», «برمضان», «وأبي». «ب», «ل» and «ف»
+ * only in front of four letters or more, or «بعيد» (far) would be «at Eid».
  */
-const under = (t: string) => t.replace(/^(?:[بوف]ال|لل|[عه]ال|و(?=.{3})|ب(?=.{4}))/, "");
+const under = (t: string) => t.replace(/^(?:[بوف]ال|لل|[عه]ال|و(?=.{3})|[بلف](?=.{4}))/, "");
+/** Any of a token's readings in a table: as typed, under its particle, and as
+ *  the «I» form of the verb it is. A word with a meaning of its own is only
+ *  itself — «وناسة» (fun) is not «و» + «ناس» — and two verbs are read only as
+ *  typed: «تمر» (dates) is a form of «أمر», and «ياباني» of «أبا». */
+const reads = (t: string, set: Set<string>) =>
+  set.has(t) ||
+  (!SYNONYM_LOOKUP.has(t) && [t, under(t)].some((w) => set.has(w) || formsOf(w).some((f) => set.has(f) && !/^ا(?:مر|با)$/.test(f))));
 
 const isWhen = (t: string) => WHEN_SET.has(t) || WHEN_SET.has(under(t));
 const isCompany = (t: string) => COMPANY_SET.has(t) || COMPANY_SET.has(under(t));
 /** A token the query drops beside a real word. */
-const isFiller = (t: string) => FILLER_SET.has(t) || FILLER_SET.has(weOf(t)) || isCompany(t);
+const isFiller = (t: string) => reads(t, FILLER_SET) || isCompany(t) || BORED.test(t) || COUNTED.test(t);
+/** «بالكويت», «kuwait» — see readQuery(): the country is where all of it is. */
+const isCountry = (t: string) => /^(?:كويت|k[uw]+ai?t|q8)$/.test(under(t));
 
 /** «وين أروح الحين?» — a wish to go out, with nothing to search for. */
-const NICE = new Set(["حلو", "زين"].map(normalise));
+const NICE = foldWords(["جديد", "يديد", "مختلف"]);
 export function isTopicless(query: string): boolean {
   const raw = queryTokens(query);
+  const out = (t: string) => reads(t, GOING_OUT_SET) || isCompany(t) || BORED.test(t);
   return (
     raw.length > 0 &&
-    // «أبي مكان حلو»: social.ts keeps «حلو» beside «مكان» so it is not
-    // dropped as a nod, and there it praises the somewhere, not a thing the
-    // place must have. Searched, it led with a souq on the rated tag.
-    raw.every((t, i) => isFiller(t) || isWhen(t) || (NICE.has(t) && GOING_OUT_SET.has(raw[i - 1]))) &&
-    raw.some((t) => GOING_OUT_SET.has(t) || isCompany(t)) &&
+    // «شي جديد ما رحت له» asks for somewhere, not for a thing the place must
+    // have (23 December). «الجمعة وين نروح» is the day; «سوق الجمعة» has a word
+    // more.
+    raw.every((t) => isFiller(t) || isWhen(t) || NICE.has(t) || isCountry(t) || under(t) === "جمعه") &&
+    // «شنو الجو اليوم» asks about the weather, and «شنو» is no wish there.
+    raw.some((t) => out(t) && !(raw.includes("جو") && /^(?:شنو|شلون|كيف)$/.test(t))) &&
     // «شنو قريب مني» is asked where it is (isNearOnly), not given a pick.
     !raw.some((t) => NEAR_SET.has(t))
   );
@@ -1473,11 +1923,41 @@ const foldTable = (t: Record<string, string[]>) =>
   new Map(Object.entries(t).map(([k, v]) => [normalise(k), v.flatMap((x) => tokenize(x))]));
 const ANTONYM_LOOKUP = foldTable(ANTONYMS);
 const REWRITE_LOOKUP = foldTable(REWRITE);
-export const PHRASE_PAIRS = ELSEWHERE_PHRASES.map((pair) => pair.map((w) => tokenize(w)[0]));
+/**
+ * Things people ask for that this guide has nothing like. Asked for, they are
+ * the whole of the question, so nothing else in it may answer (answer-order's
+ * floor): «أبي أحجز فندق» was the opera house, whose line says «احجز»;
+ * «مساج» (a massage) was a prefix of «مساجد» (23 December).
+ */
+export const NOT_HERE = [
+  "مسافة", "كيلو", "كورة", "بادل", "تنس", "ملعب", "جامعة", "جيم", "صالون", "حلاق", "مستشفى", "عيادة", "صيدلية", "بنك", "بنزين", "كراج", "مغسلة",
+  "فندق", "فنادق", "مطار", "مساج", "سبا", "مباراة", "مباريات", "أسافر", "سفر", "طيران", "flight", "flights", "hotel", "hotels", "gym", "airport", "أذان", "سلاح", "افراح", "أعراس", "بولينج", "bowling", "بوفيه",
+  // Other countries: «أحسن مكان في تركيا».
+  "تركيا", "دبي", "بحرين", "سعودية", "قطر", "لندن", "مصر", "عمان", "إمارات", "لبنان", "عراق", "أردن", "رياض", "مكة", "جورجيا",
+  // …without the «ال» a typed word arrives without: «أماكن في البحرين» was a
+  // sea city, «أماكن في مصر» a street. And bowling, spelt the other way.
+  "بولينغ",
+  // «صيد» is the market's catch, and asked for it is a rod and a jetty.
+  "صيد", "أصيد", "حداق", "fishing",
+];
+export const NOT_HERE_SET = foldWords(NOT_HERE);
+const NEAREST_LOOKUP = new Map(Object.entries(NEAREST).map(([k, v]) => [normalise(k), tokenize(v)[0]]));
+const PHRASES = ELSEWHERE_PHRASES.map((phrase) => phrase.map((w) => tokenize(w)[0]));
+/** How many words of an ELSEWHERE_PHRASES name start at `i`; its first word
+ *  may carry a particle («بابو حليفة»). 0 when none does. */
+export function phraseAt(words: string[], i: number): number {
+  const at = PHRASES.find((p) => p.every((x, k) => words[i + k] === x || (k === 0 && declitic(words[i] ?? "").includes(x))));
+  return at ? at.length : 0;
+}
+
+/** Words that mean one thing when they are the whole question: «وين أصلي» is
+ *  to pray («أكل كويتي أصلي» is original), and «المباركية» is the souq, not
+ *  the tea houses in it. */
+const ALONE = new Map([["اصلي", ["مسجد"]], ["مباركيه", ["سوق", "مباركيه"]]]);
 
 /** A word the reading can place as it stands: an index term, or in a table. */
 function known(t: string, index: SearchIndex): boolean {
-  return t.length > 1 && (index.postings.has(t) || SYNONYM_LOOKUP.has(t) || REWRITE_LOOKUP.has(t) || isFiller(t) || isWhen(t));
+  return t.length > 1 && (index.postings.has(t) || SYNONYM_LOOKUP.has(t) || REWRITE_LOOKUP.has(t) || NEAREST_LOOKUP.has(t) || isFiller(t) || isWhen(t));
 }
 /** …or under the particle glued to it. */
 function placeable(t: string, index: SearchIndex): boolean {
@@ -1523,6 +2003,30 @@ function splitGlued(token: string, index: SearchIndex): string[] {
 }
 
 /**
+ * Whether a misspeltKey() reading is a GUESS at another word rather than the
+ * typed word read another way. One letter added or lost is a typo or an
+ * inflection («رخيصة», «نتعشا»), and so is a swapped final vowel letter or a
+ * swapped verb prefix («يسهر» for «اسهر»). One letter swapped anywhere else
+ * is usually a different word: «بلاج» read as «بلاش» (free) sent the beach
+ * question to a mosque, «شاهي» was «شاطي», «كبار» was «كباب» (2 December,
+ * 19 of 24 mid-word swaps in 4,793 measured turns were wrong). So it is not
+ * read at all: until 23 December it was offered under «ما عندي … بالضبط»,
+ * and «بشوت» (cloaks) was a house, on «بيوت».
+ */
+const KEYS = ["ضصثقفغعهخحجد", "شسيبلاتنمكط", "ئءؤرىةوزظ"];
+function isGuess(typed: string, key: string): boolean {
+  if (typed.length !== key.length || typed === key) return false;
+  // Two letters swapped are the word itself: «مطمع».
+  if ([...typed].sort().join() === [...key].sort().join()) return false;
+  const i = [...typed].findIndex((c, k) => c !== key[k]);
+  if (i === typed.length - 1 && /[اهيوةى]/.test(typed[i]) && /[اهيوةى]/.test(key[i])) return false;
+  if (i === 0 && /[انيت]/.test(typed[0]) && /[انيت]/.test(key[0])) return false;
+  // The next key along is the thumb's, not another word: «متحق», «مطعن». None
+  // of the wrong swaps measured on 2 December is one.
+  return !KEYS.some((row) => row.includes(typed[i]) && row.includes(key[i]) && Math.abs(row.indexOf(typed[i]) - row.indexOf(key[i])) === 1);
+}
+
+/**
  * «مطعن» is «مطعم» with a slipped finger, and was searched as a stranger: the
  * fuzzy pass reached the word «مطعم» in prose — أبراج الكويت mentions its
  * restaurant — but none of what «مطعم» MEANS (مطاعم، اكل، غدا، عشا), so the
@@ -1532,31 +2036,12 @@ function splitGlued(token: string, index: SearchIndex): string[] {
  * sides, the fuzzy pass's own floor; the first key in the table at distance
  * one wins, so the reading does not depend on the index.
  */
-/**
- * Whether a misspeltKey() reading is a GUESS at another word rather than the
- * typed word read another way. One letter added or lost is a typo or an
- * inflection («رخيصة», «نتعشا»), and so is a swapped final vowel letter or a
- * swapped verb prefix («يسهر» for «اسهر»). One letter swapped anywhere else
- * is usually a different word: «بلاج» read as «بلاش» (free) sent the beach
- * question to a mosque, «شاهي» was «شاطي», «كبار» was «كباب» (2 December,
- * 19 of 24 mid-word swaps in 4,793 measured turns were wrong). A guess is
- * still searched, but not claimed: the answer says it does not have the
- * word that was typed.
- */
-function isGuess(typed: string, key: string): boolean {
-  if (typed.length !== key.length || typed === key) return false;
-  const i = [...typed].findIndex((c, k) => c !== key[k]);
-  if (i === typed.length - 1 && /[اهيوةى]/.test(typed[i]) && /[اهيوةى]/.test(key[i])) return false;
-  if (i === 0 && /[انيت]/.test(typed[0]) && /[انيت]/.test(key[0])) return false;
-  return true;
-}
-
 function misspeltKey(token: string, index: SearchIndex): string {
   if (token.length < 4 || index.postings.has(token) || synonymsOf(token).length) return token;
-  if (declitic(token).some((t) => index.postings.has(t))) return token;
+  if (declitic(token).some((t) => index.postings.has(t) && !isFiller(t))) return token;
   if (index.terms.some((t) => t.startsWith(token))) return token;
   for (const key of SYNONYM_LOOKUP.keys()) {
-    if (key.length >= 4 && editDistance(token, key, 1) <= 1) return key;
+    if (key.length >= 4 && editDistance(token, key, 1) <= 1 && !isGuess(token, key)) return key;
   }
   return token;
 }
@@ -1585,19 +2070,45 @@ function readQuery(
    * screen for a fairground, and «وين ألاقي…» is not about the site
    * (2 December). Nothing left is «ما لقيت شي», which asks what they are
    * after. */
-  let raw = queryTokens(query)
+  let raw = queryTokens(query, index)
+    .flatMap((t) => fromEnglish(t, index))
     .flatMap((t) => splitGlued(undouble(t, index), index))
-    .filter((t) => !isWhen(t))
-    // «ومو غالي», «فما فيه» — a negator with «و/ف» glued on was a word to
-    // search and quote back (2 December); «إلا» rules out what follows.
-    .map((t) => (/^[وف]./.test(t) && NEGATOR_SET.has(t.slice(1))) || t === "الا" ? "مو" : t);
+    .filter((t) => !isWhen(t));
+  // «al» is half a name beside the rest of one («Souq Al-Mubarakiya»), and
+  // «the» beside anything else («3ala al ba7ar»).
+  if (raw.length > 1 && !raw.some((t) => t !== "al" && /^[a-z]/.test(t) && index.postings.has(t))) raw = raw.filter((t) => t !== "al");
+  // «كافيه مفتوح الحين» is open for business; «مكان مفتوح» is open air.
+  if (/(^|\s)(?:حين|24|متاخر|ليل|لوقت)(\s|$)/.test(tokenize(query).join(" "))) raw = raw.filter((t) => !/^(?:مفتوح|مفتوحه)$/.test(t));
   // A negator and the want words after it stay for the loop below, which
   // reads them; filler beside them goes.
-  const meaningful = raw.filter((t, i) => !isFiller(t) || (WANT_SET.has(t) && NEGATOR_SET.has(raw[i - 1] ?? "")));
+  const meaningful = raw.filter((t, i) => !isFiller(t) || (reads(t, WANT_SET) && NEGATOR_SET.has(raw[i - 1] ?? "")));
   if (meaningful.length) raw = meaningful;
   // A place's whole tag names it too: «طلعة» is جسر الشيخ جابر's, and
   // audit:search measured it unreachable once titles alone were kept.
   else if (raw.length !== 1 || !index.docs.some((d) => tokenize(d.title).includes(raw[0]) || (d.kind === "place" && d.keywords.some((k) => tokenize(k).join() === raw[0])))) raw = [];
+  /* Half a name is a word to search only beside its other half: «الكويت» in
+   * «أبراج الكويت», «الجمعة» in «سوق الجمعة». Beside anything else it is where
+   * all of it is, or a day — «بالكويت» led with the one place whose prose
+   * says it, and «ما عندي «الكويت» بالضبط» was said in front of a burger
+   * (23 December, 55 of 561 questions name the country). */
+  if (raw.length > 1) {
+    const all = raw;
+    raw = raw.filter((t) => {
+      if (!isCountry(t) && under(t) !== "جمعه") return true;
+      return index.docs.some((d) =>
+        [d.title, d.area ?? "", d.kind === "place" ? d.keywords[0] : ""].some((n) => {
+          const name = tokenize(n);
+          return name.some((x) => x.startsWith(t)) && all.some((o) => o !== t && variantsOf(o).some((v) => name.includes(v)));
+        })
+      );
+    });
+  }
+  /* Guests are who is coming, when something else is asked for: «عندي ضيوف
+   * وين أعشيهم» is dinner, and «ضيوف… يشوفون تراث الكويت» was the towers
+   * under «ما عندي «تراث»» (23 December). Alone, they are shown the sights. */
+  const topic = raw.filter((t) => !/^(?:ضيوف|ضيف|خطار|سياح|سواح|سايح|زوار|اجنبي|اجنبيه|اجانب)$/.test(under(t)));
+  if (raw.length) raw = topic.length ? topic : ["سياح"];
+  if (raw.length === 1) raw = ALONE.get(under(raw[0])) ?? raw;
   // Behind its particle too: «بالراي», «والغبار».
   raw = raw.flatMap((t) => REWRITE_LOOKUP.get(t) ?? REWRITE_LOOKUP.get(under(t)) ?? [t]);
 
@@ -1609,27 +2120,48 @@ function readQuery(
       continue;
     }
     let j = i + 1;
-    while (j < raw.length && WANT_SET.has(raw[j])) j++;
+    while (j < raw.length && reads(raw[j], WANT_SET)) j++;
     if (j >= raw.length) break;
     const unwanted = raw[j];
+    /* «ما يكون حر عليهم» asks for the cool. The indoor places are the ones
+     * that carry «حر» (SETTING_WORDS), so read like any other word it pushed
+     * every one of them down and sent children to an island at noon in July
+     * (23 December). */
+    if (/^(?:حر|حار|[انتي]حتر|شمس|رطوبه|غبار)$/.test(unwanted)) {
+      kept.push("مكيف", "داخلي");
+      i = j;
+      continue;
+    }
+    // «قهوة بس مو كافيهات شارع الخليج»: a whole name rules out that place, and
+    // not every café.
+    const name = index.docs.findIndex((d) => {
+      const n = tokenize(d.title);
+      return d.kind === "place" && n.length > 1 && n.every((x, k) => raw[j + k] === x);
+    });
+    if (name >= 0) {
+      pushedDown.add(name);
+      i = j + tokenize(index.docs[name].title).length - 1;
+      continue;
+    }
     for (const v of variantsOf(unwanted)) {
       for (const { term, boost } of candidates(v, index)) {
         if (boost < 0.95) continue; // exact or glued; a guess must not exclude anything
         for (const { docIndex } of index.postings.get(term) ?? []) pushedDown.add(docIndex);
       }
     }
-    kept.push(...(ANTONYM_LOOKUP.get(unwanted) ?? []));
+    kept.push(...([unwanted, ...formsOf(unwanted)].map((t) => ANTONYM_LOOKUP.get(t)).find(Boolean) ?? []));
     i = j;
   }
   // The word as typed is kept beside its reading: it is what the answer
-  // quotes and what a hit's `tokens` name (see isGuess()).
+  // quotes and what a hit's `tokens` name.
   const typed = kept;
-  raw = kept.map((t) => misspeltKey(t, index));
-  const guess = new Set(raw.flatMap((t, i) => (isGuess(typed[i], t) ? [i] : [])));
+  const nearest = kept.map((t) => [t, ...declitic(t)].map((x) => NEAREST_LOOKUP.get(x)).find(Boolean));
+  raw = kept.map((t, i) => nearest[i] ?? misspeltKey(t, index));
+  const guess = new Set(raw.flatMap((_, i) => (nearest[i] ? [i] : [])));
 
   const elsewhere = (t: string) => ELSEWHERE_IN_KUWAIT.has(t) && !index.postings.has(t);
   if (raw.some((t) => [t, ...declitic(t)].some(elsewhere))) return null;
-  if (PHRASE_PAIRS.some(([a, b]) => raw.some((t, i) => t === a && raw[i + 1] === b))) return null;
+  if (raw.some((_, i) => phraseAt(raw, i))) return null;
   return { raw, typed, guess, pushedDown };
 }
 
@@ -1710,10 +2242,11 @@ export function search(
           if (boost >= CONFIDENT && own && !guess.has(at)) {
             if (!hitSure.has(docIndex)) hitSure.set(docIndex, new Set());
             hitSure.get(docIndex)!.add(typed[at]);
-          } else if ((boost >= CONFIDENT && guess.has(at)) || /^[a-z]/.test(token) || ownName(docIndex, term)) {
+          } else if ((boost >= CONFIDENT && guess.has(at)) || /^[a-z]/.test(token) || (ownName(docIndex, term) && term[0] === token[0])) {
             // A Latin word read loosely («musuem», «aveneus», «fahahil»), or
             // a name two letters off («فيلچا»), is a guess too: offered and
-            // owned up to, as it was before answerOrder's floor.
+            // owned up to, as it was before answerOrder's floor. Not by
+            // another first letter: «إيراني» was الخيران (23 December).
             if (!hitGuess.has(docIndex)) hitGuess.set(docIndex, new Set());
             hitGuess.get(docIndex)!.add(typed[at]);
           }

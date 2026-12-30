@@ -25,7 +25,7 @@ declare global {
       slug: string;
       nameAr: string;
       category: string;
-      /** Whether this place has its own mark or is falling back to its category. */
+      /** Whether this place has its own mark or is falling back to the plain pin. */
       bespoke: boolean;
       x: number; y: number; w: number; h: number;
       nodes: number;
@@ -39,7 +39,7 @@ window.measurePlaces = () =>
   ALL.map((p) => {
     const svg = document.querySelector<SVGSVGElement>(`#p-${p.slug} svg`)!;
     const b = (svg as unknown as SVGGraphicsElement).getBBox();
-    // A fallback renders the category icon, which is drawn on the 24 grid — so
+    // The fallback is a plain pin, which is drawn on the 24 grid — so
     // a viewBox of "0 0 24 24" is the tell, and it needs no other heuristic.
     const bespoke = (svg.getAttribute("viewBox") ?? "").trim() === "0 0 48 48";
     return {

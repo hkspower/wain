@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../data/places.g.dart';
+import '../data/catalogue.dart';
 import '../data/text_kit.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
@@ -16,7 +16,7 @@ class AboutScreen extends StatelessWidget {
 
   static const _cards = [
     ('pinsolid', 'من أهل الديرة', 'مختارة من ناس عايشين هني فعلاً.'),
-    ('sparkle', 'كيف مو كم', 'كل مكان يستاهل مكانه بالقائمة.'),
+    ('best', 'مو أي مكان', 'ما نحط إلا اللي يستاهل الروحة.'),
     ('send', 'رسّلها للربع', 'المكان بالوقت والموقع، جاهز للجروب.'),
   ];
 
@@ -39,7 +39,7 @@ class AboutScreen extends StatelessWidget {
               Semantics(
                 header: true,
                 child: Text(
-                  'وين؟ شنو هذا',
+                  'شنو «وين»؟',
                   style: wainText(
                     WainText.s4xl,
                     weight: FontWeight.w700,
@@ -56,23 +56,20 @@ class AboutScreen extends StatelessWidget {
                     const TextSpan(
                       text: ' كلمة نقولها كل يوم — في جروب العايلة، في جروب الربع، كل خميس من زمان: ',
                     ),
-                    TextSpan(
-                      text: 'وين الطلعة اليوم؟',
-                      style: strong.copyWith(color: WainColors.coral700),
-                    ),
+                    TextSpan(text: 'وين الطلعة اليوم؟', style: strong),
                   ],
                 ),
               ),
               const SizedBox(height: 20),
               Text(
-                'وين يجاوب على هذا السؤال. دليل مختار لأحلى ما في الكويت — المعالم، الأسواق اللي ريحتها هيل '
-                'وزعفران، البحر، المتاحف، المولات، والأماكن اللي ما يعرفها إلا أهل الديرة.',
+                '«وين» يجاوب على هالسؤال: دليل مختار لأحلى أماكن الكويت — المعالم، الأسواق اللي ريحتها هيل '
+                'وزعفران، البحر، المتاحف والمولات. دوّر بنفسك، أو كلّم شوق، أو اكتب لسالم.',
                 style: body,
               ),
               const SizedBox(height: 20),
               Text(
-                'كل مكان عندنا فيه أبرز ما يميّزه، وأحسن وقت تروح فيه، وكم بيكلّفك — عشان آخر شي يتناقشون '
-                'فيه بالجروب يكون منو بيسوق.',
+                'بصفحة كل مكان تلقى شنو يميّزه، وأحسن وقت له، ومستوى أسعاره — '
+                'وما يبقى نقاش بالجروب إلا منو بيسوق.',
                 style: body,
               ),
               const SizedBox(height: 32),
@@ -84,22 +81,11 @@ class AboutScreen extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: WainColors.sea100,
-                            borderRadius: BorderRadius.circular(
-                              WainRadius.s2xl,
-                            ),
-                          ),
-                          child: Center(
-                            child: WainSvg.icon(
-                              icon,
-                              size: 20,
-                              color: WainColors.sea700,
-                            ),
-                          ),
+                        IconTile(
+                          icon,
+                          size: 40,
+                          iconSize: 20,
+                          ground: WainColors.sun100,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -135,25 +121,26 @@ class AboutScreen extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: WainColors.sea700,
+                  color: WainColors.sea400,
                   borderRadius: BorderRadius.circular(WainRadius.s3xl),
                   boxShadow: WainShadows.xs,
                 ),
                 child: Column(
                   children: [
                     Text(
-                      '${countAr(kPlaces.length, kPlacesCount)} جاهز لك',
+                      '${countAr(openPlaces.length, kPlacesCount)} جاهز لك',
                       textAlign: TextAlign.center,
                       style: wainText(
                         WainText.s2xl,
                         weight: FontWeight.w700,
-                        color: Colors.white,
+                        color: WainColors.ink900,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'من أبراج الكويت لين مقاهي المباركية.',
-                      style: wainText(WainText.sm, color: WainColors.sea100),
+                      textAlign: TextAlign.center,
+                      style: wainText(WainText.sm, color: WainColors.ink900),
                     ),
                   ],
                 ),
@@ -162,25 +149,23 @@ class AboutScreen extends StatelessWidget {
               Center(
                 child: FilledButton(
                   onPressed: () => context.go('/explore'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: WainColors.ink900,
+                  style: primaryButton(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 24,
                       vertical: 12,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(WainRadius.s2xl),
                     ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        'يالله نبدأ',
-                        style: wainText(
-                          WainText.lg,
-                          weight: FontWeight.w600,
-                          color: Colors.white,
+                      Flexible(
+                        child: Text(
+                          'شوف كل الأماكن',
+                          style: wainText(
+                            WainText.lg,
+                            weight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),

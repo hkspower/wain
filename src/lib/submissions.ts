@@ -155,7 +155,7 @@ export async function submitBusiness(input: SubmissionInput): Promise<SubmitResu
     return {
       ok: false,
       reason: "disabled",
-      message: "التسجيل مو متاح حالياً. راسلنا وبنضيف مكانك يدوياً.",
+      message: "التسجيل مو شغّال الحين. جرّب بعدين.",
     };
   }
 
@@ -188,7 +188,7 @@ export async function submitBusiness(input: SubmissionInput): Promise<SubmitResu
     return {
       ok: false,
       reason: "network",
-      message: describeNetError(err, "ما وصل الطلب. تأكد من الاتصال وجرّب مرة ثانية."),
+      message: describeNetError(err, "ما وصل الطلب. تأكد من النت وجرّب مرة ثانية."),
     };
   }
 
@@ -199,7 +199,7 @@ export async function submitBusiness(input: SubmissionInput): Promise<SubmitResu
     return {
       ok: false,
       reason: "duplicate",
-      message: "هذا المكان مسجّل عندنا وينتظر المراجعة. بنرد عليك قريب.",
+      message: "هالمكان مسجّل عندنا، وللحين نراجعه. بنرد عليك قريب.",
     };
   }
   // A field failed a rule the form should have caught first.
@@ -207,12 +207,12 @@ export async function submitBusiness(input: SubmissionInput): Promise<SubmitResu
     return {
       ok: false,
       reason: "invalid",
-      message: "في معلومة مو مضبوطة. راجع الحقول وجرّب مرة ثانية.",
+      message: "في معلومة مو مضبوطة. راجع اللي كتبته وجرّب مرة ثانية.",
     };
   }
   return {
     ok: false,
     reason: "network",
-    message: describeApiFailure(result, "ما وصل الطلب. تأكد من الاتصال وجرّب مرة ثانية."),
+    message: describeApiFailure(result, "ما وصل الطلب. تأكد من النت وجرّب مرة ثانية."),
   };
 }

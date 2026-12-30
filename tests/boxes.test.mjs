@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
  * Measured before: the place card was 15px while the share panel under it was
  * 20, the map frame 15 beside a 20px panel, شوق's answer the only box on the
  * site with a gradient, the share panel's plan line filled with sand-50 —
- * which is #ffffff, the panel's own white, so it showed only by a hairline —
+ * then #ffffff, the panel's own white, so it showed only by a hairline —
  * and a card that rose 4px into an xl shadow on hover, the heaviest motion on
  * the site for its smallest box.
  *
@@ -16,6 +16,7 @@ import { chromium } from 'playwright';
 const B = process.env.WAIN_URL || 'http://127.0.0.1:4207';
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 import { makeCheck } from './harness/check.mjs';
+import { token } from './harness/token.mjs';
 const { ok, fails, counts } = makeCheck();
 
 const OUTER = '20px';
@@ -66,6 +67,8 @@ console.log('\n── /search: شوق\'s answer, the map, the share panel ──
 {
   const p = await open(ctx, '/search/?q=' + encodeURIComponent('قهوة'));
   await p.locator('[data-map-frame]').first().waitFor({ timeout: 10000 }).catch(() => {});
+  // Its own chunk, after the page's: on a busy machine it was read before it came.
+  await p.locator('[data-plan-line]').first().waitFor({ timeout: 10000 }).catch(() => {});
   const answer = await style(p, 'section[aria-label*="شوق"]', ['backgroundImage', 'borderTopLeftRadius', 'backgroundColor']);
   ok('شوق\'s answer has no gradient', answer?.backgroundImage === 'none', JSON.stringify(answer));
   ok('and the outer corner', answer?.borderTopLeftRadius === OUTER, JSON.stringify(answer));
@@ -99,8 +102,9 @@ console.log('\n── the second pass: one padding, one shadow, one fill ──'
   const pad = async (ctx2, path, sel) => {
     const p = await open(ctx2, path);
     const s = await style(p, sel, ['paddingTop', 'boxShadow', 'backgroundColor']);
+    const sand = await token(p, 'sand-100');
     await p.close();
-    return s;
+    return s && { ...s, sand };
   };
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const box = 'main section.rounded-3xl.bg-white';
@@ -110,7 +114,7 @@ console.log('\n── the second pass: one padding, one shadow, one fill ──'
   ok('and 20px on a computer', wide?.paddingTop === '20px', JSON.stringify(wide));
   ok('it casts the xs shadow, not sm', wide && /0px 1px 2px 0px/.test(wide.boxShadow) && !/2px 4px -1px/.test(wide.boxShadow), wide?.boxShadow);
   const empty = await pad(ctx, '/explore/?q=' + encodeURIComponent('زززز'), 'main .border-dashed');
-  ok('an empty state is solid sand-100', empty?.backgroundColor === 'rgb(246, 245, 243)', JSON.stringify(empty));
+  ok('an empty state is solid sand-100', !!empty && empty.backgroundColor === empty.sand, JSON.stringify(empty));
   await phone.close();
 }
 

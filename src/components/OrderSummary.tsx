@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { IconOpen, IconPhone } from "@/components/icons";
+import { IconPhone } from "@/components/icons";
+import { IconRoute } from "@/components/icons-rare";
+import { directionsLink } from "@/lib/directions";
 import { toArabicDigits } from "@/lib/place-kit";
 import { getPlace } from "@/lib/places";
 import { formatKwd, lineTotal, type OrderLine } from "@/lib/orders";
@@ -55,23 +57,21 @@ export function CollectionDetails({ slug }: { slug: string }) {
   const place = getPlace(slug);
   if (!place) return null;
 
-  const directions = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`;
-
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2">
       <a
-        href={directions}
+        href={directionsLink(place)}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line-control bg-white px-3.5 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
       >
-        <IconOpen className="size-4 text-sea-600" />
-        الطريق للمكان
+        <IconRoute className="size-4" />
+        الاتجاهات
       </a>
       {place.phone && (
         <a
           href={`tel:${place.phone.replace(/\s/g, "")}`}
-          className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line-control bg-white px-3.5 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
         >
           <IconPhone className="size-4 text-palm-600" />
           اتصل فيهم
@@ -79,7 +79,7 @@ export function CollectionDetails({ slug }: { slug: string }) {
       )}
       <Link
         href={`/places/${slug}/`}
-        className="inline-flex min-h-tap items-center gap-1 px-2 text-sm text-ink-500 transition hover:text-sea-700"
+        className="inline-flex min-h-tap items-center gap-1 px-2 text-sm text-ink-500 transition hover:text-ink-900"
       >
         صفحة المكان
       </Link>

@@ -10,13 +10,11 @@ import '../share/share_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
 import 'art.dart';
+import 'closed_pill.dart';
 import 'illustrative_tag.dart';
 import 'landmark_picture.dart';
 import 'svg.dart';
 
-/// A place in a list: its mark on the blue band, name, tagline,
-/// category, area, price dots and — when there is something to be away FROM —
-/// how far it is. Mirrors `PlaceCard.tsx`.
 /// The height a card needs: the 56px band and border, plus the text block
 /// (name and tagline up to two lines each, the area row, padding) which grows
 /// with the user's text size. A fixed extent overflowed by 15px at 320px.
@@ -32,10 +30,24 @@ double placeCardExtent(BuildContext context) {
   return band + 8 + 8 + (36.4 + 2 + 37.2 + 6 + 16 + chip) * scale + 4;
 }
 
+/// How many cards stand side by side where two do. One when the phone's words
+/// are large: two of them leave a name four letters to a line at twice the
+/// size, and cut the area beside its distance from 1.3× on a 390 phone.
+int cardsAbreast(BuildContext context, int columns) =>
+    columns == 2 && MediaQuery.textScalerOf(context).scale(1) > 1.2
+    ? 1
+    : columns;
+
 /// The width from which a card names its category in a chip.
 const double kCategoryChipWidth = 640;
 
-/// The band at the top of a card: the place's mark on its blue tile, or
+/// And how wide the row it stands in has to be, at the phone's normal text size,
+/// for the area to be read whole beside it: the guide's longest pair takes 183.
+/// A tablet's screen says nothing of that: سالم's cards are 168 wide there too,
+/// and said «مدي…» (23 December).
+const double _chipRow = 184;
+
+/// The band at the top of a card: the place's drawing in front of the sun, or
 /// one of the five landmarks' pictures — the same height either way, so no
 /// card changes height for carrying a picture.
 const double kCardBandHeight = 56;
@@ -45,6 +57,9 @@ const double kCardBandHeight = 56;
 /// and with 6 above, 6 below and 2 between, 56 holds both up to 1.19×.
 const double kCardBadgeMaxScale = 1.15;
 
+/// A place in a list: its drawing on the band, name, tagline, category, area,
+/// price dots and — when there is something to be away FROM — how far it is.
+/// Mirrors `PlaceCard.tsx`.
 class PlaceCard extends StatelessWidget {
   final Place place;
 
@@ -57,21 +72,32 @@ class PlaceCard extends StatelessWidget {
   /// beside the card (/pick, سالم's rail).
   final bool shareable;
 
+  /// The card is given its height, as every grid and rail does
+  /// ([placeCardExtent]): the area then stands at its foot, whatever the words
+  /// above it left. False where it is as tall as what it says (the home's list).
+  final bool fill;
+
   const PlaceCard({
     super.key,
     required this.place,
     this.awayKm,
     this.shareable = false,
+    this.fill = true,
   });
+
+  Widget _rest({required Widget child}) =>
+      fill ? Expanded(child: child) : child;
 
   @override
   Widget build(BuildContext context) {
     final category = kCategories.firstWhere((c) => c.id == place.category);
     final picture = placePictureOf(place.slug);
+    final width = MediaQuery.sizeOf(context).width;
+    final shareable = this.shareable && place.closed == null;
     return Semantics(
       button: true,
       label: place.nameAr,
-      onLongPressHint: 'شارك المكان',
+      onLongPressHint: place.closed == null ? 'شارك المكان' : null,
       child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(WainRadius.s3xl),
@@ -84,10 +110,16 @@ class PlaceCard extends StatelessWidget {
           // A long press shares the place's link, as a long press on a
           // card does in most phone apps. The link opens the place in the app
           // for anyone who has it, and on the site for anyone who does not.
-          onLongPress: () {
-            HapticFeedback.mediumImpact();
-            shareHangout(text: placeShareText(place), title: place.nameAr);
-          },
+          // Nobody is sent to one that has closed.
+          onLongPress: place.closed != null
+              ? null
+              : () {
+                  HapticFeedback.mediumImpact();
+                  shareHangout(
+                    text: placeShareText(place),
+                    title: place.nameAr,
+                  );
+                },
           child: Ink(
             decoration: BoxDecoration(
               // A fill is required: a BoxShadow on a transparent box shows
@@ -133,13 +165,21 @@ class PlaceCard extends StatelessWidget {
                           PlaceMark(
                             place: place,
                             tile: kCardBandHeight,
-                            mark: 32,
+                            mark: 36,
                             stretch: true,
                           ),
                         // No chip at all without a rating. A placeholder would be
                         // a worse answer than silence: it draws the eye to a
                         // number that does not exist.
-                        if (place.rating != null)
+                        // For one that has closed, how it was rated is not the
+                        // news.
+                        if (place.closed != null)
+                          const PositionedDirectional(
+                            start: 6,
+                            top: 6,
+                            child: ClosedPill(size: WainText.s2xs),
+                          )
+                        else if (place.rating != null)
                           PositionedDirectional(
                             start: 6,
                             top: 6,
@@ -175,107 +215,141 @@ class PlaceCard extends StatelessWidget {
                     thickness: 1,
                     color: WainColors.line,
                   ),
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                place.nameAr,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: wainText(
-                                  WainText.sm,
-                                  weight: FontWeight.w600,
-                                  color: WainColors.ink900,
-                                  height: 1.3,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            _PriceDots(level: place.priceLevel, small: true),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          place.taglineAr,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: wainText(
-                            WainText.xs,
-                            color: WainColors.ink500,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            WainSvg.icon(
-                              'pinsolid',
-                              size: 12,
-                              color: WainColors.coral600.withValues(alpha: 0.7),
-                            ),
-                            const SizedBox(width: 4),
-                            // One line of text, not two in a row: the area and
-                            // the distance were each held to a third of the
-                            // width, with an empty Spacer as the third, so
-                            // «مدينة الكويت» was cut on a phone with room to
-                            // spare beside it.
-                            Expanded(
-                              child: Text.rich(
-                                TextSpan(
-                                  text: place.areaAr,
-                                  children: [
-                                    if (awayKm != null)
-                                      TextSpan(
-                                        text:
-                                            ' ${distanceAr(awayKm!, rough: place.coordsUnverified)}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          color: WainColors.sand700,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: wainText(
-                                  WainText.s2xs,
-                                  color: WainColors.ink500,
-                                ),
-                              ),
-                            ),
-                            // Category name only where the row has the width —
-                            // the tint band and the mark ARE the category — and
-                            // not beside a distance: «أماكن مشابهة» are the
-                            // page's own kind.
-                            if (awayKm == null &&
-                                MediaQuery.sizeOf(context).width >=
-                                    kCategoryChipWidth)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: WainColors.sea50,
-                                  borderRadius: BorderRadius.circular(99),
-                                ),
+                  _rest(
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
                                 child: Text(
-                                  category.ar,
+                                  place.nameAr,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
                                   style: wainText(
-                                    WainText.s2xs,
+                                    WainText.sm,
                                     weight: FontWeight.w600,
-                                    color: WainColors.sea700,
+                                    color: WainColors.ink900,
+                                    height: 1.3,
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
-                      ],
+                              const SizedBox(width: 6),
+                              // A badge like the band's two: at twice the size
+                              // it left the name on a narrow phone two letters
+                              // to a line.
+                              MediaQuery.withClampedTextScaling(
+                                maxScaleFactor: kCardBadgeMaxScale,
+                                child: _PriceDots(
+                                  level: place.priceLevel,
+                                  small: true,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          _rest(
+                            child: Text(
+                              place.taglineAr,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: wainText(
+                                WainText.xs,
+                                color: WainColors.ink500,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          // On the narrowest phones a distance needs the room
+                          // of the two icons: the arrow's at 360, the pin's as
+                          // well at 320, or «مدينة الكويت ١١٫٥ كم تقريباً» is cut.
+                          LayoutBuilder(
+                            builder: (context, row) => Row(
+                              children: [
+                                if (awayKm == null || width >= 340) ...[
+                                  WainSvg.icon(
+                                    'pinsolid',
+                                    size: 12,
+                                    color: WainColors.coral600,
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                // One line of text, not two in a row: the area and
+                                // the distance were each held to a third of the
+                                // width, with an empty Spacer as the third, so
+                                // «مدينة الكويت» was cut on a phone with room to
+                                // spare beside it.
+                                Expanded(
+                                  child: Text.rich(
+                                    TextSpan(
+                                      text: place.areaAr,
+                                      children: [
+                                        if (awayKm != null)
+                                          TextSpan(
+                                            text:
+                                                ' ${distanceAr(awayKm!, rough: place.coordsUnverified)}',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                              color: WainColors.sand700,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: wainText(
+                                      WainText.s2xs,
+                                      color: WainColors.ink500,
+                                    ),
+                                  ),
+                                ),
+                                // Category name only where the row has the width —
+                                // the tint band and the mark ARE the category — and
+                                // not beside a distance: «أماكن مشابهة» are the
+                                // page's own kind.
+                                if (awayKm == null &&
+                                    width >= kCategoryChipWidth &&
+                                    row.maxWidth >=
+                                        MediaQuery.textScalerOf(context)
+                                            .scale(_chipRow))
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: WainColors.sand100,
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                    child: Text(
+                                      category.ar,
+                                      style: wainText(
+                                        WainText.s2xs,
+                                        weight: FontWeight.w600,
+                                        color: WainColors.ink700,
+                                      ),
+                                    ),
+                                  ),
+                                // The card opens the place, and the arrow says so.
+                                if (awayKm == null || width > 360)
+                                  Padding(
+                                    padding: const EdgeInsetsDirectional.only(
+                                      start: 4,
+                                    ),
+                                    child: WainSvg.icon(
+                                      'go',
+                                      size: 14,
+                                      color: WainColors.sand400,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -298,12 +372,19 @@ class _ShareButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    void share() {
+      HapticFeedback.selectionClick();
+      context.push('/places/${place.slug}?share=1');
+    }
+
     // Its own node: without `container` the card's Semantics above folds
-    // this one into its label, and a screen reader never meets the button.
+    // this one into its label, and a screen reader never meets the button. And
+    // its own tap: it was met from 3 October, and did nothing.
     return Semantics(
       container: true,
       button: true,
       label: 'رسّل ${place.nameAr} للربع',
+      onTap: share,
       // Not HitArea: that centres the drawing in its 48, which in a 56 band
       // puts the disc up against the preview flag in the corner above. The
       // disc hugs the bottom of its target instead; the target's upper
@@ -313,10 +394,7 @@ class _ShareButton extends StatelessWidget {
         key: const ValueKey('card-share'),
         behavior: HitTestBehavior.opaque,
         excludeFromSemantics: true,
-        onTap: () {
-          HapticFeedback.selectionClick();
-          context.push('/places/${place.slug}?share=1');
-        },
+        onTap: share,
         child: SizedBox(
           width: 48,
           height: 48,
@@ -335,7 +413,7 @@ class _ShareButton extends StatelessWidget {
                   child: WainSvg.icon(
                     'send',
                     size: 16,
-                    color: WainColors.ink800,
+                    color: WainColors.ink700,
                   ),
                 ),
               ),

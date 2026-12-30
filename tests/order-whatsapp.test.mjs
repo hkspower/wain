@@ -86,7 +86,7 @@ console.log('\n── what the panel says in WhatsApp mode ──');
   ok('and is disabled with an empty basket', await sendOf(p).isDisabled());
   ok('it says payment is on collection', text.includes('الدفع عند الاستلام'));
   ok('the word «مدفوع» appears nowhere', !text.includes('مدفوع'));
-  ok('it says wain does not hold the money', text.includes('ما ندفع ولا نمسك فلوسك'));
+  ok('it says wain does not hold the money', text.includes('ما تدفع شي هني'));
   await panelOf(p).screenshot({ path: `${SHOTS}/order-panel-whatsapp.png` });
   await ctx.close();
 }

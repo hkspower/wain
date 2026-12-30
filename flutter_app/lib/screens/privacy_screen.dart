@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../ai/config.dart' show kAgentEnabled, kSalemAgentEnabled;
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
+import '../voice/voice_service.dart' show resolveTtsUrl;
 import '../widgets/layout.dart';
 import '../widgets/svg.dart';
 
@@ -67,19 +68,27 @@ class PrivacyScreen extends StatelessWidget {
   /// our own search, nothing kept anywhere.
   static const aiFree = [
     'شوق ما تشتغل إلا إذا اتصلت فيها أنت، بالضغط على زر الاتصال. المايك ما يشتغل إلا بعد ما تعطي الإذن.',
-    'المكالمة ما تنسجّل ولا تنحفظ. كلامك يتحوّل لنص عن طريق خدمة التعرف على الكلام في جوالك '
+    'المكالمة ما تنسجّل ولا تنحفظ. كلامك يتحوّل لنص عن طريق خدمة التعرف على الكلام في تلفونك '
         '(آبل في الآيفون، قوقل في أندرويد) حسب سياساتهم، والبحث نفسه يصير داخل التطبيق، والجواب '
-        'ينقرا بالصوت العربي اللي في جوالك — وما نرسل إحنا شي عنك لأي مكان.',
-    'ومحادثة سالم المكتوبة نفس الشي: اللي تكتبه يبقى في جوالك، ونبحث فيه بين أماكن وين داخل '
+        'ينقرا بالصوت العربي اللي في تلفونك — وما نرسل إحنا شي عنك لأي مكان.',
+    'ومحادثة سالم المكتوبة نفس الشي: اللي تكتبه يبقى في تلفونك، وندوّر عليه بدليل وين داخل '
         'التطبيق — ما ينرسل لأي خادم.',
     jobFree,
   ];
+
+  static const voiceOnPhone =
+      'جواب شوق ينقرا من تسجيلات جاهزة بصوتها داخل التطبيق نفسه، والجملة اللي ما لها تسجيل، '
+      'وردود سالم، بصوت جهازك العربي الداخلي. ما يطلع منها شي من جهازك.';
+  static const voiceBridge =
+      'الجُمل اللي ما لها مقطع جاهز ممكن تنرسل — الجملة نفسها بس، بدون اسمك ولا أي شي يعرّفك — لخادم '
+      'وين وبعدها لخدمة النطق عشان ترجع صوتاً. وإذا ما كان النطق على الخادم مشغّل، يستخدم جهازك '
+      'صوته العربي الداخلي وما يطلع شي.';
 
   static final sections = <(String, List<String>)>[
     (
       'موقعك',
       [
-        'التطبيق ما يطلب موقعك ولا يقراه — أبداً. زر «إلى وين؟» يفتح صفحة الاختيار بس، وما يدوّر حسب مكانك. '
+        'التطبيق ما يطلب موقعك ولا يقراه — أبداً. زر «إلى وين؟» يفتح صفحة شوق بس، وما يدوّر حسب مكانك. '
             'وعشان جذي ما فيه إذن موقع في التطبيق أصلاً.',
       ],
     ),
@@ -87,25 +96,22 @@ class PrivacyScreen extends StatelessWidget {
       'الخريطة',
       [
         'الخرائط من OpenStreetMap — مشروع خرائط مفتوح، مو شركة إعلانات. لمّا تفتح خريطة، التطبيق يطلب '
-            'مربعات الخريطة (tiles) من خوادمهم مباشرة، فيشوفون عنوان الـ IP حقك والمنطقة اللي تتفرج عليها '
-            '— وهي بحكم الحال في الكويت — وتنطبق سياسة الخصوصية الخاصة فيهم. ما نرسل لهم اسمك ولا بحثك.',
+            'صورها منهم مباشرة، فيشوفون عنوان الـ IP حقك والمنطقة اللي تشوفها، '
+            'وتنطبق سياسة خصوصيتهم. ما نرسل لهم اسمك ولا بحثك.',
       ],
     ),
     // Either agent recording is enough for the recording copy: each persona has
     // its own agent since 14 October, and a page that said nothing is recorded
     // would be untrue for the one that is.
-    (
-      'وين AI — شوق وسالم',
-      kAgentEnabled || kSalemAgentEnabled ? aiAgent : aiFree,
-    ),
+    ('شوق وسالم', kAgentEnabled || kSalemAgentEnabled ? aiAgent : aiFree),
     (
       'صوت وين — «اقرا لي الجواب»',
       [
         '«اقرا لي الجواب» مطفّى لين تشغّله. اختيارك (تشغيل وصوت شوق أو سالم) ينحفظ داخل جهازك بس، '
             'وما ينرسل لأي خادم ولا يُستخدم للتتبّع.',
-        'الجُمل اللي ما لها مقطع جاهز ممكن تنرسل — الجملة نفسها بس، بدون اسمك ولا أي شي يعرّفك — لخادم '
-            'وين وبعدها لخدمة النطق عشان ترجع صوتاً. وإذا ما كان النطق على الخادم مشغّل، يستخدم جهازك '
-            'صوته العربي الداخلي وما يطلع شي.',
+        // The bridge is off unless a build names one (resolveTtsUrl), and her
+        // recordings are in the app. It went on describing the bridge.
+        resolveTtsUrl().isEmpty ? voiceOnPhone : voiceBridge,
       ],
     ),
     (
@@ -118,9 +124,14 @@ class PrivacyScreen extends StatelessWidget {
     (
       'الاستضافة',
       [
-        'وين ما عنده حسابات للزوار، وتقدر تتصفّح كل الأماكن وتدوّر بدون ما تعطينا ولا معلومة. '
-            'الخادم الوحيد اللي يتكلم معه التطبيق من طرفنا هو خادم النطق (فوق).',
-        'وهذا الخادم يكتب سطر تقني لكل طلب — الوقت، وش صار، حجم الرد — بدون نص الجملة '
+        // It said the speech server was the only one of ours the app speaks to.
+        // A vote and an order go to wain.php (votes.dart, order_api.dart).
+        '«وين» ما عنده حسابات للزوار، وتقدر تتصفّح كل الأماكن وتدوّر بدون ما تعطينا ولا معلومة. '
+            'التطبيق ما يرسل لخادمنا إلا اللي تسويه بنفسك: صوتك على قائمة «خلّهم يختارون»، '
+            'وطلبك إذا طلبت من محل.',
+        'الصوت ينحفظ برقم عشوائي بدون اسمك ولا رقمك، وينمسح بعد ٣٠ يوم. والطلب ينحفظ باللي '
+            'كتبته فيه — اسمك ورقمك وطلبك — عشان المحل يشوفه ويجهّزه.',
+        'وخادمنا يكتب سطر تقني لكل طلب يوصله — الوقت، وش صار، حجم الرد — بدون اسمك ولا رقمك '
             'وبدون عنوان الـ IP حقك (ينختصر لبصمة ما ترجع لأصلها). الملف له سقف ثابت ويدوّر على نفسه.',
       ],
     ),
@@ -158,7 +169,7 @@ class PrivacyScreen extends StatelessWidget {
                   children: [
                     const TextSpan(text: 'باختصار: '),
                     TextSpan(
-                      text: 'وين ما يتتبّعك',
+                      text: '«وين» ما يتتبّعك',
                       style: wainText(
                         WainText.lg,
                         weight: FontWeight.w700,
@@ -248,8 +259,7 @@ class PrivacyScreen extends StatelessWidget {
               Center(
                 child: FilledButton(
                   onPressed: () => context.go('/explore'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: WainColors.ink900,
+                  style: primaryButton(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 24,
                       vertical: 12,
@@ -258,12 +268,14 @@ class PrivacyScreen extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        'رجوع للأماكن',
-                        style: wainText(
-                          WainText.lg,
-                          weight: FontWeight.w600,
-                          color: Colors.white,
+                      Flexible(
+                        child: Text(
+                          'شوف كل الأماكن',
+                          style: wainText(
+                            WainText.lg,
+                            weight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),

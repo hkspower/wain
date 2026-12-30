@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { viewOf } from "@/lib/app-view";
+import { scrollBack } from "@/lib/scroll-back";
 
 /**
  * Puts you back where you were when you come back to a list.
@@ -37,6 +39,8 @@ import { usePathname } from "next/navigation";
  *
  * ## What it will not do
  *
+ * - **Touch the one-screen app.** The list, a search and the map are one page
+ *   that never leaves, and it keeps its own place (WainApp).
  * - **Restore on forward navigation.** Opening a place you have opened before
  *   starts at the top like anything else. The restore is gated on a `popstate`
  *   having fired; the router's own scroll-to-top on push stays untouched.
@@ -79,6 +83,7 @@ function writeOne(key: string, y: number) {
 }
 
 const hereNow = () => location.pathname + location.search;
+const inApp = (pathname: string) => viewOf(pathname) === "list" || viewOf(pathname) === "map";
 
 export default function ScrollMemory() {
   const pathname = usePathname();
@@ -94,7 +99,7 @@ export default function ScrollMemory() {
     if (previous !== null) history.scrollRestoration = "manual";
 
     const onPop = () => {
-      popped.current = true;
+      popped.current = !inApp(location.pathname);
       frozen.current = true;
     };
     // Capture phase, so the position is banked before the router does anything
@@ -130,6 +135,9 @@ export default function ScrollMemory() {
   }, []);
 
   useEffect(() => {
+    const back = popped.current;
+    popped.current = false;
+    if (inApp(pathname)) return;
     const here = pathname + location.search;
     frozen.current = false;
     lastY.current = Math.round(window.scrollY);
@@ -148,35 +156,15 @@ export default function ScrollMemory() {
     };
     window.addEventListener("scroll", onScroll, { passive: true });
 
-    let cancelled = false;
-    const cancel = () => {
-      cancelled = true;
-    };
-    const inputs = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
-
-    if (popped.current) {
-      popped.current = false;
-      const target = readAll()[here];
-      if (typeof target === "number" && target > 0 && Math.abs(window.scrollY - target) > 2) {
-        for (const type of inputs) window.addEventListener(type, cancel, { passive: true });
-        const deadline = performance.now() + 1000;
-        const attempt = () => {
-          if (cancelled) return;
-          if (document.documentElement.scrollHeight - window.innerHeight >= target) {
-            window.scrollTo(0, target);
-            lastY.current = target;
-            return;
-          }
-          if (performance.now() < deadline) requestAnimationFrame(attempt);
-        };
-        requestAnimationFrame(attempt);
-      }
-    }
+    const target = back ? readAll()[here] : 0;
+    // On the next frame: the router's own scroll to the top comes first.
+    let stop = () => {};
+    const frame = target > 0 && Math.abs(window.scrollY - target) > 2 ? requestAnimationFrame(() => (stop = scrollBack(target))) : 0;
 
     return () => {
-      cancelled = true;
+      cancelAnimationFrame(frame);
+      stop();
       window.removeEventListener("scroll", onScroll);
-      for (const type of inputs) window.removeEventListener(type, cancel);
     };
   }, [pathname]);
 

@@ -1,0 +1,1454 @@
+{
+  "about": [
+    "What is on, or in fashion, in Kuwait. `doNotSay` is what the sources do not carry.",
+    "Read on 22 and 23 December 2026 in the results of a web search; the pages themselves could not be opened. `exact` says whether `quote` is the page's own words (true) or the search tool's wording of them (false); `date` is the page's own date, null when it shows none.",
+    "Edit here, then `npm run place-facts`."
+  ],
+  "trends": [
+    {
+      "id": "ali-abdullah-25-dec",
+      "titleAr": "جلسة علي عبدالله",
+      "whatAr": "أغاني خليجية على العود مع الزفّان، بالمسرح المفتوح.",
+      "whereAr": "مركز جابر الثقافي",
+      "whenAr": "الجمعة ٢٥ ديسمبر، ٨:٣٠ بالليل",
+      "from": "2026-12-25",
+      "until": "2026-12-25",
+      "kind": "event",
+      "placeSlug": "jacc",
+      "url": "https://www.jacc-kw.com/whats-on/",
+      "checked": "2026-12-23",
+      "note": "Price and seats left were not found.",
+      "sources": [
+        {
+          "url": "https://www.jacc-kw.com/whats-on/",
+          "quote": "Amphitheatre Jalsat with Ali Abdullah, 25 December at 8:30pm",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://calendar.scoopempire.com/event-location/sheikh-jaber-al-ahmad-cultural-centre/",
+          "quote": "Fri 25 Dec 8:30 pm Kuwait City · Music Amphitheatre Jalsat with Ali Abdullah Sheikh Jaber Al Ahmad Cultural Centre",
+          "date": "2026-12",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "villa-uno-2026",
+      "titleAr": "فيلا أونو",
+      "whatAr": "معرض أزياء وديكور لمصممين من الكويت وبرا.",
+      "whereAr": "الأرينا وقاعة جراند حياة، مجمع ٣٦٠",
+      "whenAr": "لين السبت ٢٦ ديسمبر، ١٠ الصبح – ١٠ بالليل",
+      "from": "2026-12-22",
+      "until": "2026-12-26",
+      "kind": "event",
+      "placeSlug": "mall-360",
+      "instagram": "villauno",
+      "url": "https://thearenakuwait.com/home",
+      "checked": "2026-12-23",
+      "doNotSay": "Do not say entry is free: one listing says so, another says the fair does not say.",
+      "note": "A post that says 23-27 December is about last year's fair.",
+      "sources": [
+        {
+          "url": "https://thearenakuwait.com/home",
+          "quote": "Villa Uno, 22 to 26 December 2026, on the hall's own list of events",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://visitkuwait.gov.kw/events",
+          "quote": "ڤيلا أونو 2026 من 22 ديسمبر إلى 26 ديسمبر 2026 في الأرينا كويت",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://www.kwtsms.com/business-calendar.html",
+          "quote": "Villa Uno, The Arena Kuwait and Grand Hyatt, 360 Mall, 22-26 Dec, 10am-10pm",
+          "date": "2026-11",
+          "exact": false
+        },
+        {
+          "url": "https://kwt.one/en/villa-uno-design-fair/",
+          "quote": "Villa Uno: Five Hundred Designers in Two Halls for Five Days",
+          "date": "2026-12",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "qout-market-dec",
+      "titleAr": "سوق قوت",
+      "whatAr": "سوق مفتوح للمزارعين والأكل المحلي وشغل اليد. والمرة الثانية السبت ٣٠ يناير.",
+      "whereAr": "حديقة الشهيد، المرحلة الثالثة، يم مسرح السور",
+      "whenAr": "السبت ٢٦ ديسمبر",
+      "from": "2026-12-26",
+      "until": "2026-12-26",
+      "kind": "event",
+      "placeSlug": "al-shaheed-park",
+      "instagram": "qoutmarket",
+      "checked": "2026-12-23",
+      "doNotSay": "No hours, no «free entry».",
+      "note": "Opening hours were not found anywhere, and neither was the entry price. The organiser's account is the place to look on the day.",
+      "sources": [
+        {
+          "url": "https://248am.com/mark/information/qout-market-is-back-at-al-shaheed-park/",
+          "quote": "there will only be two Qout Markets this season, the first will be held on December 26, and the second on January 30",
+          "date": "2026-11-29",
+          "exact": true
+        },
+        {
+          "url": "https://platinumlist.net/guide/qout-market-kuwait/",
+          "quote": "Saturday 26 December 2026 and Saturday 30 January 2027, near the Al-Soor Theatre in Phase 3",
+          "date": "2026-12",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "shrimp-season",
+      "titleAr": "آخر أيام الروبيان الكويتي",
+      "whatAr": "صيد الروبيان يوقف نهاية ديسمبر، وما يرجع إلا بأغسطس.",
+      "whereAr": "سوق السمك بشرق، بالصالة المؤقتة",
+      "whenAr": "لين ٣١ ديسمبر",
+      "from": "2026-08-01",
+      "until": "2026-12-31",
+      "kind": "food",
+      "placeSlug": "fish-market",
+      "checked": "2026-12-23",
+      "doNotSay": "No price.",
+      "note": "One general site says the season runs to February; the decision and this year's reports say December. No December price was found. The Sharq market trades from a temporary hall beside the old one since 15 October 2026.",
+      "sources": [
+        {
+          "url": "https://lawskw.com/section/%D9%82%D8%B1%D8%A7%D8%B1-%D8%B1%D9%82%D9%85-1094-%D9%84%D8%B3%D9%86%D8%A9-2024-%E2%80%94-%D8%A7%D9%84%D9%87%D9%8A%D8%A6%D8%A9-%D8%A7%D9%84%D8%B9%D8%A7%D9%85%D8%A9-%D9%84%D8%B4%D8%A6%D9%88%D9%86-%D8%A7%D9%84%D8%B2%D8%B1%D8%A7%D8%B9%D8%A9-%D9%88%D8%A7%D9%84%D8%AB%D8%B1%D9%88%D8%A9-%D8%A7%D9%84%D8%B3%D9%85%D9%83%D9%8A%D8%A9",
+          "quote": "قرار رقم 1094 لسنة 2024 — الهيئة العامة لشئون الزراعة و الثروة السمكية — بشأن خروج سفن الصيد الكويتية لصيد الروبيان.",
+          "date": "2024",
+          "exact": true
+        },
+        {
+          "url": "https://www.alanba.com.kw/1388368",
+          "quote": "the season runs from 1 August offshore and 1 September inshore to the end of December",
+          "date": "2026-12-08",
+          "exact": false
+        },
+        {
+          "url": "https://timeskuwait.com/kuwait-shrimp-season-opens-with-13-tons-of-shrimp-on-opening-day/",
+          "quote": "The shrimp fishing season will continue from August 1 until the end of December",
+          "date": "2026-08-02",
+          "exact": true
+        },
+        {
+          "url": "https://www.arabtimesonline.com/news/shrimp-season-starts-strong-in-kuwait-with-138-tons-delivered-to-markets/",
+          "quote": "Shrimp Season Starts Strong in Kuwait With 13.8 Tons Delivered to Markets",
+          "date": "2026-08",
+          "exact": true
+        },
+        {
+          "url": "https://www.alraimedia.com/article/1782885/%D9%85%D8%AD%D9%84%D9%8A%D8%A7%D8%AA/%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1-%D9%85%D8%AD%D9%84%D9%8A%D8%A9/%D8%B3%D9%88%D9%82-%D8%A7%D9%84%D8%B3%D9%85%D9%83-%D8%A7%D9%84%D9%85%D9%88%D9%82%D8%AA-160-%D8%A8%D8%B3%D8%B7%D8%A9",
+          "quote": "سوق السمك الموقت... 160 بسطة",
+          "date": "2026-10-16",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "winter-cold",
+      "titleAr": "المربعانية",
+      "whatAr": "أيام برد وصقيع. إذا طالع كشتة، البس ثقيل.",
+      "whereAr": "البر والمزارع",
+      "whenAr": "لين أول يناير",
+      "from": "2026-12-20",
+      "until": "2027-01-01",
+      "kind": "season",
+      "checked": "2026-12-23",
+      "doNotSay": "Do not quote a temperature: it changes daily.",
+      "note": "Useful next to camping: nights are near freezing in the desert.",
+      "sources": [
+        {
+          "url": "https://sarmad.com/358599/",
+          "quote": "«العجيري»: مربعانية الشتاء تستقبل نجم القلب.. 13 يوماً من البرد والصقيع",
+          "date": "2026-12",
+          "exact": true
+        },
+        {
+          "url": "https://kuwaittimes.com/article/55964/kuwait/frost-warning-remains-in-effect-as-cold-to-very-cold-night-forecast/",
+          "quote": "Frost warning remains in effect; Wednesday 19°C high and 4°C low, Thursday and Friday lows of 5°C, Saturday 10°C with a chance of fog",
+          "date": "2026-12-22",
+          "exact": false
+        },
+        {
+          "url": "https://timeskuwait.com/kuwait-braces-for-13-days-of-cold-and-frost-as-winter-solstice-approaches/",
+          "quote": "Kuwait braces for 13 days of cold and frost as winter solstice approaches",
+          "date": "2026-12",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "kashta-marina",
+      "titleAr": "كشتة المارينا",
+      "whatAr": "خيام بالساعة على البحر ومشاريع محلية وأكل. الخيمة ٥ دنانير بالساعة، و١٠ تأمين كاش.",
+      "whereAr": "حديقة المارينا، السالمية",
+      "whenAr": "لين السبت ٢ يناير، والخيام ١١ الصبح – ١٠ بالليل",
+      "from": "2026-11-26",
+      "until": "2027-01-02",
+      "kind": "season",
+      "instagram": "thekashtah",
+      "url": "https://www.eventat.com/kashtah-tent-1",
+      "checked": "2026-12-23",
+      "doNotSay": "No «free entry»: nobody states it.",
+      "note": "General hours of 10:00-22:00 and «no outside food» come from one site. The singing nights were announced for Thursdays, but one was on a Saturday, so give no singer and no night. One calendar lists a flute concert at its Al Oud Theatre on Friday 25 December at 18:00.",
+      "sources": [
+        {
+          "url": "https://timeskuwait.com/toyota-alsayer-named-main-partner-of-kashta-marina-season-3/",
+          "quote": "at Marina Garden from 26 November 2026 to 2 January 2027",
+          "date": "2026-11",
+          "exact": true
+        },
+        {
+          "url": "https://www.eventat.com/kashtah-tent-1",
+          "quote": "٥ د.ك للساعة، والتأمين ١٠ د.ك كاش يندفع عند الوصول",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://visitkuwait.gov.kw/events",
+          "quote": "كشتة المارينا من 26 نوفمبر إلى 2 يناير 2027 حديقة االمارينا (المارينا مول)",
+          "date": "2026-12-23",
+          "exact": true
+        },
+        {
+          "url": "https://www.alanba.com.kw/1386187",
+          "quote": "كشتة المطرف 26 الجاري في ملاعب المارينا",
+          "date": "2026-11",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "fadel-shaker-2-jan",
+      "titleAr": "فضل شاكر وولده محمد",
+      "whatAr": "حفلة غنائية، والتذاكر من الأرينا نفسها.",
+      "whereAr": "الأرينا، مجمع ٣٦٠",
+      "whenAr": "السبت ٢ يناير، ٩:٣٠ بالليل",
+      "from": "2027-01-02",
+      "until": "2027-01-02",
+      "kind": "event",
+      "placeSlug": "mall-360",
+      "url": "https://thearenakuwait.com/home",
+      "checked": "2026-12-23",
+      "note": "Prices differ between sites, from KD 50 or KD 100 up to KD 250: give none. Tickets are sold by the hall itself.",
+      "sources": [
+        {
+          "url": "https://www.rumonline.net/article/784957",
+          "quote": "حفلات رأس السنة 2027 .. قائمة النجوم والمواعيد وأسعار التذاكر",
+          "date": "2026-12",
+          "exact": true
+        },
+        {
+          "url": "https://www.billboardarabia.com/%D9%85%D9%88%D8%B3%D9%8A%D9%82%D9%89/%D8%AE%D9%84%D9%8A%D8%AC%D9%8A/%D8%AD%D9%81%D9%84%D8%A7%D8%AA-%D8%B1%D8%A3%D8%B3-%D8%A7%D9%84%D8%B3%D9%86%D8%A9-%D9%81%D9%8A-%D8%A7%D9%84%D8%AE%D9%84%D9%8A%D8%AC-%D9%86%D8%AC%D9%88%D9%85-%D8%A7%D9%84%D8%BA%D9%86%D8%A7%D8%A1-%D9%8A%D8%B3%D8%AA%D9%82%D8%A8%D9%84%D9%88%D9%86-2027-10407",
+          "quote": "السبت 2 يناير 2027 على مسرح الأرينا في مجمع 360 مول",
+          "date": "2026-12",
+          "exact": false
+        },
+        {
+          "url": "https://visitkuwait.gov.kw/events",
+          "quote": "فضل شاكر ومحمد شاكر: 2 يناير 2027، الأرينا كويت",
+          "date": "2026-12-23",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "new-year-2027",
+      "titleAr": "ويكند راس السنة",
+      "whatAr": "ثلاث أيام عطلة للجهات الحكومية.",
+      "whereAr": "الكويت",
+      "whenAr": "الجمعة ١ – الأحد ٣ يناير",
+      "from": "2027-01-01",
+      "until": "2027-01-03",
+      "kind": "season",
+      "checked": "2026-12-23",
+      "note": "Private companies are not covered by the decision.",
+      "sources": [
+        {
+          "url": "https://kuwaittimes.com/article/55241/kuwait/other-news/cabinet-adopts-unified-property-reference-sets-january-holidays/",
+          "quote": "the Cabinet made January 3 and January 7, 2027 official public-sector holidays",
+          "date": "2026-12",
+          "exact": false
+        },
+        {
+          "url": "https://www.alanba.com.kw/1388567",
+          "quote": "تعطيل العمل في جميع الوزارات والجهات الحكومية والهيئات والمؤسسات العامة يومي الأحد 3/1/2027 بمناسبة رأس السنة الميلادية والخميس 7/1/2027 بمناسبة ذكرى الإسراء والمعراج",
+          "date": "2026-12-09",
+          "exact": true
+        },
+        {
+          "url": "https://www.arabianbusiness.com/abnews/kuwait-announces-two-three-day-weekends-in-january-2027",
+          "quote": "Kuwait announces two three-day weekends in January 2027",
+          "date": "2026-12",
+          "exact": true
+        },
+        {
+          "url": "https://www.arabtimesonline.com/news/kuwait-sets-january-3-and-7-as-public-holidays-for-2027/",
+          "quote": "Kuwait Sets January 3 and 7 as Public Holidays for 2027",
+          "date": "2026-12",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "nawal-8-jan",
+      "titleAr": "نوال الزغبي",
+      "whatAr": "حفلة غنائية، والتذاكر من ١٥ دينار.",
+      "whereAr": "مركز جابر الثقافي",
+      "whenAr": "الجمعة ٨ يناير، ٨:٣٠ بالليل",
+      "from": "2027-01-08",
+      "until": "2027-01-08",
+      "kind": "event",
+      "placeSlug": "jacc",
+      "checked": "2026-12-23",
+      "sources": [
+        {
+          "url": "https://al-ain.com/article/nawal-el-zoghbi-concert-in-kuwait",
+          "quote": "موعد حفل نوال الزغبي في الكويت",
+          "date": "2026-11-24",
+          "exact": true
+        },
+        {
+          "url": "https://www.almasryingulf.com/%D8%AD%D9%81%D9%84-%D9%86%D9%88%D8%A7%D9%84-%D8%A7%D9%84%D8%B2%D8%BA%D8%A8%D9%8A-%D9%81%D9%8A-%D8%A7%D9%84%D9%83%D9%88%D9%8A%D8%AA-%D8%B9%D9%88%D8%AF%D8%A9-%D8%A8%D8%B9%D8%AF-%D8%BA%D9%8A%D8%A7/",
+          "quote": "تبدأ من 15 دينارا كويتيا وفق صفحة الحجز الرسمية",
+          "date": "2026-12",
+          "exact": false
+        },
+        {
+          "url": "https://visitkuwait.gov.kw/events",
+          "quote": "نوال الزغبي: 8 يناير 2027، مركز الشيخ جابر الأحمد الثقافي",
+          "date": "2026-12-23",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "isra-2027",
+      "titleAr": "ويكند الإسراء والمعراج",
+      "whatAr": "ثلاث أيام عطلة للجهات الحكومية.",
+      "whereAr": "الكويت",
+      "whenAr": "الخميس ٧ – السبت ٩ يناير",
+      "from": "2027-01-07",
+      "until": "2027-01-09",
+      "kind": "season",
+      "checked": "2026-12-23",
+      "note": "Private companies are not covered by the decision.",
+      "sources": [
+        {
+          "url": "https://kuwaittimes.com/article/55241/kuwait/other-news/cabinet-adopts-unified-property-reference-sets-january-holidays/",
+          "quote": "the Cabinet made January 3 and January 7, 2027 official public-sector holidays",
+          "date": "2026-12",
+          "exact": false
+        },
+        {
+          "url": "https://www.alanba.com.kw/1388567",
+          "quote": "تعطيل العمل في جميع الوزارات والجهات الحكومية والهيئات والمؤسسات العامة يومي الأحد 3/1/2027 بمناسبة رأس السنة الميلادية والخميس 7/1/2027 بمناسبة ذكرى الإسراء والمعراج",
+          "date": "2026-12-09",
+          "exact": true
+        },
+        {
+          "url": "https://www.arabianbusiness.com/abnews/kuwait-announces-two-three-day-weekends-in-january-2027",
+          "quote": "Kuwait announces two three-day weekends in January 2027",
+          "date": "2026-12",
+          "exact": true
+        },
+        {
+          "url": "https://www.arabtimesonline.com/news/kuwait-sets-january-3-and-7-as-public-holidays-for-2027/",
+          "quote": "Kuwait Sets January 3 and 7 as Public Holidays for 2027",
+          "date": "2026-12",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "gulfrun-2027",
+      "titleAr": "جلف رن ٢٠٢٧",
+      "whatAr": "ثلاث أيام سباق سيارات ضد الساعة. موقع التذاكر كاتب إنها خلصت، فتأكد قبل ما تطلع.",
+      "whereAr": "حلبة الكويت موتور تاون",
+      "whenAr": "١٤ – ١٦ يناير",
+      "from": "2027-01-14",
+      "until": "2027-01-16",
+      "kind": "sport",
+      "url": "https://www.gulfrun.com/",
+      "checked": "2026-12-23",
+      "doNotSay": "Do not promise tickets.",
+      "note": "One old page of the ticket seller says 7 January; it is out of date. A different race, Gulf Championship round 2, is at the same track on 6-9 January.",
+      "sources": [
+        {
+          "url": "https://www.gulfrun.com/",
+          "quote": "Season 2027 · GulfRun GP 2027 · 14–16 Jan",
+          "date": "2026-12-23",
+          "exact": true
+        },
+        {
+          "url": "https://pays.gov.kw/season-events",
+          "quote": "سباق GulfRun GP، 14 إلى 16 يناير 2027",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://suffix.events/",
+          "quote": "GulfRun Powered by Boubyan 2027: Jan 14 2027 04:15 PM Kuwait Motor Town · Sold Out",
+          "date": "2026-12-23",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "atyab-al-marshoud",
+      "titleAr": "بطولة أطياب المرشود لقفز الحواجز",
+      "whatAr": "بطولة دولية بالخيل، وهذي نسختها الـ١٣.",
+      "whereAr": "مركز الكويت للفروسية، صبحان",
+      "whenAr": "١٤ – ١٦ يناير",
+      "from": "2027-01-14",
+      "until": "2027-01-16",
+      "kind": "sport",
+      "checked": "2026-12-23",
+      "note": "Entry terms not found.",
+      "sources": [
+        {
+          "url": "https://pays.gov.kw/season-events",
+          "quote": "بطولة أطياب المرشود الدولية الثالثة عشرة لقفز الحواجز، من 14 إلى 16 يناير 2027",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://visitkuwait.gov.kw/events",
+          "quote": "Atyab Al-Marshoud 13th show jumping championship, 14-16 January, Kuwait Equestrian Center, Subhan",
+          "date": "2026-12-23",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "alphax-16-jan",
+      "titleAr": "سباق ألفا إكس",
+      "whatAr": "سباق لياقة، أول نسخة له بالكويت.",
+      "whereAr": "صحارى أرينا، صبحان",
+      "whenAr": "السبت ١٦ يناير",
+      "from": "2027-01-16",
+      "until": "2027-01-16",
+      "kind": "sport",
+      "url": "https://competitioncorner.net/events/21926",
+      "checked": "2026-12-23",
+      "sources": [
+        {
+          "url": "https://competitioncorner.net/events/21926",
+          "quote": "AlphaX is having its first event on Saturday, January 16th",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://pays.gov.kw/season-events",
+          "quote": "سباق AlphaX Kuwait للياقة الهجينة في 16 يناير 2027، نحو 1,500 رياضي",
+          "date": "2026-12-23",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "rashed-al-majed-21-jan",
+      "titleAr": "راشد الماجد",
+      "whatAr": "حفلة غنائية. التذاكر ما كانت نازلة وقت الإعلان.",
+      "whereAr": "الأرينا، مجمع ٣٦٠",
+      "whenAr": "الخميس ٢١ يناير",
+      "from": "2027-01-21",
+      "until": "2027-01-21",
+      "kind": "event",
+      "placeSlug": "mall-360",
+      "checked": "2026-12-23",
+      "note": "A resale site already shows a price: ignore it.",
+      "sources": [
+        {
+          "url": "https://www.okaz.com.sa/culture/art/2281120",
+          "quote": "راشد الماجد يجدد لقاءه بالجمهور الكويتي.. وهذه تفاصيل الحفل المرتقب",
+          "date": "2026-12-17",
+          "exact": true
+        },
+        {
+          "url": "https://www.billboardarabia.com/%D9%85%D9%88%D8%B3%D9%8A%D9%82%D9%89/%D8%AE%D9%84%D9%8A%D8%AC%D9%8A/%D8%B1%D8%A7%D8%B4%D8%AF-%D8%A7%D9%84%D9%85%D8%A7%D8%AC%D8%AF-%D9%8A%D9%81%D8%AA%D8%AA%D8%AD-2027-%D8%A8%D8%AD%D9%81%D9%84-%D8%AC%D8%AF%D9%8A%D8%AF-%D9%85%D8%B9-%D8%AC%D9%85%D9%87%D9%88%D8%B1%D9%87-%D8%A8%D8%A7%D9%84%D9%83%D9%88%D9%8A%D8%AA-10378",
+          "quote": "راشد الماجد يفتتح 2027 بحفل جديد مع جمهوره بالكويت",
+          "date": "2026-12",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "video-games-live-22-jan",
+      "titleAr": "موسيقى الألعاب مع الأوركسترا",
+      "whatAr": "أوركسترا تعزف موسيقى ألعاب الفيديو.",
+      "whereAr": "المسرح الوطني، مركز جابر الثقافي",
+      "whenAr": "الجمعة ٢٢ يناير، ٤:٣٠ العصر و٨:٣٠ بالليل",
+      "from": "2027-01-22",
+      "until": "2027-01-22",
+      "kind": "event",
+      "placeSlug": "jacc",
+      "url": "https://www.jacc-kw.com/whats-on/",
+      "checked": "2026-12-23",
+      "note": "Prices not found.",
+      "sources": [
+        {
+          "url": "https://www.jacc-kw.com/whats-on/",
+          "quote": "22 January at 4:30pm and 22 January at 8:30pm",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://www.videogameslive.com/tour-dates/",
+          "quote": "Kuwait City, National Theatre, the same two times",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://248am.com/mark/music/video-games-live-in-kuwait/",
+          "quote": "Video Games Live is Coming to Kuwait",
+          "date": "2026-12",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "kuwait-marathon-2027",
+      "titleAr": "ماراثون الكويت",
+      "whatAr": "٥ و١٠ و٢١ و٤٢ كيلو. التسجيل لين ٢١ يناير، ويبدأ من ١٣ دينار.",
+      "whereAr": "جسر الشيخ جابر",
+      "whenAr": "السبت ٢٣ يناير، الصبح بدري",
+      "from": "2027-01-23",
+      "until": "2027-01-23",
+      "kind": "sport",
+      "placeSlug": "sheikh-jaber-causeway",
+      "url": "https://forwarddsrpt.com/event-page/kuwait-marathon-2027",
+      "checked": "2026-12-23",
+      "note": "An older listing says 6 pm, which matches the time its sign-up opened. The Gulf Bank marathon is a different race with no 2027 date.",
+      "sources": [
+        {
+          "url": "https://forwarddsrpt.com/event-page/kuwait-marathon-2027",
+          "quote": "Saturday 23 January 2027, 7:00 AM start, Sheikh Jaber Al-Ahmad Al-Sabah Causeway; 5K, 10K, 21K, 42K; entries close 21 January; from 13.000 KWD",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://www.listkuwait.com/en/listings/save-the-date-442cf8f0-89ab-47c2-8dcd-5bd4705c05fe",
+          "quote": "Kuwait Marathon By Cpfitness - Saturday 23 Jan, 2027",
+          "date": "2026-09",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "einaudi-26-jan",
+      "titleAr": "لودوفيكو إيناودي",
+      "whatAr": "عازف البيانو الإيطالي، أول مرة بالكويت.",
+      "whereAr": "مسرح السور، حديقة الشهيد",
+      "whenAr": "الثلاثاء ٢٦ يناير، ٨:٣٠ بالليل",
+      "from": "2027-01-26",
+      "until": "2027-01-26",
+      "kind": "event",
+      "placeSlug": "al-shaheed-park",
+      "url": "https://booking.alshaheedpark.kw/ludovicoeinaudi",
+      "checked": "2026-12-23",
+      "note": "KD 20 is on one listing only.",
+      "sources": [
+        {
+          "url": "https://booking.alshaheedpark.kw/ludovicoeinaudi",
+          "quote": "Al Shaheed Park - لودوفيكو إيناودي",
+          "date": "2026-12-23",
+          "exact": true
+        },
+        {
+          "url": "https://www.livenation.me/event/ludovico-einaudi-live-in-kuwait-kuwait-tickets-edp1731247",
+          "quote": "Ludovico Einaudi Live in Kuwait, Kuwait, Tue, 26 Jan 2027",
+          "date": "2026-12-23",
+          "exact": true
+        },
+        {
+          "url": "https://listkuwait.com/en/listings/ludovico-einaudi",
+          "quote": "Ludovico Einaudi By Al Shaheed Park - Tuesday 26 Jan, 2027",
+          "date": "2026-12-23",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "maanna-murshid-28-jan",
+      "titleAr": "عبدالعزيز المعنّى وسلطان المرشد",
+      "whatAr": "أمسية غنائية مع فرقة موسيقية.",
+      "whereAr": "مركز جابر الثقافي",
+      "whenAr": "الخميس ٢٨ يناير",
+      "from": "2027-01-28",
+      "until": "2027-01-28",
+      "kind": "event",
+      "placeSlug": "jacc",
+      "checked": "2026-12-23",
+      "sources": [
+        {
+          "url": "https://www.billboardarabia.com/%D9%85%D9%88%D8%B3%D9%8A%D9%82%D9%89/%D8%AE%D9%84%D9%8A%D8%AC%D9%8A/%D8%AD%D9%81%D9%84%D8%A7%D8%AA-%D8%B1%D8%A3%D8%B3-%D8%A7%D9%84%D8%B3%D9%86%D8%A9-%D9%81%D9%8A-%D8%A7%D9%84%D8%AE%D9%84%D9%8A%D8%AC-%D9%86%D8%AC%D9%88%D9%85-%D8%A7%D9%84%D8%BA%D9%86%D8%A7%D8%A1-%D9%8A%D8%B3%D8%AA%D9%82%D8%A8%D9%84%D9%88%D9%86-2027-10407",
+          "quote": "يجتمع الفنانان عبدالعزيز المعنى وسلطان المرشد يوم الخميس 28 يناير/كانون الثاني، على مسرح قاعة الشيخ جابر العلي الموسيقية في الكويت",
+          "date": "2026-12",
+          "exact": false
+        },
+        {
+          "url": "https://visitkuwait.gov.kw/events",
+          "quote": "عبدالعزيز المُعنّى وسلطان المرشد: 28 يناير 2027 في مركز الشيخ جابر الأحمد الثقافي",
+          "date": "2026-12-23",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "qout-market-jan",
+      "titleAr": "سوق قوت، آخر مرة هالموسم",
+      "whatAr": "سوق مفتوح للمزارعين والأكل المحلي وشغل اليد.",
+      "whereAr": "حديقة الشهيد، المرحلة الثالثة، يم مسرح السور",
+      "whenAr": "السبت ٣٠ يناير",
+      "from": "2027-01-30",
+      "until": "2027-01-30",
+      "kind": "event",
+      "placeSlug": "al-shaheed-park",
+      "instagram": "qoutmarket",
+      "checked": "2026-12-23",
+      "doNotSay": "No hours, no «free entry».",
+      "note": "Opening hours were not found anywhere, and neither was the entry price. The organiser's account is the place to look on the day.",
+      "sources": [
+        {
+          "url": "https://248am.com/mark/information/qout-market-is-back-at-al-shaheed-park/",
+          "quote": "there will only be two Qout Markets this season, the first will be held on December 26, and the second on January 30",
+          "date": "2026-11-29",
+          "exact": true
+        },
+        {
+          "url": "https://platinumlist.net/guide/qout-market-kuwait/",
+          "quote": "Saturday 26 December 2026 and Saturday 30 January 2027, near the Al-Soor Theatre in Phase 3",
+          "date": "2026-12",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "harry-potter-29-jan",
+      "titleAr": "هاري بوتر مع الأوركسترا",
+      "whatAr": "الفلم الأول على الشاشة، والأوركسترا تعزف موسيقاه قدامك.",
+      "whereAr": "المسرح الوطني، مركز جابر الثقافي",
+      "whenAr": "الجمعة والسبت ٢٩ و٣٠ يناير، ٣ العصر و٧:٣٠ بالليل",
+      "from": "2027-01-29",
+      "until": "2027-01-30",
+      "kind": "event",
+      "placeSlug": "jacc",
+      "url": "https://www.jacc-kw.com/whats-on/",
+      "checked": "2026-12-23",
+      "note": "A listing that places it at Al Shaheed Park on 17 December is wrong.",
+      "sources": [
+        {
+          "url": "https://www.jacc-kw.com/whats-on/",
+          "quote": "29 January at 3:00pm, 29 January at 7:30pm, 30 January at 3:00pm, and 30 January at 7:30pm",
+          "date": "2026-12-23",
+          "exact": true
+        },
+        {
+          "url": "https://tickets.jacc-kw.com/",
+          "quote": "Harry Potter and the Philosopher's Stone™ in Concert 29 Jan, 30 Jan",
+          "date": "2026-12-23",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "mirzaamiyat-ramadan-2027",
+      "titleAr": "مرزاميات رمضان",
+      "whatAr": "معرض لسفرة رمضان وديكور البيت والهدايا.",
+      "whereAr": "الأرينا، مجمع ٣٦٠",
+      "whenAr": "٢٨ – ٣٠ يناير، ١٠ الصبح – ١٠ بالليل",
+      "from": "2027-01-28",
+      "until": "2027-01-30",
+      "kind": "event",
+      "placeSlug": "mall-360",
+      "url": "https://mirzaam.com/ar/mirzaamiyat",
+      "checked": "2026-12-23",
+      "sources": [
+        {
+          "url": "https://mirzaam.com/ar/mirzaamiyat",
+          "quote": "28 - 30 يناير 2027 من 10:00 صباحاً حتى 10:00 مساءً يومياً في 360 أرينا",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://thearenakuwait.com/home",
+          "quote": "the hall's own list has the same fair",
+          "date": "2026-12-23",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "jon-season-3",
+      "titleAr": "جون، الموسم الثالث",
+      "whatAr": "قعدة على البحر: مطعم ريبابليك، ومينوس اليوناني، وكافيه BRW من الصبح.",
+      "whereAr": "على البحر يم أبراج الكويت",
+      "whenAr": "لين ٤ فبراير",
+      "from": "2026-11-05",
+      "until": "2027-02-04",
+      "kind": "season",
+      "url": "https://www.jonkuwait.com/",
+      "checked": "2026-12-23",
+      "note": "Older pages of the same site say 18:00 for the restaurants and 10:00 for BRW, so hours are worth a check on the day.",
+      "sources": [
+        {
+          "url": "https://www.alanba.com.kw/1383894/",
+          "quote": "ويستقبل «جون» زواره خلال موسمه الشتوي الثالث حتى 4 فبراير 2027",
+          "date": "2026-11",
+          "exact": true
+        },
+        {
+          "url": "https://www.jonkuwait.com/",
+          "quote": "MINOS and République 2:00 PM – 12:00 AM; BRW 8:00 AM – 12:00 AM",
+          "date": "2026-12-16",
+          "exact": false
+        },
+        {
+          "url": "https://www.alanba.com.kw/1384649/",
+          "quote": "Minos opened to visitors on 10 November 2026",
+          "date": "2026-11-10",
+          "exact": false
+        },
+        {
+          "url": "https://sarmad.com/351803/",
+          "quote": "افتتحت شركة المشروعات السياحية الخميس الموسم الثالث من وجهة (جون) الترفيهية على شاطئ الخليج العربي",
+          "date": "2026-11-06",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "kib-the-stadium",
+      "titleAr": "فروسية على شاطئ المارينا",
+      "whatAr": "جمال خيل عربية وقفز حواجز على البحر.",
+      "whereAr": "شاطئ المارينا، السالمية",
+      "whenAr": "من ٢١ يناير لين أول فبراير",
+      "from": "2027-01-21",
+      "until": "2027-02-04",
+      "kind": "sport",
+      "placeSlug": "marina-beach",
+      "checked": "2026-12-23",
+      "note": "Use the earlier end date so it is never offered late. Entry price not found.",
+      "sources": [
+        {
+          "url": "https://pays.gov.kw/season-events",
+          "quote": "KIB The Stadium, 21 January to 6 February 2027, with the Arabian horse show and a CSI2* event",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://visitkuwait.gov.kw/events",
+          "quote": "KIB The Stadium, 21 January to 4 February, Marina Beach",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://kpahskw.com/",
+          "quote": "Arabian horses festival at the KIB Stadium, 21-23 January",
+          "date": "2026-12-23",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "school-mid-year-break",
+      "titleAr": "عطلة نص السنة",
+      "whatAr": "أسبوعين عطلة للمدارس، وترجع الدراسة ٧ فبراير.",
+      "whereAr": "الكويت",
+      "whenAr": "٢٤ يناير – ٤ فبراير",
+      "from": "2027-01-24",
+      "until": "2027-02-04",
+      "kind": "season",
+      "url": "https://moe.edu.kw/pages/calendar",
+      "checked": "2026-12-23",
+      "note": "The ministry's page garbles the line for the break, so the date rests on it together with the other calendars.",
+      "sources": [
+        {
+          "url": "https://moe.edu.kw/pages/calendar",
+          "quote": "من 24/01/2027 الى 04/02/2027",
+          "date": "2026-12-23",
+          "exact": true
+        },
+        {
+          "url": "https://kwt.one/en/kuwait-school-calendar-2026-2027/",
+          "quote": "The 2026/2027 School Calendar: Grade One Starts 13 September, Everyone Else on the 14th",
+          "date": "2026-09",
+          "exact": true
+        },
+        {
+          "url": "https://mdares.ai/kw-ar/calendar",
+          "quote": "تمتد إجازة منتصف العام من 24 يناير إلى 4 فبراير 2027",
+          "date": "2026",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "national-day-2027",
+      "titleAr": "العيد الوطني وعيد التحرير",
+      "whatAr": "يوافقون الخميس والجمعة، ومتوقّع يكونون برمضان.",
+      "whereAr": "الكويت",
+      "whenAr": "٢٥ و٢٦ فبراير",
+      "from": "2027-02-25",
+      "until": "2027-02-26",
+      "kind": "event",
+      "checked": "2026-12-23",
+      "note": "Sunday 28 February is only a possibility: leave it out.",
+      "sources": [
+        {
+          "url": "https://timeskuwait.com/kuwait-outlines-key-public-holidays-for-2027/",
+          "quote": "The National Day will fall on Thursday, February 25, followed by Liberation Day on Friday, February 26. Sunday, February 28, may also be declared a day off.",
+          "date": "2026-12-11",
+          "exact": true
+        },
+        {
+          "url": "https://www.alanba.com.kw/1386285/",
+          "quote": "the committee held its second meeting on the operating and marketing plans for 2027",
+          "date": "2026-11",
+          "exact": false
+        },
+        {
+          "url": "https://www.indiansinkuwait.com/news/Kuwait-Begins-Preparations-for-2027-National-Day-Celebrations-Focuses-on-Public-Private-Partnerships",
+          "quote": "Kuwait begins preparations for the 2027 National Day celebrations, with more private-sector participation",
+          "date": "2026-11",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "ramadan-2027",
+      "titleAr": "رمضان",
+      "whatAr": "متوقّع يبدأ ٨ فبراير. القرقيعان متوقّع بين ٢٠ و٢٢ فبراير، والعيد متوقّع ٩ أو ١٠ مارس.",
+      "whereAr": "الكويت",
+      "whenAr": "متوقّع من ٨ فبراير",
+      "from": "2027-02-08",
+      "until": "2027-03-09",
+      "kind": "season",
+      "checked": "2026-12-23",
+      "doNotSay": "Never without «متوقّع».",
+      "note": "The Kuwaiti sharia sighting committee decides on the night.",
+      "sources": [
+        {
+          "url": "https://rahhal.wego.com/blog/%D8%B1%D9%85%D8%B6%D8%A7%D9%86-2027/",
+          "quote": "أول رمضان 1448 متوقع الاثنين 8 فبراير 2027، وقد يتقدم أو يتأخر يوما",
+          "date": "2026",
+          "exact": false
+        },
+        {
+          "url": "https://miqatona.com/imsakiya/kuwait/kuwait-city",
+          "quote": "الكويت: البداية الاثنين 8 فبراير 2027 والعيد الثلاثاء 9 مارس 2027",
+          "date": "2026",
+          "exact": false
+        },
+        {
+          "url": "https://www.timeanddate.com/holidays/kuwait/ramadan-begins",
+          "quote": "Ramadan Start 2027 in Kuwait",
+          "date": "2026-12-23",
+          "exact": true
+        },
+        {
+          "url": "https://www.quranindepth.com/ramadan-timetable/kuwait-city",
+          "quote": "one site says Saturday 6 February",
+          "date": "2026-12-23",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "camping-season",
+      "titleAr": "موسم التخييم",
+      "whatAr": "المخيمات رجعت للبر. الترخيص من البلدية أونلاين: ٥٠ دينار، و١٠٠ تأمين ترجع لك إذا خليت مكانك نظيف.",
+      "whereAr": "١١ موقع: سبعة بالشمال وأربعة بالجنوب",
+      "whenAr": "لين ١٥ مارس",
+      "from": "2026-12-10",
+      "until": "2027-03-15",
+      "kind": "season",
+      "checked": "2026-12-23",
+      "doNotSay": "Do not list the 11 names. Say «11 sites, seven north and four south»; Subiya, Mutlaa, Jahra and Sabah Al-Ahmad are on every list.",
+      "note": "A 12 November report that the season was cancelled was denied the same day, and the season then opened. The coffee box in the research (Kaveen, KD 25) rests on one site and is not part of the season: leave it out.",
+      "sources": [
+        {
+          "url": "https://www.aljarida.com/article/153061",
+          "quote": "موسم المخيمات يبدأ اليوم.. 50 ديناراً للترخيص و100 للتأمين",
+          "date": "2026-12-10",
+          "exact": true
+        },
+        {
+          "url": "https://www.alanba.com.kw/1388748",
+          "quote": "سبعة منها في المنطقة الشمالية وأربعة في المنطقة الجنوبية",
+          "date": "2026-12-10",
+          "exact": true
+        },
+        {
+          "url": "https://kuwaittimes.com/article/55324/kuwait/municipality-opens-online-registration-for-2026-2027-spring-camping-season/",
+          "quote": "Applicants must be at least 21 years old, and no more than one license may be issued per person.",
+          "date": "2026-12-10",
+          "exact": true
+        },
+        {
+          "url": "https://kuwaittimes.com/article/55566/kuwait/other-news/municipality-issues-637-camp-permits-fee-to-remain-same/",
+          "quote": "the council rejected raising the KD 50 fee to KD 100; the season runs until 15 March 2027",
+          "date": "2026-12-14",
+          "exact": false
+        },
+        {
+          "url": "https://alseyassah.com/article/477074/%d8%a7%d9%84%d8%a8%d9%84%d8%af%d9%8a%d8%a9-%d8%a5%d8%b5%d8%af%d8%a7%d8%b1-907-%d8%aa%d8%b1%d8%a7%d8%ae%d9%8a%d8%b5-%d9%84%d9%84%d9%85%d8%ae%d9%8a%d9%85%d8%a7%d8%aa-%d8%a7%d9%84%d8%b1%d8%a8%d9%8a%d8%b9%d9%8a%d8%a9-%d9%85%d9%86%d8%b0-%d8%a8%d8%af%d8%a1-%d8%a7%d8%b3%d8%aa%d9%82%d8%a8%d8%a7%d9%84-%d8%a7%d9%84%d8%b7%d9%84%d8%a8%d8%a7%d8%aa/",
+          "quote": "'البلدية': إصدار 907 تراخيص للمخيمات الربيعية منذ بدء استقبال الطلبات",
+          "date": "2026-12-21",
+          "exact": true
+        },
+        {
+          "url": "https://timeskuwait.com/kuwait-identifies-11-spring-camping-sites-for-2026-2027-season/",
+          "quote": "11 proposed sites: Umm Safaq and the Khiran road, the boys' camping area (Subiya), Al-Naayem, Al-Jahra, Sabah Al-Ahmad, Arifjan, Kabd with Sulaibiya, Mutlaa, Kazma, Al-Halba with Umm Al-Hayman",
+          "date": "2026-11",
+          "exact": false
+        },
+        {
+          "url": "https://www.kuwaitup2date.com/kuwait-camping-sites-2026-2027/",
+          "quote": "the same list with a capacity for each: Mutlaa km 14 4,276 camps, Jahra 10,000, Halba and Umm Al-Hayman 2,680",
+          "date": "2026-11",
+          "exact": false
+        },
+        {
+          "url": "https://www.alraimedia.com/article/1785894/%D9%85%D8%AD%D9%84%D9%8A%D8%A7%D8%AA/%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1-%D9%85%D8%AD%D9%84%D9%8A%D8%A9/%D8%A7%D9%84%D8%A8%D9%84%D8%AF%D9%8A%D8%A9-%D9%84%D9%85-%D9%8A%D8%AA%D8%AE%D8%B0-%D8%AD%D8%AA%D9%89-%D8%A7%D9%84%D8%A2%D9%86-%D8%A3%D9%8A-%D9%82%D8%B1%D8%A7%D8%B1-%D8%A8%D8%B4%D8%A3%D9%86-%D8%A5%D9%82%D8%A7%D9%85%D8%A9-%D9%85%D9%88%D8%B3%D9%85-%D8%A7%D9%84%D8%AA%D8%AE%D9%8A%D9%8A%D9%85-%D8%A3%D9%88-%D8%A5%D9%84%D8%BA%D8%A7%D8%A6%D9%87",
+          "quote": "the municipality denied that the season had been cancelled",
+          "date": "2026-11-12",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "matcha",
+      "titleAr": "الماتشا",
+      "whatAr": "كافيهات الماتشا زادت بـ٢٠٢٦، وصار لها محلات بروحها.",
+      "whereAr": "السالمية والعقيلة وأبو حليفة وغيرها",
+      "kind": "food",
+      "checked": "2026-12-23",
+      "note": "«Al-Ashra» and «Abu Halifa» are one shop: the sea-side branch the café verdicts confirm. Nothing dated December 2026 was found, so say «this year», not «this month».",
+      "sources": [
+        {
+          "url": "https://hussainhk.com/best-matcha-cafes-in-kuwait-2026/",
+          "quote": "matcha continues to grow in popularity across Kuwait, with many cafes introducing premium Japanese matcha drinks",
+          "date": "2026",
+          "exact": false
+        },
+        {
+          "url": "https://7eyak.com/news/matcha-matcha-officially-opens-in-egaila",
+          "quote": "Matcha Matcha Officially Opens in Egaila",
+          "date": "2026-02",
+          "exact": true
+        },
+        {
+          "url": "https://7eyak.com/news/new-japanese-style-caf-opens-in-salmiya-specializing-in-matcha",
+          "quote": "New Japanese-Style Café Opens in Salmiya Specializing in Matcha",
+          "date": "2026-04",
+          "exact": true
+        },
+        {
+          "url": "https://7eyak.com/news/largest-matcha-matcha-cafe-opens-in-kuwaits-al-ashra",
+          "quote": "Largest Matcha Matcha Cafe Opens in Kuwait's Al-Ashra",
+          "date": "2026-04-19",
+          "exact": true
+        },
+        {
+          "url": "https://q8tly.com/guide/where-to-get-matcha-in-kuwait/",
+          "quote": "Where to Get Matcha in Kuwait: Matcha Latte by Area",
+          "date": "2026-10",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "shaheed-park-phase-3",
+      "titleAr": "المرحلة الثالثة من حديقة الشهيد",
+      "whatAr": "ثلج وتزلج على الجليد وكارتينج وسكاي دايف داخلي، ومسرح وكافيهات. الثلج ٦ دنانير، والتزلج ٥ ونص مع الزلاجات.",
+      "whereAr": "شارع السور، مدينة الكويت",
+      "whenAr": "كل يوم ١ الظهر – ١٠ بالليل، وبالويكند أغلبها من ١٠ الصبح",
+      "from": "2026-10-01",
+      "kind": "place",
+      "placeSlug": "al-shaheed-park",
+      "url": "https://alshaheedadv.com",
+      "checked": "2026-12-23",
+      "note": "Earlier listings showed higher prices (ice KD 7, snow KD 8, karting KD 10); 248am says those were pre-opening prices.",
+      "sources": [
+        {
+          "url": "https://kuwaittimes.com/article/50810/kuwait/other-news/al-shaheed-park-phase-iii-opens-featuring-new-cultural-landmark/",
+          "quote": "People visit Al-Shaheed Park in Kuwait City on Oct 1, 2026, during the opening of the park's third and final phase.",
+          "date": "2026-10",
+          "exact": true
+        },
+        {
+          "url": "https://alshaheedadv.com/book/ice",
+          "quote": "tickets at 5.5 KD / person; Olympic size rink of 3,797 square metres with 1,400 seats",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://248am.com/mark/information/official-prices-at-al-shaheed-adventures/",
+          "quote": "Snow Fun KD 6 per 55 minutes; karting KD 6.5 juniors, KD 7.5 adults; Sky Tunnel KD 11.5 for two flights, KD 14 for three; Skate Park KD 2 per 120 minutes",
+          "date": "2026-10",
+          "exact": false
+        },
+        {
+          "url": "https://248am.com/category/information/",
+          "quote": "open from 1PM to 10PM, and from 10AM on weekends except for Sky Tunnel which opens at 1PM",
+          "date": "2026-10",
+          "exact": false
+        },
+        {
+          "url": "https://kwt.one/en/snow-ice-al-shaheed/",
+          "quote": "snow and ice sessions start on the hour from 10:00, the last one 21:00-21:50",
+          "date": "2026-10",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "aloha-messilah",
+      "titleAr": "ألوها، شاطئ المسيلة",
+      "whatAr": "ألعاب وعروض وأكل على البحر بجو هاواي. الدخول دينارين، وتحت السنتين ببلاش، والألعاب بفلوس بروحها.",
+      "whereAr": "شاطئ المسيلة",
+      "whenAr": "فاتح هالشتا",
+      "from": "2026-11-01",
+      "kind": "season",
+      "placeSlug": "messilah-beach",
+      "url": "https://messilahbeach.com/tickets",
+      "checked": "2026-12-23",
+      "doNotSay": "No end date, no hours.",
+      "note": "Cabana prices differ: Kuwait Times KD 25-30 and KD 40-45, the ticket page KD 30 and KD 45. Phone or check the ticket page before giving an end date.",
+      "sources": [
+        {
+          "url": "https://kuwaittimes.com/article/53109/kuwait/hawaii-inspired-aloha-opens-at-messilah-beach/",
+          "quote": "Hawaii-inspired Aloha opens at Messilah Beach",
+          "date": "2026-11",
+          "exact": true
+        },
+        {
+          "url": "https://www.alanba.com.kw/1383659/",
+          "quote": "ألوها تنقل أجواء الجزر الاستوائية إلى شاطئ المسيلة بتجربة ترفيهية استثنائية",
+          "date": "2026-11",
+          "exact": true
+        },
+        {
+          "url": "https://messilahbeach.com/tickets",
+          "quote": "Day access + stage shows per schedule; children under 2 free · 2.000 KWD",
+          "date": "2026-12-23",
+          "exact": true
+        },
+        {
+          "url": "https://elevatedkw.com/aloha.html",
+          "quote": "the designer and operator's page: a seasonal theme park on Messilah Beach that opens 1 November 2026",
+          "date": "2026-12-23",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "aventura-mall",
+      "titleAr": "أفنتورا مول",
+      "whatAr": "مول جديد. فيه ألعاب زفاري وسوبر كيوب، وبرايمارك متوقّع يفتح ببداية ٢٠٢٧.",
+      "whereAr": "مدينة جابر الأحمد",
+      "whenAr": "فاتح من نص نوفمبر ٢٠٢٦",
+      "from": "2026-11-15",
+      "kind": "place",
+      "checked": "2026-12-23",
+      "note": "No prices or hours were found for the attractions, nor the mall's own hours. An ice rink inside the mall appears in one guide only: leave it out. One older article (tbreak) still says the attractions have no opening date.",
+      "sources": [
+        {
+          "url": "https://www.alanba.com.kw/1385134/",
+          "quote": "أفنتورا مول يفتح أبوابه للزوار بمدينة جابر الأحمد",
+          "date": "2026-11-16",
+          "exact": true
+        },
+        {
+          "url": "https://www.zawya.com/en/press-release/companies-news/alshaya-group-opens-15-brand-stores-at-aventura-mall-kuwaits-newest-shopping-destination-2277541",
+          "quote": "with Primark scheduled to open its doors in January 2027",
+          "date": "2026-11-16",
+          "exact": true
+        },
+        {
+          "url": "https://www.alanba.com.kw/1388731/",
+          "quote": "المباني والشايع توسعان استثماراتهما بإطلاق تجربتين ترفيهيتين للمرة الأولى بالشرق الأوسط",
+          "date": "2026-12-10",
+          "exact": true
+        },
+        {
+          "url": "https://kuwaittimes.com/article/55275/business/mabanee-and-alshaya-group-expand-kuwaits-entertainment-offering-with-2-mideast-debuts/",
+          "quote": "Mabanee and Alshaya launched ZAFARI Adventure and Supercube at Aventura Mall, a Middle East debut for both",
+          "date": "2026-12-10",
+          "exact": false
+        },
+        {
+          "url": "https://www.amusementsandattractions.com/amusements/news/mabanee-and-alshaya-group-launch-entertainment-experiences-at-kuwait-mall",
+          "quote": "Zafari Adventure and Supercube are now open at the Aventura Mall, with Activerse to open soon",
+          "date": "2026-12",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "seven-brew",
+      "titleAr": "سفن برو",
+      "whatAr": "قهوة أمريكية من السيارة، أول فرع لها برا أمريكا.",
+      "whereAr": "شارع الخليج، بنيد القار",
+      "whenAr": "فاتح من ٧ ديسمبر ٢٠٢٦",
+      "from": "2026-12-07",
+      "kind": "place",
+      "checked": "2026-12-23",
+      "doNotSay": "Do not mention the opening week or its offers: they are over.",
+      "note": "Hours were not found.",
+      "sources": [
+        {
+          "url": "https://x.com/AymanMatNews/status/2130335598892220636",
+          "quote": "7 Brew Coffee Makes Its Global Debut Outside the US with First Drive-Thru in Kuwait",
+          "date": "2026-12-08",
+          "exact": true
+        },
+        {
+          "url": "https://x.com/AlAnba_News_KW/status/2130262767764431283",
+          "quote": "7 Brew تفتتح أول فروعها الدولية في الكويت",
+          "date": "2026-12-08",
+          "exact": true
+        },
+        {
+          "url": "https://finance.yahoo.com/small-business/articles/firsts-7-brew-launches-first-130000802.html",
+          "quote": "the chain's own year-end release lists its first international stand in Kuwait City",
+          "date": "2026-12",
+          "exact": false
+        },
+        {
+          "url": "https://qsrmedia.com/franchising/news/kout-food-group-takes-us-drive-thru-coffee-chain-7-brew-kuwait",
+          "quote": "Kout Food Group plans 100 outlets across Kuwait",
+          "date": "2026-11",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "wonder-zone-360",
+      "titleAr": "وندر زون ٣٦٠",
+      "whatAr": "ألعاب ناعمة للعيال، والأكبر بالعالم حسب غينيس.",
+      "whereAr": "مجمع ٣٦٠، الزهراء",
+      "whenAr": "فاتح من ديسمبر ٢٠٢٦",
+      "kind": "place",
+      "placeSlug": "mall-360",
+      "checked": "2026-12-23",
+      "note": "No price or hours found.",
+      "sources": [
+        {
+          "url": "https://www.alanba.com.kw/1389679",
+          "quote": "Wonder Zone تفتتح فرعها الجديد في 360 وتدخل غينيس للأرقام القياسية كأكبر منطقة ألعاب ناعمة في العالم",
+          "date": "2026-12-17",
+          "exact": true
+        },
+        {
+          "url": "https://platinumlist.net/guide/wonder-zone-kuwait-world-largest-indoor-soft-playground/",
+          "quote": "a Guinness World Record as the world's largest indoor soft playground; 4,505 sqm; lower ground floor of Phase 1 at 360 Mall",
+          "date": "2026-12-15",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "hessah-district",
+      "titleAr": "ضاحية حصة المبارك",
+      "whatAr": "منطقة جديدة للمشي والأكل: ذا نيبرهود، وفاي، وجو آند ذا جوس.",
+      "whereAr": "شارع الخليج، مقابل الجزيرة الخضراء",
+      "whenAr": "أغلب محلاتها فتحت بـ٢٠٢٦",
+      "kind": "place",
+      "checked": "2026-12-23",
+      "note": "NAC and Delfino come from one guide only: leave them out. Nobu there is a plan. The openings are from early 2026, so it is «new this year», not new this month.",
+      "sources": [
+        {
+          "url": "https://platinumlist.net/guide/faye-now-open-in-kuwait-new-restaurant-in-hessah-mubarak-district/",
+          "quote": "Faye Now Open in Kuwait: New Restaurant in Hessah Mubarak District",
+          "date": "2026-02",
+          "exact": true
+        },
+        {
+          "url": "https://aaw.com/our-news/joe-the-juice-opens-in-al-jahra-and-hessah-al-mubarak-district-with-drive-through-service",
+          "quote": "the Hessah Hub store has indoor and outdoor seating and a drive-through",
+          "date": "2026-04-09",
+          "exact": false
+        },
+        {
+          "url": "https://248am.com/mark/food/the-neighbourhood-now-in-hessah-district/",
+          "quote": "this time in the brand new Hessah District",
+          "date": "2026-01-10",
+          "exact": true
+        },
+        {
+          "url": "https://x.com/AskAboutKwt/status/2121336505868190188",
+          "quote": "على شارع الخليج العربي وبين الدعية وبنيد القار",
+          "date": "2026",
+          "exact": true
+        },
+        {
+          "url": "https://kuwaittimes.com/article/40077/kuwait/other-news/lulu-gourmet-store-debuts-in-hessah-al-mubarak-district/",
+          "quote": "LuLu Gourmet store debuts in Hessah Al-Mubarak District",
+          "date": "2026-02",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "folk-cafes",
+      "titleAr": "المقاهي الشعبية",
+      "whatAr": "شاي وقهوة وألعاب شعبية، وقعدة عوايل. الشميمري رجع فتح بعد ما جددوه.",
+      "whereAr": "الشميمري بشرق، والسالمية والصليبيخات والعارضية",
+      "whenAr": "بالشتا غالباً من ٤ العصر",
+      "from": "2026-06-10",
+      "kind": "place",
+      "instagram": "sfpc_q8",
+      "checked": "2026-12-23",
+      "doNotSay": "Do not send anyone to the Jahra café. No prices. Not «الفروانية» as an area.",
+      "note": "The 16:00 winter opening is in one Al-Rai article. The Salmiya prices are from January 2025: drop them.",
+      "sources": [
+        {
+          "url": "https://sarmad.com/331033/",
+          "quote": "افتتحت وزيرة الشؤون الاجتماعية وشؤون الأسرة والطفولة الدكتورة أمثال الحويلة اليوم الأربعاء مقهى الشميمري الشعبي في منطقة شرق",
+          "date": "2026-06-10",
+          "exact": true
+        },
+        {
+          "url": "https://www.alanba.com.kw/1362212",
+          "quote": "بالفيديو إعادة افتتاح مقهى الشميمري غدا بمشاركة فرقة الفن الأصيل بعد إجراءات التطوير والتحديث",
+          "date": "2026-06-09",
+          "exact": true
+        },
+        {
+          "url": "https://www.alraimedia.com/article/1768875/%D9%85%D8%AD%D9%84%D9%8A%D8%A7%D8%AA/%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1-%D9%85%D8%AD%D9%84%D9%8A%D8%A9/%D8%A7%D9%84%D9%85%D9%82%D8%A7%D9%87%D9%8A-%D8%A7%D9%84%D8%B4%D8%B9%D8%A8%D9%8A%D8%A9-%D8%AA%D8%B1%D8%A7%D8%AB-%D9%8A%D8%AA%D8%AC%D8%AF%D8%AF",
+          "quote": "المقاهي الشعبية... تراثٌ يتجدّد",
+          "date": "2026-06",
+          "exact": true
+        },
+        {
+          "url": "https://www.alraimedia.com/print-article?articleId=507412",
+          "quote": "مقهى الفروانية الشعبي الكائن في منطقة العارضية الخدمية خلف الجامعة العربية المفتوحة",
+          "date": "2026-12-23",
+          "exact": true
+        },
+        {
+          "url": "https://www.arabtimesonline.com/news/mosa-launches-new-vision-for-jahra-popular-cafes-redevelopment-project/",
+          "quote": "the ministry announced a redevelopment of the Jahra popular café with the Sadu House association",
+          "date": "2026-05",
+          "exact": false
+        },
+        {
+          "url": "https://kuwaitpost.net/local/2609/76029/",
+          "quote": "work was going on at a new café in Fahaheel and on the rebuild of the Jahra café",
+          "date": "2026-09",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "camel-racing",
+      "titleAr": "سباق الهجن",
+      "whatAr": "سباقات هجن كل سبت، والفرجة ببلاش.",
+      "whereAr": "مضمار الشهيد فهد الأحمد، بعد كبد على طريق ٦٠٦",
+      "whenAr": "كل سبت، وبالشتا غالباً ١ الظهر — تأكد قبل ما تطلع",
+      "kind": "sport",
+      "checked": "2026-12-23",
+      "doNotSay": "No end date. Say «check the time first».",
+      "note": "Al-Rai puts the track at «جويهل» and the guides at Rujm Khashman, Kabd: describe it by the road.",
+      "sources": [
+        {
+          "url": "https://kuwaitlocal.com/news/camel-racing-kuwait",
+          "quote": "the season started in late September 2026, with races every Saturday; last season's final race day was 6 June 2026",
+          "date": "2026",
+          "exact": false
+        },
+        {
+          "url": "https://platinumlist.net/guide/camel-racing-in-kuwait/",
+          "quote": "As temperatures drop in winter, races move to the afternoon and start at 1 PM.",
+          "date": "2026",
+          "exact": true
+        },
+        {
+          "url": "https://248am.com/mark/animals/camel-racing-is-back-for-the-2026-season/",
+          "quote": "Camel Racing is Back for the 2026 Season",
+          "date": "2026-11",
+          "exact": true
+        },
+        {
+          "url": "https://www.alraimedia.com/article/1781302/%D8%B1%D9%8A%D8%A7%D8%B6%D8%A9/%D8%B1%D9%8A%D8%A7%D8%B6%D8%A9-%D9%85%D8%AD%D9%84%D9%8A%D8%A9/300-%D8%B0%D9%84%D9%88%D9%84-%D9%81%D9%8A-%D8%A7%D9%84%D8%B3%D8%A8%D8%A7%D9%82-%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%8A-%D9%84%D9%84%D9%87%D8%AC%D9%86",
+          "quote": "300 ذلول في السباق الثاني للهجن",
+          "date": "2026-10-01",
+          "exact": true
+        },
+        {
+          "url": "https://www.alraimedia.com/article/1751334/%D8%B1%D9%8A%D8%A7%D8%B6%D8%A9/%D8%B1%D9%8A%D8%A7%D8%B6%D8%A9-%D9%85%D8%AD%D9%84%D9%8A%D8%A9/480-%D8%B0%D9%84%D9%88%D9%84%D8%A7-%D9%81%D9%8A-%D8%B3%D8%A8%D8%A7%D9%82%D8%A7%D8%AA-%D8%A7%D9%84%D9%87%D8%AC%D9%86",
+          "quote": "last winter the races began at 1 pm on Saturday",
+          "date": "2025-12-25",
+          "exact": false
+        },
+        {
+          "url": "https://248am.com/mark/things-to-do/things-to-do-in-kuwait-this-weekend-324/",
+          "quote": "Saturday, December 12: Camel Racing is on the weekend list",
+          "date": "2026-12-10",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "morning-milers",
+      "titleAr": "ركض مع الربع",
+      "whatAr": "ركض جماعي ببلاش مع «مورنينق مايلرز»، وآخره قهوة وسوالف.",
+      "whereAr": "حديقة الشهيد، والجمعة مكان يتغيّر",
+      "whenAr": "الأربعاء بعد المغرب والجمعة الصبح — تأكد من حسابهم",
+      "kind": "sport",
+      "placeSlug": "al-shaheed-park",
+      "instagram": "morningmilersrungroup",
+      "checked": "2026-12-23",
+      "doNotSay": "Do not offer the padel tournament. No fixed time without «check their account».",
+      "note": "Better as two entries: the running club (check the account for the week's place) and AlphaX.",
+      "sources": [
+        {
+          "url": "https://248am.com/mark/sports/morning-milers-social-running-club/",
+          "quote": "Each run ends with coffee and chats.",
+          "date": "2025-10",
+          "exact": false
+        },
+        {
+          "url": "https://248am.com/mark/things-to-do/things-to-do-in-kuwait-this-weekend-324/",
+          "quote": "Friday, December 11: Morning Milers",
+          "date": "2026-12-10",
+          "exact": false
+        },
+        {
+          "url": "https://listkuwait.com/running",
+          "quote": "a Morning Milers run on Wednesday 16 September 2026, free to join",
+          "date": "2026-09",
+          "exact": false
+        },
+        {
+          "url": "https://kuwaittimes.com/article/52755/sports/premier-padel-kuwait-major-ends-on-high-note-strengthens-global-sporting-profile/",
+          "quote": "Premier Padel Kuwait Major ends on high note, strengthens global sporting profile",
+          "date": "2026-11",
+          "exact": true
+        }
+      ]
+    },
+    {
+      "id": "shuwaikh-antiques",
+      "titleAr": "سوق الشويخ للأنتيك",
+      "whatAr": "محلات أنتيك حول حوش مفتوح، وفيه كافيه قهوة مختصة وقهوة شعبية.",
+      "whereAr": "الشويخ الصناعية، ورا باب أزرق بدون لوحة",
+      "whenAr": "غالباً ٥ العصر – ١٠ بالليل — تأكد من حسابهم",
+      "kind": "place",
+      "instagram": "sika86.kw",
+      "checked": "2026-12-23",
+      "note": "The hours are from May 2026 and nothing newer was found. Listings with morning hours are older than the reopening.",
+      "sources": [
+        {
+          "url": "https://platinumlist.net/guide/shuwaikh-market-is-back-in-kuwait-with-a-new-location-and-antique-concept/",
+          "quote": "You can visit it daily from 5 PM to 10 PM.",
+          "date": "2026-05",
+          "exact": false
+        },
+        {
+          "url": "https://248am.com/mark/interesting/new-antique-market-in-shuwaikh/",
+          "quote": "located in the industrial area of Shuwaikh behind an unmarked blue gate",
+          "date": "2026-05-16",
+          "exact": true
+        },
+        {
+          "url": "https://248am.com/mark/interesting/",
+          "quote": "248am reports the same daily hours, 5 PM to 10 PM",
+          "date": "2026-05",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "wafra-abdali",
+      "titleAr": "الوفرة والعبدلي بالشتا",
+      "whatAr": "أغلب المزارع ما تستقبل زوّار. بس أكو أسواق للمزارعين، ومجمع فيلاجيو بالوفرة فيه كافيهات ومطاعم ومحلات.",
+      "whereAr": "الوفرة والعبدلي",
+      "whenAr": "بالشتا — اسأل عن يوم السوق قبل ما تطلع",
+      "kind": "season",
+      "placeSlug": "wafra-farms",
+      "instagram": "villaggiokwt",
+      "checked": "2026-12-23",
+      "doNotSay": "Never send anyone to a private farm without «call first». No market days as fact.",
+      "note": "No opening notice for this winter's Abdali market was found: last year it opened on 21 November and worked weekends and holidays, behind Al-Shrian mosque. Last season the Wafra market ran Thursday to Saturday, 13 November to 31 March. Villaggio's hours were not found. This is also a correction for the guide's own wafra-farms page.",
+      "sources": [
+        {
+          "url": "https://www.arabtimesonline.com/news/when-will-kuwaitis-get-to-enjoy-their-farms/",
+          "quote": "about two years ago, a decision was issued prohibiting the use of these facilities for agricultural tourism; the process has still not been completed",
+          "date": "2026-12-01",
+          "exact": false
+        },
+        {
+          "url": "https://kuwaittimes.com/article/35396/lifestyle/art-fashion/fields-of-silence/",
+          "quote": "the sudden closure of recreational farms in Abdaly and Wafra has reignited debate over the future of agricultural tourism in Kuwait",
+          "date": "2025-11",
+          "exact": true
+        },
+        {
+          "url": "https://kuwaitlocal.com/ar/news/winter-in-kuwait",
+          "quote": "وبعضها يفتح للزيارة ليوم كامل",
+          "date": "2026-11",
+          "exact": true
+        },
+        {
+          "url": "https://kuwaittimes.com/article/55629/kuwait/other-news/growing-against-the-odds-kuwait-farmers-support-food-security/",
+          "quote": "seasonal markets in Wafra and Abdali let farmers sell directly to consumers",
+          "date": "2026-12",
+          "exact": false
+        },
+        {
+          "url": "https://alseyassah.com/article/453152/%D9%85%D8%AD%D8%A7%D9%81%D8%B8-%D8%A7%D9%84%D8%AC%D9%87%D8%B1%D8%A7%D8%A1-%D9%8A%D9%81%D8%AA%D8%AA%D8%AD-%D8%B3%D9%88%D9%82-%D8%A7%D9%84%D8%B9%D8%A8%D8%AF%D9%84%D9%8A-%D8%A7%D9%84%D8%B2%D8%B1%D8%A7%D8%B9%D9%8A-%D8%A7%D9%84%D9%85%D9%88%D8%B3%D9%85%D9%8A-%D8%AF%D8%B9%D9%85%D8%A7-%D9%84%D9%84%D9%85%D9%86%D8%AA%D8%AC-%D8%A7%D9%84%D9%88%D8%B7%D9%86%D9%8A-%D9%88%D8%A7%D9%84%D8%A3%D9%85%D9%86-%D8%A7%D9%84%D8%BA%D8%B0%D8%A7%D8%A6%D9%8A/",
+          "quote": "the union's seasonal Abdali market, opened by the governor of Jahra, sells only local farmers' produce",
+          "date": "2025-11-21",
+          "exact": false
+        },
+        {
+          "url": "https://www.instagram.com/villaggiokwt/",
+          "quote": "أكبر تجمع تجاري في جنوب الكويت في قلب مزارع الوفرة",
+          "date": "2026-12-23",
+          "exact": false
+        },
+        {
+          "url": "https://listkuwait.com/listings/winter-in-wafra-villaggio",
+          "quote": "the largest commercial gathering in the south of Kuwait, with a horse hospital, cafés, restaurants and shops",
+          "date": "2026-12-23",
+          "exact": false
+        }
+      ]
+    },
+    {
+      "id": "trampo-murouj",
+      "titleAr": "ألعاب نفخ ترامبو، مروج",
+      "whatAr": "ألعاب نفخ كبيرة يم الترامبولين، من عمر ٥ سنين وفوق.",
+      "whereAr": "مروج، صبحان",
+      "whenAr": "فاتح من سبتمبر ٢٠٢٦",
+      "from": "2026-09-25",
+      "kind": "place",
+      "checked": "2026-12-23",
+      "note": "A smaller item: put it in only if families need more choice.",
+      "sources": [
+        {
+          "url": "https://kuwaittimes.com/article/51022/kuwait/other-news/trampo-opens-biggest-inflatables-zone-at-murouj/",
+          "quote": "Covering 747 square metres, the new zone sits right beside the trampoline area",
+          "date": "2026-10",
+          "exact": false
+        },
+        {
+          "url": "https://platinumlist.net/guide/trampo-murouj-kuwait-largest-inflatable-zone/",
+          "quote": "The standard Trampo Murouj ticket (KWD 6.75) includes access to both the trampoline area and all 14 inflatable attractions.",
+          "date": "2026-10",
+          "exact": true
+        }
+      ]
+    }
+  ]
+}

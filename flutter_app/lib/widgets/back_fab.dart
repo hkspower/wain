@@ -13,12 +13,18 @@ import 'svg.dart';
 /// the edge swipe and Android's back are no help on a screen that was the
 /// first thing opened.
 class BackFab extends StatelessWidget {
-  const BackFab({super.key, this.fallback = '/'});
+  const BackFab({super.key, this.fallback = '/', this.onBack});
 
   final String fallback;
 
+  /// Back, where it is neither: سالم's chat is a tab, and a tab is left, not
+  /// popped (`leaveTab` in shell.dart).
+  final VoidCallback? onBack;
+
   void _back(BuildContext context) {
-    if (context.canPop()) {
+    if (onBack != null) {
+      onBack!();
+    } else if (context.canPop()) {
       context.pop();
     } else {
       context.go(fallback);
@@ -38,8 +44,8 @@ class BackFab extends StatelessWidget {
       onTap: () => _back(context),
       child: Material(
         color: Colors.white,
-        shape: const CircleBorder(side: BorderSide(color: Color(0x1A14120F))),
-        elevation: 3,
+        shape: const CircleBorder(side: BorderSide(color: WainColors.line)),
+        elevation: 2,
         shadowColor: WainColors.ink900.withValues(alpha: 0.25),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -48,7 +54,7 @@ class BackFab extends StatelessWidget {
             width: 48,
             height: 48,
             child: Center(
-              child: WainSvg.icon('back', size: 22, color: WainColors.ink800),
+              child: WainSvg.icon('back', size: 22, color: WainColors.ink900),
             ),
           ),
         ),

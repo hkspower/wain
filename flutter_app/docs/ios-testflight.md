@@ -7,7 +7,7 @@ build)» → Run workflow, on `claude/wainkw-design-issues-2bggdi`; tick
 
 | | needs | what it proves |
 |---|---|---|
-| **Simulator** — always | nothing | the app on the newest iOS, on a large and a small iPhone: home → /find → the consent sheet (declined, so no call), سالم's consent gate, search with real map tiles → a place → the iOS back swipe, explore's filter, five routes laid out without overflow, and the microphone permission compiled in. Screenshots of each screen in the `ios-sim-large` / `ios-sim-small` artifacts. |
+| **Simulator** — always | nothing | the app on the newest iOS, on a large and a small iPhone: home and its four tabs, the sun → شوق's page (the call is found, never placed), سالم's free chat, search with real map tiles → a place → the iOS back swipe, the map tab with a category and a swiped card, explore's filter, nine routes laid out without overflow, and the microphone permission compiled in. Screenshots of each screen in the `ios-sim-large` / `ios-sim-small` artifacts. |
 | **TestFlight** — tick «testflight» | the setup below | a signed build on **your iPhone**, through Apple's TestFlight app |
 
 The simulator never agrees to the AI consent and never places a call: either
@@ -80,9 +80,10 @@ The things no simulator and no session here can prove:
 - **The microphone refused**: deny it in Settings → وين, call again — the sheet
   should say the microphone is blocked, not ring forever.
 - **سالم's typed chat** after agreeing to the consent line.
-- **The map** with real tiles, pinch and drag, and a pin opening its place.
+- **The map** with real tiles, pinch and drag. A finger on a pin brings its card
+  forward; a second one, or the card, opens the place.
 - **Back**: swipe from the **right** edge (the app is right-to-left) out of a
-  place, /find and سالم.
+  place and out of the search. The four tabs have nothing under them.
 - **A forwarded invitation**: open a `wainkw.com/places/…?when=…` link from
   WhatsApp on the phone.
 - **Text size**: Settings → Display → Text Size at its largest; cards should
@@ -95,7 +96,7 @@ The things no simulator and no session here can prove:
 - **A Bluetooth headset** (or AirPods) during a call.
 - **Airplane mode**: the strip «ما فيه إنترنت» appears; places and search still
   work; a call says at once that it needs the internet.
-- **«الطريق»** on a place opens Apple Maps with directions.
+- **«الاتجاهات»** on a place, and on a card of the map tab, opens Apple Maps.
 
 ## When it fails
 

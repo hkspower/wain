@@ -181,19 +181,35 @@ void main() {
     expect(v.resolveClips([part])!.single.asset, 'b.mp3');
   });
 
+  // Corrected in the place list on 23 December 2026: four areas and six best
+  // times. Her recordings said the old ones and were dropped; the phone's voice says these until the
+  // new takes come in (npm run voice:import), and then this list is empty.
+  // `social-care`, for somebody in distress, is new that day and waits too.
+  const toRecord = [
+    'social-care',
+    'try-jacc',
+    'try-al-salam-palace',
+    'try-abdullah-al-salem-cultural-centre',
+    'try-amricani-cultural-centre',
+    'best-tareq-rajab-museum',
+    'best-modern-art-museum',
+    'best-kuwait-national-museum',
+    'best-abdullah-al-salem-cultural-centre',
+    'best-fish-market',
+    'best-wafra-farms',
+  ];
+
   test(
     'every sentence she can be asked to say has its recording in the app',
     () async {
       // The list is written by a script; the files are what pubspec.yaml ships.
       final lines = buildClipLines(PersonaId.shouq, kPlaces);
-      for (final key in lines.keys) {
-        final found = kVoiceClips['shouq/$key'];
-        expect(found, isNotNull, reason: key);
-        expect(
-          File('assets/${found!.$1}').existsSync(),
-          isTrue,
-          reason: found.$1,
-        );
+      expect([
+        for (final key in lines.keys)
+          if (!kVoiceClips.containsKey('shouq/$key')) key,
+      ], unorderedEquals(toRecord));
+      for (final (file, _) in kVoiceClips.values) {
+        expect(File('assets/$file').existsSync(), isTrue, reason: file);
       }
       expect(
         File('pubspec.yaml').readAsStringSync(),
@@ -201,7 +217,7 @@ void main() {
       );
       expect(
         kVoiceClips,
-        hasLength(lines.length),
+        hasLength(lines.length - toRecord.length),
         reason: 'and none for a sentence nobody says',
       );
     },
@@ -369,6 +385,23 @@ void main() {
     expect(tts.spoken, hasLength(1));
     expect(v.bridgeOff, isFalse, reason: 'a timeout is not remembered');
   }, timeout: const Timeout(Duration(seconds: 15)));
+
+  test('hours are written «٨ ص» and said «٨ الصبح», by the bridge and by the phone', () async {
+    const hours = SpeechPart(
+      text: 'يفتح ٨ ص – ١١ م.',
+      say: 'يفتح من ٨ الصبح لين ١١ بالليل.',
+    );
+    final asked = <String>[];
+    final bridge = MockClient((r) async {
+      asked.add((jsonDecode(r.body) as Map)['text'] as String);
+      return http.Response('', 500);
+    });
+    final tts = FakeTts();
+    await make(bridge, FakePlayer(), tts).speak(const [hours]);
+    expect(asked.single, contains('الصبح'));
+    expect(tts.spoken.single.single, contains('الصبح'));
+    expect(tts.spoken.single.single, isNot(contains('ص –')));
+  });
 
   test('bridge switched off ("none"): no request, device voice', () async {
     final tts = FakeTts();

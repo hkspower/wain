@@ -60,16 +60,21 @@ void main() {
   testWidgets(
     'a quiet strip says so, on every screen, and goes when it is back',
     (t) async {
+      final handle = t.ensureSemantics();
       final online = await at(t, '/explore');
       expect(find.text(kOfflineLine), findsOneWidget);
+      // On screen, and hidden from a screen reader by the page under it until
+      // 23 December (CallBarFrame in call_overlay.dart).
+      expect(find.bySemanticsLabel(kOfflineLine), findsOneWidget);
       expect(
-        find.textContaining('استكشف الكويت'),
+        find.textContaining('أماكن الكويت'),
         findsWidgets,
         reason: 'the bundled places still work',
       );
       online.set(offline: false);
       await t.pump();
       expect(find.text(kOfflineLine), findsNothing);
+      handle.dispose();
     },
   );
 

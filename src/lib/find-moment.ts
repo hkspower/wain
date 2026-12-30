@@ -1,7 +1,7 @@
 import { isSummerMonth, kuwaitHour, kuwaitMonth } from "@/lib/kuwait-time";
 
 /**
- * What /find says depends on when you open it.
+ * What her call centre says (/callcenter and /find) depends on when you open it.
  *
  * The page was the same sentence at seven in the morning in August and at
  * midnight in January — «قهوة، بحر، طلعة عيال» — so a visitor at noon in
@@ -41,7 +41,7 @@ const OPENER: Record<DayPart, string> = {
  * until after sunset — the same rule the hangout planner applies.
  */
 const EXAMPLES: Record<DayPart, { summer: string; rest: string }> = {
-  morning: { rest: "فطور، قهوة، مشي على البحر", summer: "فطور، قهوة، مكان مكيّف" },
+  morning: { rest: "ريوق، قهوة، مشي على البحر", summer: "ريوق، قهوة، مكان مكيّف" },
   noon: { rest: "غدا، قهوة، طلعة عيال", summer: "غدا، مول مكيّف، طلعة عيال" },
   evening: { rest: "قهوة، بحر، طلعة عيال", summer: "قهوة، بحر عقب المغرب، طلعة عيال" },
   night: { rest: "عشا، قهوة، سهرة", summer: "عشا، قهوة، سهرة" },
@@ -59,9 +59,16 @@ export function findMomentNow(now: Date = new Date()): FindMoment {
   return findMoment(kuwaitHour(now), kuwaitMonth(now));
 }
 
-/** «<opener> أنا <name>. قول لي وش تبي — <examples> — وأدلّك.» */
+/** «<opener> أنا <name>. قول لي وش تبي — <examples> — وأدلّك.» The app's /find
+ *  says it, and is replayed against this one. */
 export function findGreeting(name: string, m: FindMoment): string {
   return `${m.opener} أنا ${name}. قول لي وش تبي — ${m.examples} — وأدلّك.`;
+}
+
+/** The same offer in one line, for her card on the site, which has her name on
+ *  it already: «مساء الخير! تبي قهوة، بحر، ولا طلعة عيال؟» */
+export function findLine(m: FindMoment): string {
+  return `${m.opener} تبي ${m.examples.replace(/، (?=[^،]*$)/, "، ولا ")}؟`;
 }
 
 /**

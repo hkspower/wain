@@ -13,16 +13,26 @@
  * DOM is the thing the site actually paints; the TSX only describes it.
  *
  * What a browser resolves and `flutter_svg` does not is resolved HERE, not at
- * runtime: `var(--w2)` stroke widths become numbers, `class` and ARIA go, and
- * the drawings' drop shadow is dropped (Flutter paints its own elevation; the
- * shadow is a soft halo the white strokes can live without). It was a CSS
- * `filter` in a style until 8 October and is an SVG <filter> now — Safari
- * ignores the CSS one inside an <svg> — so both forms are taken out: the
- * <filter> and the <defs> it leaves empty, and the `filter="url(…)"` on the <g>.
+ * runtime: every `var(--…)` becomes the value the browser would paint (a stroke
+ * weight, or a token's colour — theme.css is put on this page's :root for that),
+ * and `class` and ARIA go.
+ *
+ * One drawing, two ways, as on the site (PlaceIcon): `mark/` stands in front of
+ * the sun, for cards and rows; `pin/` is the same lines and nothing filled, for
+ * the head of a map pin. `drawing/` is the one at the top of the place's page.
+ *
  * A place's drawing at the top of its page is exported with its ground line
- * whole: the site lets the line run past the 48-unit box and the header clips
- * it, and flutter_svg clips at the viewBox, so here the box is as wide as the
- * line and the app places it by its middle 48.
+ * whole: the site lets the line and the sea run past the 48-unit box and the
+ * header clips them, and flutter_svg clips at the viewBox, so here the box is
+ * as wide as the line and the app places it by its middle 48. The sea under
+ * the box is the app's to paint.
+ *
+ * The map pin itself is taken out of the component too, with the numbers that
+ * say where its tip is: the app draws its pins by hand, and a pin whose tip
+ * was a copied number once stood 56px from its place. The site paints the
+ * white edge under the red with `paint-order`, which flutter_svg does not
+ * read, so here it is two shapes.
+ *
  * `currentColor` is deliberately KEPT, so an icon takes the colour of the
  * widget around it via SvgTheme(currentColor: …).
  */
@@ -50,16 +60,22 @@ import PlaceIcon from "${join(ROOT, "src/components/PlaceIcon")}";
 import PlaceDrawing from "${join(ROOT, "src/components/PlaceDrawing")}";
 import CategoryIcon from "${join(ROOT, "src/components/CategoryIcon")}";
 import WainLogo from "${join(ROOT, "src/components/WainLogo")}";
+import { PinShape } from "${join(ROOT, "src/components/MapPin")}";
+import { PIN_HEAD, pinTip } from "${join(ROOT, "src/lib/map-marks")}";
 import { places, categories } from "${join(ROOT, "src/lib/places")}";
 
 const uiNames = Object.keys(Icons).filter((k) => /^Icon[A-Z]/.test(k)).sort();
+// The logo's pin in its own units: any head size scales it.
+(window as any).pin = { head: PIN_HEAD, ...pinTip(PIN_HEAD) };
 createRoot(document.getElementById("r")!).render(
   <>
     <div id="drawing">{places.map((p) => <i key={p.slug} data-name={p.slug}><PlaceDrawing slug={p.slug} icon="all" /></i>)}</div>
-    <div id="mark">{places.map((p) => <i key={p.slug} data-name={p.slug}><PlaceIcon slug={p.slug} className="size-12" /></i>)}</div>
+    {/* size-9 is the card's, size-5 a pin's: a drawing's weight follows the size it is shown at. */}
+    <div id="mark">{places.map((p) => <i key={p.slug} data-name={p.slug}><PlaceIcon colour slug={p.slug} className="size-9" /></i>)}</div>
+    <div id="pin">{places.map((p) => <i key={p.slug} data-name={p.slug}><PlaceIcon slug={p.slug} className="size-5" /></i>)}</div>
     <div id="category-icon">{[...categories.map((c) => c.icon), "all"].map((n) => <i key={n} data-name={n}><CategoryIcon name={n} className="size-12" /></i>)}</div>
     <div id="icon">{uiNames.map((n) => { const C = (Icons as Record<string, any>)[n]; return <i key={n} data-name={n.replace(/^Icon/, "").toLowerCase()}><C /></i>; })}</div>
-    <div id="single"><i data-name="logo"><WainLogo /></i></div>
+    <div id="single"><i data-name="logo"><WainLogo /></i><i data-name="map-pin"><PinShape slug={places[0].slug} size={PIN_HEAD} /></i></div>
   </>
 );
 `
@@ -69,13 +85,20 @@ try {
   execFileSync(
     "npx",
     ["-y", "esbuild", harness, "--bundle", "--format=iife", "--jsx=automatic", `--alias:@=${join(ROOT, "src")}`,
-      '--define:process.env.NODE_ENV="production"', `--outfile=${bundle}`, "--log-level=error"],
+      '--define:process.env.NODE_ENV="production"', "--define:process.env.__NEXT_ROUTER_BASEPATH=\"\"", "--banner:js=var process={env:{}};",
+      `--outfile=${bundle}`, "--log-level=error"],
     { cwd: ROOT }
   );
 } finally {
   rmSync(harness, { force: true });
 }
-writeFileSync(join(dir, "index.html"), `<!doctype html><meta charset="utf-8"><div id="r"></div><script src="harness.js"></script>`);
+// The tokens the drawings are coloured with, as the site has them on :root.
+const tokens = [...readFileSync(join(ROOT, "src/app/theme.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/(--color-[a-z0-9-]+)\s*:\s*(#[0-9a-f]{6});/gi)];
+if (!tokens.length) throw new Error("theme.css: no colours found");
+writeFileSync(
+  join(dir, "index.html"),
+  `<!doctype html><meta charset="utf-8"><style>:root{${tokens.map((m) => `${m[1]}:${m[2]}`).join(";")}}</style><div id="r"></div><script src="harness.js"></script>`
+);
 
 const { chromium } = await import("playwright");
 const browser = await chromium.launch({ executablePath: CHROMIUM });
@@ -85,30 +108,26 @@ await page.waitForSelector("#single svg");
 
 const grabbed = await page.evaluate(() => {
   const serial = (svg) => {
-    const root = getComputedStyle(svg);
     const el = svg.cloneNode(true);
-    const vars = {};
-    for (const name of ["--w2"]) vars[name] = svg.style.getPropertyValue(name) || root.getPropertyValue(name);
-    el.querySelectorAll("style, filter").forEach((n) => n.remove());
-    el.querySelectorAll("defs").forEach((n) => { if (!n.children.length) n.remove(); });
     el.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-    for (const a of ["class", "aria-hidden", "focusable", "role", "width", "height"]) el.removeAttribute(a);
-    el.querySelectorAll("*").forEach((n) => { n.removeAttribute("class"); });
-    // Resolve the custom property the marks use for their detail stroke.
-    const walk = (n) => {
+    // What the browser would paint: the property if this element has it, the
+    // fallback if not. With neither, the browser drops the whole declaration
+    // and the value is inherited (aqua-park's tube, on a pin), so it goes here.
+    const resolve = (from, v) =>
+      v.replace(/var\((--[\w-]+)(?:\s*,\s*([^()]*))?\)/g, (all, name, or) => getComputedStyle(from).getPropertyValue(name).trim() || or || all);
+    const walk = (n, from) => {
       for (const a of [...n.attributes]) {
-        if (a.value.includes("var(--w2)")) n.setAttribute(a.name, a.value.replace(/var\(--w2\)/g, vars["--w2"]));
+        if (["class", "aria-hidden", "focusable", "role"].includes(a.name) || a.name.startsWith("data-")) n.removeAttribute(a.name);
+        else if (a.name !== "style" && a.value.includes("var(")) n.setAttribute(a.name, resolve(from, a.value));
       }
-      if (/^url\(/.test(n.getAttribute("filter") ?? "")) n.removeAttribute("filter");
-      const st = n.getAttribute("style");
-      if (st) {
-        let s = st.replace(/var\(--w2\)/g, vars["--w2"]);
-        s = s.split(";").map((d) => d.trim()).filter((d) => d && !/^--/.test(d) && !/^filter\s*:/.test(d)).join(";");
+      if (n.hasAttribute("style")) {
+        const s = resolve(from, n.getAttribute("style")).split(";").map((d) => d.trim()).filter((d) => d && !/^--|var\(/.test(d)).join(";");
         if (s) n.setAttribute("style", s); else n.removeAttribute("style");
       }
-      [...n.children].forEach(walk);
+      [...n.children].forEach((c, i) => walk(c, from.children[i]));
     };
-    walk(el);
+    walk(el, svg);
+    for (const a of ["width", "height"]) el.removeAttribute(a);
     return el.outerHTML;
   };
   // The weights of a drawing are Tailwind classes, and there is no Tailwind in
@@ -122,8 +141,22 @@ const grabbed = await page.evaluate(() => {
     const left = Math.floor(svg.querySelector("[data-ground-line]").getBBox().x / 16) * 16;
     svg.setAttribute("viewBox", `${left} 0 ${48 - 2 * left} 48`);
   }
-  const out = {};
-  for (const sec of ["drawing", "mark", "category-icon", "icon", "single"]) {
+  // The pin's two colours are Tailwind classes as well, and its white edge is
+  // under the red by paint-order: a white shape, and the red one on top of it.
+  const pin = document.querySelector("#single svg[data-pin]");
+  const token = (p) => getComputedStyle(pin).getPropertyValue(`--color-${pin.querySelector("path").getAttribute("class").split(" ").find((c) => c.startsWith(`${p}-`)).slice(p.length + 1)}`).trim() || "#ffffff";
+  pin.removeAttribute("style");
+  const red = pin.querySelector("path");
+  const edge = red.cloneNode();
+  edge.setAttribute("fill", token("stroke"));
+  edge.setAttribute("stroke", token("stroke"));
+  red.setAttribute("fill", token("fill"));
+  for (const p of [red, edge]) p.removeAttribute("style");
+  for (const a of ["stroke-width", "stroke-linejoin"]) red.removeAttribute(a);
+  red.before(edge);
+
+  const out = { pinAt: window.pin };
+  for (const sec of ["drawing", "mark", "pin", "category-icon", "icon", "single"]) {
     out[sec] = {};
     for (const i of document.querySelectorAll(`#${sec} i`)) {
       const svg = i.querySelector("svg");
@@ -143,12 +176,21 @@ const files = new Map();
 const put = (rel, svg) => files.set(rel, svg + "\n");
 for (const k of Object.keys(marks)) put(`drawing/${k}.svg`, grabbed.drawing[k]);
 for (const [k, v] of Object.entries(marks)) put(`mark/${k}.svg`, v);
+for (const k of Object.keys(marks)) put(`pin/${k}.svg`, grabbed.pin[k]);
 for (const [k, v] of Object.entries(grabbed["category-icon"])) put(`cat-icon/${k}.svg`, v);
 for (const [k, v] of Object.entries(grabbed.icon)) put(`icon/${k}.svg`, v);
 put("logo.svg", grabbed.single.logo);
+put("map-pin.svg", grabbed.single["map-pin"]);
 
-// What flutter_svg cannot draw must not have leaked through.
+// What flutter_svg cannot draw must not have leaked through, and what is meant
+// to be coloured must be: a variable nobody set falls back to a bare outline.
 const problems = [];
+const [sun, sea] = ["sun-300", "sea-400"].map((c) => tokens.find((m) => m[1] === `--color-${c}`)[2]);
+for (const k of Object.keys(marks)) {
+  for (const where of ["mark", "drawing"]) if (!files.get(`${where}/${k}.svg`).includes(sun)) problems.push(`${where}/${k}.svg: not in colour`);
+  if (!files.get(`drawing/${k}.svg`).includes(sea)) problems.push(`drawing/${k}.svg: no sea`);
+  if (/#[0-9a-f]{3}/i.test(files.get(`pin/${k}.svg`))) problems.push(`pin/${k}.svg: a colour of its own`);
+}
 for (const [rel, svg] of files) {
   if (/var\(--/.test(svg)) problems.push(`${rel}: unresolved CSS variable`);
   if (/\bclass=/.test(svg)) problems.push(`${rel}: class attribute`);
@@ -160,14 +202,24 @@ if (problems.length) {
 }
 
 const names = (o) => Object.keys(o).sort();
+const num = (n) => (Number.isInteger(n) ? `${n}.0` : String(n));
+const pinBox = /viewBox="([^"]+)"/.exec(grabbed.single["map-pin"])[1].split(" ").map(Number);
 const dartList = (a) => "{" + a.map((s) => `'${s}'`).join(", ") + "}";
 const index = `// GENERATED by scripts/export-flutter-art.mjs — run \`npm run flutter:art\`.
 // Which drawings exist, so the app asks before it tries to load one.
 library;
 
-/// Slugs with a drawing of their own: mark/ on a tile, drawing/ at the top
-/// of the place's page. The rest use their category's icon.
+/// Slugs with a drawing of their own: mark/ on a tile, pin/ in the head of a
+/// map pin, drawing/ at the top of the place's page. The rest use their
+/// category's icon.
 const Set<String> kPlaceMarkSlugs = ${dartList(names(marks))};
+
+/// The map pin (map-pin.svg), in its own units: the head's width, where the
+/// tip is from the head's top left corner, and the box the drawing is in.
+const double kPinHead = ${num(grabbed.pinAt.head)};
+const double kPinTipX = ${num(grabbed.pinAt.x)}, kPinTipY = ${num(grabbed.pinAt.y)};
+const double kPinBoxX = ${num(pinBox[0])}, kPinBoxY = ${num(pinBox[1])};
+const double kPinBoxW = ${num(pinBox[2])}, kPinBoxH = ${num(pinBox[3])};
 
 const Set<String> kCategoryIconKeys = ${dartList(names(grabbed["category-icon"]))};
 
@@ -186,7 +238,7 @@ if (CHECK) {
   }
   console.log(`flutter art current (${files.size} svgs)`);
 } else {
-  for (const sub of ["category", "place", "drawing", "mark", "cat-icon", "icon"]) {
+  for (const sub of ["category", "place", "drawing", "mark", "pin", "cat-icon", "icon"]) {
     rmSync(join(OUT, sub), { recursive: true, force: true });
     if ([...files.keys()].some((f) => f.startsWith(`${sub}/`))) mkdirSync(join(OUT, sub), { recursive: true });
   }

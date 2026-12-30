@@ -1,4 +1,4 @@
-/// «الطريق»: hand the place to the phone's own maps app for directions.
+/// «الاتجاهات»: hand the place to the phone's own maps app for directions.
 /// Apple Maps on iOS (it is always there), the system's `geo:` handler on
 /// Android (Google Maps, or whatever the visitor chose), and Google Maps in a
 /// browser when neither opens. The app never reads the visitor's position:

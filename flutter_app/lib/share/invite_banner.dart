@@ -8,10 +8,12 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app/shell.dart';
 import '../data/catalogue.dart';
 import '../data/models.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
+import '../widgets/layout.dart';
 import '../widgets/svg.dart';
 import 'add_to_calendar.dart';
 import 'hangout.dart';
@@ -86,13 +88,15 @@ class _InviteBannerState extends State<InviteBanner> {
       container: true,
       child: Container(
         key: const ValueKey('invite-banner'),
+        // As wide as the page, whatever is on its widest line.
+        width: double.infinity,
         margin: const EdgeInsets.only(top: 24),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: passed ? WainColors.sand100 : WainColors.coral50,
+          color: passed ? WainColors.sand100 : WainColors.sun100,
           borderRadius: BorderRadius.circular(WainRadius.s3xl),
           border: Border.all(
-            color: passed ? WainColors.line : WainColors.coral200,
+            color: passed ? WainColors.line : WainColors.sun300,
           ),
           boxShadow: WainShadows.xs,
         ),
@@ -100,7 +104,7 @@ class _InviteBannerState extends State<InviteBanner> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              passed ? 'الدعوة هذي راحت' : 'ربعك عازمينك هني',
+              passed ? 'هالدعوة راح وقتها' : 'ربعك عازمينك هني',
               style: wainText(
                 WainText.lg,
                 weight: FontWeight.w600,
@@ -120,14 +124,19 @@ class _InviteBannerState extends State<InviteBanner> {
                       color: WainColors.ink900,
                     ),
                   ),
-                  TextSpan(text: ' — ${place.areaAr}، $phrase'),
+                  // «الليلة الساعة ٨» of three weeks ago is not tonight.
+                  TextSpan(
+                    text: passed
+                        ? ' — ${place.areaAr}'
+                        : ' — ${place.areaAr}، $phrase',
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 12),
             if (passed) ...[
               Text(
-                'الوقت اللي بالدعوة عدّى. المكان نفسه بعده هني — شوفه واقترح وقت ثاني للربع.',
+                'إذا للحين تبون تروحون، اقترح على ربعك وقت ثاني.',
                 style: wainText(
                   WainText.sm,
                   color: WainColors.ink600,
@@ -142,23 +151,9 @@ class _InviteBannerState extends State<InviteBanner> {
                   HapticFeedback.selectionClick();
                   widget.onPropose?.call();
                 },
-                style: FilledButton.styleFrom(
-                  backgroundColor: WainColors.sea700,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(0, 44),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(WainRadius.s2xl),
-                  ),
-                ),
+                style: primaryButton(),
                 icon: WainSvg.icon('send', size: 16, color: Colors.white),
-                label: Text(
-                  'اقترح وقت ثاني',
-                  style: wainText(
-                    WainText.sm,
-                    weight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
+                label: const Text('اقترح وقت ثاني'),
               ),
             ] else
               Wrap(
@@ -169,14 +164,7 @@ class _InviteBannerState extends State<InviteBanner> {
                   FilledButton.icon(
                     key: const ValueKey('invite-accept'),
                     onPressed: _busy ? null : _accept,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: WainColors.sea700,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(0, 44),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(WainRadius.s2xl),
-                      ),
-                    ),
+                    style: primaryButton(),
                     icon: WainSvg.icon(
                       _outcome != null ? 'check' : 'send',
                       size: 16,
@@ -184,11 +172,6 @@ class _InviteBannerState extends State<InviteBanner> {
                     ),
                     label: Text(
                       _outcome != null ? 'رديت عليهم' : 'تمام، أنا معكم',
-                      style: wainText(
-                        WainText.sm,
-                        weight: FontWeight.w600,
-                        color: Colors.white,
-                      ),
                     ),
                   ),
                   OutlinedButton(
@@ -197,18 +180,12 @@ class _InviteBannerState extends State<InviteBanner> {
                       Uri.parse(mapsUrl(place)),
                       mode: LaunchMode.externalApplication,
                     ),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      side: const BorderSide(color: WainColors.lineControl),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(WainRadius.s2xl),
-                      ),
-                    ),
+                    style: secondaryButton(),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'الطريق',
+                          'الاتجاهات',
                           style: wainText(
                             WainText.sm,
                             weight: FontWeight.w600,
@@ -264,7 +241,9 @@ class _InviteBannerState extends State<InviteBanner> {
                 _Link(
                   key: const ValueKey('invite-salem'),
                   label: 'اسأل سالم',
-                  onTap: () => context.push(
+                  // His tab, and this invitation again when it is left.
+                  onTap: () => openTab(
+                    GoRouter.of(context),
                     '/salem?q=${Uri.encodeQueryComponent(inviteSalemQuestion(place))}',
                   ),
                 ),
@@ -299,7 +278,7 @@ String inviteSalemQuestion(Place place) => [
   place.areaAr,
 ].whereType<String>().where((s) => s.isNotEmpty).join(' ');
 
-/// A text link — the web's underlined sea-coloured anchor, a finger's height.
+/// A text link, the site's own (`linkText`), a finger's height.
 class _Link extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
@@ -314,16 +293,8 @@ class _Link extends StatelessWidget {
         style: TextButton.styleFrom(
           minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          foregroundColor: WainColors.sea700,
         ),
-        child: Text(
-          label,
-          style: wainText(
-            WainText.sm,
-            weight: FontWeight.w600,
-            color: WainColors.sea700,
-          ),
-        ),
+        child: Text(label, style: linkText(WainText.sm)),
       ),
     );
   }

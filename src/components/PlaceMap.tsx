@@ -1,6 +1,7 @@
 import PlaceMapFrame from "@/components/PlaceMapFrame";
 import VoiceControls, { SpeakButton } from "@/components/VoiceControls";
 import { IconMap, IconOpen } from "@/components/icons";
+import { IconRoute } from "@/components/icons-rare";
 import type { Place } from "@/lib/places";
 import { osmLink } from "@/lib/map-frame";
 import { directionsLink, whereInEnglish } from "@/lib/directions";
@@ -33,35 +34,40 @@ export default function PlaceMap({
     // An anchor: an invitation's «شوفه على الخريطة» lands here.
     <section id="map" className="mt-5 scroll-mt-4">
       <h2 className="mb-3 flex items-center gap-2 font-display text-xl font-bold text-ink-900">
-        <IconMap className="size-5 text-sea-600" />
+        <IconMap className="size-5 text-ink-900" />
         وينه بالضبط؟
       </h2>
       <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-xs">
         <PlaceMapFrame place={place} related={related} />
-        <div className="flex flex-wrap items-center gap-3 border-t border-line p-4">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line p-4">
           <a
             href={gmapsPoi}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-tap items-center gap-2 rounded-xl bg-sea-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sea-700"
-          >
-            <IconMap className="size-4" />
-            افتح في خرائط جوجل
-          </a>
-          <a
-            href={directionsLink(place)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-tap items-center gap-2 rounded-xl border border-line-control bg-white px-4 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
           >
             <IconOpen className="size-4" />
-            الاتجاهات
+            افتحه بقوقل ماب
           </a>
+          {/* Nobody is sent to a place that has closed (PlaceView). */}
+          {!place.closed && (
+            <a
+              href={directionsLink(place)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+            >
+              <IconRoute className="size-4" />
+              الاتجاهات
+            </a>
+          )}
           <a
             href={osm}
             target="_blank"
             rel="noopener noreferrer"
-            className="ms-auto inline-flex min-h-tap items-center text-xs text-ink-500 underline-offset-2 hover:underline"
+            // Its 40px tap height is for the finger, not for the eye: on a
+            // phone it has a row to itself, and stood in a hole in the card.
+            className="ms-auto inline-flex min-h-tap items-center text-xs text-ink-500 underline-offset-2 hover:underline max-sm:-my-2"
           >
             بيانات الخريطة © OpenStreetMap
           </a>
@@ -69,10 +75,10 @@ export default function PlaceMap({
 
         {/* Say it where it is acted on. The pin marks the area, not the door,
             and someone reading this page is about to drive to it. */}
-        {place.coordsUnverified && (
+        {place.coordsUnverified && !place.closed && (
           <p className="border-t border-line px-4 py-3 text-xs text-ink-500">
-            الدبوس على المنطقة تقريباً، مو على الباب بالضبط — «الاتجاهات» يوديك
-            للمكان نفسه بالاسم.
+            الدبوس على المنطقة تقريباً، مو على الباب. زر «الاتجاهات» يوديك للمكان
+            نفسه بالاسم.
           </p>
         )}
       </div>
@@ -82,10 +88,12 @@ export default function PlaceMap({
           so the card that answers «where» also held the controls for the
           voice, and on a desktop read as one map with three footers. */}
       {/* One height for the two: the switch is 24px under a mouse. */}
-      <div className="mt-3 flex flex-wrap items-center gap-3 [&_button]:min-h-10" data-place-voice="">
-        <SpeakButton parts={suggestParts} label="اسمع الاقتراح" />
-        <VoiceControls />
-      </div>
+      {!place.closed && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 [&_button]:min-h-10" data-place-voice="">
+          <SpeakButton parts={suggestParts} label="اسمع عنه" />
+          <VoiceControls />
+        </div>
+      )}
     </section>
   );
 }

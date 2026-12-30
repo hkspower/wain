@@ -109,6 +109,8 @@ const summarise = (p) => ({
   category: p.category,
   area_ar: p.areaAr,
   tagline_ar: p.taglineAr,
+  // Shut for good, or with no opening day: said beside it, so it is not sent to.
+  ...(p.closed ? { closed: p.closed } : {}),
   url: absolute(`/places/${p.slug}/`),
 });
 

@@ -10,7 +10,6 @@ import '../data/landmarks.g.dart';
 import '../data/models.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
-import 'art.dart';
 import 'illustrative_tag.dart';
 
 /// The picture, covering its box. `focus` is where the landmark sits in it, and
@@ -146,9 +145,9 @@ class PictureHero extends StatelessWidget {
           // The drawing's ground stays under the picture: it is what shows
           // while the picture decodes.
           decoration: BoxDecoration(
-            gradient: placeGradient(place),
+            color: kPlaceTint,
             borderRadius: radius,
-            boxShadow: WainShadows.lg,
+            boxShadow: WainShadows.xs,
           ),
           child: ClipRRect(
             borderRadius: radius,

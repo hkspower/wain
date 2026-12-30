@@ -40,24 +40,21 @@ void main() {
     '/search',
     '/about',
     '/places/kuwait-towers',
-    // Since 2 October: /find opens on شوق's phone, on sun-50, not a photo.
-    '/find',
+    '/map',
+    '/callcenter',
+    // His chat was the one dark page until 23 December.
+    '/salem',
   ]) {
-    testWidgets('$light: dark icons on the sand', (t) async {
+    testWidgets('$light: dark icons on the cream', (t) async {
       await at(t, light);
       expect(statusBarStyle(t), kChromeOnLight);
-    });
-  }
-
-  for (final dark in ['/salem']) {
-    testWidgets('$dark: light icons on the dark screen', (t) async {
-      await at(t, dark);
-      expect(statusBarStyle(t), kChromeOnDark);
       await t.pumpWidget(const SizedBox());
     });
   }
 
-  testWidgets('the call sheet is dark over any screen, and gives it back', (
+  // It was a black screen until 23 December, with light icons of its own; on
+  // the cream they would be white on white.
+  testWidgets('the call sheet keeps the dark icons, and so does its bar', (
     t,
   ) async {
     final sessions = <FakeSession>[];
@@ -82,7 +79,8 @@ void main() {
     final c = read<CallController>(t, find.byType(Scaffold));
     await c.start();
     await t.pump(const Duration(milliseconds: 100));
-    expect(statusBarStyle(t), kChromeOnDark);
+    expect(find.byKey(const ValueKey('call-sheet')), findsOneWidget);
+    expect(statusBarStyle(t), kChromeOnLight);
     c.minimise();
     await t.pump(const Duration(milliseconds: 100));
     expect(statusBarStyle(t), kChromeOnLight);

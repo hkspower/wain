@@ -112,7 +112,7 @@ export function calendarEntry(opts: {
     plan.hourKind === "approx"
       ? "الوقت تقريبي — عقب المغرب."
       : plan.hourKind === "default"
-        ? "الساعة ٨ افتراضية — الرسالة قالت اليوم بس."
+        ? "الساعة ٨ من عندنا — الدعوة ما حدّدت ساعة."
         : "";
   const description = [phrase, note, `الموقع: ${mapsUrl}`, url].filter(Boolean).join("\n");
 

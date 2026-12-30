@@ -54,10 +54,14 @@ const seconds = (parts) => forSpeech(parts.filter((p) => !p.optional).map((p) =>
 
 console.log("\n── answer shape: the place, where, and when — nothing else ──");
 {
-  const r = ask("قهوة هادية", { asked: "قهوة هادية" });
+  // «قهوة هادية» asked this until 23 December. The tea houses it led with are
+  // packed in the evenings, so they are not tagged quiet any more, and the
+  // answer is a row of cafés named after its street, whose line does not say
+  // the street twice. The shape wants a place whose area is said.
+  const r = ask("قهوة عربية", { asked: "قهوة عربية" });
   const said = r.say(r.parts);
   const top = r.hitPlaces[0];
-  ok("echoes the question she heard", said.startsWith("قهوة هادية؟"));
+  ok("echoes the question she heard", said.startsWith("قهوة عربية؟"));
   ok("opens «جرّب <the place> ب<its area>»", said.includes(`جرّب ${top.nameAr} ب${top.areaAr}.`), said);
   ok("says when to go, as «روح …»", said.includes(`روح ${top.bestTimeAr}.`), said);
   // 3 October, the owner's choice: the tagline is on the card under the
@@ -132,9 +136,12 @@ console.log("\n── the picks a review measured as wrong ──");
      «سائح» found a cultural centre on «بالكويت»; «اسهر» fuzzed onto «اسهل»;
      «مطعن» found the towers' restaurant in prose. */
   const top = (q, clock = JAN) => ask(q, clock).hitPlaces[0]?.slug;
+  // Rides, wherever the guide has them: the two parks were gone by 23 December
+  // (`closed` in places.ts), and others say «ألعاب» of themselves.
+  const rides = places.filter((p) => !p.closed && /ألعاب|زحاليق/.test([p.descriptionAr, ...p.highlightsAr, ...p.tagsAr].join(" "))).map((p) => p.slug);
   const cases = [
-    ["ملاهي", ["entertainment-city", "aqua-park"]],
-    ["ملاهي للعيال", ["entertainment-city", "aqua-park"]],
+    ["ملاهي", rides],
+    ["ملاهي للعيال", rides],
     ["بر", ["wafra-farms", "sabah-al-ahmad-sea-city"]],
     ["مطعم رخيص", ["tunis-street"]],
     ["سائح أول مرة بالكويت", ["kuwait-towers"]],
@@ -173,7 +180,8 @@ console.log("\n── Kuwait summer: one piece of advice, never two ──");
   const out = GENERIC_LINES["summer-outdoor"];
   const mixedWarn = GENERIC_LINES["summer-mixed"];
   const early = GENERIC_LINES["summer-early"];
-  const hot = places.filter((p) => p.setting !== "indoor" && !p.summerOk);
+  // A place that has closed is told as closed, and no hour of it is.
+  const hot = places.filter((p) => !p.closed && p.setting !== "indoor" && !p.summerOk);
   const outdoor = hot.filter((p) => p.setting === "outdoor" && !isMorningPlace(p));
   const mixed = hot.filter((p) => p.setting === "mixed" && !isMorningPlace(p));
   const morning = hot.filter(isMorningPlace);
@@ -238,12 +246,17 @@ console.log("\n── /search and سالم name the same place ──");
      صويلح on the page (the stronger match) and ميس الغانم in the chat (the
      better reviewed of two near-equal ones). Both go through `answerOrder`
      now, reviews included, and the chat keeps the order it is given
-     (salem-tools.test.mjs; the browser check is in salem.test.mjs). */
-  const raw = search("مطعم كويتي", index, { limit: 40 }).filter((h) => h.doc.kind === "place");
-  const r = ask("مطعم كويتي");
-  ok(`the reviews now order /search too («مطعم كويتي»: ${raw[0]?.doc.id} by score, ${r.hitPlaces[0]?.slug} answered)`,
-    raw[0]?.doc.id === "place:freej-swaileh" && r.hitPlaces[0]?.slug === "mais-alghanim");
-  ok("and the chat's first card is that place", formatShowPlaces("مطعم كويتي", r.hits, places).slugs[0] === r.hitPlaces[0]?.slug);
+     (salem-tools.test.mjs; the browser check is in salem.test.mjs).
+     Asked with «ذهب» since 23 December: ميس الغانم's kitchen is Lebanese and
+     its text says so now, so it is no longer near فريج صويلح on «كويتي». The
+     two gold souqs are near-equal by score, and the old one is the one people
+     review. */
+  const raw = search("ذهب", index, { limit: 40 }).filter((h) => h.doc.kind === "place");
+  const r = ask("ذهب");
+  ok(`the reviews now order /search too («ذهب»: ${raw[0]?.doc.id} by score, ${r.hitPlaces[0]?.slug} answered)`,
+    raw[0]?.doc.id === "place:souq-al-watiya" && r.hitPlaces[0]?.slug === "souq-al-mubarakiya");
+  ok("and the chat's first card is that place", formatShowPlaces("ذهب", r.hits, places).slugs[0] === r.hitPlaces[0]?.slug);
+  ok("«مطعم كويتي» is the Kuwaiti kitchen", ask("مطعم كويتي").hitPlaces[0]?.slug === "freej-swaileh", ask("مطعم كويتي").hitPlaces[0]?.slug);
 }
 
 console.log("\n── the place page says the same two lines ──");
@@ -274,8 +287,10 @@ console.log("\n── the recorded clips and the spoken fallback agree ──");
   ok("both personas record the same set of keys",
     JSON.stringify(Object.keys(buildClipLines("shouq", places)).sort()) ===
     JSON.stringify(Object.keys(buildClipLines("salem", places)).sort()));
-  ok(`clip library covers all ${places.length} places`,
-    places.every((p) => `try-${p.slug}` in clips && `best-${p.slug}` in clips));
+  // «جرّب» is never said of a place that has closed, so nothing is recorded for it.
+  const going = places.filter((p) => !p.closed);
+  ok(`clip library covers all ${going.length} places there is something to go to`,
+    going.length > 40 && going.every((p) => `try-${p.slug}` in clips && `best-${p.slug}` in clips));
   ok("and records nothing the answer no longer says",
     !Object.keys(clips).some((k) => /^(place|name)-|^(suggest|related)-intro$/.test(k)));
 }
@@ -571,7 +586,9 @@ console.log("\n── a part of Kuwait with nothing in it is named back ──")
   // Controls: a one-word area name must not swallow the ordinary word beside it.
   ok("«حديقة الشهداء» is still حديقة الشهيد", ask("حديقة الشهداء").hitPlaces[0]?.slug === "al-shaheed-park", ask("حديقة الشهداء").hitPlaces[0]?.slug);
   for (const q of ["هدية", "الظهر", "نزهة", "مطعم شامي"]) ok(`«${q}» is no part of Kuwait`, ask(q).special?.kind !== "elsewhere", JSON.stringify(ask(q).special));
-  ok("«بنيد القار» still finds the palace there", ask("بنيد القار").hitPlaces[0]?.slug === "al-salam-palace", ask("بنيد القار").hitPlaces[0]?.slug);
+  // The palace is in الشويخ: the guide had it 4.7 km from where it stands until
+  // 23 December. What it has at بنيد القار is the row of cafés on the water.
+  ok("«بنيد القار» finds the cafés there", ask("بنيد القار").hitPlaces[0]?.slug === "gulf-road-cafes", ask("بنيد القار").hitPlaces[0]?.slug);
   ok("«اليران» is still a slip for الخيران", ask("اليران").hitPlaces[0]?.slug === "khiran", ask("اليران").hitPlaces[0]?.slug);
 }
 
@@ -688,8 +705,12 @@ console.log("\n── when is not what ──");
   ok("«مكان بعيد» is still «far», not «at Eid»", readWords("مكان بعيد", index).join() === "بعيد", readWords("مكان بعيد", index).join());
   ok("«طلعة يوم كامل» still leads with the «يوم كامل» places",
     ask("طلعة يوم كامل").hitPlaces.slice(0, 3).every((p) => p.tagsAr.includes("يوم كامل")), firstNames("طلعة يوم كامل"));
-  // «الأحد» is «احد» to the tokeniser, and behind «و» that is «واحد».
-  ok("«أفخم واحد» keeps its «واحد»", readWords("أفخم واحد", index).includes("واحد"), readWords("أفخم واحد", index).join());
+  // «الأحد» is «احد» to the tokeniser, and behind «و» that is «واحد»: a draft
+  // read the whole question as Sunday. Since 23 December «واحد» is a count,
+  // like «لعشرة» — said around the question — so what is left to hold is that
+  // «أفخم واحد» still asks for the smart ones.
+  ok("«أفخم واحد» asks for «أفخم», and is not Sunday", readWords("أفخم واحد", index).join() === "افخم" && top("أفخم واحد")?.priceLevel === 3,
+    `${readWords("أفخم واحد", index).join()} → ${top("أفخم واحد")?.slug}`);
   ok("«برج الساعة» is still the clock tower's palace", top("برج الساعة")?.slug === "seif-palace", firstNames("برج الساعة"));
 }
 
@@ -787,9 +808,14 @@ console.log("\n── the same word, however it was typed ──");
   ok("«قهوة عالبحر» is «قهوة على البحر»", top("قهوة عالبحر")?.slug === top("قهوة على البحر")?.slug, firstNames("قهوة عالبحر"));
   ok("«وين أروح بهالحر؟» in August is «وين أروح بالحر»: indoors",
     top("وين أروح بهالحر؟", AUG)?.setting === "indoor" && top("وين أروح بهالحر؟", AUG)?.slug === top("وين أروح بالحر", AUG)?.slug, firstNames("وين أروح بهالحر؟", AUG));
-  for (const q of ["سوق السمچ", "سوق السمج", "مطعم سمج"]) {
+  for (const q of ["سوق السمچ", "سوق السمج"]) {
     ok(`«${q}», in the morning, is the fish market`, top(q, { month: 0, hour: 10 })?.slug === "fish-market", firstNames(q, { month: 0, hour: 10 }));
   }
+  // Nobody grills it there: the restaurants beside the market closed with
+  // سوق شرق in January 2026, so «مطعم سمك» is a kitchen that cooks fish.
+  ok("«مطعم سمج» reads as «مطعم سمك», and is a restaurant that has it",
+    top("مطعم سمج", { month: 0, hour: 10 })?.slug === top("مطعم سمك", { month: 0, hour: 10 })?.slug && top("مطعم سمج", { month: 0, hour: 10 })?.slug === "freej-swaileh",
+    firstNames("مطعم سمج", { month: 0, hour: 10 }));
   ok("«سوق شرج» is سوق شرق, as it is said", top("سوق شرج", { month: 0, hour: 15 })?.slug === "souq-sharq", firstNames("سوق شرج", { month: 0, hour: 15 }));
   ok("«وين ألعب» is the rides, not a ferry", top("وين ألعب")?.category === "family", firstNames("وين ألعب"));
   ok("«وين ألقى مطعم» is «مطعم», with nothing owned up to", top("وين ألقى مطعم")?.slug === top("مطعم")?.slug && !ask("وين ألقى مطعم").missed,
@@ -821,7 +847,7 @@ console.log("\n── the small words around a question (2 December) ──");
   ok("«بس قهوة» is «قهوة»", top("بس قهوة")?.slug === top("قهوة")?.slug && !ask("بس قهوة").missed, JSON.stringify(ask("بس قهوة").missed));
   ok("«قهوة ولا شاي» owns up to nothing", !ask("قهوة ولا شاي").missed, JSON.stringify(ask("قهوة ولا شاي").missed));
   // U13: a negator with «و» glued on is still one.
-  ok("«قهوة هادية ومو غالية» owns up to nothing", !ask("قهوة هادية ومو غالية").missed, JSON.stringify(ask("قهوة هادية ومو غالية").missed));
+  ok("«قهوة هادية ومو غالية» does not lack «غالية»", !!top("قهوة هادية ومو غالية") && !ask("قهوة هادية ومو غالية").missed?.some((w) => /غالي/.test(w)), JSON.stringify(ask("قهوة هادية ومو غالية").missed));
   ok("«قهوة ما فيها شيشة» does not lead with shisha", top("قهوة ما فيها شيشة") && !top("قهوة ما فيها شيشة").shisha, firstNames("قهوة ما فيها شيشة"));
   // U10: «after that» is a when, and a wish to go out.
   for (const q of ["وين نروح بعدها", "عقبها وين نروح"]) {
@@ -838,10 +864,17 @@ console.log("\n── a guess at another word is not claimed ──");
 {
   ok("«أبي أروح البلاج» leads with a beach", top("أبي أروح البلاج")?.category === "outdoors", firstNames("أبي أروح البلاج"));
   ok("«شاهي» leads with tea", top("شاهي")?.category === "coffee", firstNames("شاهي"));
-  ok("«مكان حق كبار السن» owns up to «كبار», as typed", ask("مكان حق كبار السن").missed?.includes("كبار") ?? false,
+  // It owned up to «كبار» until 23 December. The elderly are who is coming,
+  // as «جدتي» is, so the question is a wish to go out and nothing is lacked.
+  ok("«مكان حق كبار السن» is a wish to go out, and lacks nothing", ask("مكان حق كبار السن").fallback === true && !ask("مكان حق كبار السن").missed,
     JSON.stringify(ask("مكان حق كبار السن").missed));
-  ok("…and never to «كباب», which nobody typed", !(ask("مكان حق كبار السن").missed ?? []).includes("كباب"));
-  ok("«نادي» owns up to «نادي»", ask("نادي").missed?.includes("نادي") ?? false, JSON.stringify(ask("نادي").missed));
+  ok("…and is never kebab, which nobody typed", top("مكان حق كبار السن")?.slug !== "mais-alghanim", firstNames("مكان حق كبار السن"));
+  // «نادي» was one letter from «هادي», and led with a quiet place it did not
+  // claim. The guide has one — «ونادي رياضي», glued, in ٣٦٠'s own text — and
+  // since 23 December a word is looked for behind the «و» it is written with.
+  ok("«نادي» is the mall with a gym in it, not a quiet place", top("نادي")?.slug === "mall-360" && !ask("نادي").missed, firstNames("نادي"));
+  // «حذاء» is two letters from half the index: named, or nothing at all.
+  ok("«حذاء» finds nothing rather than a guess", !top("حذاء") || (ask("حذاء").missed ?? []).includes("حذاء"), firstNames("حذاء"));
   // Controls: a typo and an inflection are read and claimed.
   ok("«مطعن» is still a restaurant", top("مطعن")?.category === "restaurants");
   ok("«قهوة رخيصة» owns up to nothing", !ask("قهوة رخيصة").missed, JSON.stringify(ask("قهوة رخيصة").missed));

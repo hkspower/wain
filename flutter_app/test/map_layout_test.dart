@@ -48,6 +48,10 @@ void main() {
         );
         expect(t.getRect(bar).top, lessThan(t.getRect(firstRow.first).top));
 
+        // On a 320 phone the bar is under the first screen since the logo took a
+        // row of its own at the top (23 December).
+        await t.ensureVisible(bar);
+        await t.pump();
         await t.tap(bar);
         await t.pump(const Duration(milliseconds: 300));
         final map = find.byKey(const ValueKey('search-map'));
@@ -78,9 +82,16 @@ void main() {
   });
 
   testWidgets('the /pick map is 1.25:1 at 390, not a fixed 260', (t) async {
-    await at(t, '/pick?p=kuwait-towers,souq-al-mubarakiya,marina-beach&when=tomorrow');
+    await at(
+      t,
+      '/pick?p=kuwait-towers,souq-al-mubarakiya,marina-beach&when=tomorrow',
+    );
     final map = find.byKey(const ValueKey('pick-map'));
-    await t.scrollUntilVisible(map, 300, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(
+      map,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     final s = t.getSize(map);
     expect(s.height, greaterThan(270), reason: '$s');
     expect((s.width / s.height - 1.25).abs(), lessThan(0.02), reason: '$s');

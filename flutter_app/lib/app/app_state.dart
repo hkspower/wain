@@ -20,7 +20,8 @@ class AppState extends ChangeNotifier {
         orElse: () => PersonaId.shouq,
       ),
       _aiConsent = _prefs?.getBool(_kAiConsent) ?? false,
-      _salemReadAloud = _prefs?.getBool(_kSalemRead) ?? false;
+      _salemReadAloud = _prefs?.getBool(_kSalemRead) ?? false,
+      _recent = _prefs?.getStringList(_kRecent) ?? const [];
 
   static const _kVoice = 'wain-voice-enabled';
   static const _kPersona = 'wain-voice-persona';
@@ -35,11 +36,18 @@ class AppState extends ChangeNotifier {
   /// different words is not an answer to these.
   static const _kAiConsent = 'wain-ai-consent-v1';
 
+  /// The last few things searched for, so a second visit starts where the
+  /// first one was: the web's `wain:recent` (recent.ts). On this phone and
+  /// nowhere else, and emptied from the search box itself («امسحها»).
+  static const _kRecent = 'wain:recent';
+  static const _maxRecent = 6;
+
   final SharedPreferences? _prefs;
   bool _voiceEnabled;
   PersonaId _persona;
   bool _aiConsent;
   bool _salemReadAloud;
+  List<String> _recent;
 
   bool get aiConsent => _aiConsent;
   bool get salemReadAloud => _salemReadAloud;
@@ -47,6 +55,27 @@ class AppState extends ChangeNotifier {
   void setSalemReadAloud(bool v) {
     _salemReadAloud = v;
     _prefs?.setBool(_kSalemRead, v);
+    notifyListeners();
+  }
+
+  List<String> get recentQuestions => List.unmodifiable(_recent);
+
+  /// The newest first, each once.
+  void rememberQuestion(String asked) {
+    final flat = asked.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final words = flat.length > 60 ? flat.substring(0, 60) : flat;
+    if (words.length < 2) return;
+    _recent = [
+      words,
+      ..._recent.where((w) => w != words),
+    ].take(_maxRecent).toList();
+    _prefs?.setStringList(_kRecent, _recent);
+    notifyListeners();
+  }
+
+  void forgetQuestions() {
+    _recent = const [];
+    _prefs?.remove(_kRecent);
     notifyListeners();
   }
 

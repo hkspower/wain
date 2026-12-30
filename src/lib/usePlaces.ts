@@ -6,6 +6,13 @@ import { backendEnabled, call } from "@/lib/backend";
 import { rowToPlace, type PlaceRow } from "@/lib/place-rows";
 
 /**
+ * What a row has no column for: whether the place has closed, and three smaller
+ * facts. They come from the place the site was built with, or a row would read
+ * as «open» for one that was pulled down.
+ */
+const BUILT = new Map(snapshot.map(({ slug, closed, shisha, summerOk, coordsUnverified }) => [slug, { closed, shisha, summerOk, coordsUnverified }]));
+
+/**
  * Places for the public site.
  *
  * Starts from the build-time snapshot so the first paint is instant, correct
@@ -49,7 +56,7 @@ export function usePlaces(): { places: Place[]; live: boolean } {
       }
       // On any failure keep the snapshot: stale data beats an empty site.
       if (cancelled || !result.ok || !Array.isArray(result.places) || result.places.length === 0) return;
-      setData(result.places.map(rowToPlace));
+      setData(result.places.map((row) => ({ ...rowToPlace(row), ...BUILT.get(row.slug) })));
       setLive(true);
     })();
 

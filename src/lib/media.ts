@@ -114,9 +114,9 @@ function bridgeErrorMessage(code: string | undefined, name: string): string {
     case "file_empty":
       return `«${name}» فاضية.`;
     case "rate_limited":
-      return "طلبات كثيرة بسرعة. استنى شوي وجرّب مرة ثانية.";
+      return "محاولات وايد ورا بعض. انطر دقيقة وجرّب مرة ثانية.";
     case "quota_exceeded":
-      return "التخزين ممتلئ مؤقتاً. راسلنا وبنتابعها.";
+      return "ما نقدر نستقبل صور الحين. شيل الصور وسجّل بدونها.";
     default:
       return `ما قدرنا نرفع «${name}». جرّب مرة ثانية.`;
   }

@@ -1,6 +1,8 @@
 /// The Material theme, built from the generated tokens so the native app reads
-/// as the same brand as the site: white canvas, sand surfaces, ink text, sea
-/// for action, coral for accent. Weight carries hierarchy (one family).
+/// as the same brand as the site. One job each (theme.css): black is what is
+/// written and what is pressed, sun is what is chosen, sea is water and the one
+/// big box on a page, red is the logo, the map pins and what went wrong, green
+/// is a call. Weight carries hierarchy (one family).
 library;
 
 import 'package:flutter/material.dart';
@@ -8,14 +10,12 @@ import 'package:flutter/services.dart';
 
 import 'colors.dart';
 
-const String kFontFamily = 'IBMPlexSansArabic';
+const String kFontFamily = 'Rubik';
 
-/// The status and navigation bars, per screen. The app is light by decision
-/// (it follows the site's sand, not the phone's dark mode), so these are the
-/// only two looks there are. Nothing set them before: with no AppBar anywhere
-/// to set them implicitly, an iPhone in dark mode drew white status text on
-/// the sand, and /find, /salem and the call sheet — the three dark screens —
-/// got whatever the previous screen left.
+/// The status and navigation bars. The app is light by decision (it follows
+/// the site's cream, not the phone's dark mode), and since 23 December no
+/// screen of it is dark. With no AppBar anywhere to set them implicitly, an
+/// iPhone in dark mode drew white status text on the cream, so they are said.
 ///
 /// iOS reads `statusBarBrightness` (the BACKGROUND's brightness); Android reads
 /// `statusBarIconBrightness` (the ICONS'). They are opposite words for the same
@@ -24,16 +24,9 @@ const SystemUiOverlayStyle kChromeOnLight = SystemUiOverlayStyle(
   statusBarColor: Colors.transparent,
   statusBarBrightness: Brightness.light,
   statusBarIconBrightness: Brightness.dark,
-  systemNavigationBarColor: Colors.white,
+  // The tab bar's own cream, which is what sits above it.
+  systemNavigationBarColor: WainColors.sand50,
   systemNavigationBarIconBrightness: Brightness.dark,
-);
-
-const SystemUiOverlayStyle kChromeOnDark = SystemUiOverlayStyle(
-  statusBarColor: Colors.transparent,
-  statusBarBrightness: Brightness.dark,
-  statusBarIconBrightness: Brightness.light,
-  systemNavigationBarColor: WainColors.ink900,
-  systemNavigationBarIconBrightness: Brightness.light,
 );
 
 /// Line height per Tailwind step, from `--text-*--line-height` in theme.css:
@@ -65,17 +58,27 @@ TextStyle wainText(
   fontWeight: weight,
   color: color,
   height: height ?? leadingFor(size),
+  // Half the spare height above the words and half under them, as a browser
+  // does it. Flutter's own way follows the font's ascent, and Rubik's is tall:
+  // every word sat low in its button.
+  leadingDistribution: TextLeadingDistribution.even,
 );
 
 ThemeData buildWainTheme() {
   final scheme = ColorScheme.fromSeed(
-    seedColor: WainColors.sea500,
-    primary: WainColors.sea600,
+    seedColor: WainColors.sun300,
+    primary: WainColors.ink900,
     onPrimary: Colors.white,
-    secondary: WainColors.sun500,
-    tertiary: WainColors.coral600,
+    secondary: WainColors.sun300,
+    onSecondary: WainColors.ink900,
+    tertiary: WainColors.sea400,
+    onTertiary: WainColors.ink900,
     surface: Colors.white,
     onSurface: WainColors.ink800,
+    // A dialog and a bottom sheet take these two, which Material tints with
+    // the seed: a yellowish grey beside the page's cream.
+    surfaceContainerLow: WainColors.sand50,
+    surfaceContainerHigh: Colors.white,
     error: WainColors.coral600,
   );
   return ThemeData(
@@ -85,6 +88,11 @@ ThemeData buildWainTheme() {
     scaffoldBackgroundColor: WainColors.sand50,
     dividerColor: WainColors.line,
     splashFactory: InkRipple.splashFactory,
+    textSelectionTheme: const TextSelectionThemeData(
+      cursorColor: WainColors.ink900,
+      selectionColor: WainColors.sun200,
+      selectionHandleColor: WainColors.ink900,
+    ),
     appBarTheme: const AppBarTheme(
       backgroundColor: WainColors.sand50,
       foregroundColor: WainColors.ink900,
@@ -115,7 +123,7 @@ ThemeData buildWainTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(WainRadius.xl),
-        borderSide: const BorderSide(color: WainColors.sea600, width: 2),
+        borderSide: const BorderSide(color: WainColors.ink900, width: 2),
       ),
       hintStyle: wainText(WainText.base, color: WainColors.ink400),
     ),

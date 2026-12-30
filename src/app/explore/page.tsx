@@ -1,23 +1,15 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import ExploreClient from "./ExploreClient";
-import BackButton from "@/components/BackButton";
+import PageStart from "@/components/PageStart";
 
 export const metadata: Metadata = {
-  title: "استكشف",
-  description: "دوّر وفلتر أحلى الأماكن في الكويت — معالم، مطاعم، قهوة، شواطئ وأسواق.",
+  title: "كل الأماكن",
+  description: "كل الأماكن اللي بدليل وين — معالم، مطاعم، قهوة، شواطئ وأسواق بالكويت.",
   // Its own, or it inherits the layout's «/» and tells a search engine this
   // page is the home page.
   alternates: { canonical: "/explore/" },
 };
 
+/** The whole list, one view of the one-screen app (components/app/AppFrame). */
 export default function ExplorePage() {
-  return (
-    <>
-      <BackButton />
-      <Suspense>
-        <ExploreClient />
-      </Suspense>
-    </>
-  );
+  return <PageStart />;
 }

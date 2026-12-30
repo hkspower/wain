@@ -323,7 +323,7 @@ export default function AdminApp() {
         <div className="flex items-center gap-2">
           <Link
             href="/"
-            className="rounded-xl border border-line-control bg-white px-4 py-2 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
+            className="rounded-xl border border-line-control bg-white px-4 py-2 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
           >
             الموقع
           </Link>
@@ -352,27 +352,27 @@ export default function AdminApp() {
               className={`flex min-h-tap items-center gap-2 rounded-full px-4 text-sm font-semibold transition ${
                 tab === id
                   ? "bg-ink-900 text-white"
-                  : "border border-line-control bg-white text-ink-600 hover:border-sea-300"
+                  : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
               }`}
             >
               {text}
               {id === "orders" && openOrders > 0 && (
                 <span className={`rounded-full px-1.5 py-0.5 text-xs font-semibold ${
-                  tab === id ? "bg-white/20 text-white" : "bg-sun-100 text-sun-900"
+                  tab === id ? "bg-white/20 text-white" : "bg-sun-100 text-ink-900"
                 }`}>
                   {toArabicDigits(openOrders)}
                 </span>
               )}
               {id === "queue" && waitingInQueue > 0 && (
                 <span className={`rounded-full px-1.5 py-0.5 text-xs font-semibold ${
-                  tab === id ? "bg-white/20 text-white" : "bg-sun-100 text-sun-900"
+                  tab === id ? "bg-white/20 text-white" : "bg-sun-100 text-ink-900"
                 }`}>
                   {toArabicDigits(waitingInQueue)}
                 </span>
               )}
               {id === "submissions" && pendingCount > 0 && (
                 <span className={`rounded-full px-1.5 py-0.5 text-xs font-semibold ${
-                  tab === id ? "bg-white/20 text-white" : "bg-sun-100 text-sun-900"
+                  tab === id ? "bg-white/20 text-white" : "bg-sun-100 text-ink-900"
                 }`}>
                   {toArabicDigits(pendingCount)}
                 </span>
@@ -387,14 +387,14 @@ export default function AdminApp() {
           <button
             type="button"
             onClick={() => { setApproving(null); setView({ mode: "list" }); }}
-            className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-ink-600 transition hover:text-sea-700"
+            className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-ink-600 transition hover:text-ink-900"
           >
             <IconBack className="size-4" />
             رجوع للقائمة
           </button>
           {approving && (
             <>
-              <p className="mb-4 rounded-2xl bg-sun-50 px-4 py-3 text-sm text-sun-900">
+              <p className="mb-4 rounded-2xl bg-sun-100 px-4 py-3 text-sm text-ink-900">
                 مراجعة طلب من <strong>{approving.contact_name}</strong> (
                 <span dir="ltr">{approving.contact_email}</span>). عبّي التقييم
                 والرابط، وبعد الحفظ ينقفل الطلب تلقائياً.
@@ -450,13 +450,13 @@ export default function AdminApp() {
                 onChange={(e) => setQ(e.target.value)}
                 aria-label="ابحث في الأماكن"
                 placeholder="ابحث…"
-                className="w-full rounded-xl border border-line-control bg-white py-2.5 pe-3 ps-10 text-sm outline-none pointer-coarse:text-base focus:border-sea-400"
+                className="w-full rounded-xl border border-line-control bg-white py-2.5 pe-3 ps-10 text-sm outline-none pointer-coarse:text-base focus:border-ink-900"
               />
             </div>
             <button
               type="button"
               onClick={() => setView({ mode: "edit" })}
-              className="rounded-xl bg-sea-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-sea-700"
+              className="rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-700"
             >
               + مكان جديد
             </button>
@@ -467,7 +467,7 @@ export default function AdminApp() {
           </p>
 
           {rows.length === 0 && !error && (
-            <p className="mb-3 rounded-2xl bg-sun-50 p-4 text-sm leading-relaxed text-sun-900">
+            <p className="mb-3 rounded-2xl bg-sun-100 p-4 text-sm leading-relaxed text-ink-900">
               الجدول فاضي. الأماكن تنزرع من الكتالوق بأمر{" "}
               <code dir="ltr" className="rounded bg-white/70 px-1.5 py-0.5">php wain.php seed</code>{" "}
               على السيرفر — لين ذاك الوقت الموقع يعرض نسخة البناء.
@@ -490,7 +490,7 @@ export default function AdminApp() {
                   </span>
                 </span>
                 {p.featured && (
-                  <span className="rounded-full bg-sun-100 px-2.5 py-1 text-xs font-semibold text-sun-800">مميّز</span>
+                  <span className="rounded-full bg-sun-100 px-2.5 py-1 text-xs font-semibold text-ink-900">مميّز</span>
                 )}
                 <button
                   type="button"
@@ -506,7 +506,7 @@ export default function AdminApp() {
                 <button
                   type="button"
                   onClick={() => setView({ mode: "edit", place: p })}
-                  className="rounded-lg border border-line-control px-3 py-1.5 text-xs font-semibold text-ink-700 transition hover:border-sea-300"
+                  className="rounded-lg border border-line-control px-3 py-1.5 text-xs font-semibold text-ink-700 transition hover:border-ink-900"
                 >
                   تعديل
                 </button>
@@ -676,7 +676,7 @@ function SignIn({ error, onSubmit }: { error: string; onSubmit: (secret: string)
             autoComplete="current-password"
             value={secret}
             onChange={(e) => setSecret(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-line-control px-3 py-2 text-sm pointer-coarse:text-base outline-none focus:border-sea-400"
+            className="mt-1.5 w-full rounded-xl border border-line-control px-3 py-2 text-sm pointer-coarse:text-base outline-none focus:border-ink-900"
           />
           <p className="mt-1.5 text-xs text-ink-500">
             هي نفس اللي في <code dir="ltr">storage/admin.secret</code> على السيرفر. تنحفظ في هذا التاب بس.

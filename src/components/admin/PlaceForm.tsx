@@ -477,7 +477,7 @@ export default function PlaceForm({
                 type="button"
                 onClick={() => void updateLocationNow()}
                 disabled={locBusy}
-                className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3.5 text-xs font-semibold text-ink-700 transition hover:border-sea-300 disabled:opacity-60"
+                className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3.5 text-xs font-semibold text-ink-700 transition hover:border-ink-900 disabled:opacity-60"
               >
                 {locBusy ? "نحدّث…" : "تحديث الآن"}
               </button>
@@ -505,7 +505,7 @@ export default function PlaceForm({
 
       <div className="flex flex-wrap gap-5">
         <label className="flex items-center gap-2 text-sm font-semibold text-ink-800">
-          <input type="checkbox" className="size-4 accent-coral-600" checked={!!p.featured} onChange={(e) => set("featured", e.target.checked)} />
+          <input type="checkbox" className="size-4 accent-ink-900" checked={!!p.featured} onChange={(e) => set("featured", e.target.checked)} />
           مميّز في الصفحة الرئيسية
         </label>
         <label className="flex items-center gap-2 text-sm font-semibold text-ink-800">
@@ -525,7 +525,7 @@ export default function PlaceForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-xl border border-line-control bg-white px-5 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-sea-300"
+          className="rounded-xl border border-line-control bg-white px-5 py-2.5 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
         >
           إلغاء
         </button>

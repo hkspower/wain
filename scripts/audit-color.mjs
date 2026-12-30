@@ -193,13 +193,22 @@ for (const vp of [
         return [sorted[0], sorted[sorted.length - 1]];
       };
 
+      /** A box painted behind the words by ::before, and at least as big as they
+       *  are: the picked pin's name stands on one (.map-name-on), and read as
+       *  white on the page's own sand without it. */
+      const plate = (n) => {
+        const cs = getComputedStyle(n, "::before");
+        const under = cs.content !== "none" && cs.position === "absolute" && Number(cs.zIndex) < 0;
+        return under && ["top", "right", "bottom", "left"].every((s) => parseFloat(cs[s]) <= 0) ? layersOf(cs).layers : [];
+      };
+
       /** Everything the text could be sitting on. */
       const backdrop = (el) => {
         let cands = [{ r: 0, g: 0, b: 0, a: 0 }];
         for (let n = el; n; n = n.parentElement) {
           const { unknown, layers } = layersOf(getComputedStyle(n));
           if (unknown) return { colours: [], unknown: true };
-          for (const layer of layers) {
+          for (const layer of [...plate(n), ...layers]) {
             const next = [];
             for (const acc of cands) for (const c of layer) next.push(under(acc, c));
             cands = prune(next);
@@ -413,11 +422,11 @@ const LEVEL_EXCEPTIONS = new Map([
     "distance no reader can see. Kept rather than merged because merging is " +
     "191 edits and a redesign; recorded so the next person choosing between " +
     "them knows there is no difference to choose."],
-  ["sand-300→sand-400", "chroma 0.009 → 0.082, a 9× jump: sand-50..300 are " +
-    "near-neutral paper and sand-400..900 are gold. One name over two ramps, " +
-    "so «one step darker than sand-300» silently hands you a gold. The site " +
-    "uses the two halves for different things and never walks across the " +
-    "seam; renaming would touch every surface in the app."],
+  // sand-300→sand-400 was here for its jump from grey paper to gold. The paper
+  // is cream since 22 December, so the ramp is one family end to end.
+  ["sun-300→sun-400", "3.96 ΔL: sun-300 became the logo's own yellow on " +
+    "22 December, a little deeper than the step it replaced. sun-300 is the " +
+    "one to use; sun-400 is left on a few marks, never beside it."],
 ]);
 
 const RAMPS = {};
@@ -431,6 +440,7 @@ for (const [hex, names] of declared) {
 
 console.log("\n── ramp levels: does each step differ from the one beside it? ──");
 const levelProblems = [];
+const met = new Set();
 let pairs = 0;
 for (const [name, steps] of Object.entries(RAMPS)) {
   if (steps.length < 3) continue; // a pair or a single is not a ramp
@@ -448,10 +458,14 @@ for (const [name, steps] of Object.entries(RAMPS)) {
     }
     if (!why.length) continue;
     const excuse = LEVEL_EXCEPTIONS.get(key);
-    if (excuse) console.log(`  · ${key}: ${why.join("; ")}\n      known: ${excuse}`);
+    if (excuse) { met.add(key); console.log(`  · ${key}: ${why.join("; ")}\n      known: ${excuse}`); }
     else levelProblems.push(`${key}: ${why.join("; ")}`);
   }
 }
+// An excuse outlives its reason in silence: the next real fault on that pair
+// would be waved through by it.
+for (const key of LEVEL_EXCEPTIONS.keys())
+  if (!met.has(key)) levelProblems.push(`${key} is excused and has nothing to excuse any more — take it off the list`);
 console.log(`  ${pairs} adjacent pairs across ${Object.keys(RAMPS).length} ramps, ` +
   `${LEVEL_EXCEPTIONS.size} known exception(s).`);
 if (levelProblems.length) {

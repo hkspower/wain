@@ -68,10 +68,10 @@ export default function AddToCalendar({
             haptic("tap");
             cal.downloadCalendar(entry());
           }}
-          className="inline-flex min-h-tap items-center gap-1.5 rounded-2xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
         >
           <IconCalendar className="size-4" />
-          أضفها للتقويم
+          حطّها بالتقويم
         </button>
       )}
       <a
@@ -79,7 +79,7 @@ export default function AddToCalendar({
         target="_blank"
         rel="noopener noreferrer"
         data-calendar-google=""
-        className="inline-flex min-h-tap items-center text-xs font-semibold text-sea-700 underline-offset-2 hover:underline"
+        className="inline-flex min-h-tap items-center text-xs font-semibold link"
       >
         قوقل كالندر
       </a>

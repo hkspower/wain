@@ -82,8 +82,8 @@ export function useTicketCount(): number {
  * is where they live now.
  */
 const PILL =
-  "flex min-h-tap items-center gap-1.5 whitespace-nowrap rounded-full bg-sea-50 px-3 py-1.5 text-sm font-semibold text-sea-800 shadow-sm border border-sea-100 transition hover:bg-sea-100";
-const BADGE = "rounded-full bg-sea-100 px-1.5 py-0.5 text-xs font-semibold text-sea-800";
+  "flex min-h-tap items-center gap-1.5 whitespace-nowrap rounded-full bg-sun-50 px-3 py-1.5 text-sm font-semibold text-ink-900 shadow-sm border border-line-strong transition hover:bg-sun-100";
+const BADGE = "rounded-full bg-sun-100 px-1.5 py-0.5 text-xs font-semibold text-ink-900";
 
 export function QueueLink() {
   const count = useTicketCount();
@@ -113,18 +113,14 @@ export default function OrdersLink() {
  * The way back to a live order or a live turn, for a browser.
  *
  * Removing the navbar took both pills with it, and /orders and /queue became
- * address-bar-only on the web: the only links left were AppTabBar's, and that
- * bar is `standalone:block`, so outside the installed app it is in the DOM and
- * painted by nothing. Nobody could reach that state — at the time no place
- * took an order or a turn — which is exactly why it could sit broken unnoticed.
+ * address-bar-only on the web. Nobody could reach that state — at the time no
+ * place took an order or a turn — which is exactly why it could sit broken
+ * unnoticed.
  *
- * This is deliberately not a bar coming back. It renders **nothing** unless
- * this device has a live order or today's ticket, so for every visitor there
- * is no element at all; a top bar is permanent and this is the opposite of
- * permanent. It sits at the bottom rather than the top for the same reason,
- * and `standalone:hidden` because the installed app already grows a tab for
- * each of these — two offers for one thing is the mistake the call button's
- * own placement was chosen to avoid.
+ * It renders **nothing** unless this device has a live order or today's
+ * ticket, so for every visitor there is no element at all. From `lg` only:
+ * below that the tab bar grows a tab for each of these, and two offers for one
+ * thing is the mistake the call button's own placement was chosen to avoid.
  *
  * Fixed, so it survives the scroll that a live order wants to survive. It can
  * therefore cover the last few pixels of a page, which is the honest cost:
@@ -140,7 +136,7 @@ export function LiveTray() {
     // to interrupt a reader with. The count inside each pill is the message.
     <nav
       aria-label="طلباتك الحالية"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 standalone:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 hidden lg:block"
     >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-2 gutter pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2">
         <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/95 p-1 shadow-lg border border-line backdrop-blur">

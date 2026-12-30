@@ -66,6 +66,24 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_SHOW_STANDINS: process.env.NEXT_PUBLIC_SHOW_STANDINS === "1" ? "1" : "0",
     NEXT_PUBLIC_WAIN_VOICE_CLIPS: existsSync(join(process.cwd(), "public/voice/manifest.json")) ? "1" : "0",
   },
+  // The icons every page draws are one file, whatever their size. webpack makes a
+  // shared file only past 20K of source, and copies anything smaller into each
+  // file that asks for it. icons.tsx had been just over that, and the day it got
+  // lighter (23 December) a page's own script, the layout's and the error page's
+  // each had a copy: 1.9K more on every page, from taking 3K out.
+  webpack(config, { isServer }) {
+    const groups = !isServer && config.optimization?.splitChunks?.cacheGroups;
+    if (groups) {
+      groups.icons = {
+        name: "icons",
+        test: (m: { nameForCondition?: () => string | null }) =>
+          /[\\/]components[\\/]icon(s|s-tabs|-kit)\.tsx$/.test(m.nameForCondition?.() ?? ""),
+        priority: 35,
+        enforce: true,
+      };
+    }
+    return config;
+  },
 };
 
 export default nextConfig;

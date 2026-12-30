@@ -33,10 +33,10 @@ const List<WhenOption> _all = [
   // evening options, gone at seven. No clock time is attached anywhere a
   // person reads — the calendar entry alone turns it into an hour.
   WhenOption(WhenId.sunset, 'عقب المغرب', 'عقب المغرب', 19),
-  WhenOption(WhenId.tonight7, '٧ مساءً', 'الليلة الساعة ٧', 19),
-  WhenOption(WhenId.tonight8, '٨ مساءً', 'الليلة الساعة ٨', 20),
-  WhenOption(WhenId.tonight9, '٩ مساءً', 'الليلة الساعة ٩', 21),
-  WhenOption(WhenId.tonight10, '١٠ مساءً', 'الليلة الساعة ١٠', 22),
+  WhenOption(WhenId.tonight7, 'الليلة ٧', 'الليلة الساعة ٧', 19),
+  WhenOption(WhenId.tonight8, 'الليلة ٨', 'الليلة الساعة ٨', 20),
+  WhenOption(WhenId.tonight9, 'الليلة ٩', 'الليلة الساعة ٩', 21),
+  WhenOption(WhenId.tonight10, 'الليلة ١٠', 'الليلة الساعة ١٠', 22),
   WhenOption(WhenId.tomorrow, 'باچر', 'باچر'),
   WhenOption(WhenId.weekend, 'الويكند', 'الويكند'),
 ];
@@ -245,13 +245,19 @@ WhenId defaultWhenFor(List<Place> list, [DateTime? now]) {
 const double kShortlistNearKm = 15;
 List<Place> fitShortlist(List<Place> choices, [DateTime? now]) {
   final t = now ?? DateTime.now();
-  if (choices.length <= kShortlistMax) return choices.take(kShortlistMax).toList();
+  if (choices.length <= kShortlistMax)
+    return choices.take(kShortlistMax).toList();
   final first = choices.first;
   final rest = choices.skip(1).toList();
   final picked = <Place>[first];
   for (final c in rest) {
     if (picked.length == kShortlistMax) break;
-    final near = distanceKm((lat: first.lat, lng: first.lng), (lat: c.lat, lng: c.lng)) <= kShortlistNearKm;
+    final near =
+        distanceKm(
+          (lat: first.lat, lng: first.lng),
+          (lat: c.lat, lng: c.lng),
+        ) <=
+        kShortlistNearKm;
     final together = [...picked, c];
     final def = defaultWhenFor(together, t);
     final oneTime = whenOptionsFor(together, t).any((o) => o.id == def);
@@ -281,7 +287,9 @@ String shortlistUrl(
   final base =
       '${origin.replaceAll(RegExp(r'/+$'), '')}/pick/?$shortlistParam=$slugs&$inviteParam=${when.wire}';
   final dated = day != null ? '$base&$dayParam=$day' : base;
-  return poll != null && _pollShape.hasMatch(poll) ? '$dated&$pollParam=$poll' : dated;
+  return poll != null && _pollShape.hasMatch(poll)
+      ? '$dated&$pollParam=$poll'
+      : dated;
 }
 
 final RegExp _slugShape = RegExp(r'^[a-z0-9-]+$');
@@ -339,12 +347,14 @@ String shortlistMessage({
   for (var i = 0; i < list.length; i++) {
     final p = list[i];
     final hot = daytimePlan && _bakesInTheSun(p, arrival, month);
-    blocks.add([
-      '${_ordinalAr[i]}. ${p.nameAr} — ${p.areaAr}',
-      p.taglineAr,
-      if (hot) kGenericLines[summerKey(p)]!,
-      'الموقع: ${mapsUrl(p)}',
-    ].join('\n'));
+    blocks.add(
+      [
+        '${_ordinalAr[i]}. ${p.nameAr} — ${p.areaAr}',
+        p.taglineAr,
+        if (hot) kGenericLines[summerKey(p)]!,
+        'الموقع: ${mapsUrl(p)}',
+      ].join('\n'),
+    );
   }
   return [
     'وين نروح ${planPhrase(when, kuwaitDay(t), t)}؟ اختاروا:',

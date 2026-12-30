@@ -3,33 +3,38 @@
 import Link from "next/link";
 import CategoryIcon from "@/components/CategoryIcon";
 import PlaceIcon from "@/components/PlaceIcon";
-import { IconCompass, IconGo, IconPinSolid, IconStar } from "@/components/icons";
+import ClosedPill from "@/components/ClosedPill";
+import { IconGo, IconInfo, IconPinSolid, IconStar } from "@/components/icons";
 import { PLACE_TINT, getCategory, toArabicDigits, toArabicNumber } from "@/lib/place-kit";
 // Search reads every record, so this one keeps the catalogue on purpose.
 import { places } from "@/lib/places";
 import type { DocKind, SearchHit, highlight as Highlight } from "@/lib/search";
 
-const KIND_LABEL: Record<DocKind, string> = {
-  place: "مكان",
+/** What a row is, where it is not a place: 40 rows each saying «مكان» said nothing (23 December). */
+const KIND_LABEL: Partial<Record<DocKind, string>> = {
   category: "تصنيف",
   area: "منطقة",
   page: "صفحة",
 };
 
-const KIND_TONE: Record<DocKind, string> = {
-  place: "bg-coral-50 text-coral-700",
-  category: "bg-sea-50 text-sea-700",
-  area: "bg-palm-500/12 text-palm-700",
-  page: "bg-sand-200 text-ink-600",
-};
+/** The line under the name, without the word the badge beside the name has said:
+ *  «تصنيف» was there twice. The index keeps it, for whoever searches for it. */
+function under(doc: SearchHit["doc"]): string {
+  const said = KIND_LABEL[doc.kind];
+  return said && doc.subtitle.startsWith(said) ? doc.subtitle.slice(said.length).replace(/^، /, "") : doc.subtitle;
+}
 
-/** Wrap matched words so it is obvious why a result came back. */
-function Marked({ text, matched, highlight }: { text: string; matched: string[]; highlight: typeof Highlight }) {
+/**
+ * Wrap matched words so it is obvious why a result came back. In yellow in the
+ * name; only darker in the line under it, where ten rows each marking «مطاعم»
+ * were ten yellow boxes saying the same thing.
+ */
+function Marked({ text, matched, highlight, quiet = false }: { text: string; matched: string[]; highlight: typeof Highlight; quiet?: boolean }) {
   return (
     <>
       {highlight(text, matched).map((part, i) =>
         part.hit ? (
-          <mark key={i} className="rounded bg-sun-200/70 px-0.5 text-ink-900">
+          <mark key={i} className={quiet ? "bg-transparent font-semibold text-ink-700" : "rounded bg-sun-200 px-0.5 text-ink-900"}>
             {part.text}
           </mark>
         ) : (
@@ -49,42 +54,43 @@ function Thumb({ hit }: { hit: SearchHit }) {
         aria-hidden="true"
         className={`grid size-11 shrink-0 place-items-center rounded-xl ${PLACE_TINT}`}
       >
-        <PlaceIcon slug={slug} className="size-7" />
+        <PlaceIcon slug={slug} colour className="size-8" />
       </span>
     );
   }
   if (doc.kind === "category" && doc.category) {
     return (
-      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-sea-50 text-sea-700">
+      <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${PLACE_TINT}`}>
         <CategoryIcon name={getCategory(doc.category)?.icon ?? "all"} className="size-6" />
       </span>
     );
   }
   if (doc.kind === "area") {
     return (
-      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-palm-500/12 text-palm-700">
-        <IconPinSolid className="size-5" />
+      <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${PLACE_TINT}`}>
+        <IconPinSolid className="size-5 text-coral-600" />
       </span>
     );
   }
   return (
-    <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-sand-100 text-ink-500">
-      <IconCompass className="size-5" />
+    <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${PLACE_TINT}`}>
+      {doc.id === "page:explore" ? <CategoryIcon name="all" className="size-6" /> : <IconInfo className="size-5" />}
     </span>
   );
 }
 
 /**
- * Rating and price for a place hit. A result row is wide and carried only a
- * name and one subtitle line, so most of it was empty — and the reader still
- * had to open a place to learn the two things that decide whether it is worth
- * opening. Shown only for places; the other kinds have no rating to give.
+ * Rating and price for a place hit: the two things that decide whether it is
+ * worth opening. The price has room from `sm`; a phone's row keeps the rating,
+ * which it did not have until the «مكان» badge gave up the room for it.
  */
 function PlaceMeta({ id }: { id: string }) {
   const place = places.find((p) => p.slug === id.replace(/^place:/, ""));
   if (!place) return null;
+  // Found by its name, and shut: how it was rated is not the news.
+  if (place.closed) return <ClosedPill />;
   return (
-    <span className="hidden shrink-0 items-center gap-3 sm:flex">
+    <span className="flex shrink-0 items-center gap-3">
       {place.rating !== undefined && (
         // text-xs, matching PlaceView's hero badge — this is a result row,
         // not an image overlay, so there is no thumbnail scale to match. See
@@ -99,7 +105,7 @@ function PlaceMeta({ id }: { id: string }) {
         </span>
       )}
       <span
-        className="flex items-center gap-1 text-2xs font-semibold text-sand-700"
+        className="hidden items-center gap-1 text-2xs font-semibold text-sand-700 sm:flex"
         role="img"
         aria-label={`مستوى السعر ${toArabicDigits(place.priceLevel)} من ٣، د.ك`}
       >
@@ -139,8 +145,8 @@ export default function SearchResults({
 }: {
   hits: SearchHit[];
   /** The search engine's own marker, handed down by the page: the engine loads
-   *  on the first question (SearchClient), and a static import of it here
-   *  would put it back in /search's first load. There are no hits to mark
+   *  on the first question (WainApp), and a static import of it here
+   *  would put it back in the first load of every list. There are no hits to mark
    *  before it has loaded. */
   highlight: typeof Highlight;
   activeIndex?: number;
@@ -179,6 +185,7 @@ export default function SearchResults({
             href={hit.doc.url}
             onClick={onNavigate}
             data-result-index={i}
+            data-name={slug ? hit.doc.title : undefined}
             id={listboxId ? optionId(listboxId, i) : undefined}
             role={listboxId ? "option" : undefined}
             aria-selected={listboxId ? i === activeIndex : undefined}
@@ -191,11 +198,11 @@ export default function SearchResults({
             onPointerLeave={(e) => e.pointerType === "mouse" && slug && onActiveSlug?.(null)}
             onFocus={() => slug && onActiveSlug?.(slug)}
             onBlur={() => slug && onActiveSlug?.(null)}
-            className={`group flex items-center gap-2 rounded-xl border p-2 transition ${
+            className={`group flex items-center gap-2 rounded-2xl border p-2 transition ${
               i === activeIndex
-                ? "border-sea-300 bg-sea-50/60 ring-2 ring-sea-100"
+                ? "border-ink-900 bg-sun-100 ring-2 ring-sun-300"
                 : linked
-                  ? "border-sea-300 bg-sea-50/40"
+                  ? "border-ink-900 bg-sun-100"
                   : "border-line bg-white hover:border-line-strong hover:bg-sand-100"
             }`}
           >
@@ -205,16 +212,18 @@ export default function SearchResults({
                 <span className="truncate font-semibold text-ink-900">
                   <Marked text={hit.doc.title} matched={hit.matched} highlight={highlight} />
                 </span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${KIND_TONE[hit.doc.kind]}`}>
-                  {KIND_LABEL[hit.doc.kind]}
-                </span>
+                {KIND_LABEL[hit.doc.kind] && (
+                  <span className="rounded-full bg-sand-100 px-2 py-0.5 text-xs font-semibold text-ink-600">
+                    {KIND_LABEL[hit.doc.kind]}
+                  </span>
+                )}
               </span>
-              <span className="mt-0.5 block truncate text-xs text-ink-500">
-                <Marked text={hit.doc.subtitle} matched={hit.matched} highlight={highlight} />
+              <span className="mt-0.5 block truncate text-xs text-ink-500 empty:hidden">
+                {under(hit.doc) && <Marked text={under(hit.doc)} matched={hit.matched} highlight={highlight} quiet />}
               </span>
             </span>
             {hit.doc.kind === "place" && <PlaceMeta id={hit.doc.id} />}
-            <IconGo className="size-4 shrink-0 text-sand-400 transition group-hover:-translate-x-1 group-hover:text-sea-600" />
+            <IconGo className="size-4 shrink-0 text-ink-400 transition group-hover:-translate-x-1 group-hover:text-ink-900" />
           </Link>
         </li>
         );

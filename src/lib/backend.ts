@@ -183,7 +183,7 @@ export async function callSafe<T extends object = Record<string, unknown>>(
       ok: false,
       error: classifyError(err) ?? "network",
       status: 0,
-      message: describeNetError(err, "ما وصلنا للسيرفر. تأكد من الاتصال وجرّب مرة ثانية."),
+      message: describeNetError(err, "الاتصال ما ضبط. تأكد من النت وجرّب مرة ثانية."),
     };
   }
 }
@@ -210,9 +210,9 @@ export function describeApiFailure(r: ApiFailure, fallback: string): string {
     case "not_installed":
     case "db_unavailable":
     case "db_error":
-      return "الخدمة مو متاحة حالياً. جرّب بعد شوي.";
+      return "الخدمة مو متاحة الحين. جرّب بعد شوي.";
     case "rate_limited":
-      return "طلبات كثيرة بسرعة. استنى شوي وجرّب مرة ثانية.";
+      return "محاولات وايد ورا بعض. انطر دقيقة وجرّب مرة ثانية.";
     // One sentence for both: this module ships on /search, which sits at its
     // byte budget, and /admin draws its own screen for each case anyway.
     case "admin_unset":

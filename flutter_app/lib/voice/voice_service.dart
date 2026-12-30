@@ -105,7 +105,7 @@ class VoiceService extends ChangeNotifier {
       }
       final found = recordings['${_voiceOf().name}/$key'];
       if (found == null) return null;
-      out.add(Clip(found.$1, found.$2, part.text));
+      out.add(Clip(found.$1, found.$2, part.say ?? part.text));
     }
     return out.isEmpty ? null : out;
   }
@@ -184,7 +184,10 @@ class VoiceService extends ChangeNotifier {
   /// each.
   Future<bool> _speakLive(List<SpeechPart> parts, int mine) async {
     if (_ttsUrl.isEmpty || _bridgeOff) return false;
-    final lines = parts.where((p) => !p.optional).map((p) => p.text).toList();
+    final lines = parts
+        .where((p) => !p.optional)
+        .map((p) => p.say ?? p.text)
+        .toList();
     if (lines.isEmpty) return false;
     final audio = await Future.wait(lines.map(_render));
     if (mine != _generation) return false;
@@ -207,7 +210,7 @@ class VoiceService extends ChangeNotifier {
 
   Future<void> _speakFallback(List<SpeechPart> parts, int mine) async {
     final lines = parts
-        .map((p) => forSpeech(p.text))
+        .map((p) => forSpeech(p.say ?? p.text))
         .where((t) => t.isNotEmpty)
         .toList();
     if (lines.isEmpty) return;

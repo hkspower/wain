@@ -91,9 +91,9 @@ export default function SearchPlan({
           {canOrder && (
             <Link
               href={`/places/${target.slug}/`}
-              className="inline-flex min-h-tap items-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
+              className="inline-flex min-h-tap items-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
             >
-              <IconBag className="size-4 text-sea-700" />
+              <IconBag className="size-4 text-ink-900" />
               اطلب من {target.nameAr}
               <IconGo className="size-4 text-sand-400" />
             </Link>
@@ -101,9 +101,9 @@ export default function SearchPlan({
           {canQueue && (
             <Link
               href={`/places/${target.slug}/`}
-              className="inline-flex min-h-tap items-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-sea-300 hover:text-sea-700"
+              className="inline-flex min-h-tap items-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
             >
-              <IconClock className="size-4 text-sea-700" />
+              <IconClock className="size-4 text-ink-900" />
               خذ دورك
               <IconGo className="size-4 text-sand-400" />
             </Link>

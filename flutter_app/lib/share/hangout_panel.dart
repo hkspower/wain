@@ -41,7 +41,8 @@ String newPollId([Random? rng]) {
   ]);
 }
 
-class ShareHangout extends StatefulWidget {
+/// «رسّلها للربع», for one place or for the one chosen among an answer's.
+class ShareHangout extends StatelessWidget {
   final Place place;
 
   /// On /search: the results to choose among, and the callback that keeps the
@@ -63,10 +64,33 @@ class ShareHangout extends StatefulWidget {
   static DateTime _now() => DateTime.now();
 
   @override
-  State<ShareHangout> createState() => _ShareHangoutState();
+  Widget build(BuildContext context) {
+    // Nobody is asked to bring the group to a place that has closed
+    // (SharePanel.tsx): the answer's next one, or no panel.
+    final going = choices?.where((c) => c.closed == null).toList();
+    final to = place.closed == null ? place : going?.firstOrNull;
+    if (to == null) return const SizedBox.shrink();
+    return _Panel(place: to, choices: going, onChoose: onChoose, clock: clock);
+  }
 }
 
-class _ShareHangoutState extends State<ShareHangout> {
+class _Panel extends StatefulWidget {
+  final Place place;
+  final List<Place>? choices;
+  final ValueChanged<String>? onChoose;
+  final DateTime Function() clock;
+  const _Panel({
+    required this.place,
+    required this.choices,
+    required this.onChoose,
+    required this.clock,
+  });
+
+  @override
+  State<_Panel> createState() => _PanelState();
+}
+
+class _PanelState extends State<_Panel> {
   late DateTime _now = widget.clock();
   WhenId? _when;
   ShareOutcome? _outcome;
@@ -146,7 +170,7 @@ class _ShareHangoutState extends State<ShareHangout> {
   }
 
   @override
-  void didUpdateWidget(ShareHangout old) {
+  void didUpdateWidget(_Panel old) {
     super.didUpdateWidget(old);
     String key(List<Place>? l) =>
         [for (final c in l ?? const []) c.slug].join(',');
@@ -249,7 +273,7 @@ class _ShareHangoutState extends State<ShareHangout> {
         children: [
           Row(
             children: [
-              WainSvg.icon('send', size: 20, color: WainColors.sea700),
+              WainSvg.icon('send', size: 20, color: WainColors.ink900),
               const SizedBox(width: 8),
               Text(
                 'رسّلها للربع',
@@ -335,7 +359,6 @@ class _ShareHangoutState extends State<ShareHangout> {
                     active: listMode
                         ? _picked.contains(c.slug)
                         : c.slug == widget.place.slug,
-                    activeColor: WainColors.ink900,
                     // A fourth place is not offered: the list is full at three.
                     onTap:
                         listMode &&
@@ -382,7 +405,6 @@ class _ShareHangoutState extends State<ShareHangout> {
                     key: ValueKey('when-${o.id.wire}'),
                     label: o.labelAr,
                     active: o.id == selected,
-                    activeColor: WainColors.sea700,
                     onTap: () => setState(() {
                       _when = o.id;
                       _touched = true;
@@ -398,7 +420,7 @@ class _ShareHangoutState extends State<ShareHangout> {
               child: Semantics(
                 liveRegion: true,
                 child: Text(
-                  'اختر مكانين على الأقل.',
+                  'اختار مكانين على الأقل.',
                   key: const ValueKey('hangout-too-few'),
                   style: wainText(WainText.sm, color: WainColors.ink600),
                 ),
@@ -418,14 +440,7 @@ class _ShareHangoutState extends State<ShareHangout> {
                         _when = selected;
                         _send();
                       },
-                style: FilledButton.styleFrom(
-                  backgroundColor: WainColors.sea700,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(0, 44),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(WainRadius.xl),
-                  ),
-                ),
+                style: primaryButton(),
                 icon: WainSvg.icon('send', size: 16, color: Colors.white),
                 label: Text(
                   _busy
@@ -502,22 +517,9 @@ class _ShareHangoutState extends State<ShareHangout> {
                 HapticFeedback.lightImpact();
                 if (mounted) setState(() => _outcome = ShareOutcome.copied);
               },
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 44),
-                side: const BorderSide(color: WainColors.lineControl),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(WainRadius.xl),
-                ),
-              ),
-              icon: WainSvg.icon('copy', size: 16, color: WainColors.ink700),
-              label: Text(
-                'انسخ',
-                style: wainText(
-                  WainText.sm,
-                  weight: FontWeight.w600,
-                  color: WainColors.ink700,
-                ),
-              ),
+              style: secondaryButton(),
+              icon: WainSvg.icon('copy', size: 16, color: WainColors.ink900),
+              label: const Text('انسخ'),
             ),
           ],
           // The sender's own copy of the plan, once it has gone out. Not for
@@ -570,8 +572,6 @@ class _PlanLine extends StatelessWidget {
       key: const ValueKey('hangout-plan-line'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        // sand-100, not sand-50: sand-50 is #ffffff, the panel's own white,
-        // so the line showed only by its border (the web had it too).
         color: WainColors.sand100,
         borderRadius: BorderRadius.circular(WainRadius.s2xl),
       ),
@@ -587,7 +587,7 @@ class _PlanLine extends StatelessWidget {
                   Text(
                     what,
                     key: const ValueKey('plan-what'),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: wainText(
                       WainText.base,
@@ -619,7 +619,7 @@ class _PlanLine extends StatelessWidget {
                   style: wainText(
                     WainText.sm,
                     weight: FontWeight.w600,
-                    color: WainColors.sea700,
+                    color: WainColors.ink900,
                   ),
                 ),
               ),
@@ -634,7 +634,6 @@ class _PlanLine extends StatelessWidget {
 class _Chip extends StatelessWidget {
   final String label;
   final bool active;
-  final Color activeColor;
 
   /// Null draws it disabled, faded (a full shortlist).
   final VoidCallback? onTap;
@@ -642,7 +641,6 @@ class _Chip extends StatelessWidget {
     super.key,
     required this.label,
     required this.active,
-    required this.activeColor,
     required this.onTap,
   });
 
@@ -657,7 +655,7 @@ class _Chip extends StatelessWidget {
         child: HitArea(
           onTap: onTap,
           child: Material(
-            color: active ? activeColor : WainColors.sand100,
+            color: active ? WainColors.ink900 : WainColors.sand100,
             shape: StadiumBorder(
               side: active
                   ? BorderSide.none
@@ -667,7 +665,10 @@ class _Chip extends StatelessWidget {
               customBorder: const StadiumBorder(),
               onTap: onTap,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 36, maxWidth: 260),
+                constraints: BoxConstraints(
+                  minHeight: 36,
+                  maxWidth: MediaQuery.textScalerOf(context).scale(260),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Center(
@@ -766,7 +767,7 @@ class _Note extends StatelessWidget {
                 style: wainText(
                   WainText.sm,
                   weight: FontWeight.w600,
-                  color: icon ? WainColors.palm600 : WainColors.ink600,
+                  color: icon ? WainColors.palm700 : WainColors.ink600,
                 ),
               ),
             ),

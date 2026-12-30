@@ -167,22 +167,22 @@ await (async () => {
   if (failed) return;
   const page = await (await browser.newContext({ viewport: { width: 1120, height: 1580 } })).newPage();
   const sheet = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700&display=swap">
 <style>
   @page { size: 1120px 1580px; margin: 0; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "IBM Plex Sans Arabic", system-ui, sans-serif; background: #fff; color: #14120f; }
+  body { margin: 0; font-family: "Rubik", system-ui, sans-serif; background: #fff; color: #14120f; }
   .pg { width: 1120px; height: 1580px; padding: 56px 60px; display: flex; flex-direction: column; gap: 22px; page-break-after: always; }
   .pg:last-child { page-break-after: auto; }
   h1 { margin: 0; font-size: 34px; font-weight: 700; }
   h2 { margin: 0; font-size: 26px; font-weight: 700; }
   .meta { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #6b6357; letter-spacing: .04em; }
   .note { font-size: 15px; line-height: 1.65; color: #4e483f; margin: 0; }
-  .frame { flex-grow: 1; display: flex; align-items: flex-start; justify-content: center; border: 1px solid #e6e4e0; border-radius: 16px; overflow: hidden; background: #fff; }
+  .frame { flex-grow: 1; display: flex; align-items: flex-start; justify-content: center; border: 1px solid #ebdfc5; border-radius: 16px; overflow: hidden; background: #fff; }
   .frame img { max-width: 100%; max-height: 100%; object-fit: contain; object-position: top; }
   .lede { font-size: 16px; line-height: 1.7; color: #4e483f; }
   .row { display: flex; gap: 10px; }
-  .card { flex: 1; border: 1px solid #e6e4e0; border-radius: 12px; padding: 14px 16px; }
+  .card { flex: 1; border: 1px solid #ebdfc5; border-radius: 12px; padding: 14px 16px; }
   .k { font-size: 12px; color: #6b6357; margin-bottom: 4px; }
   .v { font-size: 19px; font-weight: 700; }
 </style></head><body>

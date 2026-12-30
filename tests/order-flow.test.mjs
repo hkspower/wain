@@ -32,7 +32,7 @@ console.log('\n── it never claims the customer has paid ──');
 const body = await p.textContent('body');
 ok('it says payment is on collection', body.includes('الدفع عند الاستلام'));
 ok('the word «مدفوع» appears nowhere', !body.includes('مدفوع'));
-ok('it says wain does not hold the money', body.includes('ما ندفع ولا نمسك فلوسك') || body.includes('ما تدفع شي هنا'));
+ok('it says wain does not hold the money', body.includes('ما تدفع شي هني'));
 ok('the total is labelled approximate', body.includes('المجموع التقريبي'));
 
 console.log('\n── choosing items ──');
@@ -81,7 +81,7 @@ await p.locator('#o-phone').fill('51234567');
 await send.click();
 await p.waitForTimeout(700);
 const after = await p.textContent('body');
-ok('with no database it says so plainly rather than pretending', after.includes('مو متاح حالياً') || after.includes('اتصل بالمكان'));
+ok('with no database it says so plainly rather than pretending', after.includes('مو شغّال الحين') || after.includes('اتصل بالمكان'));
 ok('it still has not claimed payment', !after.includes('مدفوع'));
 
 console.log('\n── accessibility of the controls ──');

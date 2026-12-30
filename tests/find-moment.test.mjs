@@ -1,11 +1,14 @@
 /**
- * What /find says at each hour of each month (src/lib/find-moment.ts).
+ * What her call centre says at each hour of each month (src/lib/find-moment.ts).
  *
  * The page used to be one sentence at every hour, and in summer that sentence
  * offered the beach at noon. These hold the rule the change exists for — no
  * open-air example by day in summer — across all 288 moments, not the two
  * that were looked at, and hold the HTML's default to the greeting the call
  * sheet already uses, so the two cannot drift.
+ *
+ * Since 23 December her card asks it in one line (findLine) and the app keeps
+ * the long one (findGreeting), so the line is held to the same three examples.
  */
 import { execSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
@@ -59,6 +62,20 @@ ok("the opener follows the hour",
 ok("the edges fall where the comment says: 05 morning, 12 noon, 16 evening, 21 night",
   F.dayPart(4) === "night" && F.dayPart(5) === "morning" && F.dayPart(11) === "morning" &&
     F.dayPart(12) === "noon" && F.dayPart(16) === "evening" && F.dayPart(21) === "night");
+
+console.log("\n── her card's one line ──");
+ok("it is a question of the hour's three examples",
+  F.findLine(F.FIND_DEFAULT) === "هلا! تبي قهوة، بحر، ولا طلعة عيال؟", F.findLine(F.FIND_DEFAULT));
+const lines = all.map(({ month, hour, m }) => ({ at: `${month + 1}/${hour}`, m, line: F.findLine(m) }));
+const lost = lines.filter(({ m, line }) => !line.startsWith(`${m.opener} تبي `) || !line.endsWith("؟") || !m.examples.split("، ").every((e) => line.includes(e)));
+ok("at all 288 moments: the opener, then every example, then the question mark",
+  lost.length === 0, lost.slice(0, 3).map(({ at, line }) => `${at}: ${line}`).join(" · "));
+// It has to be one line on a phone, or the numbers under her card go behind the
+// tab bar. Width is a browser's to measure, and callcenter.test.mjs does, at the
+// hour this says is the longest.
+const longest = lines.reduce((a, b) => (b.line.length > a.line.length ? b : a));
+ok("the longest is a summer evening's, the one callcenter.test measures on a phone",
+  longest.line === F.findLine(F.findMoment(18, 6)), `${longest.at}: ${longest.line}`);
 
 console.log("\n── in Kuwait's time, not the phone's ──");
 // 21:30 UTC on 31 May is 00:30 on 1 June in Kuwait: night, and summer.

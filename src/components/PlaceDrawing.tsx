@@ -1,30 +1,52 @@
-import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, isValidElement, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import CategoryIcon from "@/components/CategoryIcon";
-import { Art } from "@/components/PlaceIcon";
+import { Art, IN_COLOUR, Sun } from "@/components/PlaceIcon";
 
 /**
- * The place's own drawing at the top of its page, standing on a line that runs
- * the width of the header (the owner's pick, 22 December).
+ * The place's own drawing at the top of its page: in front of the sun, standing
+ * on a line that runs the width of the header, with the sea under it (the
+ * owner's pick, 23 December, after the home page's own picture).
  *
  * It is the drawing its card shows. The page used to draw something else:
  * thirteen places had a scene of their own and the other thirty-nine borrowed
  * one per category, so برج التحرير, برج الحمرا and قصر السيف all opened under
- * أبراج الكويت. The borrowed scenes were 160 units tall in a band that shows
- * 111, too, so towers lost their heads and stood on nothing. `audit:hero`
- * passed all along: it sampled two places, both with a scene of their own.
+ * أبراج الكويت. `audit:hero` holds all 52 to their own.
  *
- * The line is the drawing's own ground or sea, carried past its edges at the
- * same height, weight and wave, so there is no join to line up. A drawing with
- * neither (a diamond, a dishdasha) stands on the ground.
+ * The line is the drawing's own ground, carried past its edges at the same
+ * height and weight, so there is no join to line up. A drawing that stands in
+ * water has its lowest wave there instead, and the sea begins at that wave.
  *
- * A server component: none of this is shipped as JavaScript.
+ * A server component on a place's page; the one-page app draws the same thing
+ * in the browser, where PlaceIcon already is.
  */
 
 /** How far past each edge the line is drawn, in the drawing's own 48 units.
  *  The widest the header gets is 225 of them. A multiple of 16, one wave. */
 const REACH = 240;
+/** And how far down the sea goes: past the end of the tallest header. */
+const DEEP = 400;
 
-type Line = ReactElement<{ d: string; opacity?: number }>;
+/**
+ * How far down a drawing comes to stand in the sea. On a card these have a line
+ * or two of water under them and air between; here the sea itself is under
+ * them, and they floated over it. Their upper wave goes too, for the same
+ * reason. A wall, a dome and a hull go below the lowest of the wave, which the
+ * sea covers; an island's shore and a cup rest on the top of it.
+ */
+const LOWER: Record<string, number> = {
+  "souq-sharq": 10.5,
+  "marina-beach": 4,
+  "messilah-beach": 7,
+  "marina-crescent": 14.5,
+  "sabah-al-ahmad-sea-city": 6,
+  "failaka-island": 8,
+  "green-island": 10,
+  "gulf-road-cafes": 3,
+  khiran: 7,
+};
+const isWave = (n: ReactNode) => isValidElement<{ d?: string }>(n) && /^M\d+ [\d.]+c4 0 4 /.test(n.props.d ?? "");
+
+type Line = ReactElement<{ d: string }>;
 
 /** «M6 40h36» (GROUND), or the lowest wave of a drawing that stands in water. */
 const isLine = (n: ReactNode): n is Line =>
@@ -46,6 +68,17 @@ export default function PlaceDrawing({ slug, icon }: { slug: string; icon: strin
 
   const parts = Children.toArray((art as ReactElement<{ children: ReactNode }>).props.children);
   const line = parts.find(isLine);
+  const d = across(line);
+  const down = LOWER[slug];
+  // Over the drawing where it stands in water: painted under it, a flat foot
+  // left sand showing in the hollows of the wave.
+  const wet = d.includes("c");
+  const sea = (
+    <>
+      <path d={`${d}V${DEEP}H${-REACH}Z`} data-sea="" style={{ fill: "var(--sea)", stroke: "none" }} />
+      <path d={d} data-ground-line="" />
+    </>
+  );
   return (
     <svg
       viewBox="0 0 48 48"
@@ -53,15 +86,21 @@ export default function PlaceDrawing({ slug, icon }: { slug: string; icon: strin
       stroke="currentColor"
       strokeLinecap="round"
       strokeLinejoin="round"
+      style={IN_COLOUR as CSSProperties}
       // --w2 is the drawing's detail weight, as PlaceIcon sets it; both come
       // down on a computer, where the drawing is half as big again.
-      className="size-full overflow-visible [--w2:1.3] [stroke-width:1.42] sm:[--w2:1.15] sm:[stroke-width:1.25]"
+      className="size-full overflow-visible [--w2:1.5] [stroke-width:1.65] sm:[--w2:1.25] sm:[stroke-width:1.4]"
       aria-hidden="true"
       focusable="false"
       data-drawing={slug}
+      data-colour=""
     >
-      <path d={across(line)} opacity={line?.props.opacity ?? 0.45} data-ground-line="" />
-      {parts.filter((n) => n !== line)}
+      <Sun cy={21} r={17.5} />
+      {!wet && sea}
+      <g transform={down ? `translate(0 ${down})` : undefined}>
+        {parts.filter((n) => n !== line && !(down && isWave(n)))}
+      </g>
+      {wet && sea}
     </svg>
   );
 }

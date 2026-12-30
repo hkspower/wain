@@ -16,8 +16,8 @@ class AddScreen extends StatelessWidget {
 
   static const promises = [
     'مجاناً بالكامل — ما نطلب رسوم ولا اشتراك.',
-    'بدون حساب، وتكتب أربع خانات بس — الباقي اختياري ونكمّله إحنا.',
-    'مكانك يطلع في البحث وعلى الخريطة مثل باقي الأماكن.',
+    'بدون حساب، وأربع خانات بس — والباقي نكمّله إحنا.',
+    'مكانك يطلع بالبحث وعلى الخريطة بعد ما نراجعه.',
   ];
 
   @override
@@ -35,7 +35,7 @@ class AddScreen extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: WainColors.palm500.withValues(alpha: 0.12),
+                  color: WainColors.sun300,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
@@ -43,7 +43,7 @@ class AddScreen extends StatelessWidget {
                   style: wainText(
                     WainText.xs,
                     weight: FontWeight.w600,
-                    color: WainColors.palm700,
+                    color: WainColors.ink900,
                   ),
                 ),
               ),
@@ -51,7 +51,7 @@ class AddScreen extends StatelessWidget {
               Semantics(
                 header: true,
                 child: Text(
-                  'سجّل مكانك في وين',
+                  'سجّل مكانك في «وين»',
                   style: wainText(
                     WainText.s4xl,
                     weight: FontWeight.w700,
@@ -61,7 +61,7 @@ class AddScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'عندك مطعم أو كافيه أو محل في الكويت؟ ضيفه على خريطة وين ووصّله للناس اللي يسألون «وين نروح اليوم؟».',
+                'عندك مطعم أو كافيه أو محل في الكويت؟ ضيفه على خريطة «وين» ووصّله للناس اللي يسألون «وين نروح؟».',
                 style: wainText(
                   WainText.base,
                   color: WainColors.ink500,
@@ -105,16 +105,15 @@ class AddScreen extends StatelessWidget {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: WainColors.sun50,
+                  color: WainColors.sun100,
                   borderRadius: BorderRadius.circular(WainRadius.s2xl),
-                  border: Border.all(color: WainColors.sun300),
                 ),
                 child: Text(
-                  'التسجيل مو موصول بقاعدة البيانات بعد، فما نقدر نستقبل طلبك من التطبيق الحين.',
+                  'التسجيل للحين من الموقع بس. اضغط الزر وكمّل هناك.',
                   style: wainText(
                     WainText.sm,
                     weight: FontWeight.w600,
-                    color: WainColors.sun900,
+                    color: WainColors.ink900,
                   ),
                 ),
               ),
@@ -124,6 +123,7 @@ class AddScreen extends StatelessWidget {
                   Uri.parse('https://www.wainkw.com/add/'),
                   mode: LaunchMode.externalApplication,
                 ),
+                style: secondaryButton(),
                 child: const Text('افتح صفحة التسجيل في الموقع'),
               ),
             ],
