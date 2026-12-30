@@ -99,7 +99,8 @@ SCALE = """
       /* the ring round what the keyboard is on: amber wherever the ground is black */
       --ring: var(--text);
     }
-    @media (max-width: 640px) { :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 20px; } }
+    @media (max-width: 640px) { :root { --side: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 20px; } }
+    @media (min-width: 641px) and (max-width: 1000px) { :root { --side: max(32px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); } }
     @media (max-width: 374px) { :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; } }
 """
 

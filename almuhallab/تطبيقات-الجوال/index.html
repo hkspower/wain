@@ -137,7 +137,10 @@
       --fast: .18s; --slow: .3s; --ease: cubic-bezier(.2, .7, .3, 1);
       --ring: var(--text); }
     @media (max-width: 640px) {
-      :root { --side: max(20px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 20px; }
+      :root { --side: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 20px; }
+    }
+    @media (min-width: 641px) and (max-width: 1000px) {
+      :root { --side: max(32px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
     }
     @media (max-width: 374px) {
       :root { --side: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --in: 16px; }
@@ -370,6 +373,11 @@
       main { padding-bottom: 56px; }
       .block { margin-top: 56px; }
       .hero { padding-top: 24px; }
+      @media (max-height: 700px) {
+        .hero { padding-top: 16px; }
+        .hero h1 { font-size: clamp(36px, 9.6vw, 60px); }
+        .hero .lead { margin-top: 4px; }
+      }
       .hero .lead { margin-top: 8px; }
       .send { font-size: var(--t-lead); }
       .base .wide { display: none; }

@@ -1155,7 +1155,7 @@ def home_checks(pg):
     # services' own five columns. A row's pictures are one height, each is sharp on a phone and on
     # a desk, and the seven drawings are drawn to one size
     kept = pg.viewport_size
-    for w, places in ((1280, [[401, 607], [607, 401], [401, 607]]), (800, [[294, 446], [446, 294], [294, 446]]), (390, [[350]] * 6)):
+    for w, places in ((1280, [[401, 607], [607, 401], [401, 607]]), (800, [[287, 437], [437, 287], [287, 437]]), (390, [[342]] * 6)):
         pg.set_viewport_size({"width": w, "height": 900}); pg.wait_for_timeout(150)
         got = pg.evaluate("""() => { const rows = {}; let soft = 9;
           document.querySelectorAll('.work img').forEach(i => { const r = i.getBoundingClientRect(); (rows[Math.round(r.top)] ??= []).push([Math.round(r.width), Math.round(r.height)]); soft = Math.min(soft, i.naturalWidth / r.width); });
@@ -2966,12 +2966,12 @@ def alignment_checks(br):
       return out;
     }"""
     pages = [
-        ("company", "index.html", 20, (390, 800, 1000, 1001, 1280), {
+        ("company", "index.html", 24, (390, 800, 1000, 1001, 1280), {
             "masthead": "header > *", "hero": ".hero .inner > *", "services": ".svcs", "businesses": ".works", "figures": ".stats",
             "questions": ".asked > *", "the end": "footer > *", "its map": ".fcols > *"}),
-        ("portal", "nokhatha.html", 20, (390, 800, 1280), {
+        ("portal", "nokhatha.html", 24, (390, 800, 1280), {
             "masthead": "header > *", "claim and list": "#page-home > *", "section": "#page-home", "footer": "footer .foot > *"}),
-        ("tools", "nizam.html", 20, (390, 800, 1280), {
+        ("tools", "nizam.html", 24, (390, 800, 1280), {
             "masthead": "header > *", "section": "#tab-position"}),
     ]
     for label, page, phone, widths, sels in pages:
@@ -2984,7 +2984,8 @@ def alignment_checks(br):
                 got = p.evaluate(EDGES, sels)
             finally:
                 c.close()
-            want = phone if w <= 640 else (w - min(1020, w - 48)) / 2
+            side = 32 if 640 < w <= 1000 else 24     # the side margin: 24 on phones, 32 on tablets, 24 on a desk
+            want = phone if w <= 640 else (w - min(1020, w - 2 * side)) / 2
             for name, edge in got.items():
                 if edge is None or abs(edge[0] - want) > 1 or abs(edge[1] - (w - want)) > 1:
                     bad.append(f"{w}px {name} {edge}")
@@ -3508,7 +3509,7 @@ def topbar_checks(br):
           len(m["rows"]) == 5 and m["order"] == sorted(m["order"]) and m["low"] < 844, str(m))
     check(S, "the menu's section being read is in amber", m["here"] == ["كيف نعمل"], str(m["here"]))
     # its lines begin 4 of its 24 units in from its box, and it is the lines that are seen
-    check(S, "the menu's icon ends on the page's own edge", abs(m["icon"] + 4 * 28 / 24 - 20) <= 1.5, f'{m["icon"]}px')
+    check(S, "the menu's icon ends on the page's own edge", abs(m["icon"] + 4 * 28 / 24 - 24) <= 1.5, f'{m["icon"]}px')
     clear = {}
     for w in (320, 360, 390, 430):
         p.set_viewport_size({"width": w, "height": 844}); p.wait_for_timeout(120)
