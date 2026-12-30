@@ -14,19 +14,10 @@ import { inKuwait, parseCoordinate, submitBusiness, type SubmissionInput } from 
 import { fieldClass, hintClass, labelClass } from "@/lib/form-classes";
 import { backendEnabled } from "@/lib/backend";
 import { haptic } from "@/lib/haptics";
-import { myLocation } from "@/lib/my-location";
 
 const field = fieldClass;
 const label = labelClass;
 const hint = hintClass;
-
-/** A panel of the form. Its title is inside it, as on every other panel: a
- *  `legend` sits in the fieldset's own border unless it is floated, which cut a
- *  notch in the top of all four. What follows the title clears the float.
- *  `min-w-0`: a fieldset never goes narrower than what it holds, and with large
- *  letters the map's buttons pushed the whole page 52px sideways. */
-const PANEL = "min-w-0 rounded-3xl border border-line bg-white p-4 shadow-xs sm:p-5 [&>legend+*]:clear-both";
-const TITLE = "float-start mb-3 w-full font-display text-lg font-semibold text-ink-900";
 
 const EMPTY: SubmissionInput = {
   name: "", nameAr: "", category: "restaurants", areaAr: "", addressAr: "",
@@ -102,7 +93,7 @@ function validate(v: SubmissionInput): Errors {
   // the database enforces the same box, and a rejection there is opaque.
   if (v.lat !== null || v.lng !== null) {
     if (v.lat === null || v.lng === null) e.lat = "نبي خط الطول والعرض مع بعض.";
-    else if (!inKuwait(v.lat, v.lng)) e.lat = "هالنقطة مو داخل الكويت. حدّد مكانك من الخريطة تحت.";
+    else if (!inKuwait(v.lat, v.lng)) e.lat = "الإحداثيات هذي مو داخل الكويت.";
   }
   return e;
 }
@@ -123,15 +114,22 @@ export default function AddBusinessClient() {
     setErrors((p) => ({ ...p, [k]: undefined }));
   };
 
-  const [noPlace, setNoPlace] = useState("");
-  async function fromMe() {
-    setNoPlace("");
+  function useMyLocation() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
     setLocating(true);
-    const at = await myLocation();
-    setLocating(false);
-    if (typeof at === "string") return setNoPlace(at);
-    setV((p) => ({ ...p, ...at }));
-    setErrors((p) => ({ ...p, lat: undefined }));
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setV((p) => ({
+          ...p,
+          lat: +pos.coords.latitude.toFixed(5),
+          lng: +pos.coords.longitude.toFixed(5),
+        }));
+        setErrors((p) => ({ ...p, lat: undefined }));
+      },
+      () => setLocating(false),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -158,7 +156,7 @@ export default function AddBusinessClient() {
       const draftId = newDraftId();
       const total = (logo ? 1 : 0) + photos.length;
       let done_ = 0;
-      const step = () => setUploading(`نرفع الصور… ${toArabicDigits(++done_)} من ${toArabicDigits(total)}`);
+      const step = () => setUploading(`نرفع الصور… ${++done_}/${total}`);
 
       if (logo) {
         const r = await uploadPending(draftId, "logo", logo.file);
@@ -186,19 +184,19 @@ export default function AddBusinessClient() {
       <div className="rounded-3xl border border-line bg-white p-4 sm:p-5 text-center shadow-xs">
         <span
           aria-hidden="true"
-          className="mx-auto grid size-14 place-items-center rounded-full bg-palm-600 text-white"
+          className="mx-auto grid size-14 place-items-center rounded-2xl bg-palm-500/12 text-palm-600"
         >
           <IconCheck className="size-8" />
         </span>
         <h2 className="mt-4 font-display text-2xl font-bold text-ink-900">وصلنا طلبك</h2>
         <p className="mx-auto mt-2 max-w-md text-ink-500">
-          بنراجع «{v.nameAr.trim()}» ونضيفه على خريطة «وين». إذا احتجنا شي بنراسلك على{" "}
+          بنراجع «{v.nameAr.trim()}» ونضيفه على خريطة وين. إذا احتجنا شي بنراسلك على{" "}
           <span dir="ltr" className="font-semibold text-ink-700">{v.contactEmail.trim()}</span>.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             href="/explore"
-            className="inline-flex min-h-11 items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+            className="inline-flex min-h-tap items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-800"
           >
             شوف الأماكن
           </Link>
@@ -216,7 +214,7 @@ export default function AddBusinessClient() {
               setUploading("");
               setDone(false);
             }}
-            className="inline-flex min-h-11 items-center rounded-xl border border-line-control bg-white px-5 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+            className="inline-flex min-h-tap items-center rounded-xl border border-line-control bg-white px-5 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
           >
             سجّل مكان ثاني
           </button>
@@ -228,14 +226,15 @@ export default function AddBusinessClient() {
   return (
     <form onSubmit={onSubmit} noValidate className="measure space-y-4">
       {!backendEnabled && (
-        <p className="rounded-2xl bg-sun-100 px-4 py-3 text-sm font-semibold text-ink-900">
-          التسجيل مو شغّال الحين. جرّب بعدين.
+        <p className="rounded-2xl border border-sun-300 bg-sun-50 px-4 py-3 text-sm font-semibold text-sun-900">
+          التسجيل مو موصول بقاعدة البيانات بعد، فالزر ما بيرسل شي. لو تشوف هذي
+          الرسالة على الموقع، خبّرنا.
         </p>
       )}
 
       {/* ---- the business -------------------------------------------- */}
-      <fieldset className={PANEL}>
-        <legend className={TITLE}>
+      <fieldset className="rounded-2xl border border-line bg-white p-4 shadow-xs">
+        <legend className="px-2 font-display text-lg font-semibold text-ink-900">
           معلومات المكان
         </legend>
 
@@ -279,13 +278,13 @@ export default function AddBusinessClient() {
                 role="radio"
                 aria-checked={v.category === c.id}
                 onClick={() => { haptic("tap"); set("category", c.id as CategoryId); }}
-                className={`flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${
+                className={`flex min-h-tap items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${
                   v.category === c.id
                     ? "bg-ink-900 text-white"
                     : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
                 }`}
               >
-                <CategoryIcon name={c.icon} className={`icon-pop size-5 ${v.category === c.id ? "" : "text-ink-900"}`} />
+                <CategoryIcon name={c.icon} className="icon-pop size-4" />
                 {c.ar}
               </button>
             ))}
@@ -307,7 +306,7 @@ export default function AddBusinessClient() {
 
           <div>
             <span className={label}>مستوى الأسعار</span>
-            <div className="flex flex-wrap gap-2 whitespace-nowrap" role="radiogroup" aria-label="مستوى الأسعار">
+            <div className="flex gap-2" role="radiogroup" aria-label="مستوى الأسعار">
               {([1, 2, 3] as const).map((n) => (
                 <button
                   key={n}
@@ -316,7 +315,7 @@ export default function AddBusinessClient() {
                   aria-checked={v.priceLevel === n}
                   onClick={() => { haptic("tap"); set("priceLevel", n); }}
                   aria-label={`مستوى السعر ${toArabicDigits(n)} من ٣`}
-                  className={`flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition ${
+                  className={`flex min-h-tap flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition ${
                     v.priceLevel === n
                       ? "bg-ink-900 text-white"
                       : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
@@ -354,7 +353,7 @@ export default function AddBusinessClient() {
           />
           {errors.taglineAr
             ? <p className="mt-1 text-xs font-semibold text-coral-700">{errors.taglineAr}</p>
-            : <p className={hint}>اختياري — يطلع تحت اسم مكانك بالقائمة. إذا تركته نكتبه إحنا.</p>}
+            : <p className={hint}>اختياري — هذا اللي يطلع تحت اسم المكان في القائمة، وإذا تركته نكتبه لك.</p>}
         </div>
 
         <div className="mt-4">
@@ -362,24 +361,24 @@ export default function AddBusinessClient() {
           <textarea
             id="f-desc" rows={4} maxLength={1200} className={field} value={v.descriptionAr}
             onChange={(e) => set("descriptionAr", e.target.value)}
-            placeholder="شنو يميّز مكانك؟ ومتى أحلى وقت له؟"
+            placeholder="شنو يميّز مكانك؟ وش أحلى وقت للزيارة؟"
           />
           <p className={hint}>اختياري — بس يساعدنا نكتب صفحة أحلى لمكانك.</p>
         </div>
 
         <div className="mt-4">
-          <label htmlFor="f-bio" className={label}>نبذة بكلامك</label>
+          <label htmlFor="f-bio" className={label}>نبذة بكلامكم</label>
           <textarea
             id="f-bio" rows={3} maxLength={800} className={field} value={v.bioAr}
             onChange={(e) => set("bioAr", e.target.value)}
             placeholder="من متى فتحتوا؟ شنو قصّة المكان؟"
           />
           <p className={hint}>
-            تطلع بصفحتك بكلامك أنت. والوصف اللي فوق نرتّبه إحنا.
+            هذي تنكتب باسمكم في الصفحة — الوصف اللي فوق نكتبه إحنا.
           </p>
         </div>
 
-        <div className="mt-4">
+        <div>
           <label htmlFor="f-products" className={label}>المنتجات والخدمات</label>
           <textarea
             id="f-products" rows={4} className={field}
@@ -388,14 +387,14 @@ export default function AddBusinessClient() {
             placeholder={"قهوة مختصة\nحلويات فرنسية\nتوصيل داخل الكويت"}
           />
           <p className={hint}>
-            كل منتج أو خدمة بسطر، لين ٢٠ سطر. تطلع بصفحتك بعد ما نراجعها.
+            سطر لكل منتج أو خدمة — تطلع على صفحتكم بعد الاعتماد. لين ٢٠ سطر.
           </p>
         </div>
       </fieldset>
 
       {/* ---- brand and photos ------------------------------------------ */}
-      <fieldset className={PANEL}>
-        <legend className={TITLE}>
+      <fieldset className="rounded-2xl border border-line bg-white p-4 shadow-xs">
+        <legend className="px-2 font-display text-lg font-semibold text-ink-900">
           الشعار والصور
         </legend>
         <MediaUploader
@@ -408,8 +407,8 @@ export default function AddBusinessClient() {
       </fieldset>
 
       {/* ---- where ----------------------------------------------------- */}
-      <fieldset className={PANEL}>
-        <legend className={TITLE}>
+      <fieldset className="rounded-2xl border border-line bg-white p-4 shadow-xs">
+        <legend className="px-2 font-display text-lg font-semibold text-ink-900">
           وين مكانه بالضبط؟
         </legend>
 
@@ -441,18 +440,19 @@ export default function AddBusinessClient() {
           </div>
           <button
             type="button"
-            onClick={fromMe}
+            onClick={useMyLocation}
             disabled={locating}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-900 transition hover:border-ink-900 disabled:opacity-60"
+            className="inline-flex min-h-tap items-center justify-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 disabled:opacity-60"
           >
             <IconLocate className="size-4" />
             {locating ? "نحدّد موقعك…" : "خذها من موقعي"}
           </button>
         </div>
-        {errors.lat || noPlace
-          ? <p role="alert" className="mt-1 text-xs font-semibold text-coral-700">{errors.lat || noPlace}</p>
+        {errors.lat
+          ? <p className="mt-1 text-xs font-semibold text-coral-700">{errors.lat}</p>
           : <p className={hint}>
-              اختياري. إذا ما حدّدتها، نحدّدها إحنا من العنوان.
+              اختياري. أسهل طريقة: اضغط على الخريطة تحت على مكانك بالضبط.
+              بدونها بنحددها بأنفسنا من العنوان.
             </p>}
 
         <div className="mt-4">
@@ -469,8 +469,8 @@ export default function AddBusinessClient() {
       </fieldset>
 
       {/* ---- contact ---------------------------------------------------- */}
-      <fieldset className={PANEL}>
-        <legend className={TITLE}>
+      <fieldset className="rounded-2xl border border-line bg-white p-4 shadow-xs">
+        <legend className="px-2 font-display text-lg font-semibold text-ink-900">
           التواصل
         </legend>
 
@@ -481,24 +481,21 @@ export default function AddBusinessClient() {
               onChange={(e) => set("phone", e.target.value)} placeholder="+965 …" />
           </div>
           <div>
-            <label htmlFor="f-insta" className={label}>انستقرام</label>
+            <label htmlFor="f-insta" className={label}>إنستقرام</label>
             <input id="f-insta" dir="ltr" className={field} value={v.instagram} maxLength={80}
               onChange={(e) => set("instagram", e.target.value)} placeholder="@deeracafe" />
           </div>
           <div>
-            <label htmlFor="f-web" className={label}>الموقع على النت</label>
+            <label htmlFor="f-web" className={label}>الموقع</label>
             <input id="f-web" dir="ltr" className={field} value={v.website} maxLength={200}
               onChange={(e) => set("website", e.target.value)} placeholder="https://…" />
           </div>
         </div>
 
-        {/* The box is the panel's width and the line inside it is capped. */}
-        <div className="mt-5 rounded-2xl bg-sand-100 px-4 py-3 text-xs text-ink-600">
-          <p>
-            اللي تحت لنا بس: عشان نرد عليك ونتأكد إنك صاحب المكان.
-            ما يطلع على الموقع أبداً.
-          </p>
-        </div>
+        <p className="mt-5 rounded-2xl bg-sand-100 px-4 py-3 text-xs text-ink-600">
+          بيانات التواصل تحت هذي لنا بس — عشان نرد عليك ونتأكد إنك صاحب المكان.
+          ما تظهر على الموقع أبداً.
+        </p>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <div>
@@ -522,7 +519,7 @@ export default function AddBusinessClient() {
             {errors.contactEmail && <p className="mt-1 text-xs font-semibold text-coral-700">{errors.contactEmail}</p>}
           </div>
           <div>
-            <label htmlFor="f-cphone" className={label}>رقم تلفونك</label>
+            <label htmlFor="f-cphone" className={label}>تلفونك</label>
             <input id="f-cphone" dir="ltr" className={field} value={v.contactPhone} maxLength={40}
               onChange={(e) => set("contactPhone", e.target.value)} />
           </div>
@@ -539,14 +536,14 @@ export default function AddBusinessClient() {
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink-900 px-6 font-display text-base font-semibold text-white transition hover:bg-ink-700 disabled:opacity-60"
+          className="inline-flex min-h-tap items-center gap-2 rounded-xl bg-ink-900 px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-ink-800 disabled:opacity-60"
         >
-          <IconSparkle className="size-5" />
+          <IconSparkle className="size-4" />
           {uploading || (busy ? "نرسل الطلب…" : "سجّل مكاني — مجاناً")}
         </button>
         <p className="flex items-center gap-1.5 text-xs text-ink-500">
-          <IconPinSolid className="size-3.5 text-coral-600" />
-          نراجع كل طلب قبل ما ننشره على الخريطة.
+          <IconPinSolid className="size-3.5 text-coral-600/70" />
+          نراجع كل طلب قبل ما ينشر على الخريطة.
         </p>
       </div>
     </form>

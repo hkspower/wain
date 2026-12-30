@@ -19,9 +19,8 @@ import type { Phase } from "@/components/WainAiCall";
  *
  * This used to be the button as well, floating over the corner of every page.
  * The button moved into the /search box, then — 1 October, asked for one way
- * to call her — to a page of its own, her call centre since 23 December, and
- * since 7 October سالم's header carries his (`ShouqCallButton`,
- * `ShouqCenter.tsx`, `SalemChat.tsx`).
+ * to call her — to /find alone, and since 7 October سالم's header carries his
+ * (`ShouqCallButton`, `FindChoice.tsx`, `SalemChat.tsx`).
  *
  * What stays here is only what has to outlive a route change. `open_place` is
  * a route change, and the `<elevenlabs-convai>` element is created

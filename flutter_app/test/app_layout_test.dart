@@ -67,7 +67,7 @@ void main() {
     expect(box.left, greaterThanOrEqualTo(0));
     expect(box.right, lessThanOrEqualTo(390));
     // The page itself did not move to show it.
-    expect(t.getTopLeft(find.text('أماكن الكويت')).dy, greaterThan(_top));
+    expect(t.getTopLeft(find.text('استكشف الكويت')).dy, greaterThan(_top));
     expect(t.takeException(), isNull);
   });
 
@@ -150,10 +150,10 @@ void main() {
 
   testWidgets('Explore and Search still start under the clock', (t) async {
     await open(t, '/explore');
-    expect(t.getTopLeft(find.text('أماكن الكويت')).dy, greaterThan(_top));
+    expect(t.getTopLeft(find.text('استكشف الكويت')).dy, greaterThan(_top));
     await t.pumpWidget(const SizedBox());
     await open(t, '/search');
-    expect(t.getTopLeft(find.text('دوّر بدليل وين')).dy, greaterThan(_top));
+    expect(t.getTopLeft(find.text('دوّر في وين')).dy, greaterThan(_top));
   });
 
   // No screen is dark any more, so none has to be drawn up to the edge.

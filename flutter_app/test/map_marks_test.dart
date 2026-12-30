@@ -88,26 +88,6 @@ void main() {
       ]);
       expect([for (final x in m) x.pin], [true, false]);
     });
-
-    test('a place whose point is under the head of the one being pointed at is '
-        'a dot: a pin with its tip covered points at nothing', () {
-      const spots = [Spot(Offset(100, 100)), Spot(Offset(118, 42))];
-      final m = layMarks(spots, active: 0, grown: kPinGrown);
-      expect([for (final x in m) x.pin], [true, false]);
-    });
-
-    test('a pin that would hide another place\'s dot, under its head or its '
-        'tail, is a dot itself; only the one being pointed at is not', () {
-      final h = headOf(const Spot(Offset(100, 100)));
-      final over = [
-        const Spot(Offset(100, 100)),
-        Spot(h.at + const Offset(6, -5)),
-      ];
-      expect([for (final m in layMarks(over)) m.pin], [false, true]);
-      const tail = [Spot(Offset(100, 100)), Spot(Offset(104, 89))];
-      expect([for (final m in layMarks(tail)) m.pin], [false, true]);
-      expect(layMarks(over, active: 0).first.pin, isTrue);
-    });
   });
 
   group('who is named', () {
@@ -192,16 +172,6 @@ void main() {
         expect(at(const Offset(400, 400)), isNull);
       },
     );
-
-    test('on the place already picked: that place, and no crowd', () {
-      // Its pin's head stands 30px over the finger that is still on its point.
-      final picked = [
-        for (final (i, m) in marks.indexed) i == 3 ? const Mark(pin: true) : m,
-      ];
-      final again = markAt(spots, picked, const Offset(212, 199), active: 3);
-      expect(again?.i, 3);
-      expect(again?.crowd, isEmpty);
-    });
   });
 
   final f =

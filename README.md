@@ -35,23 +35,21 @@ so there is no `npm start`: serve `out/` with any static server that maps
 src/
 ├── app/
 │   ├── layout.tsx            # Root layout
-│   ├── page.tsx              # /, and /explore, /search and /map: one screen (components/app)
-│   ├── places/[slug]/        # Place pages (statically generated); from a list they open as a sheet over it
-│   ├── callcenter/ salem/    # شوق's call centre and سالم's chat
+│   ├── page.tsx              # Landing page
+│   ├── explore/              # Search + category filters
+│   ├── places/[slug]/        # Place detail pages (statically generated)
 │   ├── about/                # About Wain
 │   ├── not-found.tsx         # 404 page
 │   └── globals.css           # Tailwind theme (brand & sand palettes)
 ├── components/
-│   ├── app/                  # The one screen: the list, the search, the map, the place sheet
 │   └── PlaceCard.tsx
 └── lib/
-    ├── places.ts             # Place data, categories, and helpers
-    └── search.ts             # The search, which شوق and سالم answer from too
+    └── places.ts             # Place data, categories, and helpers
 ```
 
 ## Adding a place
 
-Add an entry to the `places` array in `src/lib/places.ts` — the list, the category filters, the map, and a statically generated page at `/places/<slug>` all pick it up automatically.
+Add an entry to the `places` array in `src/lib/places.ts` — the explore page, category filters, and a statically generated detail page at `/places/<slug>` all pick it up automatically.
 
 ---
 

@@ -6862,35 +6862,5 @@ The owner chose to switch off the live ElevenLabs calls («Live call widget»), 
 ## React #418 was one late script file — 22 December, night (in the repository; not deployed)
 
 - It came up a handful of times in the suites, on four pages, never twice in the same place, and looked random. It is not: **hold back one script file by 60ms and 8 of 11 pages throw it**, and React draws the whole page again. That is any phone on a weak line.
-- The cause is in the React that Next 15 carries (August 2025; 15.5.28 has the same): pausing on an element whose child is in a file not yet here, it tries again from the element's first child. React 19.3 fixed it, and so has Next 16, which costs every page 29K more. `scripts/patch-next.mjs` (it was `patch-react.mjs`) puts React's own lines in, first thing in `npm run build`, and stops the build if Next's copy is neither the old code nor the fixed one. **Delete that step when Next moves to 16.**
+- The cause is in the React that Next 15 carries (August 2025; 15.5.28 has the same): pausing on an element whose child is in a file not yet here, it tries again from the element's first child. React 19.3 fixed it, and so has Next 16, which costs every page 29K more. `scripts/patch-react.mjs` puts React's own lines in, first thing in `npm run build`, and stops the build if Next's copy is neither the old code nor the fixed one. **Delete that step when Next moves to 16.**
 - `tests/late-scripts.test.mjs` (in `test:hangout`) holds back each file of each page in turn. Ruled out on the way, each with nothing found: first visits on a slowed processor, the page itself arriving in two parts, and return visits with a full cache on a busy machine.
-
-## The new logo and شوق's own voice — 22 December, night (in the repository; not deployed)
-
-- **The logo** is the owner's set: «وين» with a map pin for its first letter. Masters in `brand-source/logo/`, the old mark in `brand-source/previous-logo/`; `WainLogo.tsx` draws his two shapes. Android's icon is his vector: do not run flutter_launcher_icons again, it writes a blurred copy over it.
-- **The voice** is recorded, in one voice (Maryam, `docs/voice.md`). A line is found by its words, so **changing a sentence in `voice-lines.ts`, or a place's name, area or best time, drops its recording** and the phone's voice says it. 105 of the 127 are left: 22 were retired on 23 December because the facts in them were wrong or the place had closed.
-- **Sending the finished recordings back for transcription was quoted at 92 credits and charged 1,502.** Do not do it for the whole set.
-
-## The 23 December rebuild (in the repository; not deployed)
-
-The owner's list, sent three times that day: one page, a new look and font, chat, call centre, icons, map, search, text, and what شوق knows. Each part has its own document; this is what bites.
-
-- **One screen** (`src/components/app/`). The home page, `/explore/`, `/search/` and `/map/` are one app: `AppFrame` in the root layout mounts `WainApp`, moving between them is `pushState` with no page load, and a place opened from it is a sheet over it (`PlaceSheet`) with the place's own page inside. A place opened from a link is still a page by itself, and carries none of the app's script.
-- **The history is numbered** (`src/lib/steps.ts`). Every entry has its own number, a place's says which entry it was opened over, and the phone's search sheet has a step of its own. × and Back read the entry on the screen. Counting address changes drifted, and left a dark dead screen or put the visitor out of the site.
-  - A window calls its popstate listeners in the order they were added: ask `onBack()` where Back came from, not a listener of your own.
-  - Do not write the address and then call `history.go()`: Next writes the address again a moment later, onto the entry you went back to.
-  - `scrollBack` (`src/lib/scroll-back.ts`) puts a reader back where they were, trying again until the page is tall enough. Typing in a box that sticks to the top scrolls the page under it, so the list's place is held while the sheet is open.
-- **Playwright's `tap()` scrolls the page first**, by hundreds of pixels when the thing tapped is in a bar that sticks. A check about where the page is must use `touchscreen.tap` at the thing's own place.
-- **`next/dynamic` with the import handed to it as a variable loses the script from the page's HTML.** Write the `import()` inside the call.
-- **Still maps** need `key={embedUrl(f)}`: one iframe sent from area to area adds a step to the browser's history each time.
-- **The phone's own weight:** what only a computer draws (the map beside the list) is loaded where it is drawn (`useLate`), or every phone pays for it. Keep an eye on `audit:js`: 178K a page.
-- **The look** is «Sun and sea», in Rubik: black is written and pressed, sun is chosen, sea is water and the one big box, red is the logo and the map's pins, green places a call. `src/app/theme.css` says which is which; no page has a colour of its own.
-- **Icons** are two families (`docs/icons.md`): outlines from `icons.tsx` and `icons-rare.tsx`, and two-colour ones for categories and facts. The tab you are on draws its icon solid (`icons-tabs.tsx`; the app's `…solid`).
-- **The map** draws every place all the time: a pin where there is room, a red dot where there is not (`map-marks.ts`, `docs/maps.md`). No numbers in bubbles. A chosen pin stands on a ring of sun round the point it names.
-- **Places that have closed** carry `closed` in `places.ts`: found by name, with that sentence, and never offered. Six had closed, one of them in 2016. A row from the database has no column for it, so `usePlaces` takes it from the built-in place. The app's `openPlaces` is the same rule.
-- **What is known about a place** is in `data/place-facts.json`, `cafes.json` and `trends.json`, each entry with its source and the month it was checked; `npm run place-facts` writes the modules. What two sources did not agree on is left out. `trends.json` goes stale by itself: entries carry their dates, and past ones are not shown.
-- **45 of the 52 pins were wrong**, 29 by more than a kilometre. They were checked against two maps.
-- **Answers that are not «where»** («متى يفتح…», «كافيه هادي», «شنو صاير بالكويت») come from `told.ts`: شوق says one and /search draws its rows (`Told.tsx`); سالم answers the same in his chat.
-- **`scripts/patch-next.mjs`** holds two fixes to Next 15's own files: the late script, and a dropped request that sent the visitor to a page of raw code.
-- **Letters at 200%** were tried on every page of the app: sizes written in rem grow the picture and the pin along with the words. What has to keep its size is in px or `cqw`.
-- **The app** (`flutter_app/`) has the look, the font, the icons, the same four tabs, the map, the facts on a place's page and the closed places. Its list, شوق's centre and سالم's short answers are still the old screens.

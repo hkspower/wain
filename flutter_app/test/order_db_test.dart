@@ -41,11 +41,8 @@ class FakeServer {
     }),
     url: 'https://example.test/api/wain.php',
   );
-  static http.Response json(int status, Object body) => http.Response(
-    jsonEncode(body),
-    status,
-    headers: {'content-type': 'application/json'},
-  );
+  static http.Response json(int status, Object body) =>
+      http.Response(jsonEncode(body), status, headers: {'content-type': 'application/json'});
 }
 
 final at = DateTime(2026, 8, 20, 18, 5);
@@ -65,11 +62,7 @@ TrackedOrder dbOrder() => TrackedOrder(
   lines: const [OrderLine(id: 'm1', nameAr: 'چاي كرك', priceFils: 250, qty: 2)],
 );
 
-Future<OrderStore> pumpPanel(
-  WidgetTester t,
-  Place place,
-  FakeServer server,
-) async {
+Future<OrderStore> pumpPanel(WidgetTester t, Place place, FakeServer server) async {
   t.view.physicalSize = const Size(780, 2400);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -114,11 +107,7 @@ Future<void> pumpApp(WidgetTester t, String location, OrderStore store) async {
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
   await t.pumpWidget(
-    WainApp(
-      state: AppState.ephemeral(),
-      initialLocation: location,
-      orderStore: store,
-    ),
+    WainApp(state: AppState.ephemeral(), initialLocation: location, orderStore: store),
   );
   await t.pump(const Duration(milliseconds: 400));
 }
@@ -128,128 +117,82 @@ void main() {
   tearDown(() => debugTileUrl = null);
   final tea = getPlace('mubarakiya-tea-houses')!;
 
-  test(
-    'the switch: unset is the live endpoint, «none» is off, a URL is itself',
-    () {
-      expect(resolveBackendUrl(''), 'https://www.wainkw.com/api/wain.php');
-      expect(resolveBackendUrl('none'), '');
-      expect(resolveBackendUrl(' NONE '), '');
-      expect(
-        resolveBackendUrl('http://10.0.2.2:4221/api/wain.php'),
-        'http://10.0.2.2:4221/api/wain.php',
-      );
-    },
-  );
+  test('the switch: unset is the live endpoint, «none» is off, a URL is itself', () {
+    expect(resolveBackendUrl(''), 'https://www.wainkw.com/api/wain.php');
+    expect(resolveBackendUrl('none'), '');
+    expect(resolveBackendUrl(' NONE '), '');
+    expect(resolveBackendUrl('http://10.0.2.2:4221/api/wain.php'), 'http://10.0.2.2:4221/api/wain.php');
+  });
 
-  test(
-    'the channel: db with a back end, WhatsApp without — and never both',
-    () {
-      final server = FakeServer();
-      final withApi = OrderStore.ephemeral(api: server.api);
-      final noApi = OrderStore.ephemeral(backend: false);
-      final menuOnly = withMenu(tea);
-      final withNumber = withMenu(tea, whatsapp: '51234567');
-      expect(withApi.channelFor(withNumber), 'db');
-      expect(
-        withApi.channelFor(menuOnly),
-        'db',
-        reason: 'a menu is enough on the board',
-      );
-      expect(withApi.channelFor(tea), isNull, reason: 'no menu, no panel');
-      expect(noApi.channelFor(withNumber), 'whatsapp');
-      expect(
-        noApi.channelFor(menuOnly),
-        isNull,
-        reason: 'a menu with nowhere to go',
-      );
-    },
-  );
+  test('the channel: db with a back end, WhatsApp without — and never both', () {
+    final server = FakeServer();
+    final withApi = OrderStore.ephemeral(api: server.api);
+    final noApi = OrderStore.ephemeral(backend: false);
+    final menuOnly = withMenu(tea);
+    final withNumber = withMenu(tea, whatsapp: '51234567');
+    expect(withApi.channelFor(withNumber), 'db');
+    expect(withApi.channelFor(menuOnly), 'db', reason: 'a menu is enough on the board');
+    expect(withApi.channelFor(tea), isNull, reason: 'no menu, no panel');
+    expect(noApi.channelFor(withNumber), 'whatsapp');
+    expect(noApi.channelFor(menuOnly), isNull, reason: 'a menu with nowhere to go');
+  });
 
-  testWidgets(
-    'the panel asks for a phone in db mode and sends the server\'s column names',
-    (t) async {
-      final server = FakeServer();
-      server.plan.add(
-        FakeServer.json(200, {
-          'ok': true,
-          'id': 'x',
-          'status': 'placed',
-          'again': false,
-        }),
-      );
-      final store = await pumpPanel(t, withMenu(tea), server);
-      expect(find.byKey(const ValueKey('order-phone')), findsOneWidget);
-      expect(find.text('أرسل الطلب'), findsOneWidget);
-      expect(find.textContaining('واتساب'), findsNothing);
-      await basket(t);
-      await t.tap(find.byKey(const ValueKey('order-send')));
-      await t.pump();
-      await t.pump();
-      expect(server.requests.length, 1);
-      final r = server.requests.single;
-      expect(r.action, 'order_place');
-      expect(r.body['place_slug'], 'mubarakiya-tea-houses');
-      expect(r.body['customer_phone'], '51234567');
-      expect(r.body['customer_name'], 'سالم');
-      expect(r.body['pickup_at'], '18:30');
-      expect(r.body['total_fils'], 500);
-      expect((r.body['lines'] as List).length, 1);
-      expect((r.body['track_token'] as String).length, 32);
-      expect(
-        RegExp(r'^[0-9a-f-]{36}$').hasMatch(r.body['id'] as String),
-        isTrue,
-      );
-      // Remembered as a db order, placed, with the reference on screen.
-      expect(store.count, 1);
-      expect(store.orders.single.channel, 'db');
-      expect(store.stateOf(store.orders.single.id)?.status, 'placed');
-      expect(find.byKey(const ValueKey('order-placed')), findsOneWidget);
-      expect(find.text('وصل طلبك'), findsOneWidget);
-      expect(
-        find.textContaining(store.orders.single.reference, findRichText: true),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('order-open-wa')), findsNothing);
-    },
-  );
+  testWidgets('the panel asks for a phone in db mode and sends the server\'s column names', (t) async {
+    final server = FakeServer();
+    server.plan.add(FakeServer.json(200, {'ok': true, 'id': 'x', 'status': 'placed', 'again': false}));
+    final store = await pumpPanel(t, withMenu(tea), server);
+    expect(find.byKey(const ValueKey('order-phone')), findsOneWidget);
+    expect(find.text('أرسل الطلب'), findsOneWidget);
+    expect(find.textContaining('واتساب'), findsNothing);
+    await basket(t);
+    await t.tap(find.byKey(const ValueKey('order-send')));
+    await t.pump();
+    await t.pump();
+    expect(server.requests.length, 1);
+    final r = server.requests.single;
+    expect(r.action, 'order_place');
+    expect(r.body['place_slug'], 'mubarakiya-tea-houses');
+    expect(r.body['customer_phone'], '51234567');
+    expect(r.body['customer_name'], 'سالم');
+    expect(r.body['pickup_at'], '18:30');
+    expect(r.body['total_fils'], 500);
+    expect((r.body['lines'] as List).length, 1);
+    expect((r.body['track_token'] as String).length, 32);
+    expect(RegExp(r'^[0-9a-f-]{36}$').hasMatch(r.body['id'] as String), isTrue);
+    // Remembered as a db order, placed, with the reference on screen.
+    expect(store.count, 1);
+    expect(store.orders.single.channel, 'db');
+    expect(store.stateOf(store.orders.single.id)?.status, 'placed');
+    expect(find.byKey(const ValueKey('order-placed')), findsOneWidget);
+    expect(find.text('وصل طلبك'), findsOneWidget);
+    expect(find.textContaining(store.orders.single.reference, findRichText: true), findsOneWidget);
+    expect(find.byKey(const ValueKey('order-open-wa')), findsNothing);
+  });
 
-  testWidgets(
-    'a phone is required in db mode, in the web\'s words, and nothing is sent',
-    (t) async {
-      final server = FakeServer();
-      final store = await pumpPanel(t, withMenu(tea), server);
-      await basket(t, phone: '22345678');
-      await t.tap(find.byKey(const ValueKey('order-send')));
-      await t.pump();
-      expect(find.text('اكتب رقم كويتي صحيح (٨ أرقام).'), findsOneWidget);
-      expect(server.requests, isEmpty);
-      expect(store.count, 0);
-    },
-  );
+  testWidgets('a phone is required in db mode, in the web\'s words, and nothing is sent', (t) async {
+    final server = FakeServer();
+    final store = await pumpPanel(t, withMenu(tea), server);
+    await basket(t, phone: '22345678');
+    await t.tap(find.byKey(const ValueKey('order-send')));
+    await t.pump();
+    expect(find.text('اكتب رقم كويتي صحيح (٨ أرقام).'), findsOneWidget);
+    expect(server.requests, isEmpty);
+    expect(store.count, 0);
+  });
 
-  testWidgets(
-    'a dropped first attempt is sent again with the same id — one order',
-    (t) async {
-      final server = FakeServer();
-      server.plan.add('fail');
-      server.plan.add(
-        FakeServer.json(200, {
-          'ok': true,
-          'id': 'x',
-          'status': 'placed',
-          'again': false,
-        }),
-      );
-      final store = await pumpPanel(t, withMenu(tea), server);
-      await basket(t);
-      await t.tap(find.byKey(const ValueKey('order-send')));
-      await t.pump();
-      await t.pump();
-      expect(server.requests.length, 2);
-      expect(server.requests[0].body['id'], server.requests[1].body['id']);
-      expect(store.count, 1);
-    },
-  );
+  testWidgets('a dropped first attempt is sent again with the same id — one order', (t) async {
+    final server = FakeServer();
+    server.plan.add('fail');
+    server.plan.add(FakeServer.json(200, {'ok': true, 'id': 'x', 'status': 'placed', 'again': false}));
+    final store = await pumpPanel(t, withMenu(tea), server);
+    await basket(t);
+    await t.tap(find.byKey(const ValueKey('order-send')));
+    await t.pump();
+    await t.pump();
+    expect(server.requests.length, 2);
+    expect(server.requests[0].body['id'], server.requests[1].body['id']);
+    expect(store.count, 1);
+  });
 
   // Three tests, not one: a second pumpWidget with the same tree shape reuses
   // the panel's State, and the placed view from the first send stays up.
@@ -279,13 +222,7 @@ void main() {
 
   testWidgets('«invalid» is a refusal in the web\'s words', (t) async {
     final server = FakeServer();
-    server.plan.add(
-      FakeServer.json(422, {
-        'ok': false,
-        'error': 'invalid',
-        'field': 'customer_phone',
-      }),
-    );
+    server.plan.add(FakeServer.json(422, {'ok': false, 'error': 'invalid', 'field': 'customer_phone'}));
     await pumpPanel(t, withMenu(tea), server);
     await basket(t);
     await t.tap(find.byKey(const ValueKey('order-send')));
@@ -294,9 +231,7 @@ void main() {
     expect(find.text('في معلومة مو مضبوطة. راجع الطلب.'), findsOneWidget);
   });
 
-  testWidgets('the host\'s own 404 page is «not available», not a crash', (
-    t,
-  ) async {
+  testWidgets('the host\'s own 404 page is «not available», not a crash', (t) async {
     final server = FakeServer();
     server.plan.add(http.Response('<html>Not Found</html>', 404));
     final store = await pumpPanel(t, withMenu(tea), server);
@@ -308,21 +243,12 @@ void main() {
     expect(find.textContaining('مو متاحة حالياً'), findsOneWidget);
   });
 
-  testWidgets('«طلباتي» reads a db order\'s status back, and shows it', (
-    t,
-  ) async {
+  testWidgets('«طلباتي» reads a db order\'s status back, and shows it', (t) async {
     final server = FakeServer();
-    server.plan.add(
-      FakeServer.json(200, {
-        'ok': true,
-        'order': {
-          'status': 'ready',
-          'ready_at': '2026-08-20T15:20:00Z',
-          'collected_at': null,
-          'cancelled_at': null,
-        },
-      }),
-    );
+    server.plan.add(FakeServer.json(200, {
+      'ok': true,
+      'order': {'status': 'ready', 'ready_at': '2026-08-20T15:20:00Z', 'collected_at': null, 'cancelled_at': null},
+    }));
     final store = OrderStore.ephemeral(api: server.api)
       ..clock = (() => at)
       ..remember(dbOrder());
@@ -334,147 +260,101 @@ void main() {
     expect(find.text('جاهز'), findsOneWidget);
     expect(find.textContaining('طلبك جاهز'), findsOneWidget);
     expect(find.textContaining('واتساب'), findsNothing);
-    expect(
-      find.byKey(const ValueKey('order-cancel-$kId')),
-      findsNothing,
-      reason: 'the food exists',
-    );
+    expect(find.byKey(const ValueKey('order-cancel-$kId')), findsNothing, reason: 'the food exists');
     expect(find.byKey(const ValueKey('order-thread-$kId')), findsNothing);
     expect(tab('طلباتي'), findsOneWidget);
   });
 
-  testWidgets(
-    'when the status cannot be read, the card says so instead of inventing one',
-    (t) async {
-      final server = FakeServer();
-      server.plan.add('fail');
-      final store = OrderStore.ephemeral(api: server.api)
-        ..clock = (() => at)
-        ..remember(dbOrder());
-      await pumpApp(t, '/orders', store);
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.textContaining('ما قدرنا نتأكد'), findsOneWidget);
-      expect(find.text('9A8B7C'), findsOneWidget);
-      expect(find.text('للحين ما جهز'), findsOneWidget);
-    },
-  );
+  testWidgets('when the status cannot be read, the card says so instead of inventing one', (t) async {
+    final server = FakeServer();
+    server.plan.add('fail');
+    final store = OrderStore.ephemeral(api: server.api)
+      ..clock = (() => at)
+      ..remember(dbOrder());
+    await pumpApp(t, '/orders', store);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.textContaining('ما قدرنا نتأكد'), findsOneWidget);
+    expect(find.text('9A8B7C'), findsOneWidget);
+    expect(find.text('بانتظار التجهيز'), findsOneWidget);
+  });
 
-  testWidgets(
-    'cancelling a placed db order asks the server and marks it the customer\'s own',
-    (t) async {
-      final server = FakeServer();
-      server.plan.add(
-        FakeServer.json(200, {
-          'ok': true,
-          'order': {
-            'status': 'placed',
-            'ready_at': null,
-            'collected_at': null,
-            'cancelled_at': null,
-          },
-        }),
-      );
-      server.plan.add(
-        FakeServer.json(200, {'ok': true, 'status': 'cancelled'}),
-      );
-      final store = OrderStore.ephemeral(api: server.api)
-        ..clock = (() => at)
-        ..remember(dbOrder());
-      await pumpApp(t, '/orders', store);
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('للحين ما جهز'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('order-cancel-$kId')));
-      await t.pump();
-      await t.pump();
-      expect(find.textContaining('تبي تلغي الطلب 9A8B7C'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('order-cancel-yes')));
-      await t.pump();
-      await t.pump();
-      final cancel = server.requests
-          .where((r) => r.action == 'order_cancel')
-          .single;
-      expect(cancel.body['token'], kToken);
-      expect(store.orders.single.cancelledByMe, isTrue);
-      expect(find.text('ألغيت الطلب'), findsOneWidget);
-      expect(find.textContaining('المكان ألغى'), findsNothing);
-      expect(find.byKey(const ValueKey('order-cancel-$kId')), findsNothing);
-    },
-  );
+  testWidgets('cancelling a placed db order asks the server and marks it the customer\'s own', (t) async {
+    final server = FakeServer();
+    server.plan.add(FakeServer.json(200, {
+      'ok': true,
+      'order': {'status': 'placed', 'ready_at': null, 'collected_at': null, 'cancelled_at': null},
+    }));
+    server.plan.add(FakeServer.json(200, {'ok': true, 'status': 'cancelled'}));
+    final store = OrderStore.ephemeral(api: server.api)
+      ..clock = (() => at)
+      ..remember(dbOrder());
+    await pumpApp(t, '/orders', store);
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('بانتظار التجهيز'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('order-cancel-$kId')));
+    await t.pump();
+    await t.pump();
+    expect(find.textContaining('تبي تلغي الطلب 9A8B7C'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('order-cancel-yes')));
+    await t.pump();
+    await t.pump();
+    final cancel = server.requests.where((r) => r.action == 'order_cancel').single;
+    expect(cancel.body['token'], kToken);
+    expect(store.orders.single.cancelledByMe, isTrue);
+    expect(find.text('ألغيت الطلب'), findsOneWidget);
+    expect(find.textContaining('المكان ألغى'), findsNothing);
+    expect(find.byKey(const ValueKey('order-cancel-$kId')), findsNothing);
+  });
 
-  testWidgets(
-    'a cancel that is too late says so, and the card follows the server',
-    (t) async {
-      final server = FakeServer();
-      server.plan.add(
-        FakeServer.json(200, {
-          'ok': true,
-          'order': {
-            'status': 'placed',
-            'ready_at': null,
-            'collected_at': null,
-            'cancelled_at': null,
-          },
-        }),
-      );
-      server.plan.add(FakeServer.json(200, {'ok': true, 'status': 'ready'}));
-      server.plan.add(
-        FakeServer.json(200, {
-          'ok': true,
-          'order': {
-            'status': 'ready',
-            'ready_at': '2026-08-20T15:20:00Z',
-            'collected_at': null,
-            'cancelled_at': null,
-          },
-        }),
-      );
-      final store = OrderStore.ephemeral(api: server.api)
-        ..clock = (() => at)
-        ..remember(dbOrder());
-      await pumpApp(t, '/orders', store);
-      await t.pump(const Duration(milliseconds: 100));
-      await t.tap(find.byKey(const ValueKey('order-cancel-$kId')));
-      await t.pump();
-      await t.pump();
-      await t.tap(find.byKey(const ValueKey('order-cancel-yes')));
-      await t.pump();
-      await t.pump();
-      expect(store.orders.single.cancelledByMe, isFalse);
-      expect(find.textContaining('بدأ يجهّز طلبك'), findsOneWidget);
-      expect(find.text('جاهز'), findsOneWidget);
-    },
-  );
+  testWidgets('a cancel that is too late says so, and the card follows the server', (t) async {
+    final server = FakeServer();
+    server.plan.add(FakeServer.json(200, {
+      'ok': true,
+      'order': {'status': 'placed', 'ready_at': null, 'collected_at': null, 'cancelled_at': null},
+    }));
+    server.plan.add(FakeServer.json(200, {'ok': true, 'status': 'ready'}));
+    server.plan.add(FakeServer.json(200, {
+      'ok': true,
+      'order': {'status': 'ready', 'ready_at': '2026-08-20T15:20:00Z', 'collected_at': null, 'cancelled_at': null},
+    }));
+    final store = OrderStore.ephemeral(api: server.api)
+      ..clock = (() => at)
+      ..remember(dbOrder());
+    await pumpApp(t, '/orders', store);
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.byKey(const ValueKey('order-cancel-$kId')));
+    await t.pump();
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('order-cancel-yes')));
+    await t.pump();
+    await t.pump();
+    expect(store.orders.single.cancelledByMe, isFalse);
+    expect(find.textContaining('بدأ يجهّز طلبك'), findsOneWidget);
+    expect(find.text('جاهز'), findsOneWidget);
+  });
 
-  testWidgets('a WhatsApp order next to a db order keeps its own card', (
-    t,
-  ) async {
+  testWidgets('a WhatsApp order next to a db order keeps its own card', (t) async {
     final server = FakeServer();
     server.plan.add(FakeServer.json(200, {'ok': true, 'order': null}));
     final store = OrderStore.ephemeral(api: server.api)
       ..clock = (() => at)
       ..remember(dbOrder())
-      ..remember(
-        TrackedOrder(
-          id: '11111111-2222-4333-8444-555555555555',
-          token: 'b' * 32,
-          reference: '111111',
-          placeSlug: 'mubarakiya-tea-houses',
-          placeNameAr: 'مقاهي المباركية',
-          totalFils: 250,
-          pickupAt: '19:00',
-          placedAt: at.toUtc().toIso8601String(),
-          whatsapp: '51234567',
-        ),
-      );
+      ..remember(TrackedOrder(
+        id: '11111111-2222-4333-8444-555555555555',
+        token: 'b' * 32,
+        reference: '111111',
+        placeSlug: 'mubarakiya-tea-houses',
+        placeNameAr: 'مقاهي المباركية',
+        totalFils: 250,
+        pickupAt: '19:00',
+        placedAt: at.toUtc().toIso8601String(),
+        whatsapp: '51234567',
+      ));
     await pumpApp(t, '/orders', store);
     await t.pump(const Duration(milliseconds: 100));
     expect(find.text('أرسلته عبر واتساب'), findsOneWidget);
-    expect(find.text('للحين ما جهز'), findsOneWidget);
-    expect(
-      server.requests.where((r) => r.action == 'order_status').length,
-      1,
-      reason: 'only the db order is asked about',
-    );
+    expect(find.text('بانتظار التجهيز'), findsOneWidget);
+    expect(server.requests.where((r) => r.action == 'order_status').length, 1, reason: 'only the db order is asked about');
     await t.tap(tab('الأماكن'));
     await settleSteps(t);
     expect(tab('طلباتي'), findsOneWidget);

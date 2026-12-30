@@ -203,7 +203,11 @@ class _OrderPanelState extends State<OrderPanel> {
           ),
           const SizedBox(height: 6),
           Text(
-            db ? 'اختار اللي تبيه ومتى تستلمه، ويكون جاهز لك.' : 'اختار اللي تبيه ومتى تستلمه. طلبك يوصلهم على واتساب، ويردون عليك هناك.',
+            db
+                ? 'اختر اللي تبيه ووقت الاستلام، ويوصل طلبك للمكان مباشرة. '
+                      'ما ندفع ولا نمسك فلوسك — تدفع لهم وقت الاستلام.'
+                : 'اختر اللي تبيه ووقت الاستلام، ويوصل طلبك للمكان على واتساب وهم يردون عليك هناك. '
+                      'ما ندفع ولا نمسك فلوسك — تدفع لهم مباشرة.',
             style: wainText(WainText.sm, color: WainColors.ink500, height: 1.6),
           ),
           const SizedBox(height: 12),
@@ -217,12 +221,12 @@ class _OrderPanelState extends State<OrderPanel> {
             ),
             child: Row(
               children: [
-                WainSvg.icon('coins', size: 16, color: WainColors.ink900),
+                WainSvg.icon('coins', size: 16, color: WainColors.sand600),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     count > 0
-                        ? 'المجموع التقريبي (${toArabicDigits(count)} بالطلب)'
+                        ? 'المجموع التقريبي (${toArabicDigits(count)} صنف)'
                         : 'المجموع التقريبي',
                     style: wainText(
                       WainText.sm,
@@ -274,7 +278,7 @@ class _OrderPanelState extends State<OrderPanel> {
           _field(_name, key: 'order-name', hint: 'عشان ينادونك', maxLength: 80),
           if (db) ...[
             const SizedBox(height: 12),
-            Text('رقم تلفونك', style: label),
+            Text('رقمك', style: label),
             const SizedBox(height: 6),
             // The shop calls when the order is ready, or if something ran out;
             // in WhatsApp mode the thread is the number, so none is asked.
@@ -348,7 +352,7 @@ class _OrderPanelState extends State<OrderPanel> {
           ),
           const SizedBox(height: 8),
           Text(
-            'ما تدفع شي هني — تدفع للمكان وقت الاستلام.'
+            'ما تدفع شي هنا. الطلب يوصل للمكان وتدفع لهم وقت الاستلام.'
             '${widget.place.orderNoteAr != null ? ' ${widget.place.orderNoteAr}' : ''}',
             textAlign: TextAlign.center,
             style: wainText(

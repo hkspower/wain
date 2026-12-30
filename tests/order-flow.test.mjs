@@ -81,7 +81,7 @@ await p.locator('#o-phone').fill('51234567');
 await send.click();
 await p.waitForTimeout(700);
 const after = await p.textContent('body');
-ok('with no database it says so plainly rather than pretending', after.includes('مو شغّال الحين') || after.includes('اتصل بالمكان'));
+ok('with no database it says so plainly rather than pretending', after.includes('مو متاح حالياً') || after.includes('اتصل بالمكان'));
 ok('it still has not claimed payment', !after.includes('مدفوع'));
 
 console.log('\n── accessibility of the controls ──');

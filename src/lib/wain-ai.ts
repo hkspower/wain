@@ -123,10 +123,13 @@ export function agentSay(persona: CallPersona): (fem: string, masc: string) => s
 export const SALEM_NAME = "سالم";
 export const SALEM_ROLE = "دليلك في الكويت";
 /**
- * What his call sheet says while it rings (callCopy below), as
- * `WAIN_AI_COPY.greeting` is hers. Not a transcript claim: nobody is on the line
- * yet, so it is an offer and not something he is quoted as saying. Same sentence
- * as hers with the name changed.
+ * /find's invitation line for his half — not a transcript claim, so it does
+ * not carry the same risk `SalemChat.tsx`'s own greeting choice does. /find
+ * is the choice screen; nobody reading this card is mid-conversation with
+ * the agent yet, so a self-introduction here is marketing copy about what
+ * the tap leads to, the same way the call half's `WAIN_AI_COPY.greeting`
+ * already is. Same sentence as hers, one word changed — same character,
+ * same offer, only the name at the front.
  */
 export const SALEM_GREETING = "هلا! أنا سالم. قول لي وش تبي — قهوة، بحر، طلعة عيال — وأدلّك.";
 
@@ -204,7 +207,15 @@ export const WAIN_AI_COPY = {
    * is exactly how every phone anyone owns already behaves. Nobody has to be
    * taught it, and nothing is seized before they can stop it.
    */
-  callHint: "كلّم شوق",
+  callHint: "اضغط عشان تكلّم شوق",
+  // Under her name on /find's phone (2 October): what she is for, in the
+  // place a phone shows who you are calling.
+  phoneLine: "تدوّر لك وين تطلع",
+  // The written half's own hint, same register as callHint above — /find's
+  // اكتب half had no line under its button while اتصال's always did, which
+  // read as the two halves carrying different amounts of care. «وياه» not
+  // «وياها»: the half names سالم now, not شوق — see SALEM_NAME above.
+  typeHint: "اكتب عشان تدردش وياه",
   // «قول» not «قل»: the imperative of قال is قول in Kuwaiti and قل in MSA, and
   // شوق is «صوت كويتي شبابي». The two spellings were mixed — «قول وش تبي» two
   // lines down against «قل لي» here — which is the kind of slip that is
@@ -217,7 +228,7 @@ export const WAIN_AI_COPY = {
   greeting: "هلا! أنا شوق. قول لي وش تبي — قهوة، بحر، طلعة عيال — وأدلّك.",
   listening: "قول وش تبي…",
   listeningExamples: "«قهوة هادية» · «مطعم للعائلة» · «بحر»",
-  loading: "ثواني…",
+  loading: "نجهّز شوق…",
   close: "إغلاق",
   back: "رجوع",
 
@@ -235,10 +246,10 @@ export const WAIN_AI_COPY = {
    * recognition only inside a gesture — a bar that listened again on its own
    * would be refused on every iPhone.
    */
-  askAgain: "سؤال ثاني",
+  askAgain: "اسأل مرة ثانية",
   // The bar's one line while the results are on screen behind it.
   answered: "جوابها على الشاشة",
-  // His call from his chat can end on another page (his tools drive /search and
+  // His call ends on a page that is not his chat (his tools drive /search and
   // the place pages), so the last screen offers the way back.
   backToSalem: "رجوع لسالم",
   /**
@@ -277,21 +288,21 @@ export const WAIN_AI_COPY = {
   callFailed: "ما قدرنا نوصلك بشوق — جرّب مرة ثانية.",
   // A call that rang out. Said separately from callFailed because the caller
   // can usually fix this one: the microphone prompt is often still waiting.
-  noAnswer: "المكالمة ما بدأت — اسمح بالمايك وجرّب مرة ثانية.",
+  noAnswer: "طوّلنا نرن وما وصلنا — تأكد إنك سمحت بالمايك وجرّب مرة ثانية.",
   // No mute button in this component, on purpose. In agent mode the microphone
   // belongs to the ElevenLabs widget, which draws its own «كتم الميكروفون»
   // control (the live widget config has mic_muting_enabled on, read 18
   // November); this component cannot switch that microphone off, so it adds
   // none of its own. The free call has no widget and no mute. Hanging up is
   // unambiguous on both.
-  micNote: "اسمح بالمايك عشان تسمعك.",
-  micDenied: "ما عندنا إذن المايك — افتحه من إعدادات المتصفح واتصل مرة ثانية.",
+  micNote: "يحتاج إذن المايك عشان تكلّمها.",
+  micDenied: "ما وصلنا صوتك — تأكد إن المايك مسموح للموقع.",
   // The browser's speech service said no for a reason that is not the
   // microphone: Siri/Dictation switched off, a language it does not have, or
   // an app's built-in browser that never asked the phone for speech. Telling
   // these callers to allow the microphone (which is what they got until
   // 3 October) sends them to a switch that is already on.
-  speechOff: "هالمتصفح ما يقدر يسمعك — افتح الموقع بسفاري أو كروم، أو اكتب لسالم.",
+  speechOff: "التعرّف على الصوت مو شغّال بهالمتصفح — اكتب لسالم، أو افتح الموقع بسفاري أو كروم.",
   typeToSalem: "اكتب لسالم",
   // The same question, typed, with him — on her answer card and on the call's
   // last screen. Said here once so the two buttons cannot drift apart.
@@ -301,13 +312,13 @@ export const WAIN_AI_COPY = {
   // on the widget's own button (the agent's start_call text) — a caller
   // matches the words on the screen, not a paraphrase of them.
   readyToStart: "جاهزة — اضغط «بدء مكالمة»",
-  pressStart: "اضغط «بدء مكالمة» تحت واسمح بالمايك",
+  pressStart: "اضغط «بدء مكالمة» تحت، وسمّح للمايك، وبعدها قول وش تبي",
   // The two microphone failures the browser names precisely. Same job as
   // micDenied above: turn a silent «she never heard me» into a sentence.
   noMic: "ما لقينا مايك في جهازك — وصّل مايك وجرّب مرة ثانية.",
   micBusy: "المايك مشغول في تطبيق ثاني — سكّره وجرّب مرة ثانية.",
-  noSpeech: "ما سمعناك — جرّب مرة ثانية، وتكلّم أول ما تشوف «قول وش تبي».",
-  unsupported: "متصفحك ما يقدر يسمعك — اكتب اللي تبيه.",
+  noSpeech: "ما سمعناك — جرّب مرة ثانية وتكلّم بعد الإشارة.",
+  unsupported: "متصفحك ما يدعم الإدخال الصوتي — اكتب اللي تبيه.",
   // The call's own code could not be loaded or threw. A failed import() is
   // reported by the loader in WainAi.tsx; a throw while the sheet renders is
   // caught by CallBoundary. Either way the site stays up and this is all that
@@ -316,7 +327,7 @@ export const WAIN_AI_COPY = {
   // The agent refused for credits (lib/agent-health.ts). Not «جرّب مرة ثانية»
   // as if the same thing might work: the next dial goes to the free call, our
   // own search, which needs no account — and this says so.
-  agentUnavailable: "الخدمة مو متاحة الحين — اتصل مرة ثانية وأجاوبك من دليل وين.",
+  agentUnavailable: "شوق مو متاحة الحين — اتصل مرة ثانية وأدوّر لك من دليل وين.",
   // The call button's label in سالم's header (ShouqCallButton size="pill").
   callShouq: "كلّم شوق",
 } as const;
@@ -332,18 +343,18 @@ const SALEM_CALL_COPY = {
   name: SALEM_NAME,
   role: SALEM_ROLE,
   greeting: SALEM_GREETING,
-  loading: "ثواني…",
+  loading: "نجهّز سالم…",
   answering: "سالم يرد…",
   connectingLine: "نوصّلك بسالم…",
   onTheLine: "على الخط — كلّمه عادي",
   // «جاهز», not «جاهزة»: the sheet read hers over his widget (14 October).
   readyToStart: "جاهز — اضغط «بدء مكالمة»",
   answered: "جوابه على الشاشة",
-  micNote: "اسمح بالمايك عشان يسمعك.",
+  micNote: "يحتاج إذن المايك عشان تكلّمه.",
   callShouq: "كلّم سالم",
-  callHint: "كلّم سالم",
+  callHint: "اضغط عشان تكلّم سالم",
   callFailed: "ما قدرنا نوصلك بسالم — جرّب مرة ثانية.",
-  agentUnavailable: "الخدمة مو متاحة الحين — اتصل مرة ثانية وأجاوبك من دليل وين.",
+  agentUnavailable: "سالم مو متاح الحين — اتصل مرة ثانية وأدوّر لك من دليل وين.",
 } as const;
 
 const SALEM_COPY: Record<keyof typeof WAIN_AI_COPY, string> = { ...WAIN_AI_COPY, ...SALEM_CALL_COPY };

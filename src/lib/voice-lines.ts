@@ -26,10 +26,8 @@ import type { Opener, SocialAct } from "@/lib/social";
  * `clip`: the recording that stands in for a sentence carrying the visitor's
  * own word, which no file can hold (SAID_FOR). The text is what is on screen,
  * and what the device's voice says.
- * `say`: how it is said where that is not how it is written — «٨ ص – ١١ م» is
- * «من ٨ الصبح لين ١١ بالليل» (spoken-times.ts).
  */
-export type SpeechPart = { key?: string; text: string; say?: string; optional?: boolean; note?: boolean; clip?: string };
+export type SpeechPart = { key?: string; text: string; optional?: boolean; note?: boolean; clip?: string };
 
 /**
  * The same sentence, prepared for a voice rather than an eye.
@@ -142,9 +140,6 @@ export const GENERIC_LINES = {
   "social-bye": "مع السلامة! تلاقيني هني إذا احتجت شي.",
   "social-ok": "تمام!",
   "social-no": "ماشي! إذا غيّرت رايك، قول لي.",
-  // Said to somebody who says they want to die (social.ts, wholeAct): no
-  // place, and no «قول لي وش تبي» after it. ١١٢ is Kuwait's emergency number.
-  "social-care": "سلامتك أهم من كل شي. كلّم أحد تثق فيه الحين، وإذا الوضع خطر اتصل على ١١٢.",
   "ask-what": "قول لي وش تبي — قهوة، بحر، مطعم، ولا طلعة عيال.",
   "ask-area": "ما أدري وين أنت بالضبط. قول لي المنطقة — السالمية، حولي، مدينة الكويت — وأدوّر لك.",
 } as const;
@@ -175,7 +170,6 @@ const SOCIAL_KEY: Record<SocialAct, keyof typeof GENERIC_LINES | "social-who" | 
   bye: "social-bye",
   ok: "social-ok",
   no: "social-no",
-  care: "social-care",
 };
 
 function keyed(key: string, persona: PersonaId, note?: boolean): SpeechPart {
@@ -216,7 +210,6 @@ type PlaceLite = {
   bestTimeAr: string;
   setting: "indoor" | "outdoor" | "mixed";
   summerOk?: boolean;
-  closed?: string;
 };
 
 // In kuwait-time.ts with the rest of the clock; re-exported so callers keep
@@ -340,7 +333,6 @@ export function buildClipLines(
     ...SAID_FOR,
   };
   for (const p of list) {
-    if (p.closed) continue; // «جرّب» is never said of it.
     lines[`try-${p.slug}`] = placeTryLine(p);
     lines[`best-${p.slug}`] = placeBestTimeLine(p);
   }
@@ -381,9 +373,6 @@ type SuggestHit = { doc: { id: string; kind: string; title: string; subtitle: st
  * question (answer-order.ts): a message that is not about places is answered
  * in words and nothing else; a greeting in front of a question is said back
  * first; a word the place named did not answer is owned up to before it.
- *
- * `told` is her words for a question that is not «where» (told.ts): they stand
- * in place of the recommendation, after the same echo and greeting.
  */
 export function answerParts(
   hits: SuggestHit[],
@@ -395,14 +384,12 @@ export function answerParts(
     special?: { kind: "social"; act: SocialAct; opener?: Opener } | { kind: "near" } | { kind: "elsewhere"; name: string };
     opener?: Opener;
     missed?: string[];
-    told?: SpeechPart[];
   } = {}
 ): SpeechPart[] {
   const asked = opts.asked?.trim();
   const echo: SpeechPart[] = asked ? [{ text: `${asked}؟`, optional: true }] : [];
   const open: SpeechPart[] = opts.opener ? [keyed(`social-${opts.opener}`, "shouq", true)] : [];
 
-  if (opts.told?.length) return [...echo, ...open, ...opts.told];
   if (opts.special?.kind === "social") return [...echo, ...socialParts(opts.special.act, opts.special.opener)];
   if (opts.special?.kind === "near") return [...echo, ...open, keyed("ask-area", "shouq")];
   if (opts.special?.kind === "elsewhere") return [...echo, ...open, { text: elsewhereLine(opts.special.name), clip: "any-elsewhere" }];
@@ -420,28 +407,14 @@ export function answerParts(
     return [...echo, ...open, { text: `أقرب شي لطلبك: ${hits[0].doc.title}.`, clip: "any-closest" }];
   }
 
-  /* Asked for by its name, and there is nothing to go to: that first, and then
-     somewhere that is open. «جرّب» in front of a place shut for eleven months
-     was the worst thing she could say (23 December). */
-  if (top.closed) {
-    const next = places.find((p) => !p.closed);
-    const [news] = placeParts(top);
-    return [...echo, ...open, { ...news, note: !!next }, ...(next ? [{ key: `try-${next.slug}`, text: placeTryLine(next) }] : [])];
-  }
-
   const missed: SpeechPart[] = opts.missed?.length ? [{ text: missedLine(opts.missed), note: true, clip: "any-missed" }] : [];
   return [
     ...echo,
     ...open,
     ...missed,
-    ...placeParts(top, opts.month, opts.hour),
+    { key: `try-${top.slug}`, text: placeTryLine(top) },
+    ...whenParts(top, opts.month, opts.hour),
   ];
-}
-
-/** One place, found or pointed at: where it is and when to go, or that it has closed. */
-export function placeParts(place: PlaceLite, month?: number, hour?: number): SpeechPart[] {
-  if (place.closed) return [{ text: `${place.nameAr}: ${place.closed}` }];
-  return [{ key: `try-${place.slug}`, text: placeTryLine(place) }, ...whenParts(place, month, hour)];
 }
 
 /** What to say on a place page — the same two lines, with no season: the page

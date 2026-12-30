@@ -27,7 +27,6 @@ import '../theme/colors.dart';
 import '../voice/voice_service.dart';
 import '../widgets/art.dart';
 import '../widgets/category_chip.dart';
-import '../widgets/closed_pill.dart';
 import '../widgets/layout.dart';
 import '../widgets/marked.dart';
 import '../widgets/place_card.dart';
@@ -313,7 +312,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     child: Semantics(
                       header: true,
                       child: Text(
-                        'دوّر بدليل وين',
+                        'دوّر في وين',
                         style: wainText(
                           WainText.s4xl,
                           weight: FontWeight.w700,
@@ -576,7 +575,7 @@ class _MapHeader extends StatelessWidget {
             side: const BorderSide(color: WainColors.lineControl),
             shape: const StadiumBorder(),
           ),
-          child: const Text('سكّرها'),
+          child: const Text('إخفاء'),
         ),
       ],
     );
@@ -614,7 +613,7 @@ class _QueryBox extends StatelessWidget {
           textInputAction: TextInputAction.search,
           style: wainText(WainText.lg, color: WainColors.ink800),
           decoration: InputDecoration(
-            hintText: 'دوّر على مكان أو جو…',
+            hintText: 'اكتب اسم مكان، منطقة، أو جو…',
             contentPadding: const EdgeInsetsDirectional.fromSTEB(
               56,
               16,
@@ -776,7 +775,7 @@ class _EmptyWaysOn extends StatelessWidget {
                 minimumSize: const Size(48, 48),
               ),
               icon: WainSvg.icon('call', size: 18, color: Colors.white),
-              label: const Text('كلّم شوق'),
+              label: const Text('كلّمي شوق'),
             ),
           ],
         ),
@@ -795,7 +794,7 @@ class _EmptyWaysOn extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 20),
-        Text('أماكن ما ينقال لها لا', style: _sectionHeading),
+        Text('أماكن ما تنقال عنها لا', style: _sectionHeading),
         const SizedBox(height: 12),
         GridView.builder(
           shrinkWrap: true,
@@ -1038,9 +1037,6 @@ class _ResultRow extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            // Beside the arrow it took the name's room in large
-                            // words: «الترفيهي|ة».
-                            if (place?.closed != null) const ClosedPill(),
                           ],
                         ),
                         const SizedBox(height: 2),
@@ -1164,12 +1160,12 @@ class _DeadEnd extends StatelessWidget {
             onPressed: () => context.go('/callcenter'),
             style: primaryButton(),
             icon: WainSvg.icon('call', size: 18, color: Colors.white),
-            label: const Text('كلّم شوق'),
+            label: const Text('اضغط عشان تكلّم شوق'),
           ),
           const SizedBox(height: 12),
           TextButton(
             onPressed: () => context.go('/explore'),
-            child: const Text('شوف كل الأماكن'),
+            child: const Text('تصفّح كل الأماكن'),
           ),
           TextButton(
             onPressed: () => context.push('/add'),

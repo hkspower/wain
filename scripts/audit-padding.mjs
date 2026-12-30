@@ -175,11 +175,8 @@ const PAGES = ["/", "/explore/", "/search/", "/places/kuwait-towers/", "/orders/
  * Named, with the reason, rather than silently tolerated — an exception list
  * that does not say why is how a real defect gets added to it later.
  */
-const APP = "the one-page app: a bar that stays, and what it finds 12px under it";
 const RHYTHM_EXEMPT = new Map([
-  ["/", APP],
-  ["/explore/", APP],
-  ["/search/", APP],
+  ["/", "a full-bleed hero; the sections inside it carry their own spacing"],
   ["/404/", "a centred, near-empty page — it wants the extra air"],
 ]);
 
@@ -199,10 +196,6 @@ for (const vp of [{ name: "phone", width: 390 }, { name: "desktop", width: 1280 
         const cs = getComputedStyle(el);
         if (!capped(el)) continue;
         if (cs.display === "none" || !el.offsetParent) continue;
-        // The row over the page (PageTop) is not the page. From lg its start
-        // side is 80px, where the back button floats, and it stands outside the
-        // page's own box since 23 December.
-        if (el.closest("[data-back-spacer]")) continue;
         // Only the OUTERMOST capped box on a route is that route's page
         // shell. This used to take every capped box, which made the check
         // mean "no element anywhere may have a max-width and a different
@@ -252,16 +245,10 @@ for (const vp of [{ name: "phone", width: 390 }, { name: "desktop", width: 1280 
 
    Nobody can name the difference between 32 and 40 on a page they are
    reading. Everybody feels a site where the answer changes per route. */
-const MIN_AIR = 24;
 for (const vp of [{ name: "phone", width: 390 }, { name: "desktop", width: 1280 }]) {
   const page = await browser.newPage({ viewport: { width: vp.width, height: 844 } });
   const seen = new Map();
   const exempt = [];
-  /* What the bottom padding is for: air between the last thing on the page and
-     the footer's line. Measured from what is painted, because the padding is
-     only part of it. The padding agreed on every route while /explore's last
-     card stood 8px over the line (23 December). */
-  const tight = [];
   for (const url of PAGES) {
     await page.goto(`http://localhost:${PORT}${url}`, { waitUntil: "networkidle" });
     const v = await page.evaluate(() => {
@@ -276,25 +263,6 @@ for (const vp of [{ name: "phone", width: 390 }, { name: "desktop", width: 1280 
       const cs = getComputedStyle(box);
       return `${Math.round(parseFloat(cs.paddingTop))}/${Math.round(parseFloat(cs.paddingBottom))}`;
     });
-    const air = await page.evaluate(() => {
-      const foot = document.querySelector("footer");
-      if (!foot || !foot.offsetParent) return null;
-      let last = -Infinity;
-      for (const el of document.querySelectorAll("main *")) {
-        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
-        if (!r.width || !r.height || cs.position === "fixed" || cs.visibility === "hidden") continue;
-        const painted = cs.backgroundColor !== "rgba(0, 0, 0, 0)" || parseFloat(cs.borderBottomWidth) > 0 ||
-          [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-        if (!painted) continue;
-        // What shows of it: a decoration cut off by its own box ends there.
-        let bottom = r.bottom;
-        for (let up = el.parentElement; up && up.tagName !== "MAIN"; up = up.parentElement)
-          if (getComputedStyle(up).overflowY !== "visible") bottom = Math.min(bottom, up.getBoundingClientRect().bottom);
-        last = Math.max(last, bottom);
-      }
-      return Math.round(foot.getBoundingClientRect().top - last);
-    });
-    if (air !== null && air < MIN_AIR) tight.push(`${url} ${air}px`);
     if (v === null) continue;
     if (RHYTHM_EXEMPT.has(url)) { exempt.push(`${url} ${v} — ${RHYTHM_EXEMPT.get(url)}`); continue; }
     if (!seen.has(v)) seen.set(v, new Set());
@@ -313,12 +281,6 @@ for (const vp of [{ name: "phone", width: 390 }, { name: "desktop", width: 1280 
     problems++;
   } else {
     console.log("  One rhythm, every route.");
-  }
-  if (tight.length) {
-    console.log(`  ✗ under ${MIN_AIR}px between the page's last thing and the footer: ${tight.join(", ")}`);
-    problems++;
-  } else {
-    console.log(`  Every route leaves at least ${MIN_AIR}px over the footer.`);
   }
 }
 

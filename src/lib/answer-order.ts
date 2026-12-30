@@ -66,9 +66,9 @@ import { reorderByReviews } from "@/lib/place-reviews";
 import { isKuwaitNight, isSummerMonth, kuwaitHour, kuwaitMonth } from "@/lib/kuwait-time";
 import {
   ELSEWHERE_IN_KUWAIT,
-  NOT_HERE_SET,
   NEAR_WORDS,
   NEGATORS,
+  PHRASE_PAIRS,
   declitic,
   isNearOnly,
   isTopicless,
@@ -76,16 +76,12 @@ import {
   readWords,
   search,
   normalise,
-  phraseAt,
-  plain,
-  queryTokens,
   tokenize,
   variantsOf,
   type SearchHit,
   type SearchIndex,
 } from "@/lib/search";
-import { addressed, readSocial, type Opener, type SocialAct } from "@/lib/social";
-import { cafeTags, factAsked, trendAsked, type Wants } from "@/lib/answer-wants";
+import { readSocial, type Opener, type SocialAct } from "@/lib/social";
 import { isMorningPlace } from "@/lib/voice-lines";
 
 export interface AnswerClock {
@@ -117,7 +113,7 @@ const ASKS_OUTSIDE = foldWords([
   // the evening
   "ليل", "ليله", "سهره", "سهر", "اسهر", "نسهر", "مغرب", "غروب", "عشا", "عشاء", "اتعشى", "نتعشى", "تعشى",
   // the outdoors, by name
-  "برا", "بره", "مكشوف", "بحر", "شاطئ", "شواطئ", "بيتش", "بر", "كشته", "صحراء", "حديقه", "حدائق", "خضره", "طبيعه", "شجر", "زرع",
+  "برا", "بره", "مكشوف", "بحر", "شاطئ", "شواطئ", "بيتش", "بر", "كشته", "صحراء", "حديقه", "حدائق",
 ]);
 /** Words that ask to be inside. «مكيّف» folds to «مكيف». */
 const ASKS_INSIDE = foldWords(["داخلي", "داخل", "مكيف", "مكيفه", "مسكر", "مغلق", "indoor"]);
@@ -134,7 +130,7 @@ export type AskedPart = "morning" | "midday" | "evening";
 const ASKS_PART: [AskedPart, Set<string>][] = [
   // «أتريق», «نتغدا», «اتغده»: the verbs as typed, before the engine's own
   // spelling repair — «وين أتريق» was a dinner place (2 December).
-  ["morning", foldWords(["فطور", "فطار", "افطر", "نفطر", "ريوق", "اتريق", "نتريق", "تريق", "صبح", "صباحا", "بدري", "مبجر", "breakfast", "morning"])],
+  ["morning", foldWords(["فطور", "فطار", "افطر", "نفطر", "ريوق", "اتريق", "نتريق", "تريق", "صبح", "صباحا", "بدري", "breakfast", "morning"])],
   ["midday", foldWords(["غدا", "غداء", "اتغدى", "نتغدى", "تغدى", "اتغدا", "نتغدا", "اتغده", "نتغده", "ظهر", "lunch", "noon"])],
   [
     "evening",
@@ -151,26 +147,12 @@ const PART_OF_BEST: Record<AskedPart, RegExp> = {
 /** How much a place whose best time names ANOTHER part keeps of its score. */
 export const OTHER_PART = 0.6;
 /** And words that ask for the cheap end. «مو غالي» is read below. */
-const ASKS_CHEAP = foldWords(["رخيص", "رخيصه", "ارخص", "ميزانيه", "ميزانيتي", "ميزانيتنا", "اقتصادي", "بلاش", "ببلاش", "دينار", "دينارين", "دنانير", "مفلس", "جيب"]);
+const ASKS_CHEAP = foldWords(["رخيص", "رخيصه", "ارخص", "ميزانيه", "ميزانيتي", "ميزانيتنا", "اقتصادي", "بلاش", "ببلاش", "دينار", "دنانير"]);
 /** «ما يكلف» is «مو غالي» said another way: read with the negator below. */
-const DEAR = foldWords(["غالي", "غاليه", "اغلي", "مكلف", "يكلف", "تكلف"]);
+const DEAR = foldWords(["غالي", "غاليه", "مكلف", "يكلف", "تكلف"]);
 /** The hour said as an hour, not a meal: a souq whose line says «الصبح» does
  *  not answer «قهوة الصبح» better than a café (U15, 2 December). */
 const HOURS = foldWords(["صبح", "صباحا", "بدري", "ظهر", "ليل", "ليله", "مغرب", "غروب", "morning", "night", "tonight"]);
-/** The hour a wish to go out names, when it names one: «وين نروح الليلة». */
-const OUTING_AT: [number, Set<string>][] = [
-  [9, foldWords(["صبح", "صباحا", "بدري", "مبجر", "morning"])],
-  [13, foldWords(["ظهر", "noon"])],
-  [16, foldWords(["عصر", "afternoon"])],
-  [20, foldWords(["ليل", "ليله", "مغرب", "غروب", "سهره", "اسهر", "نسهر", "سهر", "night", "evening", "tonight"])],
-];
-/** Out of doors, and nothing of what is there. */
-const OPEN_AIR = foldWords(["برا", "بره", "خارجي", "outdoor", "outdoors", "outside"]);
-/** «نسهر» is itself the wish; the rest only say when. */
-const NIGHT_OUT = foldWords(["اسهر", "نسهر", "سهر"]);
-/** The season and the air: every indoor place carries them, so they say
- *  nothing of what a place is (the floor in answerOrder). */
-const WEATHER = foldWords(["صيف", "شتاء", "شتا", "حر", "برد", "بارد", "هوا"]);
 /** «داخل الكويت», «من برا الديرة»: the country, not a setting — «طلعة داخل
  *  الكويت» was answered indoors (2 December). */
 const COUNTRY = foldWords(["كويت", "ديره", "بلد"]);
@@ -206,14 +188,7 @@ export function readAsks(query: string): {
   };
 }
 
-type Rankable = Pick<Place, "slug" | "setting" | "summerOk" | "priceLevel"> & Partial<Pick<Place, "bestTimeAr" | "closed">>;
-
-/** Is a place's best time another part of the day than the one asked for? One
- *  that names no part, or names this one too, is left alone. */
-function offHour(p: Rankable, part: AskedPart): boolean {
-  const best = p.bestTimeAr ?? "";
-  return !PART_OF_BEST[part].test(best) && Object.values(PART_OF_BEST).some((re) => re.test(best));
-}
+type Rankable = Pick<Place, "slug" | "setting" | "summerOk" | "priceLevel"> & Partial<Pick<Place, "bestTimeAr">>;
 
 /** The multiplier the season, the price and the hour asked for put on one
  *  place's score. */
@@ -223,8 +198,13 @@ export function answerFactor(
   clock: AnswerClock
 ): number {
   let f = 1;
+  // A place whose best time is another part of the day than the one asked
+  // for; one that names no part, or names this one too, is left alone.
   if (asks.part && p.bestTimeAr) {
-    if (offHour(p, asks.part)) f *= OTHER_PART;
+    const best = p.bestTimeAr;
+    const fits = PART_OF_BEST[asks.part].test(best);
+    const other = (Object.keys(PART_OF_BEST) as AskedPart[]).some((k) => k !== asks.part && PART_OF_BEST[k].test(best));
+    if (!fits && other) f *= OTHER_PART;
   } else if (!asks.part && p.bestTimeAr && isKuwaitNight(clock.hour) && isMorningPlace({ bestTimeAr: p.bestTimeAr })) {
     // No hour asked for, so the hour it IS: a market that packs up by noon
     // is not an answer at eight in the evening. Only the morning-only
@@ -232,14 +212,12 @@ export function answerFactor(
     // a place that names the evening too, or no part, is left alone.
     f *= OTHER_PART;
   }
-  // «وين أتمشى الصبح بدري» in July: the hour asked for is the place's own best.
-  const early = asks.part === "morning" && PART_OF_BEST.morning.test(p.bestTimeAr ?? "");
   if (asks.inside) {
     // Said, not inferred: no season and no `summerOk` changes it — the
     // causeway is fine in August from a car, and still not inside.
     if (p.setting === "outdoor") f *= INSIDE_OUTDOOR;
     else if (p.setting === "mixed") f *= INSIDE_MIXED;
-  } else if (isSummerMonth(clock.month) && !isKuwaitNight(clock.hour) && !asks.outside && !early && !p.summerOk) {
+  } else if (isSummerMonth(clock.month) && !isKuwaitNight(clock.hour) && !asks.outside && !p.summerOk) {
     if (p.setting === "outdoor") f *= SUMMER_OUTDOOR;
     else if (p.setting === "mixed") f *= SUMMER_MIXED;
   }
@@ -306,11 +284,6 @@ export function defaultPicks<P extends Rankable & Pick<Place, "tagsAr" | "rating
 
 const slugOf = (h: SearchHit) => h.doc.id.replace(/^place:/, "");
 
-/** How few places have a thing for it to be what the question is for, and
- *  what a place without it keeps of its score. */
-const FEW = 5;
-const NOT_RARE = 0.3;
-
 /**
  * The part of Kuwait a question names that this catalogue has nothing in —
  * «الجهراء», «بسلوى», «صباح السالم» — as the visitor wrote it, without the
@@ -319,14 +292,12 @@ const NOT_RARE = 0.3;
  * reply «ما لقيت شي… جرّب اسم منطقة» to the name of a governorate, and /search
  * «ما لقيت شي بهالكلمة» (8 October).
  *
- * `emptied`: the areas no open place is in or speaks of, folded.
- *
  * Here and not in search.ts, though it is the search's own rule read back,
  * for the chunk it rides in: this module is loaded where an answer is made —
  * /search, the chat, the call — and nowhere else.
  */
-export function elsewhereNamed(query: string, index: SearchIndex, emptied?: Set<string>): string | null {
-  const elsewhere = (t: string) => (ELSEWHERE_IN_KUWAIT.has(t) && !index.postings.has(t)) || !!emptied?.has(t);
+export function elsewhereNamed(query: string, index: SearchIndex): string | null {
+  const elsewhere = (t: string) => ELSEWHERE_IN_KUWAIT.has(t) && !index.postings.has(t);
   const units = query
     .split(/\s+/)
     .map((u) => u.replace(/[^\p{L}\p{N}]/gu, ""))
@@ -342,12 +313,12 @@ export function elsewhereNamed(query: string, index: SearchIndex, emptied?: Set<
       return unit.slice(1);
     }
   }
-  // Two or three words, the first with its particle off: «بابو حليفة» is
-  // «ابو حليفة» (phraseAt, the search's own rule).
-  const words = units.map((u) => tokenize(u)[0] ?? "");
-  for (let i = 0; i < units.length; i++) {
-    const n = phraseAt(words, i);
-    if (n) return [units[i].replace(/^ب(?=.{3})/, ""), ...units.slice(i + 1, i + n)].join(" ");
+  for (let i = 0; i + 1 < units.length; i++) {
+    const a = tokenize(units[i]).at(-1);
+    const b = tokenize(units[i + 1])[0];
+    // Adjacent, and only as the search reads them: «صباح السالم», not
+    // «بصباح السالم» — which the search does not stop either.
+    if (PHRASE_PAIRS.some(([x, y]) => x === a && y === b)) return `${units[i]} ${units[i + 1]}`;
   }
   return null;
 }
@@ -370,16 +341,17 @@ export function readQuestion(typed: string): {
   query: string;
   social: Extract<Special, { kind: "social" }> | null;
   opener?: Opener;
-  said?: SocialAct;
 } {
   const read = readSocial(typed);
   if (read.social) return { query: "", social: { kind: "social", ...read.social } };
-  return { query: read.rest, social: null, ...(read.opener ? { opener: read.opener } : {}), ...(read.said ? { said: read.said } : {}) };
+  return { query: read.rest, social: null, ...(read.opener ? { opener: read.opener } : {}) };
 }
 
-/** A number in the question — «٦», «٢٤» — is not a thing to lack. Counts and
- *  ages said in words never reach the search (COUNTED in search.ts). */
-const COUNT = /^\p{N}+$/u;
+/** Counts, ages and how many are coming: «عشر أشخاص», «عمرهم سنتين», «٦». As
+ *  a token arrives: folded, «ال» off; the cardinals with or without «ه».
+ *  `{0,1}` and not `?` after an Arabic letter: audit:arabic reads a Latin «?»
+ *  after Arabic as a mistyped question mark. */
+const COUNT = /^(\p{N}+|اشخاص|شخص|شخصين|نفر|انفار|عمره[ما]{0,1}|سن(ه|تين|ين|وات)|واحد|اثنين|(ثلاث|اربع|خمس|ست|سبع|ثمان|تسع|عشر)ه{0,1}|ثمانيه)$/u;
 /** «X ولا Y», «X أو Y», «X وبعدين Y»: two things, and the list answers both. */
 const EITHER = foldWords(["ولا", "او", "وبعدين", "or"]);
 
@@ -414,12 +386,9 @@ function missedWords(query: string, index: SearchIndex, ordered: SearchHit[], na
   const raw = query.split(/\s+/).map((u) => normalise(u).replace(/[^\p{L}\p{N}]/gu, ""));
   const company = new Set(raw.filter((_, i) => /^(مع|ويا)$/.test(raw[i - 1] ?? "")).flatMap((t) => [t, ...tokenize(t)]));
   const either = raw.some((t) => EITHER.has(t));
-  const asked = (w: string) =>
-    [w, ...declitic(w)].some((r) => ASKS_INSIDE.has(r) || ASKS_CHEAP.has(r) || DEAR.has(r) || HOURS.has(r) || r === "عصر");
+  const asked = (w: string) => [w, ...declitic(w)].some((r) => ASKS_INSIDE.has(r) || ASKS_CHEAP.has(r) || DEAR.has(r));
   const units = query.split(/\s+/).map((u) => u.replace(/[^\p{L}\p{N}]/gu, "")).filter(Boolean);
-  // «تو صحيت وأبي ريوق»: what stands before «وأبي» is why, and nothing to lack.
-  const why = units.map((u) => /^و(?:ابي|نبي|ودي|ابغي|بغيت)$/.test(normalise(u))).lastIndexOf(true);
-  const lacked = words
+  return words
     .filter((w) => !sure.has(w) && !asked(w) && !COUNT.test(w) && !company.has(w))
     // Asked for by name: only a word that names another kind of place is
     // still not had («مطعم قريب من المسجد الكبير»).
@@ -432,19 +401,11 @@ function missedWords(query: string, index: SearchIndex, ordered: SearchHit[], na
     // lacks: «قهوة مفتوحة متأخر» led with a late street and was told «ما عندي
     // «قهوة»» (review of 9 December). That is the order's miss, not a fact.
     .filter((w) => named || !kindOf(w, index))
+    .map((w) => units.find((u) => [tokenize(u)[0], ...declitic(tokenize(u)[0] ?? "")].includes(w)))
     // Only what was typed is said back. A rewrite («الديرة» → «مدينة
     // الكويت») reads words the visitor never wrote, and the note quoted them
     // folded: «ما عندي «مدينه» و«كويت»» (review of 9 December).
-    .map((w) => units.findIndex((u) => [tokenize(u)[0], ...declitic(tokenize(u)[0] ?? "")].includes(w)))
-    .filter((i) => i > why);
-  /* Said back as one thing when it was typed as one — «درايف ثرو», «واي فاي»
-   * were «ما عندي «درايف» و«ثرو» بالضبط» — and without the «و» that joined it
-   * on («قهوة وكتاب» lacks a «كتاب»), from five letters: «واي» is a word. */
-  return lacked
-    .filter((i, k) => lacked.indexOf(i) === k)
-    .sort((a, b) => a - b)
-    .reduce<number[][]>((runs, i) => (runs.at(-1)?.at(-1) === i - 1 ? [...runs.slice(0, -1), [...runs.at(-1)!, i]] : [...runs, [i]]), [])
-    .map((run) => run.map((i) => units[i]).join(" ").replace(/^و(?=\S{4})/, run[0] > 0 ? "" : "و"));
+    .filter((u): u is string => !!u);
 }
 
 /**
@@ -471,73 +432,10 @@ export function answerOrder(
   index: SearchIndex,
   places: (Rankable & Pick<Place, "tagsAr" | "rating" | "bestTimeAr">)[],
   clock: AnswerClock = kuwaitClock()
-): { hits: SearchHit[]; fallback: boolean; special?: Special; opener?: Opener; missed?: string[]; wants?: Wants } {
-  const out = orderAnswer(query, hits, index, places, clock);
-  const q = readQuestion(query).query;
-  if (!q || out.wants) return out;
-  /* What is asked beyond a place (answer-wants.ts), handed on beside today's
-   * answer. Which café and what is on are read off the words alone. */
-  const trend = trendAsked(q);
-  if (trend) return { ...out, wants: { kind: "trends", ...trend } };
-  const tokens = queryTokens(q, index);
-  const kinds = new Set(tokens.map((t) => kindOf(t, index)).filter(Boolean));
-  const tags = cafeTags(tokens);
-  // «قهوة وبحر» is a café by the sea; «مطعم وقهوة» is not only a café.
-  if ([...kinds].every((k) => k === "coffee" || k === "outdoors") && (kinds.has("coffee") || tags.some((t) => /^(?:specialty|roastery|matcha|drive-thru)$/.test(t)))) {
-    const said = new Set(tokens.flatMap((t) => [t, ...declitic(t)]));
-    const area = out.special?.kind === "elsewhere" ? out.special.name : index.docs.find((d) => d.area && tokenize(d.area).every((t) => said.has(t)))?.area;
-    const slug = isAbout(out.hits.find((h) => h.doc.kind === "place"), tokens, index);
-    return { ...out, wants: { kind: "cafes", tags, ...(area ? { area } : {}), ...(slug ? { slug } : {}) } };
-  }
-  return out;
-}
-
-/** The place a hit was found by NAME for: all of its title is said, or a word
- *  of its name that at most one other place shares («الشهيد», not «متحف») — as
- *  typed or misspelt, never through a synonym. */
-function isAbout(h: SearchHit | undefined, words: string[], index: SearchIndex): string | null {
-  if (!h) return null;
-  const nameOf = (d: SearchHit["doc"]) => tokenize(`${d.title} ${d.keywords?.[0] ?? ""}`);
-  // Not its kind: «cafe in salmiya» is about no café in particular.
-  const own = (m: string) => !kindOf(m, index) && index.docs.filter((d) => d.kind === "place" && nameOf(d).includes(m)).length <= 2;
-  const said = words.flatMap((w) => [w, ...declitic(w)]);
-  const meant = new Set(said.flatMap(variantsOf).filter((v) => !said.includes(v)));
-  const mine = nameOf(h.doc);
-  return tokenize(h.doc.title).every((t) => h.matched.includes(t)) || h.matched.some((m) => mine.includes(m) && own(m) && !meant.has(m)) ? slugOf(h) : null;
-}
-
-/** Is this place asked for by its name: all of it said, in either language or as
- *  it is spoken («سوق شرج»), or a word that is no other place's, no area and no
- *  kind of place. */
-function byName(h: SearchHit, words: string[], index: SearchIndex): boolean {
-  const typed = new Set(words.flatMap((w) => [w, ...declitic(w)]));
-  const names = [tokenize(h.doc.title), tokenize(h.doc.keywords?.[0] ?? "")];
-  const own = (m: string) =>
-    !index.areaTerms.has(m) &&
-    !kindOf(m, index) &&
-    index.docs.filter((d) => d.kind === "place" && tokenize(`${d.title} ${d.keywords?.[0] ?? ""}`).includes(m)).length === 1;
-  return (
-    names.some((n) => n.length > 0 && n.every((t) => typed.has(t))) ||
-    tokenize(h.doc.title).every((t) => h.matched.includes(t)) ||
-    names.flat().some((m) => typed.has(m) && own(m))
-  );
-}
-
-function orderAnswer(
-  query: string,
-  hits: SearchHit[],
-  index: SearchIndex,
-  places: (Rankable & Pick<Place, "tagsAr" | "rating" | "bestTimeAr">)[],
-  clock: AnswerClock
-): { hits: SearchHit[]; fallback: boolean; special?: Special; opener?: Opener; missed?: string[]; wants?: Wants } {
+): { hits: SearchHit[]; fallback: boolean; special?: Special; opener?: Opener; missed?: string[] } {
   const docs = new Map(index.docs.map((d) => [d.id, d]));
-  /* A place there is nothing left to visit is not offered: «مول» led with one
-   * that had been shut for eleven months (`closed` in places.ts, 23 December).
-   * Asked for by its name it is the answer, which then says it has closed. */
-  const gone = new Set(places.filter((p) => p.closed).map((p) => p.slug));
-  const open = gone.size ? places.filter((p) => !p.closed) : places;
-  const picks = (from = open, hour = clock.hour) =>
-    defaultPicks(from, { ...clock, hour }).flatMap((p, i) => {
+  const picks = (from = places) =>
+    defaultPicks(from, clock).flatMap((p, i) => {
       const doc = docs.get(`place:${p.slug}`);
       return doc ? [{ doc, score: 1 - i / 100, matched: [], tokens: [] }] : [];
     });
@@ -546,62 +444,14 @@ function orderAnswer(
     const { act } = read.social;
     // Thanks, a goodbye, a «no»: nothing asked, nothing shown. A hello, «how
     // are you», «who are you»: the picks, under the word back.
-    const quiet = act === "thanks" || act === "afia" || act === "bye" || act === "no" || act === "care";
+    const quiet = act === "thanks" || act === "afia" || act === "bye" || act === "no";
     return { hits: quiet ? [] : picks(), fallback: true, special: read.social };
   }
   const q = read.query;
   const opener = read.opener ? { opener: read.opener } : {};
   if (isTopicless(q)) return { hits: picks(), fallback: true, ...opener };
-  /* «وين نروح الليلة», «العصر وين أروح», «اماكن آخر الليل»: a wish to go out
-   * at an hour is the pick for that hour. Searched, «ليلة» led with برج
-   * التحرير — which is lit, and shut — and «الظهر» with a gold souq (23
-   * December). */
-  const said1 = queryTokens(q, index);
-  const at = OUTING_AT.find(([, set]) => said1.some((t) => readings(t).some((r) => set.has(r))));
-  /* «أبي أقعد برا بالليل» is one too, out of doors: searched, every open place
-   * has the word alike, and a tower that is lit, and shut, led again. */
-  const air = said1.some((t) => OPEN_AIR.has(t)) && !said1.some((t) => NEGATOR_SET.has(t));
-  if (at || air) {
-    const rest = said1.map((t) => (NIGHT_OUT.has(t) ? "نطلع" : OPEN_AIR.has(t) || readings(t).some((r) => OUTING_AT.some(([, set]) => set.has(r))) ? "" : t)).join(" ");
-    // At noon in July nowhere outside is a pick: this evening's, then.
-    const from = air ? open.filter((p) => p.setting !== "indoor") : open;
-    const hits = [at?.[0] ?? clock.hour, 20].map((h) => picks(from, h)).find((x) => x.length) ?? [];
-    if (isTopicless(rest) || (air && !rest.trim())) return { hits, fallback: true, ...opener };
-  }
   if (isNearOnly(q)) return { hits: picks(), fallback: true, special: { kind: "near" }, ...opener };
-  /* A fact about a place: «متى يفتح المركز العلمي», «فيه مواقف بالمباركية؟».
-   * The words that ask for it name nothing, and searched they did: «مواقف»
-   * led with a fairground (23 December). With the place said, the answer is
-   * the place; with nothing else said, it is asked of no place in particular
-   * («كم الدخول؟»); with anything else, the question is read as it was. */
-  const fact = factAsked(q);
-  if (fact) {
-    const about = readWords(fact.rest, index);
-    const asked = { kind: "fact", what: fact.what } as const;
-    if (about.length) {
-      const said = orderAnswer(fact.rest, search(fact.rest, index, { limit: 40 }), index, places, clock);
-      const top = said.hits.find((h) => h.doc.kind === "place");
-      const slug = isAbout(top, about, index);
-      if (slug && about.every((w) => (top!.tokens ?? []).includes(w) || top!.guessed?.includes(w))) {
-        return { ...said, ...opener, wants: { ...asked, slug } };
-      }
-    } else if (fact.sure && !isTopicless(fact.rest) && !isNearOnly(fact.rest)) {
-      return { hits: [], fallback: false, ...opener, wants: asked };
-    }
-  }
-  if (gone.size) {
-    const left = hits.filter((h) => !gone.has(slugOf(h)) || byName(h, said1, index));
-    // «حيوانات» is about the zoo and nothing else, and the zoo is shut: that is
-    // the answer to it, and «ما لقيت شي» is not. Its area alone («العمرية») asks
-    // for no place in particular.
-    const isIt = (h: SearchHit) => !gone.has(slugOf(h)) || h.matched.some((m) => !tokenize(h.doc.area ?? "").includes(m));
-    hits = left.some((h) => h.doc.kind === "place") ? left : hits.filter(isIt);
-  }
-  // An area with nothing left in it is one we have nothing in, unless what was
-  // in it is asked for («المدينة الترفيهية بالدوحة»).
-  const openSays = (t: string) => index.postings.get(t)?.some(({ docIndex }) => !gone.has(index.docs[docIndex].id.replace("place:", "")));
-  const emptied = new Set([...gone].flatMap((g) => tokenize(docs.get(`place:${g}`)?.area ?? "")).filter((t) => !openSays(t)));
-  const name = elsewhereNamed(q, index, hits.some((h) => gone.has(slugOf(h))) ? undefined : emptied);
+  const name = elsewhereNamed(q, index);
   if (name) return { hits: [], fallback: false, special: { kind: "elsewhere", name }, ...opener };
 
   const asks = readAsks(q);
@@ -617,14 +467,10 @@ function orderAnswer(
   const typed = new Set(tokenize(q));
   const is = (w: string, test: (r: string) => boolean) => [w, ...declitic(w)].some(test);
   const counted = words.filter((w) => !is(w, (r) => HOURS.has(r)));
-  // Nor is a number beside a word: «مجمع ٣٦», on its way to «٣٦٠», led with the
-  // causeway, which is ٣٦ كيلو.
-  const topic = counted.filter(
-    (w) => !is(w, (r) => ASKS_CHEAP.has(r) || DEAR.has(r) || (typed.has(w) && ASKS_INSIDE.has(r))) && !(COUNT.test(w) && counted.length > 1)
-  );
+  const topic = counted.filter((w) => !is(w, (r) => ASKS_CHEAP.has(r) || DEAR.has(r) || (typed.has(w) && ASKS_INSIDE.has(r))));
 
   // «أرخص من الأفنيوز» asks for somewhere else: a name after a comparison goes last.
-  const compared = /(^|\s)(ارخص|اغلي|احسن|افضل|اكبر|اصغر|ابعد|اقرب|احلي|اهدي|اجمل|ازين|غير)\s+(من|عن)\s/.test(normalise(q) + " ");
+  const compared = /(^|\s)(ارخص|اغلي|احسن|افضل|اكبر|اصغر|ابعد|اقرب|احلي|غير)\s+(من|عن)\s/.test(normalise(q) + " ");
   /**
    * How many words of the question a place's own name takes: all of its
    * title (a title word may be read through one synonym: «برج الكويت» is
@@ -635,67 +481,26 @@ function orderAnswer(
    * 70 measured turns).
    */
   const namedBy = (h: SearchHit): number => {
-    // «جسر جابر», «مركز جابر الثقافي»: nobody says the «الشيخ».
-    const title = tokenize(h.doc.title).filter((t) => t !== "شيخ");
+    const title = tokenize(h.doc.title);
     const latin = tokenize(h.doc.keywords?.[0] ?? "");
     if (title.length && title.every((t) => saidOrSyn.has(t)) && title.some((t) => said.has(t))) return title.length;
     if (latin.length && latin.every((t) => said.has(t))) return latin.length;
-    // «السدو», «أحسن وقت أزور فيلكا»: all that is asked, and one place's name.
-    if (words.length === 1 && !kindOf(words[0], index)) {
-      const own = [words[0], ...declitic(words[0])].find((r) => title.includes(r) && !index.areaTerms.has(r));
-      if (own && index.docs.filter((d) => d.kind === "place" && tokenize(d.title).includes(own)).length === 1) return 1;
-    }
-    // «متحف الكويت» is المتحف الوطني الكويتي.
-    if (words.length > 1 && words.every((w) => [w, ...declitic(w)].some((r) => title.some((t) => t === r || (r.length > 3 && t === r + "ي"))))) return words.length;
+    if (words.length > 1 && words.every((w) => [w, ...declitic(w)].some((r) => title.includes(r)))) return words.length;
     return 0;
   };
   /* When no place of the kind asked for fits the hour asked for («قهوة
    * الصبح»: no café has a morning line), the hour cannot choose among them,
    * and must not push the whole kind under a souq whose line says «الصبح». */
   const head = words.map((w) => kindOf(w, index)).find(Boolean);
-  const ofKind = open.filter((p) => head && docs.get(`place:${p.slug}`)?.category === head);
+  const ofKind = places.filter((p) => head && docs.get(`place:${p.slug}`)?.category === head);
   const spare = asks.part && ofKind.length && !ofKind.some((p) => PART_OF_BEST[asks.part!].test(p.bestTimeAr ?? "")) ? head : null;
 
-  /* …but a meal is a thing as well as an hour. «فطور» is had in the Avenues of
-   * a morning, so a street that has it too and is for the night goes behind
-   * (23 December: no restaurant here is for the morning any more). */
-  const meals = ASKS_PART.find(([k]) => k === asks.part)?.[1];
-  const first = words.find((w) => kindOf(w, index));
-  const served = !!meals && !!first && is(first, (r) => meals.has(r)) && places.some((p) => !offHour(p, asks.part!) && p.tagsAr.some((t) => meals.has(normalise(t))));
-  const anyHour = served ? null : spare;
-
-  /* A thing only a few places have — شيشة three, a burger two, a cinema four —
-   * is not a word beside others: «كافيه فيه شيشة» led with the tea houses
-   * under «ما عندي «شيشة»», while three places here have it (23 December). So
-   * when some place answers every topic word, the ones without the rare thing
-   * go behind it. Not when none does: «قهوة وكتاب» is coffee, and the book
-   * fair does not answer the coffee. */
-  const placeHits = hits.filter((h) => h.doc.kind === "place");
-  const holds = (h: SearchHit, w: string) => (h.tokens ?? []).includes(w);
-  const full = placeHits.filter((h) => topic.every((w) => holds(h, w)));
-  const holders = (w: string) => placeHits.filter((h) => holds(h, w)).length;
-  const rare = full.length && topic.length > 1 ? topic.filter((w) => holders(w) <= FEW) : [];
-  /* «مشاوي على البحر», «چاي بالسوق القديم»: what to eat, and where. A place
-   * with only the where is no answer — three beaches led over the grill on the
-   * Gulf Road under «ما عندي «مشاوي»», and a coppersmiths' souq over the tea
-   * houses (23 December). «جلسة على البحر» is the sea all the same. */
-  const text = plain(q);
-  const where = (w: string) => /^(?:بال|عال|بل|عل)/.test(w) || new RegExp(` (?:علي|في|by|on|at)(?: the)? (?:ال)?${w} `).test(text);
-  const dish = topic.some(where)
-    ? topic.filter((w) => !where(w) && (/^(?:coffee|restaurants|fastfood)$/.test(kindOf(w, index) ?? "") || (holders(w) > 0 && holders(w) <= FEW)))
-    : [];
-  /** Whether a word says what a place IS — its kind, its name, its area or a tag —
-   *  and is not a stray word of its text: the coppersmiths sell coffee pots. */
-  const isFor = (h: SearchHit, w: string) => {
-    const own = new Set(tokenize([h.doc.title, h.doc.area ?? "", h.doc.keywords?.[0] ?? "", ...(bySlug.get(slugOf(h))?.tagsAr ?? [])].join(" ")));
-    return kindOf(w, index) === h.doc.category || [w, ...declitic(w)].flatMap(variantsOf).some((v) => own.has(v));
-  };
-
-  const scored = placeHits
+  const scored = hits
+    .filter((h) => h.doc.kind === "place")
     .map((h) => {
       const p = bySlug.get(slugOf(h));
       const named = compared ? -Math.sign(namedBy(h)) : namedBy(h);
-      const loose = !!anyHour && h.doc.category === anyHour;
+      const loose = !!spare && h.doc.category === spare;
       const factor = p && named <= 0 ? answerFactor(p, loose ? { ...asks, part: null } : asks, loose ? { ...clock, hour: 12 } : clock) : 1;
       /* A place that answers every word above one that answers the commonest:
        * the search's own coverage moves a score only 0.65–1.0 against a
@@ -703,16 +508,13 @@ function orderAnswer(
        * shisha (28 turns). A strict tier was tried and rejected: it answered
        * «مطعم عايلة» with a water park. */
       const hit = (h.tokens ?? []).filter((t) => counted.includes(t));
-      const onTopic = !topic.length || hit.some((t) => (dish.length ? dish.includes(t) && isFor(h, t) : topic.includes(t)));
-      const cover = (counted.length ? 0.4 + 0.6 * (onTopic ? hit.length / counted.length : 0) : 1) * (rare.every((w) => holds(h, w)) ? 1 : NOT_RARE);
+      const onTopic = !topic.length || hit.some((t) => topic.includes(t));
+      const cover = counted.length ? 0.4 + 0.6 * (onTopic ? hit.length / counted.length : 0) : 1;
       // Typed title words only: a synonym counting too made «قهوة على البحر» a
       // beach. «الكويت» is half of a dozen titles and names none of them.
       const title = tokenize(h.doc.title);
       const share = title.length ? title.filter((t) => t !== "كويت" && said.has(t)).length / title.length : 0;
-      // Behind the kind asked for, when it is the hour that brought it: a souq
-      // whose text has «قهوة» and «الصبح» led «كوفي يفتح ٦ الصبح».
-      const stray = !!anyHour && !loose && named <= 0 ? OTHER_PART : 1;
-      return { h, named, s: h.score * factor * stray * cover * (1 + 0.5 * share) };
+      return { h, named, s: h.score * factor * cover * (1 + 0.5 * share) };
     })
     // Array#sort is stable, so equal scores keep the search's order.
     .sort((a, b) => b.named - a.named || b.s - a.s);
@@ -737,11 +539,7 @@ function orderAnswer(
     };
     const kind = besides.some((w) => kindOf(w, index));
     const any = scored.some((x) => inArea(x.h) && onTopic(x.h));
-    // «أقرب سينما من حولي»: a thing a few places have, and none of them there, is
-    // still the thing asked for: a street in حولي was «أقرب شي».
-    const thing = besides.filter((w) => holders(w) <= FEW && placeHits.some((h) => holds(h, w) && isFor(h, w)));
-    const near = (h: SearchHit) => (thing.length ? thing.some((w) => holds(h, w)) : inArea(h));
-    const rank = (h: SearchHit) => (inArea(h) && onTopic(h) ? 2 : near(h) && !kind && !any ? 1 : 0);
+    const rank = (h: SearchHit) => (inArea(h) && onTopic(h) ? 2 : inArea(h) && !kind && !any ? 1 : 0);
     scored.sort((a, b) => b.named - a.named || rank(b.h) - rank(a.h));
   }
 
@@ -749,13 +547,10 @@ function orderAnswer(
   const rest = reorderByReviews(scored.filter((x) => x.named <= 0), (x) => x.s, (x) => slugOf(x.h));
   // A review lifts a place within its band, never over one that answers more
   // of the question: «مطعم على البحر» had سوق السمك on both words and
-  // ميس الغانم on one, and the reviews put ميس الغانم first. Nor, words even,
-  // over one that is open to the hour asked: «فطور» was a street for the night.
+  // ميس الغانم on one, and the reviews put ميس الغانم first.
   const was = new Map(scored.map((x, i) => [x, i]));
-  const off = ({ h }: { h: SearchHit }) => Number(!!asks.part && offHour(bySlug.get(slugOf(h)) ?? ({} as Rankable), asks.part));
-  const more = (a: { h: SearchHit }, b: { h: SearchHit }) => (a.h.tokens ?? []).length - (b.h.tokens ?? []).length || off(b) - off(a);
   for (let i = 1; i < rest.length; i++) {
-    for (let j = i; j > 0 && more(rest[j], rest[j - 1]) > 0 && was.get(rest[j])! < was.get(rest[j - 1])!; j--) {
+    for (let j = i; j > 0 && (rest[j].h.tokens ?? []).length > (rest[j - 1].h.tokens ?? []).length && was.get(rest[j])! < was.get(rest[j - 1])!; j--) {
       [rest[j], rest[j - 1]] = [rest[j - 1], rest[j]];
     }
   }
@@ -768,7 +563,7 @@ function orderAnswer(
 
   /* «أبي مكان مو مول»: a negation that leaves no word to search is still a
    * wish to go out — the picks for the hour, without what was ruled out. */
-  const raw = queryTokens(q, index);
+  const raw = tokenize(q);
   // «إلا» rules out what follows, as the search reads it: «أي مكان إلا
   // المولات» left no word to search and fell through to «ما لقيت شي».
   const rulesOut = (t: string) => NEGATOR_SET.has(t) || t === "الا";
@@ -779,31 +574,9 @@ function orderAnswer(
         for (const h of search(raw.slice(i + 1).join(" "), index, { limit: 40 })) if (h.tokens.length) out.add(h.doc.id);
       }
     });
-    const rest = open.filter((p) => !out.has(`place:${p.slug}`));
-    // «مو لازم بحر» on a mild afternoon rules out the whole of its slot, the
-    // sea and a promenade: a walk then, as in the morning, or an evening out.
-    const left = [clock.hour, 9, 20].map((h) => picks(rest, h)).find((x) => x.length);
-    if (out.size && left) return { hits: left, fallback: true, ...opener };
+    const left = picks(places.filter((p) => !out.has(`place:${p.slug}`)));
+    if (out.size && left.length) return { hits: left, fallback: true, ...opener };
   }
-
-  /* «راتبي خلص وين أروح», «أمي على كرسي متحرك وين آخذها»: what stands before a
-   * wish to go out is why, not what. When none of it names a thing the guide has,
-   * the wish is what is left to answer (23 December: 9 of 50 questions like
-   * these were «ما لقيت شي»). Not after «أبي»: «أبي ترامبولين وين أروح» is for
-   * a thing, and the honest answer to that is none. */
-  const none = () => {
-    const wish = raw.findIndex((_, i) => i > 0 && isTopicless(raw.slice(i).join(" ")));
-    const why = raw.slice(0, Math.max(0, wish));
-    if (why.length && !rulesOut(why.at(-1)!) && !raw.some((t) => NOT_HERE_SET.has(t)) && !why.some((t) => /^(?:ابي|نبي|ابغي|ودي|ادور|محتاج|فيه)$/.test(t))) {
-      return { hits: picks(), fallback: true, ...opener };
-    }
-    // «يعطيج العافية على المساعدة», «تتكلمين إنجليزي؟»: said to her, with
-    // nothing in it the guide could look for.
-    const act = read.said ?? addressed(q);
-    if (act) return { hits: [], fallback: true, special: { kind: "social" as const, act }, ...opener };
-    return { hits: [], fallback: false, ...opener };
-  };
-  if (!ordered.length && !hits.some(answers)) return none();
 
   let k = 0;
   const kept = hits
@@ -820,32 +593,10 @@ function orderAnswer(
     const said1 = title.filter((t) => said.has(t) && !kindOf(t, index));
     return said1.length > 0 && said1.length * 2 >= title.length;
   });
-  // «shisha near the sea», «مطعم قريب من البحر»: near a thing, not near them.
-  // «أقرب كافيه» is the nearest one, and is asked where.
-  const there = raw.some((t, i) => /^(?:قريب|قريبه|near)$/.test(t) && words.includes(raw[i + 1]));
-  if (raw.some((t) => NEAR.has(t)) && !there && !areaSaid.size && !lead.length && !mentioned && ordered.length) {
+  if (raw.some((t) => NEAR.has(t)) && !areaSaid.size && !lead.length && !mentioned && ordered.length) {
     return { hits: out, fallback: false, special: { kind: "near" }, ...opener };
   }
-  // «أحسن من المركز العلمي»: the name was said to be left out, not to be had.
-  const missed = compared ? [] : missedWords(q, index, ordered, lead.length > 0);
-  /* The place named has to answer what the question is FOR. «محل دونات
-   * بالكويت» was an old hospital that has «بالكويت» in its prose, under «هذا
-   * أقرب شي»; «أبي أحجز فندق» the opera house, on «احجز»; «متى يأذن المغرب»
-   * a mall whose best time is «المغرب» (23 December, 13 of 32 questions about
-   * things the guide lacks). So a word that is missed is only owned up to
-   * when the place answers another that says what it IS: its kind, its name,
-   * its area or a tag. A stray word of its text («مدرسة سياقة» was a museum
-   * in an old school), a season or an hour is not that, and the honest answer
-   * is none. */
-  if (!lead.length && raw.some((t) => NOT_HERE_SET.has(t))) return none();
-  if (missed.length && !lead.length && ordered[0].tokens) {
-    const { tokens = [], guessed = [] } = ordered[0];
-    // «Souq Sha», on its way to a name, is that name's as far as it goes.
-    const name = tokenize(`${ordered[0].doc.title} ${ordered[0].doc.keywords?.[0] ?? ""}`);
-    const begun = (w: string) => w === raw.at(-1) && name.some((m) => m.startsWith(w));
-    const says = (w: string) => !is(w, (r) => HOURS.has(r) || WEATHER.has(r)) && (!!kindOf(w, index) || isFor(ordered[0], w) || begun(w));
-    if (![...tokens, ...guessed].some((w) => guessed.includes(w) || says(w))) return none();
-  }
+  const missed = missedWords(q, index, ordered, lead.length > 0);
   return {
     hits: out,
     fallback: false,

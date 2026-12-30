@@ -282,7 +282,7 @@ console.log("\n── no text field under 16px on a touch screen (iPhone zoom) �
     fields++;
     if (small(m[2]) && !grows(m[2])) offenders.push(`lib/form-classes.ts ${m[1]}`);
   }
-  ok(`there are fields to check (${fields})`, fields > 7);
+  ok(`there are fields to check (${fields})`, fields > 10);
   ok("every small field grows to 16px on a touch screen", offenders.length === 0, `${offenders.length}: ${offenders.join(" · ")}`);
 }
 
@@ -348,42 +348,40 @@ if (existsSync(join(OUT, "index.html"))) {
       bar !== "none" && bar !== "no bar");
     await ctx.close();
   }
-  /* What is under the end of a page is the page's own ground. The body's bottom
-     padding is the home-indicator inset (~34px on a Face ID iPhone once the
-     toolbar is gone) and it, like the rubber band past the page, is painted in
-     the body's colour. /find ended on a dark half and the strip under it was
-     white (8 October), so the body went dark with it; since 23 December /find is
-     her call centre, on the site's cream like everything else, and those rules
-     went. This holds the pair: the colour the page ends on and the colour under
-     it are one. DevTools stands in for the iPhone. */
+  /* /find ends dark all the way down. The body's bottom padding is the home-
+     indicator inset (~34px on a Face ID iPhone once the toolbar is gone) and
+     it, like the rubber band past the page, is painted in the body's colour —
+     white, under a dark half (8 October). DevTools stands in for the iPhone. */
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     const page = await ctx.newPage();
     const cdp = await ctx.newCDPSession(page);
     const emulated = await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 47, left: 0, right: 0, bottom: 34 } }).then(() => true, () => false);
-    for (const path of ["/find/", "/callcenter/"]) {
-      await page.goto(base + path, { waitUntil: "networkidle" });
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await page.waitForTimeout(300);
-      const end = await page.evaluate(() => {
-        const pad = parseFloat(getComputedStyle(document.body).paddingBottom);
-        // The colour a person sees where the page meets the bottom: the first
-        // opaque background just above the tab bar when it is drawn (25 November:
-        // it is drawn on a phone in a browser too), otherwise the very bottom row.
-        const nav = document.querySelector("nav.app-chrome");
-        const navShown = !!nav && getComputedStyle(nav).display !== "none";
-        const y = navShown ? nav.getBoundingClientRect().top - 4 : innerHeight - 4;
-        let el = document.elementFromPoint(innerWidth / 2, y);
-        let bg = "";
-        for (; el; el = el.parentElement) {
-          bg = getComputedStyle(el).backgroundColor;
-          if (bg && !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(bg)) break;
-        }
-        return { pad, bg, under: getComputedStyle(document.body).backgroundColor };
-      });
-      ok(`${path}: the strip is there to paint (${end.pad}px)`, emulated && end.pad >= 30);
-      ok(`${path}: and it is the colour the page ends on (${end.bg} over ${end.under})`, !!end.bg && end.bg === end.under);
-    }
+    await page.goto(base + "/find/", { waitUntil: "networkidle" });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(300);
+    const end = await page.evaluate(() => {
+      const pad = parseFloat(getComputedStyle(document.body).paddingBottom);
+      // The colour a person sees where the page meets the bottom: the first
+      // opaque background just above the tab bar when it is drawn (25 November:
+      // it is drawn on a phone in a browser too, and it is white), otherwise
+      // the very bottom row.
+      const nav = document.querySelector("nav.app-chrome");
+      const navShown = !!nav && getComputedStyle(nav).display !== "none";
+      const y = navShown ? nav.getBoundingClientRect().top - 4 : innerHeight - 4;
+      let el = document.elementFromPoint(innerWidth / 2, y);
+      let bg = "";
+      for (; el; el = el.parentElement) {
+        bg = getComputedStyle(el).backgroundColor;
+        if (bg && !/rgba\(\d+, \d+, \d+, 0\)|transparent/.test(bg)) break;
+      }
+      const overscroll = getComputedStyle(document.documentElement).overscrollBehaviorY;
+      return { pad, bg, overscroll };
+    });
+    ok(`the strip is there to paint (${end.pad}px)`, emulated && end.pad >= 30);
+    const [r, g, b] = (end.bg.match(/\d+/g) ?? []).map(Number);
+    ok(`/find's last pixels are dark, not white (${end.bg})`, r + g + b < 200);
+    ok(`and the page does not bounce white past its end (overscroll ${end.overscroll})`, end.overscroll === "none");
     await ctx.close();
   }
 
@@ -524,8 +522,6 @@ if (existsSync(join(OUT, "index.html"))) {
     await page.goto(base + "/search/", { waitUntil: "networkidle" });
     await page.locator('input[type="search"]').first().click({ timeout: 6000 }).catch(() => {});
     await page.keyboard.type("قهوة");
-    // On a phone what is typed is a draft, and «بحث» asks it.
-    await page.keyboard.press("Enter");
     await page.waitForFunction(() => window.__spoken.some((t) => t.trim()) || window.__dropped.some((t) => t.trim()),
       null, { timeout: 6000 }).catch(() => {});
     const heard = await page.evaluate(() => ({
@@ -588,7 +584,6 @@ if (existsSync(join(OUT, "index.html"))) {
       if (on) {
         await page.locator('input[type="search"]').first().tap({ timeout: 6000 }).catch(() => {});
         await page.keyboard.type("قهوة");
-        await page.keyboard.press("Enter");
       } else {
         await page.locator("button[aria-pressed]", { hasText: /اسمعها/ }).first().tap({ timeout: 6000 }).catch(() => {});
       }
@@ -600,7 +595,7 @@ if (existsSync(join(OUT, "index.html"))) {
     }
   }
 
-  /* «حطّها بالتقويم» where a download cannot reach a calendar. An iPhone's
+  /* «أضفها للتقويم» where a download cannot reach a calendar. An iPhone's
      installed web app and an app's own browser on iOS (a WKWebView, whose user
      agent has no «Safari/») do nothing with a downloaded .ics, or strand the
      app on an «Open in…» screen until it is force-quit — a WebKit defect years

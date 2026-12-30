@@ -127,11 +127,7 @@ for (const p of places) {
   if (!p.bestTimeAr?.trim()) err(`${p.nameAr}: no bestTimeAr`);
   if (!p.taglineAr?.trim()) err(`${p.nameAr}: no taglineAr — شوق uses it as the reason`);
   if (p.highlightsAr.length < 3) err(`${p.nameAr}: only ${p.highlightsAr.length} highlights`);
-  // A closed place is only to be found by its name: its tags are its other names
-  // (`closed` in places.ts), so four would be padding and a shared one a way back in.
-  if (!p.closed && p.tagsAr.length < 4) err(`${p.nameAr}: only ${p.tagsAr.length} tags — too thin to be found by anything but its name`);
-  for (const t of p.closed ? p.tagsAr : [])
-    if (places.some((o) => !o.closed && o.tagsAr.includes(t))) err(`${p.nameAr} is closed and still tagged «${t}», which an open place has`);
+  if (p.tagsAr.length < 4) err(`${p.nameAr}: only ${p.tagsAr.length} tags — too thin to be found by anything but its name`);
   // An absent rating is a valid state — it means nobody has judged the place
   // yet, and no chip is drawn. Only a PRESENT one has to be in range.
   if (p.rating !== undefined && (p.rating < 0 || p.rating > 5))

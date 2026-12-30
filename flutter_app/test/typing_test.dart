@@ -253,7 +253,7 @@ void main() {
     });
 
     // app-salem#8 (14 October): the site answers an empty show_places with the
-    // sentence and draws nothing; the app drew a «ما لقيت شي عن «»» block.
+    // sentence and draws nothing; the app drew a «ما لقينا شي لـ «»» block.
     testWidgets('an empty show_places draws no block, and answers the agent as '
         'the site does', (t) async {
       final ch = _MemChannel();
@@ -274,7 +274,7 @@ void main() {
       await _delivered(t);
       await t.pump(const Duration(milliseconds: 400));
       expect(find.byKey(const ValueKey('chat-places')), findsNothing);
-      // The drawn block is the sentence «ما لقيت شي عن «»»: the key is not
+      // The drawn block is the sentence «ما لقينا شي لـ «»»: the key is not
       // there for an empty list, so the sentence is what can be looked for.
       expect(
         find.textContaining(ChatCopy.noResults),

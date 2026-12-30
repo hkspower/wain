@@ -138,10 +138,8 @@ console.log("\n── right to left ──");
 // a position in container pixels from the map's own origin, so the zoom
 // controls and the credit line are placed against the same physical frame the
 // pins are, and a logical inset would put them on the far side of the map
-// from where the code says. MapView (its cards and column) and سالم's ChatMap
-// lay what is theirs over that same frame. And a generated list holds no class
-// names: «mr-holmes» is a café.
-const RTL_EXEMPT = /(MapPin|SearchMap|PlaceMapFrame|LiveMap|CoordinatePicker|MapView|ChatMap)\.tsx$|\.g\.ts$/;
+// from where the code says.
+const RTL_EXEMPT = /(MapPin|SearchMap|PlaceMapFrame|LiveMap|CoordinatePicker)\.tsx$/;
 const PHYSICAL =
   /(?<![\w-])(?:ml|mr|pl|pr)-[a-z0-9.[\]/-]+|(?<![\w-])(?:left|right)-[a-z0-9.[\]/-]+|(?<![\w-])text-(?:left|right)(?![\w-])|(?<![\w-])border-[lr](?![\w-])|(?<![\w-])rounded-[lr](?![\w-])/g;
 /* The device's notch is physical, and it is not a choice of language.

@@ -1,8 +1,6 @@
 "use client";
 
-import type { ComponentProps } from "react";
-import type SearchPlan from "@/components/SearchPlan";
-import { useLate } from "@/lib/useLate";
+import dynamic from "next/dynamic";
 
 /**
  * SearchPlan — the share panel under /search's results — in a script of its
@@ -18,18 +16,24 @@ import { useLate } from "@/lib/useLate";
  * hangout.ts) is paid by whoever searches, once, and never by a page that
  * shows no results.
  *
- * Out of the HTML it costs nothing: /search is a static export with no query
- * in it, so the panel was never in the server markup — it only ever
+ * `ssr: false` costs nothing here: /search is a static export with no query
+ * in its HTML, so the panel was never in the server markup — it only ever
  * rendered on the client, after the first search. The place page's own
  * panel is NOT deferred: its shell is in the HTML on purpose (3 October).
  *
  * Not precached by the service worker (gen-sw keeps only what a page's HTML
  * references), so offline the panel does not load; sharing needs the network
- * anyway, and the results stand without it.
+ * anyway.
  */
-export default function SearchPlanLazy(props: ComponentProps<typeof SearchPlan>) {
-  const { got, failed } = useLate(() => import("@/components/SearchPlan"), true);
-  if (got) return <got.default {...props} />;
-  if (failed) return null;
-  return <section aria-busy="true" data-share-loading="" className="mt-6 min-h-40 rounded-3xl border border-line bg-white shadow-xs" />;
-}
+const SearchPlan = dynamic(() => import("@/components/SearchPlan"), {
+  ssr: false,
+  loading: () => (
+    <section
+      aria-busy="true"
+      data-share-loading=""
+      className="mt-6 min-h-40 rounded-3xl border border-line bg-white shadow-xs"
+    />
+  ),
+});
+
+export default SearchPlan;

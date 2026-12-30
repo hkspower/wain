@@ -42,7 +42,7 @@ const STATUS_LABEL = {
 } as const;
 
 const STATUS_TONE = {
-  placed: "bg-sun-100 text-ink-900",
+  placed: "bg-sun-100 text-sun-900",
   ready: "bg-sun-50 text-ink-900",
   collected: "bg-palm-500/12 text-palm-700",
   cancelled: "bg-sand-200 text-ink-600",

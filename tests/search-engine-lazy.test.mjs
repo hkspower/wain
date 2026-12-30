@@ -61,7 +61,7 @@ await section('an engine chunk that fails leaves a retry, and the retry answers'
   p.on('pageerror', (e) => errors.push(String(e)));
   await p.route('**/_next/static/chunks/**/*.js', (route) => route.abort());
   await p.fill('input[type="search"], input#q, input[role="combobox"]', 'قهوة');
-  const retry = p.locator('[data-again]');
+  const retry = p.locator('[data-engine-retry]');
   const shown = await retry.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
   ok('a failed engine chunk shows a retry', shown);
   ok('the box still works after the failure', (await p.locator('input[role="combobox"], input[type="search"]').first().isEditable().catch(() => false)));

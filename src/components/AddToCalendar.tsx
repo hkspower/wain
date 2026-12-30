@@ -68,10 +68,10 @@ export default function AddToCalendar({
             haptic("tap");
             cal.downloadCalendar(entry());
           }}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+          className="inline-flex min-h-tap items-center gap-1.5 rounded-2xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
         >
           <IconCalendar className="size-4" />
-          حطّها بالتقويم
+          أضفها للتقويم
         </button>
       )}
       <a

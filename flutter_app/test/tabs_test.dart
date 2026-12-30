@@ -17,7 +17,6 @@ import 'package:wain/screens/place_detail_screen.dart';
 import 'package:wain/screens/salem_screen.dart';
 import 'package:wain/screens/search_screen.dart';
 import 'package:wain/theme/colors.dart';
-import 'package:wain/widgets/svg.dart';
 
 import 'app_smoke_test.dart' show pumpAt, settleSteps, tab;
 
@@ -34,18 +33,6 @@ List<String> _lit(WidgetTester t) => [
 
 GoRouter _router(WidgetTester t) =>
     GoRouter.of(t.element(find.byType(AppShell, skipOffstage: false)));
-
-/// Which tabs draw their icon solid.
-List<String> _solid(WidgetTester t) => [
-  for (final l in _labels)
-    for (final w in t.widgetList<WainSvg>(
-      find.descendant(
-        of: find.byKey(ValueKey('tab-sun-$l')),
-        matching: find.byType(WainSvg),
-      ),
-    ))
-      if (w.asset.endsWith('solid.svg')) l,
-];
 
 final _back = find.byKey(const ValueKey('back-fab'));
 
@@ -85,11 +72,9 @@ void main() {
     });
   }
 
-  testWidgets('each opens its own screen, and only its sun is lit and its icon '
-      'solid', (t) async {
+  testWidgets('each opens its own screen, and only its sun is lit', (t) async {
     await pumpAt(t, '/');
     expect(_lit(t), ['الأماكن']);
-    expect(_solid(t), ['الأماكن']);
     for (final (label, screen) in [
       ('الخريطة', MapScreen),
       ('شوق', FindScreen),
@@ -100,7 +85,6 @@ void main() {
       await settleSteps(t);
       expect(find.byType(screen), findsOneWidget, reason: label);
       expect(_lit(t), [label]);
-      expect(_solid(t), [label]);
       expect(t.takeException(), isNull, reason: label);
     }
     await t.pumpWidget(const SizedBox());

@@ -56,13 +56,13 @@ void main() {
     await pumpAt(t, '/');
     GoRouter.of(t.element(find.byType(HomeScreen))).push('/about');
     await t.pumpAndSettle(const Duration(milliseconds: 100));
-    expect(find.text('شنو «وين»؟'), findsOneWidget);
+    expect(find.text('وين؟ شنو هذا'), findsOneWidget);
     await t.tap(_fab);
     // Not pumpAndSettle: home's sun and its slideshow never settle.
     await t.pump(const Duration(milliseconds: 500));
     await t.pump(const Duration(milliseconds: 500));
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('شنو «وين»؟'), findsNothing);
+    expect(find.text('وين؟ شنو هذا'), findsNothing);
   });
 
   testWidgets(

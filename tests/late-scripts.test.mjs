@@ -15,7 +15,7 @@ import { requireFreshBuild } from './stale-build.mjs';
  * times in a hundred runs of the other suites and never where anyone was
  * looking (22 December). It is a fault of the React that Next 15 carries, and it
  * needs one file to arrive while the page is being taken over: `error-….js` on
- * /queue and /callcenter, the links' own on /pick. scripts/patch-next.mjs has
+ * /queue and /callcenter, the links' own on /pick. scripts/patch-react.mjs has
  * the why and the fix; this holds back each file of each page in turn, twice,
  * because which wait is long enough depends on the page.
  */

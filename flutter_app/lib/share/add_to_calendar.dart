@@ -67,7 +67,7 @@ class AddToCalendar extends StatelessWidget {
           },
           style: secondaryButton(),
           icon: WainSvg.icon('calendar', size: 16, color: WainColors.ink900),
-          label: const Text('حطّها بالتقويم'),
+          label: const Text('أضفها للتقويم'),
         ),
         Semantics(
           link: true,

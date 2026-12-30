@@ -1,4 +1,4 @@
-import { IconChat, IconCheck, IconPhone } from "@/components/icons";
+import { IconCheck, IconPhone, IconSparkle } from "@/components/icons";
 import { IconGlobe, IconInstagram } from "@/components/icons-rare";
 import { isHttpUrl } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
@@ -19,7 +19,7 @@ import type { Place } from "@/lib/places";
 export function BusinessBrand({ place }: { place: Place }) {
   if (!place.logoUrl) return null;
   return (
-    <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-line bg-white shadow-xs sm:size-20">
+    <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-line bg-white shadow-sm sm:size-20">
       {/* eslint-disable-next-line @next/next/no-img-element -- remote URL, static export */}
       <img
         src={place.logoUrl}
@@ -35,9 +35,9 @@ export function BusinessBrand({ place }: { place: Place }) {
 export function BusinessBio({ place }: { place: Place }) {
   if (!place.bioAr?.trim()) return null;
   return (
-    <section className="mt-5 rounded-3xl border border-line bg-sand-100 p-4 sm:p-5">
+    <section className="mt-5 rounded-2xl border border-line bg-sand-100 p-4 sm:p-6">
       <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-700">
-        <IconChat className="size-4 text-ink-900" />
+        <IconSparkle className="size-4 text-sun-600" />
         بكلامهم
       </h2>
       {/* Marked as a quotation because it is theirs, not ours — the editorial
@@ -72,8 +72,8 @@ export function BusinessContact({ place }: { place: Place }) {
   if (!phone && !instagram && !websiteOk) return null;
 
   const item =
-    "flex min-h-10 items-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm " +
-    "font-semibold text-ink-900 transition hover:border-ink-900";
+    "flex min-h-tap items-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm " +
+    "font-semibold text-ink-700 shadow-sm transition hover:border-ink-900 hover:text-ink-900";
 
   return (
     <section className="mt-5" aria-label="تواصل مع المكان">
@@ -104,7 +104,7 @@ export function BusinessContact({ place }: { place: Place }) {
           <li>
             <a href={website} target="_blank" rel="noopener noreferrer" className={item}>
               <IconGlobe className="size-4 text-ink-900" />
-              الموقع على النت
+              الموقع الإلكتروني
             </a>
           </li>
         )}

@@ -98,9 +98,5 @@ void main() {
     for (final MapEntry(key: name, value: where) in asked.entries) {
       expect(kUiIconNames, contains(name), reason: where);
     }
-    // The tab you are on draws its icon solid (shell.dart).
-    for (final n in ['home', 'map', 'call', 'chat', 'bag']) {
-      expect(kUiIconNames, contains('${n}solid'));
-    }
   });
 }

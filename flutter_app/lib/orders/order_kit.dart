@@ -211,7 +211,7 @@ List<String> validateOrder(OrderInput input, {bool phoneRequired = true}) {
     errs.add('اكتب رقم كويتي صحيح (٨ أرقام).');
   }
   if (!RegExp(r'^\d{2}:\d{2}$').hasMatch(input.pickupAt))
-    errs.add('اختار وقت الاستلام.');
+    errs.add('اختر وقت الاستلام.');
   if (input.noteAr.trim().length > kMaxNoteChars) errs.add('الملاحظة طويلة.');
   return errs;
 }

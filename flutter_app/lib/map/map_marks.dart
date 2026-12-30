@@ -9,8 +9,7 @@
 /// where it is. The ones with room are the logo's pin, with the name under it
 /// when that has room too; the rest are a red dot, which becomes a pin as the
 /// map comes closer. Who gets the room is the caller's order: the place being
-/// pointed at, then the first answer, then the next. And a pin takes no room
-/// that is another place's dot: only the one being pointed at may cover one.
+/// pointed at, then the first answer, then the next.
 ///
 /// Nothing here draws, and everything is in the map's own PIXELS: what collides
 /// is a drawing, not the ground. Moving the map moves every point by the same
@@ -112,17 +111,6 @@ Rect nameBox(Spot s, [double k = 1]) {
       size;
 }
 
-/// The tail as it is drawn, two circles up from the tip, in head radii: it comes
-/// straight down from the head and swings left to its point.
-const _tail = [(Offset(0.69, -1), 0.75), (Offset(0.38, -0.41), 0.44)];
-
-/// Whether the pin at [s] would hide the dot at [q]: under its head, with room
-/// for the whole dot, or under its tail.
-bool _hides(Head h, Spot s, Spot q) =>
-    (q.at - h.at).distance < h.r + kDotPx / 2 ||
-    (!s.approx &&
-        _tail.any((t) => (q.at - s.at - t.$1 * h.r).distance < t.$2 * h.r));
-
 bool _boxesMeet(Rect a, Rect b) =>
     a.left < b.right + 2 &&
     b.left < a.right + 2 &&
@@ -167,19 +155,18 @@ List<Mark> layMarks(
   for (final i in turn) {
     final s = spots[i];
     final h = headOf(s, sizeOf(i));
-    if (i != active) {
-      if (said != null && _boxMeets(said, h.at, h.r + kNamePad)) continue;
-      // Two heads that touch, or this one's tip under another's head: the tip is
-      // the place, and a pin whose tip is covered points at nothing.
-      final clear = heads.every(
-        (o) =>
-            (h.at - o.$2.at).distance >= h.r + o.$2.r + 2 &&
-            (o.$2.at - s.at).distance >= o.$2.r + 1,
-      );
-      if (!clear) continue;
-      if (spots.indexed.any((q) => q.$1 != i && _hides(h, s, q.$2))) continue;
+    if (said != null && i != active && _boxMeets(said, h.at, h.r + kNamePad)) {
+      continue;
     }
-    heads.add((i, h));
+    // Two heads that touch, or a head over the other one's tip: the tip is the
+    // place, and a pin whose tip is covered points at nothing.
+    final clear = heads.every((other) {
+      final (j, o) = other;
+      return (h.at - o.at).distance >= h.r + o.r + 2 &&
+          (h.at - spots[j].at).distance >= h.r + 1 &&
+          (o.at - s.at).distance >= o.r + 1;
+    });
+    if (clear) heads.add((i, h));
   }
   final pins = {for (final (i, _) in heads) i};
 
@@ -209,16 +196,12 @@ List<Mark> layMarks(
   ];
 }
 
-/// How far from a place's point a finger may land and still mean it.
+/// How far from a dot a finger may land and still mean it.
 const double _reach = 22;
 
-/// What a finger at [at] means: the pin under it, the name, or the place whose
-/// point is nearest. `crowd` is every place within reach, because three under one
-/// finger are not a choice: the caller brings the map closer.
-///
-/// A pin's point counts like a dot's. The dot under a finger becomes a pin once
-/// it is picked, and its head stands 30px higher: the second tap on the same
-/// spot then opened a neighbour or nothing.
+/// What a finger at [at] means: the pin under it, the name, or the nearest dot.
+/// `crowd` is every dot within reach, because three dots under one finger are
+/// not a choice: the caller brings the map closer instead.
 ({int i, List<int> crowd})? markAt(
   List<Spot> spots,
   List<Mark> marks,
@@ -261,12 +244,11 @@ const double _reach = 22;
   if (best >= 0) return (i: best, crowd: const []);
   final crowd = <int>[];
   for (final (i, s) in spots.indexed) {
+    if (marks[i].pin) continue;
     final d = (at - s.at).distance;
     if (d > reach) continue;
     crowd.add(i);
     meet(i, d);
   }
-  if (best < 0) return null;
-  // The one already pointed at has been chosen, whoever stands beside it.
-  return (i: best, crowd: best == active ? const [] : crowd);
+  return best < 0 ? null : (i: best, crowd: crowd);
 }

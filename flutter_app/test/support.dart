@@ -281,7 +281,7 @@ List<SemanticsData> semanticsNodes() {
 }
 
 /// Headings and buttons that hold other stops. Flutter joins text with no stop
-/// of its own to whatever is around it, so «شنو فيه؟» made a heading of the
+/// of its own to whatever is around it, so «أبرز ما فيه» made a heading of the
 /// whole page, and «حرّك الخريطة» one switch of it. The one that is meant to is a
 /// place's card, with the button that sends it to the group on its corner.
 List<String> swallowers() {

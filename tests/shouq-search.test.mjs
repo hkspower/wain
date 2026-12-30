@@ -65,8 +65,7 @@ console.log('\n── she answers in writing, with the voice switched off ──
   // afternoon, so the season cannot move what this section asserts.
   await p.clock.setFixedTime(new Date('2026-01-15T11:00:00Z'));
   await p.route('**openstreetmap.org**', (r) => r.abort());
-  // «قهوة هادية» is a café's since 23 December (told.ts), and a café has no page.
-  await p.goto(`${B}/search/?q=${encodeURIComponent('مكان هادي')}`, { waitUntil: 'networkidle' });
+  await p.goto(`${B}/search/?q=${encodeURIComponent('قهوة هادية')}`, { waitUntil: 'networkidle' });
   await p.waitForTimeout(600);
 
   const a = await read(p);
@@ -196,9 +195,8 @@ console.log('\n── the box carries no voice control; the call is one link awa
    * /find's. A call placed there still ends here — the sentence in the box and
    * the answer read back, measured end to end in shouq-flow.test.mjs.
    *
-   * So the box carries no voice control at all, «كلّم شوق» under it is a link
-   * to her call centre, and the button's own promises are asserted where it
-   * now lives.
+   * So the box carries no voice control at all, «كلّمي شوق» above it is a link
+   * to /find, and the button's own promises are asserted where it now lives.
    */
   const ctx = await browser.newContext({ viewport: { width: 390, height: 900 }, locale: 'ar-KW', isMobile: true, hasTouch: true });
   const p = await ctx.newPage();
@@ -208,13 +206,8 @@ console.log('\n── the box carries no voice control; the call is one link awa
   const shouq = (pg) => pg.locator('button[aria-label*="\u0648\u064a\u0646 AI"]');
   // Was «the box carries her call button»; it is the opposite since 1 October.
   ok('the box carries no call button', (await shouq(p).count()) === 0);
-  ok('and names the call as a link to her call centre instead',
-    await p.locator('[data-browse] a[href="/callcenter/"]', { hasText: 'كلّم شوق' }).isVisible());
-  await p.locator('input[type="search"]').tap();
-  await p.waitForSelector('[data-search-panel]').catch(() => {});
-  ok('under the box as well, while it is being used',
-    (await p.locator('[data-search-panel] a[href="/callcenter/"]', { hasText: 'كلّم شوق' }).count()) === 1 && (await p.locator('[data-search-panel] button[aria-controls="wain-ai-panel"]').count()) === 0);
-  await p.getByRole('button', { name: 'إلغاء' }).tap().catch(() => {});
+  ok('and names the call as a link to /find instead',
+    await p.locator('a[href="/find/"]', { hasText: 'كلّمي شوق' }).isVisible());
 
   ok('the old dictation mic is gone',
     (await p.locator('button[aria-label="\u0627\u0633\u0623\u0644 \u0634\u0648\u0642 \u0628\u0635\u0648\u062a\u0643"]').count()) === 0);
@@ -361,20 +354,6 @@ await section('typing again stops her, and the next answer is said whole', async
   await box.fill('بحر');
   ok('then the new answer comes from its first sentence', await until(n + 1), JSON.stringify((await clips()).map((c) => c.file)));
   await ctx.close();
-
-  // On a phone what is typed is a draft, and the page she is reading from does
-  // not change under it: the letter has to stop her by itself.
-  const phone = await spokenSearch({ touch: true, ms: 3000 });
-  await phone.box.pressSequentially('قهوة', { delay: 40 });
-  await phone.p.keyboard.press('Enter');
-  ok('control: on a phone too she is answering', await phone.until(1), JSON.stringify(await phone.clips()));
-  await phone.p.waitForTimeout(200);
-  const quiet = await phone.p.evaluate(() => window.__paused);
-  await phone.box.tap();
-  await phone.box.pressSequentially('ب');
-  await phone.p.waitForTimeout(150);
-  ok('and a letter in the box stops her', (await phone.p.evaluate(() => window.__paused)) > quiet);
-  await phone.ctx.close();
 });
 
 await section('a question sent with the keyboard\'s «بحث» is not waited on', async () => {

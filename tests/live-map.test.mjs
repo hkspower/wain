@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 /**
  * The map you can move, and the map you get for free.
  *
- * A map in a page of this site is a fixed OpenStreetMap embed with our own pins
+ * Every map on this site is a fixed OpenStreetMap embed with our own pins
  * projected on top. `LiveMap` upgrades that on request: Leaflet takes over the
  * view and the pins are re-projected as it moves. The upgrade is opt-in and
  * costs 42.4K, so the two things worth proving are that it does not arrive
@@ -19,9 +19,8 @@ import { chromium } from 'playwright';
  */
 const B = process.env.WAIN_URL || 'http://127.0.0.1:4207';
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
-import { makeCheck, makeSection } from './harness/check.mjs';
+import { makeCheck } from './harness/check.mjs';
 const { ok, fails, counts } = makeCheck();
-const section = makeSection(ok);
 
 const SEARCH = '/search/?q=' + encodeURIComponent('قهوة');
 const MAP = 'section[aria-labelledby="search-map-heading"]';
@@ -116,14 +115,13 @@ console.log('\n── but reaching for it starts the work the tap would ──')
 console.log('\n── tapping it swaps the frame for a real map ──');
 {
   const { ctx, p, map, errors } = await open();
-  // Every place: the pins, and the dots of those without room for one.
-  const before = await map.locator('[data-mark]').count();
+  const before = await map.locator('a[href^="/places/"]').count();
 
   await map.getByRole('button', { name: /حرّك الخريطة/ }).click();
   await p.locator('.leaflet-container').waitFor({ timeout: 15000 });
 
   ok('the iframe basemap is gone', (await map.locator('iframe').count()) === 0);
-  ok('every place came across', (await map.locator('[data-mark]').count()) === before,
+  ok('every pin came across', (await map.locator('a[href^="/places/"]').count()) === before,
     `${before} before`);
   ok('zoom is offered in the site\'s own controls',
     (await map.getByRole('button', { name: 'تكبير الخريطة' }).count()) === 1 &&
@@ -211,7 +209,7 @@ console.log('\n── and it follows on the compositor, not through React ──
   await p.waitForTimeout(200);
 
   // The <span> that carries the position; the link is its child.
-  const pin = map.locator('[data-mark="pin"]').first();
+  const pin = map.locator('a[href^="/places/"]').first().locator('xpath=..');
   const left = () => pin.evaluate((el) => el.style.left);
   const screenX = () => pin.evaluate((el) => Math.round(el.getBoundingClientRect().x));
 
@@ -290,12 +288,18 @@ console.log('\n── a new answer is drawn where it is, with the map already op
 
   const box = p.getByRole('combobox', { name: 'ابحث في كل محتوى وين' });
   const PINS = `${MAP} a[href^="/places/"]`;
-  // Places DRAWN, not pins: with more results some have room for a dot only.
-  const MARKS = `${MAP} [data-mark]`;
-  const count = () => p.locator(MARKS).count();
+  // Places DRAWN, not pins: with more results some are grouped into a
+  // bubble, which carries how many it holds.
+  const count = async () =>
+    (await p.locator(PINS).count()) +
+    (await p.locator(`${MAP} button[data-count]`).evaluateAll((bs) =>
+      bs.reduce((n, b) => n + Number(b.getAttribute('data-count')), 0)));
   const where = () =>
-    p.locator(MARKS).evaluateAll((els) =>
-      els.map((m) => `${m.dataset.slug}@${Math.round(parseFloat(m.style.left))},${Math.round(parseFloat(m.style.top))}`)
+    p.locator(PINS).evaluateAll((els) =>
+      els.map((a) => {
+        const s = a.parentElement.style;
+        return `${a.getAttribute('href')}@${Math.round(parseFloat(s.left))},${Math.round(parseFloat(s.top))}`;
+      })
     );
   const ask = async (q) => {
     await box.fill(q, { timeout: 3000 }).catch(() => {});
@@ -314,7 +318,7 @@ console.log('\n── a new answer is drawn where it is, with the map already op
     p.locator(PINS).evaluateAll((els) => {
       const frame = document.querySelector('.leaflet-container')?.getBoundingClientRect();
       return !!frame && els.length > 0 && els.every((a) => {
-        const r = a.getBoundingClientRect();
+        const r = a.parentElement.getBoundingClientRect();
         const x = r.left + r.width / 2;
         return x >= frame.left && x <= frame.right && r.top >= frame.top - r.height && r.top <= frame.bottom;
       });
@@ -382,7 +386,7 @@ console.log('\n── on a phone, one finger still scrolls the page ──');
   if (offered) {
     await toggle.tap();
     ok('asked, one finger moves the map', (await touchAction()) === 'none', await touchAction());
-    const back = map.getByRole('button', { name: 'ثبّت الخريطة' });
+    const back = map.getByRole('button', { name: 'رجّع التمرير للصفحة' });
     ok('and says how to give the page back', (await back.getAttribute('aria-pressed', { timeout: 2000 }).catch(() => null)) === 'true');
     if ((await back.count()) === 1) await back.tap();
     ok('which it does', (await touchAction()) === 'pan-x pan-y', await touchAction());
@@ -423,281 +427,6 @@ console.log('\n── asked for less motion, the map does not animate ──');
   ok('it animates for a visitor who did not ask otherwise', normal.fade && normal.zoom, JSON.stringify(normal));
   ok('and not at all for one who did', !calm.fade && !calm.zoom, JSON.stringify(calm));
 }
-
-await section('the map beside the list is told when its frame changes shape', async () => {
-  // Its shape comes from the places, so a category changed its height, and
-  // Leaflet, which hears only of the window, went on fitting to the old one.
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'ar-KW' });
-  const p = await ctx.newPage();
-  p.setDefaultTimeout(8000);
-  await p.route(/openstreetmap\.org/, (r) => r.abort());
-  await p.goto(B + '/', { waitUntil: 'networkidle' });
-  await p.locator(MAP).getByRole('button', { name: /حرّك الخريطة/ }).click();
-  await p.locator(`${MAP} .leaflet-container`).waitFor();
-  const read = () => p.evaluate((sel) => {
-    const f = document.querySelector(`${sel} [data-map-frame]`);
-    return { h: f.clientHeight, at: [...f.querySelectorAll('[data-mark]')].map((m) => [m.dataset.slug, Math.round(parseFloat(m.style.left)), Math.round(parseFloat(m.style.top))].join(' ')) };
-  }, MAP);
-  const all = await read();
-  await p.locator('[data-rail] button', { hasText: 'قهوة' }).click();
-  await p.waitForTimeout(700);
-  const cut = await read();
-  await p.evaluate(() => dispatchEvent(new Event('resize')));
-  await p.waitForTimeout(500);
-  const told = await read();
-  ok('(the frame did change)', cut.h !== all.h && cut.at.length > 1 && cut.at.length < all.at.length, `${all.h} → ${cut.h}`);
-  ok('its places stand where they do once it has been told', JSON.stringify(cut.at) === JSON.stringify(told.at), JSON.stringify([cut.at.slice(0, 2), told.at.slice(0, 2)]));
-  await ctx.close();
-});
-
-/* ── «الخريطة»: the whole screen ─────────────────────────────────────────── */
-
-const FAHAHEEL = { latitude: 29.0825, longitude: 48.1303, accuracy: 40 };
-const JAHRA = { latitude: 29.3375, longitude: 47.6581, accuracy: 40 };
-const SALMIYA = { latitude: 29.3385, longitude: 48.0786, accuracy: 40 };
-
-async function big({ width = 390, height = 844, path = '/map/', init, here, ...more } = {}) {
-  const touch = width < 1024;
-  const ctx = await browser.newContext({
-    viewport: { width, height }, isMobile: touch, hasTouch: touch, locale: 'ar-KW',
-    ...(here && { geolocation: here, permissions: ['geolocation'] }), ...more,
-  });
-  const p = await ctx.newPage();
-  p.setDefaultTimeout(8000);
-  await p.route(/openstreetmap\.org/, (r) => r.abort());
-  if (init) await p.addInitScript(init);
-  await p.goto(B + path, { waitUntil: 'networkidle' });
-  await p.waitForSelector('[data-map-view] [data-mark]', { state: 'attached' });
-  await p.waitForTimeout(500);
-  return { ctx, p };
-}
-const locate = (p) => p.locator('[data-map-view] button[aria-label^="موقعي"]');
-const tab = (p, name) => p.locator('nav[aria-label="تنقّل التطبيق"] a', { hasText: name });
-/** The map, what the cards leave of it, and where on it things stand. */
-const read = (p) => p.evaluate(() => {
-  const v = document.querySelector('[data-map-view]').getBoundingClientRect();
-  const list = document.querySelector('[data-map-view] ul').getBoundingClientRect();
-  const beside = list.left > v.left + 40 && list.height > v.height - 2;
-  const free = { left: v.left, top: v.top, right: beside ? list.left : v.right, bottom: beside ? v.bottom : list.top };
-  // A mark is a box of no size, on the place's own point.
-  const point = (e) => { const r = e.getBoundingClientRect(); return { slug: e.dataset.slug ?? 'me', x: Math.round(r.left), y: Math.round(r.top), in: r.left > free.left && r.left < free.right && r.top > free.top && r.top < free.bottom }; };
-  const one = (sel) => { const e = document.querySelector(`[data-map-view] ${sel}`); return e ? point(e) : null; };
-  return {
-    beside, free, picked: one('[data-on]'), me: one('[data-here]'),
-    seen: [...document.querySelectorAll('[data-map-view] [data-mark]')].map(point).filter((m) => m.in).length,
-    lit: document.querySelector('[data-map-view] [data-card]:has(a[aria-current="true"])')?.dataset.card ?? null,
-    tools: [...document.querySelectorAll('[data-map-view] button')].map((b) => b.getBoundingClientRect()).every((r) => r.top >= v.top && r.bottom <= v.bottom && r.left >= v.left),
-    cards: [...document.querySelectorAll('[data-map-view] [data-card]')].map((c) => c.dataset.card),
-    row: Math.round(list.height),
-  };
-}).catch(() => null);
-
-await section('«موقعي» takes the map there, on the first press', async () => {
-  // The new order of the cards was a new list to the map, which went back to that
-  // list's own view a moment after it had gone to the visitor.
-  for (const [name, here, reducedMotion] of [['from الفحيحيل', FAHAHEEL, 'no-preference'], ['asked for less motion, from الجهراء', JAHRA, 'reduce']]) {
-    const { ctx, p } = await big({ here, reducedMotion });
-    await locate(p).tap();
-    await p.waitForSelector('[data-here]', { state: 'attached' }).catch(() => {});
-    await p.waitForTimeout(1200);
-    const r = await read(p);
-    ok(`${name}: the visitor and the nearest place are on the map`, !!r?.me?.in && !!r.picked?.in && r.picked.slug === r.cards[0] && r.lit === r.cards[0], JSON.stringify({ me: r?.me, picked: r?.picked }));
-    await ctx.close();
-  }
-});
-
-/** The phone's answer, when the test says so. */
-const HOLD = () => {
-  const asked = [];
-  Object.assign(window, { asked, answer: (c) => asked.at(-1)[0]({ coords: c }) });
-  navigator.geolocation.getCurrentPosition = (yes, no) => asked.push([yes, no]);
-};
-
-await section('a slow answer is about the list on the screen now', async () => {
-  const { ctx, p } = await big({ init: HOLD });
-  await locate(p).tap();
-  await p.locator('[data-rail] button', { hasText: 'ثقافة' }).tap();
-  await p.waitForTimeout(500);
-  await p.evaluate((c) => window.answer(c), SALMIYA);
-  await p.waitForTimeout(1300);
-  const r = await read(p);
-  ok('it goes to the nearest of the chosen kind', r?.cards.length > 2 && r.cards.length < 30 && r.picked?.slug === r.cards[0] && r.picked.in && !!r.me?.in, JSON.stringify({ n: r?.cards.length, me: r?.me, picked: r?.picked, first: r?.cards[0] }));
-  await ctx.close();
-});
-
-await section('a question the browser never answers does not hold the button', async () => {
-  const { ctx, p } = await big({ init: HOLD });
-  for (let i = 0; i < 3; i++) await locate(p).tap();
-  ok('another press asks again', (await p.evaluate(() => window.asked.length)) === 3, `${await p.evaluate(() => window.asked.length)} asked`);
-  await ctx.close();
-  const slow = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ar-KW' });
-  const q = await slow.newPage();
-  q.setDefaultTimeout(8000);
-  await q.clock.install();
-  await q.route(/openstreetmap\.org/, (r) => r.abort());
-  await q.addInitScript(HOLD);
-  await q.goto(B + '/map/', { waitUntil: 'networkidle' });
-  await q.waitForSelector('[data-map-view] [data-mark]', { state: 'attached' });
-  await locate(q).tap();
-  const busy = await locate(q).getAttribute('aria-busy');
-  await q.clock.fastForward(21_000);
-  await q.waitForTimeout(300);
-  const said = await q.locator('[data-map-view] [role="status"]').allTextContents();
-  ok('and it says so in the end, and stops turning', busy === 'true' && (await locate(q).getAttribute('aria-busy')) === 'false' && said.some((t) => t.includes('ما قدرنا نعرف موقعك')), `${busy} ${said.join(' | ')}`);
-  await q.evaluate((c) => window.answer(c), SALMIYA);
-  await q.waitForSelector('[data-here]', { state: 'attached' }).catch(() => {});
-  ok('a late answer still counts', (await q.locator('[data-here]').count()) === 1);
-  await slow.close();
-});
-
-await section('«أنت هني» is not kept for ever', async () => {
-  const later = (p) => p.evaluate(() => { const now = Date.now; Date.now = () => now() + 11 * 60_000; });
-  const { ctx, p } = await big({ here: SALMIYA });
-  await locate(p).tap();
-  await p.waitForSelector('[data-here]', { state: 'attached' });
-  await tab(p, 'الأماكن').tap();
-  await p.waitForSelector('[data-list]');
-  await tab(p, 'الخريطة').tap();
-  await p.waitForSelector('[data-map-view] [data-mark]', { state: 'attached' });
-  await p.waitForTimeout(400);
-  ok('(back at once, they are still on the map)', (await p.locator('[data-here]').count()) === 1);
-  await later(p);
-  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await p.waitForTimeout(400);
-  ok('an app opened again later has let them go', (await p.locator('[data-here]').count()) === 0 && (await p.locator('[data-away]').count()) === 0);
-  await locate(p).tap();
-  await p.waitForSelector('[data-here]', { state: 'attached' });
-  await tab(p, 'الأماكن').tap();
-  await p.waitForSelector('[data-list]');
-  await later(p);
-  await tab(p, 'الخريطة').tap();
-  await p.waitForSelector('[data-map-view] [data-mark]', { state: 'attached' });
-  await p.waitForTimeout(400);
-  ok('and so has the map, opened again', (await p.locator('[data-here]').count()) === 0);
-  await ctx.close();
-});
-
-await section('coming back to the map finds the place that was picked', async () => {
-  const { ctx, p } = await big();
-  // الكوت مول is in الفحيحيل, thirty kilometres under the town the map opens on.
-  await p.locator('[data-card="al-kout-mall"]').evaluate((c) => c.scrollIntoView({ inline: 'center', block: 'nearest' }));
-  await p.waitForTimeout(1300);
-  const left = await read(p);
-  ok('(the row stops on a far place, and the map goes to it)', left?.picked?.slug === 'al-kout-mall' && left.picked.in, JSON.stringify(left?.picked));
-  await tab(p, 'الأماكن').tap();
-  await p.waitForSelector('[data-list]');
-  // Its first drawn frame: on a slow machine the row's own stop used to bring the
-  // map there a moment later, and on a quick one never.
-  await p.evaluate(() => {
-    const look = () => {
-      const m = document.querySelector('[data-map-view] [data-on]');
-      if (!m) return requestAnimationFrame(look);
-      const at = m.getBoundingClientRect();
-      const v = document.querySelector('[data-map-view]').getBoundingClientRect();
-      const foot = document.querySelector('[data-map-view] ul').getBoundingClientRect().top;
-      window.first = { slug: m.dataset.slug, x: Math.round(at.left), y: Math.round(at.top), in: at.left > v.left && at.left < v.right && at.top > v.top && at.top < foot };
-    };
-    look();
-  });
-  await tab(p, 'الخريطة').tap();
-  await p.waitForSelector('[data-map-view] [data-on]', { state: 'attached' });
-  await p.waitForTimeout(500);
-  const [back, first] = [await read(p), await p.evaluate(() => window.first ?? null)];
-  ok('its card is lit and it is on the map, from the first frame', back?.lit === 'al-kout-mall' && back.picked?.slug === 'al-kout-mall' && back.picked.in && first?.slug === 'al-kout-mall' && first.in, JSON.stringify({ lit: back?.lit, picked: back?.picked, first }));
-  // And with the phone turned round, which changes what the cards leave of it.
-  await p.setViewportSize({ width: 844, height: 390 });
-  await p.waitForTimeout(700);
-  const side = await read(p);
-  ok('and still is once the phone is turned', !!side?.beside && side.picked?.slug === 'al-kout-mall' && side.picked.in, JSON.stringify({ beside: side?.beside, picked: side?.picked, free: side?.free }));
-  await p.setViewportSize({ width: 390, height: 844 });
-  await p.waitForTimeout(700);
-  const up = await read(p);
-  ok('and turned back', up && !up.beside && up.lit === 'al-kout-mall' && !!up.picked?.in, JSON.stringify({ beside: up?.beside, picked: up?.picked }));
-  await ctx.close();
-});
-
-await section('a phone held sideways', async () => {
-  // The room kept for pins was more than the map is tall: Leaflet answered with
-  // its closest zoom and no place on it, or the furthest and one heap.
-  for (const [width, height] of [[844, 390], [844, 340], [667, 375]]) {
-    const { ctx, p } = await big({ width, height });
-    const r = await read(p);
-    ok(`${width}×${height}: the town is on it, with its places apart`, r && r.seen > 15 && !!r.picked?.in, JSON.stringify({ seen: r?.seen, picked: r?.picked, free: r?.free }));
-    ok(`${width}×${height}: the cards are beside it, and its buttons are whole`, !!r?.beside && r.tools, JSON.stringify({ beside: r?.beside, tools: r?.tools }));
-    await ctx.close();
-  }
-  // A keyboard makes a phone's window as short as that and leaves it upright.
-  const { ctx, p } = await big({ height: 400 });
-  const r = await read(p);
-  ok('an upright phone made short by its keyboard keeps its row', r && !r.beside && r.row < 140, JSON.stringify({ beside: r?.beside, row: r?.row }));
-  await ctx.close();
-});
-
-await section('a name on the big map is whole, or not written', async () => {
-  // «شاطئ المسيلة» stood half under «موقعي» on the map a phone opens.
-  const hidden = (p) => p.evaluate(() => {
-    const over = [...document.querySelectorAll('[data-map-view] button, [data-map-view] [data-card]')].map((e) => e.getBoundingClientRect());
-    const names = [...document.querySelectorAll('[data-map-view] [data-name]')];
-    return {
-      names: names.length,
-      half: names.filter((n) => {
-        const r = n.getBoundingClientRect();
-        // The picked one stands on a black box 7px wider than its letters.
-        const more = n.closest('[data-on]') ? 7 : 0;
-        return over.some((b) => r.left - more < b.right && b.left < r.right + more && r.top < b.bottom && b.top < r.bottom);
-      }).map((n) => n.textContent),
-    };
-  });
-  for (const [width, height] of [[390, 844], [844, 390], [667, 375], [1280, 800]]) {
-    const { ctx, p } = await big({ width, height });
-    const r = await hidden(p);
-    ok(`${width}×${height}: none of ${r.names} is half under a card or a button`, r.names > 1 && r.half.length === 0, r.half.join(', '));
-    await ctx.close();
-  }
-  // The picked one is always written, so the map makes the room.
-  const { ctx, p } = await big();
-  await p.locator('[data-card="messilah-beach"]').evaluate((c) => c.scrollIntoView({ inline: 'center', block: 'nearest' }));
-  await p.waitForTimeout(1300);
-  const [r, on] = [await hidden(p), await read(p)];
-  ok('and the picked one stands clear of the buttons', on?.picked?.slug === 'messilah-beach' && on.picked.in && r.half.length === 0, JSON.stringify({ picked: on?.picked, half: r.half }));
-  await ctx.close();
-});
-
-await section('a finger twice on one dot opens its place', async () => {
-  // The dot becomes a pin whose head stands 30px over the finger, and the second
-  // tap meant a neighbour, or nothing.
-  const { ctx, p } = await big();
-  for (let i = 0; i < 2; i++) {
-    await p.locator('button[aria-label="تكبير الخريطة"]').tap();
-    await p.waitForTimeout(500);
-  }
-  const dot = await p.evaluate(() => {
-    const v = document.querySelector('[data-map-view]').getBoundingClientRect();
-    const foot = document.querySelector('[data-map-view] ul').getBoundingClientRect().top;
-    const all = [...document.querySelectorAll('[data-map-view] [data-mark]')].map((m) => { const r = m.getBoundingClientRect(); return { slug: m.dataset.slug, pin: m.dataset.mark === 'pin', x: r.left, y: r.top, head: m.firstElementChild.getBoundingClientRect(), name: m.querySelector('[data-name]')?.getBoundingClientRect() }; });
-    const clear = (d) => all.every((o) => o === d || (Math.hypot(o.x - d.x, o.y - d.y) > 12 && (!o.pin || (Math.hypot(d.x - o.head.left - o.head.width / 2, d.y - o.head.top - o.head.height / 2) > o.head.width / 2 + 8 && !(o.name && d.x > o.name.left - 8 && d.x < o.name.right + 8 && d.y > o.name.top - 8 && d.y < o.name.bottom + 8)))));
-    const few = (d) => all.filter((o) => Math.hypot(o.x - d.x, o.y - d.y) <= 22).length < 3;
-    return all.filter((d) => !d.pin && d.x > 30 && d.x < v.right - 80 && d.y > v.top + 40 && d.y < foot - 40 && clear(d) && few(d)).map(({ slug, x, y }) => ({ slug, x, y }))[0] ?? null;
-  });
-  if (!dot) return ok('a dot stands apart enough to be tapped', false);
-  await p.touchscreen.tap(dot.x, dot.y);
-  await p.waitForTimeout(900);
-  const one = await read(p);
-  ok('the first tap picks it', one?.picked?.slug === dot.slug, JSON.stringify({ dot, picked: one?.picked }));
-  await p.touchscreen.tap(dot.x, dot.y);
-  await p.waitForTimeout(900);
-  ok('the second opens it', (await p.evaluate(() => location.pathname)) === `/places/${dot.slug}/`, `${dot.slug}: ${await p.evaluate(() => location.pathname)}`);
-  await ctx.close();
-});
-
-await section('a place that has closed says so on its card', async () => {
-  const { ctx, p } = await big({ path: '/map/?q=' + encodeURIComponent('أكوا بارك') });
-  const card = p.locator('[data-card="aqua-park"]');
-  const said = (await card.textContent().catch(() => '')) ?? '';
-  ok('«مسكّر», where the others have their rating', said.includes('مسكّر') && (await card.locator('[aria-label^="التقييم"]').count()) === 0, said);
-  ok('and no way there', (await card.locator('a[href^="https://www.google.com/maps/dir/"]').count()) === 0 && (await card.locator('a[href^="/places/aqua-park"]').count()) === 1);
-  await ctx.close();
-});
 
 await browser.close();
 console.log(`\n${counts.pass} passed, ${fails.length} failed`);

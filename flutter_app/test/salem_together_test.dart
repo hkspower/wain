@@ -516,7 +516,7 @@ void main() {
     expect(find.text(ChatCopy.socialOkFresh), findsOneWidget, reason: '👍');
     await _ask(t, 'كم مكان عندك؟');
     expect(
-      find.text(ChatCopy.countAll(countAr(openPlaces.length, kPlacesCount))),
+      find.text(ChatCopy.countAll(countAr(kPlaces.length, kPlacesCount))),
       findsOneWidget,
       reason: 'the guide, counted',
     );

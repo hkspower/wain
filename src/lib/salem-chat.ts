@@ -172,7 +172,7 @@ const SOURCE = "js_sdk";
 const NOOP_HANDLE: SalemChatHandle = { send: () => false, tell: () => false, close: () => {} };
 
 /**
- * How long «ثواني…» waits before giving up.
+ * How long "نوصّل سالم…" waits before giving up.
  *
  * The socket's own `open`/`close`/`error` events only fire for a connection
  * the network actually resolved one way or the other — a handshake accepted

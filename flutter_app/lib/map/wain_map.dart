@@ -511,7 +511,7 @@ class _WainMapState extends State<WainMap> with SingleTickerProviderStateMixin {
                     borderRadius: BorderRadius.circular(WainRadius.xl),
                   ),
                   child: Text(
-                    'صورة الشوارع ما وصلت، بس الدبابيس بمكانها',
+                    'ما وصلت صورة الشوارع، بس الأماكن بأماكنها',
                     style: wainText(
                       WainText.xs,
                       weight: FontWeight.w600,
@@ -705,7 +705,7 @@ class _PlacesState extends State<_Places> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (widget.inPage && active >= 0) _ring(_spots[active]),
+        if (widget.inPage && active >= 0) _halo(_spots[active].at + _shift),
         Transform.translate(offset: _shift, child: _drawn),
         // One pair of hands for all of them, over the drawing. A place answers
         // where `markAt` says it does, and the ground between them is the map's.
@@ -739,35 +739,19 @@ class _PlacesState extends State<_Places> {
     );
   }
 
-  /// What the chosen pin stands on: sun, the colour of what is chosen, in a thin
-  /// black line, which is what shows on a light street map and on its own yellow
-  /// roads (PinRing in LogoPin.tsx). Round the point, because the point is what a
-  /// pin names. A place that is only the right area has none, so round its head.
-  Widget _ring(Spot s) {
-    final size = kPinPx * _grown;
-    final across = s.approx ? size + 12 : size * 0.75;
-    return Positioned.fromRect(
-      key: const ValueKey('map-ring'),
-      rect: Rect.fromCircle(center: s.at + _shift, radius: across / 2 + 1),
-      child: IgnorePointer(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: WainColors.ink900),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(1),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: WainColors.sun300, width: 4),
-              ),
-            ),
-          ),
+  /// Marks the ground the chosen pin is pointing at, which is what makes it
+  /// findable on a busy map.
+  Widget _halo(Offset at) => Positioned.fromRect(
+    rect: Rect.fromCircle(center: at, radius: kPinPx * _grown * 0.55),
+    child: IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: WainColors.coral600.withValues(alpha: 0.25),
+          shape: BoxShape.circle,
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// Draws nothing: it is touched where a place is and nowhere else.

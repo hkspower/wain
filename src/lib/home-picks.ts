@@ -18,9 +18,9 @@ import { isSummerMonth } from "@/lib/kuwait-time";
  * the sun and these picks.
  */
 const PICKS: Record<DayPart, { winter: readonly string[]; summer: readonly string[] }> = {
-  morning: { winter: ["ريوق", "مول", "مشي على البحر"], summer: ["ريوق", "مول مكيّف", "غدا"] },
-  noon: { winter: ["غدا", "مول", "مشي على البحر"], summer: ["غدا", "مول مكيّف", "مول"] },
-  evening: { winter: ["عشا", "مول", "مشي على البحر"], summer: ["عشا", "مول مكيّف", "سهرة"] },
+  morning: { winter: ["ريوق", "مول مكيّف", "مشي على البحر"], summer: ["ريوق", "مول مكيّف", "غدا"] },
+  noon: { winter: ["غدا", "مول مكيّف", "مشي على البحر"], summer: ["غدا", "مول مكيّف", "مول"] },
+  evening: { winter: ["عشا", "مول", "مشي على البحر"], summer: ["عشا", "مول مكيّف", "مول"] },
   night: { winter: ["عشا", "سهرة", "مول"], summer: ["عشا", "سهرة", "مشي على البحر"] },
 };
 

@@ -80,7 +80,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 Semantics(
                   header: true,
                   child: Text(
-                    'أماكن الكويت',
+                    'استكشف الكويت',
                     style: wainText(
                       WainText.s3xl,
                       weight: FontWeight.w700,
@@ -90,7 +90,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${countAr(openPlaces.length, kPlacesCount)}',
+                  '${countAr(kPlaces.length, kPlacesCount)}، وما عاد فيه «ما أدري، اختر أنت».',
                   style: wainText(WainText.xs, color: WainColors.ink500),
                 ),
                 const SizedBox(height: 8),
@@ -188,7 +188,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             child: PageColumn(
               child: EmptyState(
                 title: 'ما لقينا شي',
-                body: 'جرّب كلمة ثانية، أو امسح الفلاتر.',
+                body: 'جرّب بحث ثاني أو تصنيف ثاني — الكويت فيها وايد.',
                 action: FilledButton(
                   onPressed: () => setState(() {
                     _controller.clear();

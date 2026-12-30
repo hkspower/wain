@@ -59,7 +59,7 @@ void main() {
   setUp(() => debugTileUrl = '');
   tearDown(() => debugTileUrl = null);
 
-  final first = openPlaces.first.slug;
+  final first = kPlaces.first.slug;
 
   testWidgets(
     'a place is picked from the start, and the ground does not let go '
@@ -79,7 +79,7 @@ void main() {
     await pumpAt(t, '/map');
     for (var i = 1; i < 14; i++) {
       await _swipe(t);
-      _expectPicked(t, openPlaces[i].slug);
+      _expectPicked(t, kPlaces[i].slug);
     }
     expect(t.takeException(), isNull);
   });
@@ -89,8 +89,8 @@ void main() {
     await pumpAt(t, '/map');
     // The pins in reach, by how many cards away each one is.
     int away(MapSeen seen, String slug) =>
-        (openPlaces.indexWhere((p) => p.slug == slug) -
-                openPlaces.indexWhere((p) => p.slug == seen.chosen))
+        (kPlaces.indexWhere((p) => p.slug == slug) -
+                kPlaces.indexWhere((p) => p.slug == seen.chosen))
             .abs();
     List<String> pins(MapSeen seen) {
       final open = _open(t).deflate(30);
@@ -100,12 +100,9 @@ void main() {
       ]..sort((a, b) => away(seen, a).compareTo(away(seen, b)));
     }
 
-    // From a place with another a card or two to either side. In the old town
-    // most are dots, so which place that is moves with who gets a pin.
-    for (var i = 0; i < 20; i++) {
+    // From the fourth place, which has others a card or two to either side.
+    for (var i = 0; i < 3; i++) {
       await _swipe(t);
-      final seen = MapSeen(t);
-      if (pins(seen).any((s) => away(seen, s) <= 3)) break;
     }
     final near = pins(MapSeen(t)).first;
     expect(away(MapSeen(t), near), lessThanOrEqualTo(3));
@@ -142,7 +139,7 @@ void main() {
     addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
     await pumpAt(t, '/map');
     await _swipe(t);
-    final place = openPlaces[1];
+    final place = kPlaces[1];
     await t.tap(find.byKey(ValueKey('map-directions-${place.slug}')));
     await settleSteps(t);
     expect(opened, hasLength(1));
@@ -199,7 +196,7 @@ void main() {
       'if it is one of them', (t) async {
     await pumpAt(t, '/map');
     final landmarks = [
-      for (final p in openPlaces)
+      for (final p in kPlaces)
         if (p.category == 'landmarks') p.slug,
     ];
     Future<void> only(String key) async {
@@ -228,7 +225,7 @@ void main() {
     _expectPicked(t, coffee.marks.places.first.slug);
 
     await only('all');
-    expect(MapSeen(t).marks.places, hasLength(openPlaces.length));
+    expect(MapSeen(t).marks.places, hasLength(kPlaces.length));
   });
 
   testWidgets(
@@ -253,7 +250,7 @@ void main() {
       _expectPicked(t, MapSeen(t).marks.places.first.slug);
       await t.tap(find.byKey(const ValueKey('map-query')));
       await settleSteps(t);
-      expect(MapSeen(t).marks.places, hasLength(openPlaces.length));
+      expect(MapSeen(t).marks.places, hasLength(kPlaces.length));
       expect(find.byKey(const ValueKey('map-query')), findsNothing);
     },
   );
@@ -307,7 +304,7 @@ void main() {
     expect(_open(t).height, greaterThan(150));
     await _swipe(t);
     expect(t.takeException(), isNull);
-    expect(MapSeen(t).chosen, openPlaces[1].slug);
+    expect(MapSeen(t).chosen, kPlaces[1].slug);
   });
 
   // The same places are the pins and the cards: a screen reader is given the
@@ -315,7 +312,7 @@ void main() {
   testWidgets('a screen reader meets each place once, by its card', (t) async {
     final handle = t.ensureSemantics();
     await pumpAt(t, '/map');
-    final p = openPlaces.first;
+    final p = kPlaces.first;
     final node = t.getSemantics(_card(p.slug));
     expect(node.label, startsWith('${p.nameAr} — ${p.areaAr}'));
     expect(node, isSemantics(isButton: true, isSelected: true));

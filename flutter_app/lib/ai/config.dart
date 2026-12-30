@@ -146,10 +146,10 @@ const salemCallCopy = CallPersonaCopy(
   onTheLine: 'على الخط — كلّمه عادي',
   callFailed: 'ما قدرنا نوصلك بسالم — جرّب مرة ثانية.',
   failed: 'ما قدرنا نشغّل سالم الحين — جرّب مرة ثانية بعدين.',
-  offline: 'ما فيه نت — وسالم يحتاجه عشان يرد.',
-  micNote: 'اسمح بالمايك عشان يسمعك.',
+  offline: 'ما فيه إنترنت — سالم يحتاج اتصال عشان يرد.',
+  micNote: 'يحتاج إذن المايك عشان تكلّمه.',
   agentUnavailable:
-      'الخدمة مو متاحة الحين — اتصل مرة ثانية وأجاوبك من دليل وين.',
+      'سالم مو متاح الحين — اتصل مرة ثانية وأدوّر لك من دليل وين.',
   callTitle: 'مكالمة مع سالم',
   face: 'assets/img/salem-face.jpg',
 );
@@ -172,11 +172,11 @@ abstract final class AiPrivacyCopy {
   // over his CALL until 14 October.
   static const consentTitle = 'قبل ما تكلّم شوق أو سالم';
   static const consentBody =
-      'صوتك، وأي شي تكتبه، يروح لمزوّد خدمة الصوت عشان شوق أو سالم يسمعك ويرد عليك — '
+      'صوتك، وأي شي تكتبه، يروح لمزوّد خدمة الصوت عشان المساعد يسمعك ويرد عليك — '
       'وينحفظ عندهم تحت حسابنا وما ينمسح تلقائياً. فلا تقول ولا تكتب شي ما تبيه ينحفظ.';
   static const agree = 'أوافق وأكمّل';
   static const notNow = 'مو الحين';
-  static const waiting = 'ننطر موافقتك';
+  static const waiting = 'بانتظار موافقتك';
 }
 
 abstract final class CallCopy {
@@ -215,15 +215,15 @@ abstract final class CallCopy {
   static const ended = 'انتهت المكالمة';
   static const callFailed = 'ما قدرنا نوصلك بشوق — جرّب مرة ثانية.';
   static const noAnswer =
-      'المكالمة ما بدأت — اسمح بالمايك وجرّب مرة ثانية.';
-  static const micNote = 'اسمح بالمايك عشان تسمعك.';
+      'طوّلنا نرن وما وصلنا — تأكد إنك سمحت بالمايك وجرّب مرة ثانية.';
+  static const micNote = 'يحتاج إذن المايك عشان تكلّمها.';
 
   /// The link after the microphone note — the web sheet's, the same word.
   static const privacy = 'الخصوصية';
-  static const micDenied = 'ما عندنا إذن المايك — اسمح به واتصل مرة ثانية.';
-  static const offline = 'ما فيه نت — وشوق تحتاجه عشان ترد.';
+  static const micDenied = 'ما وصلنا صوتك — تأكد إن المايك مسموح للتطبيق.';
+  static const offline = 'ما فيه إنترنت — شوق تحتاج اتصال عشان ترد.';
   static const micBlocked =
-      'ما عندنا إذن المايك — اسمح به من الإعدادات وارجع اتصل.';
+      'المايك مقفول لوين — افتح الإعدادات وسمح له، وارجع اتصل.';
   static const openSettings = 'افتح الإعدادات';
   static const minimise = 'صغّر المكالمة';
   static const backToCall = 'ارجع للمكالمة';
@@ -234,12 +234,12 @@ abstract final class CallCopy {
   /// The agent refused for credits (the web's `agentUnavailable`): the next
   /// call is the free one, our own search, which needs no account.
   static const agentUnavailable =
-      'الخدمة مو متاحة الحين — اتصل مرة ثانية وأجاوبك من دليل وين.';
+      'شوق مو متاحة الحين — اتصل مرة ثانية وأدوّر لك من دليل وين.';
 
   /// The free call (local_session.dart) — the web's local-mode lines.
-  static const noSpeech = 'ما سمعناك — جرّب مرة ثانية، وتكلّم أول ما تشوف «قول وش تبي».';
+  static const noSpeech = 'ما سمعناك — جرّب مرة ثانية وتكلم بعد الإشارة.';
   static const speechUnavailable =
-      'تلفونك ما يقدر يسمعك الحين — اكتب لسالم وش تبي.';
+      'جوالك ما يقدر يسمعك الحين — اكتب اللي تبيه بالبحث.';
 
   /// The ways on from a phone that cannot listen (speechUnavailable): the
   /// speech permission lives in Settings on iOS, and typing to سالم answers
@@ -261,9 +261,9 @@ abstract final class ChatCopy {
   /// `WAIN_AI_CHAT_COPY.starterLabel`, the same words.
   static const starterLabel = 'جرّب تسأل:';
   static const send = 'إرسال';
-  static const connecting = 'ثواني…';
+  static const connecting = 'نوصّل سالم…';
   static const connected = 'متصل';
-  static const disconnected = 'خلصت المحادثة';
+  static const disconnected = 'انتهت المحادثة.';
   static const reconnect = 'ابدأ من جديد';
 
   /// The line drawn between the old conversation and a new one after «ابدأ من
@@ -274,7 +274,7 @@ abstract final class ChatCopy {
   /// Said in HIS chat, whose header places HIS call (14 October): it read
   /// «كلّم شوق بمكالمة» there, pointing at a button the page does not have.
   static const toolUnavailable =
-      'ما أقدر أسوّيها من هني — دوّر بنفسك أو كلّم سالم.';
+      'ما أقدر أفتح صفحات من هنا — دوّر بنفسك أو كلّم سالم بمكالمة.';
   static const failed = 'ما قدرنا نوصله — جرّب مرة ثانية.';
 
   /// The server refused for something a retry this minute cannot change (out
@@ -284,21 +284,21 @@ abstract final class ChatCopy {
   /// The free chat (the live app since 2 October) — the web's
   /// WAIN_AI_CHAT_COPY.free* lines, the same words.
   static const freeGreeting =
-      'هلا! أنا سالم. اكتب لي وش تبي، أو اسم منطقة، وأدوّر لك وين تطلع.';
+      'هلا! أنا سالم. اكتب وش تبي — قهوة، بحر، طلعة عيال، منطقة — وأدوّر لك بين أماكن وين.';
   static const freeStatus = 'جاهز';
   static const freeNotice =
-      'اللي تكتبه يبقى بجهازك وما ينرسل لأحد.';
+      'اللي تكتبه يبقى بجهازك — البحث يصير داخل الصفحة وما ينرسل لأحد.';
   static const freeEmpty =
-      'ما لقيت لك شي — جرّب كلمة ثانية، مثل «قهوة» أو «بحر»، أو اسم منطقة.';
+      'ما لقيت شي يطابق هذا — جرّب كلمة ثانية، مثل «قهوة» أو «بحر» أو اسم منطقة.';
 
   /// The same miss with an answer already on screen: the answer stays (it
   /// used to be wiped, so the «غيره» typed next asked «عن شنو؟»).
   static const freeEmptyKept =
-      'ما لقيت لك شي — جرّب كلمة ثانية، والأماكن اللي قبل باقية فوق.';
+      'ما لقيت شي يطابق هذا — جرّب كلمة ثانية، والأماكن اللي قبل باقية فوق.';
   static const unavailableStatus = 'مو متاح الحين';
   static const retryLater = 'جرّب مرة ثانية';
   static const notConfigured = 'المحادثة مو متاحة الحين.';
-  static const offline = 'ما فيه نت — والمحادثة تحتاجه.';
+  static const offline = 'ما فيه إنترنت — المحادثة تحتاج اتصال.';
 
   /// Read out while a reply is on its way; the dots carry it on screen.
   static const typing = 'يكتب…';
@@ -310,8 +310,8 @@ abstract final class ChatCopy {
   /// reply is read against his last answer rather than as a new question.
   static const moreIntro = 'وهذي غيرها:';
   static const moreNone =
-      'هذا كل اللي عندي — جرّب كلمة ثانية.';
-  static const refineNone = 'ما لقيت شي يجمع الاثنين — والأماكن اللي قبل باقية فوق.';
+      'هذي كل الأماكن اللي عندي عن هالطلب — جرّب كلمة ثانية.';
+  static const refineNone = 'ما لقيت شي يجمع الاثنين — هذي اللي عندي قبل.';
 
   /// A narrowing that keeps the same first place (15 October). «بحر» then «أرخص»
   /// answered «جرّب شاطئ المسيلة…» twice, word for word: the top three were
@@ -320,14 +320,14 @@ abstract final class ChatCopy {
   /// cheap end — said after «غالي» it would be false.
   static const refineSameTopCheap = 'هذي أرخصها — والأول ما تغيّر:';
   static const refineSameTop = 'ضيّقتها لك — والأول ما تغيّر:';
-  static const where = 'شوف المكان على الخريطة تحت.';
+  static const where = 'مكانه على الخريطة تحت.';
 
   /// Four more replies the memory reads (14 October — the web's `count`,
   /// `countAll`, `beyond`, `reject` and `priceNote`, the same words), each of
   /// which was searched and answered with a stranger.
   static String count(String found, String query, String? seen) => seen != null
       ? 'لقيت $found عن «$query» — وريتك $seen منها، وإذا تبي الباقي قول «غيره».'
-      : 'لقيت $found عن «$query»، وهذا كل اللي عندي.';
+      : 'لقيت $found عن «$query»، وكلها قدامك.';
   static String countAll(String found) =>
       'عندي $found بالكويت — قول لي وش تبي وأدوّر لك فيها.';
   static String beyond(String ordinal, String onScreen, bool more) =>
@@ -346,15 +346,13 @@ abstract final class ChatCopy {
       : 'ما عجبتك؟ قول لي وش تبي بدالها وأدوّر لك.';
 
   /// A fact the guide does not hold — its hours, a booking, its number (the
-  /// web's `FACT_NOTE`, the owner's line of 2 December). [asked] is a thing
-  /// nothing here says of it, «فيه شيشة»: then that is the answer (`UNSAID`).
-  static String factNote(String name, [String? asked]) => asked == null
-      ? 'اضغط على المكان تحت، وتلقى كل اللي أعرفه عن $name.'
-      : '$name: ما أدري${asked.isEmpty ? '' : ' إذا $asked'} — اللي عندي عنه بصفحته.';
+  /// web's `FACT_NOTE`, the owner's line of 2 December).
+  static String factNote(String name) =>
+      '$name: ما عندي ساعات دوامه ولا رقمه — عندي وصفه وأحسن وقت له، ومكانه على الخريطة تحت.';
 
   static String priceNote(String name, String band) => band.isNotEmpty
-      ? 'ما عندي أسعار $name بالضبط، بس المستوى «$band».'
-      : 'ما عندي أسعار $name بالضبط.';
+      ? '$name: ما عندي أسعاره بالضبط، بس مستواه «$band».'
+      : '$name: ما عندي أسعاره بالضبط.';
 
   /// What he says to a message that is not about places (8 October — the
   /// web's `opener`, `askTail`, `social`, `askSubject`, `askArea`,
@@ -371,9 +369,9 @@ abstract final class ChatCopy {
   static const socialThanks = 'العفو! إذا تبي شي ثاني قول لي.';
   static const socialAfia = 'الله يعافيك! إذا تبي شي ثاني قول لي.';
   static const socialWho =
-      'أنا سالم من «وين»، أدوّر لك وين تطلع بالكويت. قول لي وش تبي.';
+      'أنا سالم من وين — أدوّر لك بين أماكن الكويت اللي عندنا: قهوة، بحر، مطاعم، وطلعات. قول لي وش تبي.';
   static const socialNotShouq =
-      'لا، أنا سالم. تبي شوق؟ اضغط على اسمها وكلّمها.';
+      'لا، أنا سالم. شوق تكلّمك بمكالمة من صفحة «إلى وين؟».';
   static const socialHelp =
       'اكتب لي وش تبي — «قهوة هادية»، «عشا على البحر»، أو اسم منطقة — وأعطيك أماكن على الخريطة، وتقدر ترسلها للربع.';
   static const socialBye = 'الله يسلمك! حيّاك أي وقت.';
@@ -381,11 +379,6 @@ abstract final class ChatCopy {
       'تمام! إذا تبي غيرها قول «غيره»، أو اسألني عن شي ثاني.';
   static const socialOkFresh = 'تمام! قول لي وش تبي وأدوّر لك.';
   static const socialNo = 'أوكي! إذا احتجت شي قول لي.';
-
-  /// Somebody in distress (`wholeAct`, social_reader.dart). The same words as
-  /// شوق's line for it, and no places under them.
-  static const socialCare =
-      'سلامتك أهم من كل شي. كلّم أحد تثق فيه الحين، وإذا الوضع خطر اتصل على ١١٢.';
 
   /// A follow-up with nothing to follow («غيره» as the first thing said), and
   /// «قريب مني» on a screen that never asks where you are.
@@ -401,14 +394,14 @@ abstract final class ChatCopy {
 
   /// An area named after an answer, with none of that answer's places in it.
   static String areaNone(String area) =>
-      'ما عندي منها شي ب$area — والأماكن اللي قبل باقية فوق.';
+      'ما عندي منها شي ب$area — هذي اللي عندي قبل.';
 
   /// Under a place he was asked about: the way there, in the word the place's
   /// own page uses for it, and that page.
   static const directions = 'الاتجاهات';
   static const openPlace = 'افتح الصفحة';
   static const followLabel = 'تبي';
-  static const noResults = 'ما لقيت شي عن';
+  static const noResults = 'ما لقينا شي لـ';
 
   /// The other ways in, from inside the chat: his call, placed from his header
   /// (since 7 October, as her call; since 14 October it is his, on his agent),

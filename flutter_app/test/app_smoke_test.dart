@@ -5,10 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wain/app/deep_link.dart';
 import 'package:wain/app/app_state.dart';
-import 'package:wain/data/catalogue.dart';
 import 'package:wain/data/home_hero.g.dart';
 import 'package:wain/data/places.g.dart';
-import 'package:wain/data/text_kit.dart';
 import 'package:wain/main.dart';
 import 'package:wain/map/wain_map.dart';
 import 'package:wain/screens/home_screen.dart';
@@ -41,12 +39,12 @@ void main() {
     '/map': 'معالم الكويت',
     '/map?category=coffee': 'مقاهي المباركية',
     '/map?q=ياباني': 'ياباني',
-    '/explore': 'أماكن الكويت',
-    '/explore?category=coffee': 'أماكن الكويت',
-    '/search': 'دوّر بدليل وين',
-    '/about': 'شنو «وين»؟',
+    '/explore': 'استكشف الكويت',
+    '/explore?category=coffee': 'استكشف الكويت',
+    '/search': 'دوّر في وين',
+    '/about': 'وين؟ شنو هذا',
     '/privacy': 'ما نتتبّعك — أبداً',
-    '/add': 'سجّل مكانك في «وين»',
+    '/add': 'سجّل مكانك في وين',
     '/orders': 'طلباتي',
     '/places/kuwait-towers': 'أبراج الكويت',
     '/places/kuwait-towers?when=tonight-8': 'الليلة الساعة ٨',
@@ -131,7 +129,7 @@ void main() {
     expect(find.textContaining('ما لقيت شي'), findsOneWidget);
     expect(find.textContaining('ما لقينا شي'), findsNothing);
     expect(find.byKey(const ValueKey('search-dead-end')), findsOneWidget);
-    expect(find.text('شوف كل الأماكن'), findsOneWidget);
+    expect(find.text('تصفّح كل الأماكن'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -147,21 +145,19 @@ void main() {
     t,
   ) async {
     await pumpAt(t, '/explore');
-    // Every place there is something to go to (closed_test.dart).
-    final all = countAr(openPlaces.length, kResultsCount);
-    expect(find.textContaining(all), findsOneWidget);
+    expect(find.textContaining('٥٢ نتيجة'), findsOneWidget);
     // The categories are one row to swipe since 22 December.
     await t.ensureVisible(find.text('قهوة').first);
     await t.pumpAndSettle();
     await t.tap(find.text('قهوة').first);
     await t.pump();
-    expect(find.textContaining(all), findsNothing);
+    expect(find.textContaining('٥٢ نتيجة'), findsNothing);
     await t.enterText(find.byType(TextField), 'zzzzzz');
     await t.pump();
     expect(find.text('ما لقينا شي'), findsOneWidget);
     await t.tap(find.text('امسح الفلاتر'));
     await t.pump();
-    expect(find.textContaining(all), findsOneWidget);
+    expect(find.textContaining('٥٢ نتيجة'), findsOneWidget);
   });
 
   testWidgets('home: the dial says two things, and search is offered once', (
@@ -170,7 +166,7 @@ void main() {
     await pumpAt(t, '/');
     // «make sun main hero with less text»: the question and one action.
     expect(find.text('إلى وين؟'), findsOneWidget);
-    expect(find.text('كلّم شوق'), findsOneWidget);
+    expect(find.text('ابدأ'), findsOneWidget);
     expect(find.text('اضغط ودوّر حواليك'), findsNothing);
     expect(find.text('اكتب أو كلّم شوق'), findsNothing);
     // The box over the picture is the way to search since the four tabs; there
@@ -220,7 +216,7 @@ void main() {
           img.left + kHomeHeroLabel.right * img.width,
           img.top + kHomeHeroLabel.bottom * img.height,
         ).inflate(0.5);
-        for (final text in ['إلى وين؟', 'كلّم شوق']) {
+        for (final text in ['إلى وين؟', 'ابدأ']) {
           final r = t.getRect(find.text(text));
           expect(
             zone.contains(r.topLeft) && zone.contains(r.bottomRight),

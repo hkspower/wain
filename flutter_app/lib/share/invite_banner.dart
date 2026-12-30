@@ -104,7 +104,7 @@ class _InviteBannerState extends State<InviteBanner> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              passed ? 'هالدعوة راح وقتها' : 'ربعك عازمينك هني',
+              passed ? 'الدعوة هذي راحت' : 'ربعك عازمينك هني',
               style: wainText(
                 WainText.lg,
                 weight: FontWeight.w600,
@@ -124,19 +124,14 @@ class _InviteBannerState extends State<InviteBanner> {
                       color: WainColors.ink900,
                     ),
                   ),
-                  // «الليلة الساعة ٨» of three weeks ago is not tonight.
-                  TextSpan(
-                    text: passed
-                        ? ' — ${place.areaAr}'
-                        : ' — ${place.areaAr}، $phrase',
-                  ),
+                  TextSpan(text: ' — ${place.areaAr}، $phrase'),
                 ],
               ),
             ),
             const SizedBox(height: 12),
             if (passed) ...[
               Text(
-                'إذا للحين تبون تروحون، اقترح على ربعك وقت ثاني.',
+                'الوقت اللي بالدعوة عدّى. المكان نفسه بعده هني — شوفه واقترح وقت ثاني للربع.',
                 style: wainText(
                   WainText.sm,
                   color: WainColors.ink600,
@@ -185,7 +180,7 @@ class _InviteBannerState extends State<InviteBanner> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'الاتجاهات',
+                          'الطريق',
                           style: wainText(
                             WainText.sm,
                             weight: FontWeight.w600,

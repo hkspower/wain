@@ -41,8 +41,7 @@ String newPollId([Random? rng]) {
   ]);
 }
 
-/// «رسّلها للربع», for one place or for the one chosen among an answer's.
-class ShareHangout extends StatelessWidget {
+class ShareHangout extends StatefulWidget {
   final Place place;
 
   /// On /search: the results to choose among, and the callback that keeps the
@@ -64,33 +63,10 @@ class ShareHangout extends StatelessWidget {
   static DateTime _now() => DateTime.now();
 
   @override
-  Widget build(BuildContext context) {
-    // Nobody is asked to bring the group to a place that has closed
-    // (SharePanel.tsx): the answer's next one, or no panel.
-    final going = choices?.where((c) => c.closed == null).toList();
-    final to = place.closed == null ? place : going?.firstOrNull;
-    if (to == null) return const SizedBox.shrink();
-    return _Panel(place: to, choices: going, onChoose: onChoose, clock: clock);
-  }
+  State<ShareHangout> createState() => _ShareHangoutState();
 }
 
-class _Panel extends StatefulWidget {
-  final Place place;
-  final List<Place>? choices;
-  final ValueChanged<String>? onChoose;
-  final DateTime Function() clock;
-  const _Panel({
-    required this.place,
-    required this.choices,
-    required this.onChoose,
-    required this.clock,
-  });
-
-  @override
-  State<_Panel> createState() => _PanelState();
-}
-
-class _PanelState extends State<_Panel> {
+class _ShareHangoutState extends State<ShareHangout> {
   late DateTime _now = widget.clock();
   WhenId? _when;
   ShareOutcome? _outcome;
@@ -170,7 +146,7 @@ class _PanelState extends State<_Panel> {
   }
 
   @override
-  void didUpdateWidget(_Panel old) {
+  void didUpdateWidget(ShareHangout old) {
     super.didUpdateWidget(old);
     String key(List<Place>? l) =>
         [for (final c in l ?? const []) c.slug].join(',');
@@ -420,7 +396,7 @@ class _PanelState extends State<_Panel> {
               child: Semantics(
                 liveRegion: true,
                 child: Text(
-                  'اختار مكانين على الأقل.',
+                  'اختر مكانين على الأقل.',
                   key: const ValueKey('hangout-too-few'),
                   style: wainText(WainText.sm, color: WainColors.ink600),
                 ),

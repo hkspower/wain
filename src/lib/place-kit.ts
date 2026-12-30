@@ -281,14 +281,16 @@ export const VOTES_COUNT: CountForms = {
  * in words and above one it rounds to the half and hedges.
  */
 export function distanceAr(km: number, rough = false): string {
-  if (rough && km < 1) return "قريب جداً";
-  // From the visitor's own spot («موقعي») a place can be at arm's length: never
-  // «٠ متر». And 950 metres is a kilometre, not «١٠٠٠ متر».
-  if (km < 0.95) return `${toArabicDigits(Math.max(1, Math.round((km * 1000) / 100)) * 100)} متر`;
+  if (rough) {
+    return km < 1
+      ? "قريب جداً"
+      : `${toArabicNumber(Math.round(km * 2) / 2)} كم تقريباً`;
+  }
+  if (km < 1) return `${toArabicDigits(Math.round((km * 1000) / 100) * 100)} متر`;
   // «٢ كم», not «٢٫٠ كم». A decimal place that is always zero is not
   // precision, it is furniture — and it made the shortest label the widest.
-  const said = rough ? Math.round(km * 2) / 2 : Math.round(km * 10) / 10;
-  return `${Number.isInteger(said) ? toArabicDigits(said) : toArabicNumber(said)} كم${rough ? " تقريباً" : ""}`;
+  const one = Math.round(km * 10) / 10;
+  return `${Number.isInteger(one) ? toArabicDigits(one) : toArabicNumber(one)} كم`;
 }
 
 /**

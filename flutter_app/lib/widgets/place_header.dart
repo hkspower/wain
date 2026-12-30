@@ -255,7 +255,7 @@ class _Actions extends StatelessWidget {
         spacing: 6,
         runSpacing: 6,
         children: [
-          if (place.rating != null && place.closed == null)
+          if (place.rating != null)
             _Chip(
               toArabicNumber(place.rating!),
               says: 'التقييم ${toArabicNumber(place.rating!)} من ٥',
@@ -272,8 +272,6 @@ class _Actions extends StatelessWidget {
         ],
       ),
     );
-    // Nobody is sent to a place that has closed, or asked to bring the group.
-    if (place.closed != null) return chips;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(WainRadius.xl),
     );

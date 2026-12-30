@@ -1,53 +1,8 @@
-# The maps
-
-`npm run test:map` and `npm run test:map-marks` need no browser; `map-pin`, `map-layout`,
-`live-map`, `search-plan` and `one-app` (sections 6, 6b, 6c) run under `npm run test:hangout`.
-
-## Pins, dots and names (23 December, «improve map»)
-
-`src/lib/map-marks.ts` decides, `MapMarks.tsx` draws. Every place is always on the map,
-where it is. Those with room are the logo's pin, with the name under it when that has room
-too; the rest are a red dot, which becomes a pin as the map comes closer. Who gets the room
-is the caller's order: the place being pointed at, then the first answer, then the next.
-It replaced black discs with a number: at the size the map opens on, one of 25 stood over
-the whole of Kuwait City, pins stood over the numbers, and no place said its name.
-
-**A pin gives way to a dot.** Heads were kept off each other and laid over the dots, so on
-the map a phone opens 13 of 28 dots stood under a pin, سوق المباركية among them. Now a place
-whose head or tail would hide another place's dot is a dot itself, the first answer included;
-only the place being pointed at may cover one. It costs one to four pins at each opening
-view (13 to 9 on a phone, 18 to 15 on a computer, 7 to 6 beside the home list).
-
-A finger is read by `markAt`, not by the links: a phone's browser pulls a tap onto the
-nearest link, so a dot beside a picked pin opened that pin's place. Three places or more
-under one finger bring the map closer instead of choosing. **A pin's own point counts like a
-dot's:** a dot that is picked becomes a pin whose head stands 30px higher, and the second tap
-on the same spot meant a neighbour, or nothing, at half of the places tried. And the pin's
-drawing takes a tap only where the pin is a link (`--pin-hit`, which `MapPin` sets): on the
-big map it must not, or the map never hears a finger that lands on a pin.
-
-«الخريطة» (`src/components/app/MapView.tsx`) always has one place picked: a big pin with its
-name on black, and its card at the front of the row, or lit in the column beside the map on a
-computer and on a phone held sideways. The map goes to it when it opens. «موقعي» is asked for
-by its button alone, kept in memory for ten minutes, and sent nowhere (`/privacy`). A name that
-would stand half under the cards or the buttons is not written. The picked place's always is,
-and a card that picks one slides the map until the name is clear of them. The street picture is
-toned down by `.map-tone` (globals.css): OpenStreetMap's motorways are the pins' own red.
-
-**A still map's frame is a new `<iframe>` for each area** (`key={embedUrl(f)}`). One frame
-sent from area to area adds a step to the browser's history each time: Back then moved the
-streets under the pins and nothing else, and × on a place opened over the list went back
-through its map's areas and left the place on the screen. No suite sees it with
-OpenStreetMap refused; `map-pin` serves a page in its place.
-
-**Write `left: 0; top: 0` on anything absolute inside a mark.** With neither side given, a
-right-to-left page hangs it by its right edge: the small maps' pins stood a whole head west of
-their places until `map-pin` measured the tip.
-
 # Map accuracy
 
-The claims that need a rendered page — a pin's height, an iframe's fetch — are in
-`tests/map-pin.test.mjs`.
+`npm run test:map` — 34 assertions, no browser. The claims that need a rendered
+page — a pin's height, an iframe's fetch — are in `tests/map-pin.test.mjs`,
+which runs under `npm run test:hangout`.
 
 Two questions decide whether a pin tells the truth: is the projection right,
 and is the pin drawn where the projection put it. The first was already right.
@@ -148,10 +103,10 @@ decided was worth showing.
 ### The fix
 
 `fitFrame` takes a `headroom` in pixels and the frame's width, and reserves it
-above the northernmost point. `pinHeadroom(size)` in `map-marks.ts` derives the
-number from the same two constants the pin is built from — how wide the logo's pin
-has its head and how far down its tail ends, grown as hovering grows it — so the
-frame cannot quietly stop matching the thing it makes room for.
+above the northernmost point. `pinHeadroom(size)` in `MapPin` derives the number
+from the same two constants the pin is built from — the head is `size` tall, the
+nose adds half its diagonal, and hovering grows the pair — so the frame cannot
+quietly stop matching the thing it makes room for.
 
 The room comes out of the **bottom margin** first, because a pin's tip is its
 bottom edge and the bottom therefore needs almost none. The frame only widens
@@ -187,9 +142,11 @@ width. Two further details, both of which cost a second fetch on their own:
   the two disagreed by 2 px — a different frame, a different bbox, another
   fetch. Both readings are now of the border box.
 - The `<link rel="preconnect">` for openstreetmap.org lives in
-  `src/app/search/page.tsx`, not in `SearchMap`: the map does not exist until the
-  frame it stands in has been measured, by which time the iframe is already waiting
-  on the handshake the preconnect is meant to have finished.
+  `src/app/search/page.tsx`, not in `SearchClient` or `SearchMap`. `SearchClient`
+  reads the query string, so Next leaves it out of the prerendered HTML
+  entirely, and `SearchMap` does not exist until there are results — by which
+  time the iframe is already waiting on the handshake the preconnect is meant to
+  have finished.
 
 Measured after: **one** basemap fetch per query on a phone and on a desktop, and
 one per place page. Both are asserted in `tests/map-pin.test.mjs`.
@@ -244,3 +201,11 @@ it true, which is worse than the warning.
   two different pieces of code from the same coordinate, so a projection error
   would show as a visible double image — a good check, and it needs a browser
   that can reach openstreetmap.org, which this sandbox cannot.
+
+## A framing observation, not fixed
+
+A search matching both Failaka and anything in the city produces a 122 km frame
+in which the whole of Kuwait City is a few pixels wide. The pins no longer lie
+about position, but they are unreadably dense. Fixing that means a real decision
+— cluster them, drop outliers from the fit, or let the user zoom — rather than a
+constant, so it is left alone and written down here instead.

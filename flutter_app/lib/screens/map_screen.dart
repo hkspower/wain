@@ -18,7 +18,6 @@ import '../theme/app_theme.dart';
 import '../theme/colors.dart';
 import '../widgets/art.dart';
 import '../widgets/category_chip.dart';
-import '../widgets/closed_pill.dart';
 import '../widgets/layout.dart';
 import '../widgets/svg.dart';
 
@@ -345,11 +344,7 @@ class _MapCard extends StatelessWidget {
             ),
           ],
         ),
-        // Found by its name and nobody's outing: it says so, and is no way there.
-        if (place.closed != null) ...[
-          const SizedBox(height: 2),
-          const ClosedPill(inLine: true),
-        ] else if (place.rating != null) ...[
+        if (place.rating != null) ...[
           const SizedBox(height: 2),
           Row(
             children: [
@@ -394,11 +389,7 @@ class _MapCard extends StatelessWidget {
                 selected: active,
                 label:
                     '${place.nameAr} — ${place.areaAr}'
-                    '${place.closed != null
-                        ? '، مسكّر'
-                        : place.rating == null
-                        ? ''
-                        : '، التقييم ${toArabicNumber(place.rating!)} من ٥'}',
+                    '${place.rating == null ? '' : '، التقييم ${toArabicNumber(place.rating!)} من ٥'}',
                 excludeSemantics: true,
                 onTap: open,
                 child: InkWell(
@@ -429,33 +420,31 @@ class _MapCard extends StatelessWidget {
                 ),
               ),
             ),
-            if (place.closed == null)
-              PositionedDirectional(
-                end: 10,
-                top: 0,
-                bottom: 0,
-                child: Center(
-                  child: Semantics(
-                    container: true,
-                    button: true,
-                    label: 'الاتجاهات إلى ${place.nameAr}',
-                    excludeSemantics: true,
-                    onTap: go,
-                    child: Material(
-                      color: WainColors.ink900,
-                      shape: const CircleBorder(),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        key: ValueKey('map-directions-${place.slug}'),
-                        onTap: go,
-                        child: SizedBox.square(
-                          dimension: 48,
-                          child: Center(
-                            child: WainSvg.icon(
-                              'route',
-                              size: 22,
-                              color: Colors.white,
-                            ),
+            PositionedDirectional(
+              end: 10,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  label: 'الاتجاهات إلى ${place.nameAr}',
+                  excludeSemantics: true,
+                  onTap: go,
+                  child: Material(
+                    color: WainColors.ink900,
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      key: ValueKey('map-directions-${place.slug}'),
+                      onTap: go,
+                      child: SizedBox.square(
+                        dimension: 48,
+                        child: Center(
+                          child: WainSvg.icon(
+                            'route',
+                            size: 22,
+                            color: Colors.white,
                           ),
                         ),
                       ),
@@ -463,6 +452,7 @@ class _MapCard extends StatelessWidget {
                   ),
                 ),
               ),
+            ),
           ],
         ),
       ),

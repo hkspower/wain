@@ -124,7 +124,6 @@ if (outdated.length) {
   console.log(`  ✗ ${outdated.length} clip(s) say a sentence the site no longer writes: ` +
     outdated.slice(0, 5).join(", "));
   console.log("    Record the new sentence and run: npm run voice:import -- <folder>");
-  console.log("    Or drop them until then:         npm run voice:import -- --prune");
   problems += outdated.length;
 }
 

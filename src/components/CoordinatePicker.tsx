@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { IconMinus, IconPlus } from "@/components/icons";
+import { IconPinSolid } from "@/components/icons";
 import { IconLocate } from "@/components/icons-rare";
-import LogoPin, { PinRing } from "@/components/LogoPin";
 import { haptic } from "@/lib/haptics";
 import {
   embedUrl,
@@ -11,9 +10,7 @@ import {
   project,
   type MapFrame,
 } from "@/lib/map-frame";
-import { pinTip } from "@/lib/map-marks";
 import { centreFrame, stepFrame, unproject, zoomFrame } from "@/lib/map-picker";
-import { myLocation } from "@/lib/my-location";
 import { useFrameWidth } from "@/lib/useFrameWidth";
 
 /**
@@ -31,10 +28,6 @@ import { useFrameWidth } from "@/lib/useFrameWidth";
 
 const DEFAULT_CENTRE = { lat: 29.3759, lng: 47.9774 }; // Mubarakiya
 const ASPECT = 1.6;
-/** The marker, the size the place's own pin will be on its page. The icon it
- *  used to be ends short of its box, so it stood 5px above the tapped spot. */
-const PIN_PX = 40;
-const TIP = pinTip(PIN_PX);
 
 export default function CoordinatePicker({
   lat,
@@ -103,45 +96,49 @@ export default function CoordinatePicker({
     onPick({ lat: +at.lat.toFixed(5), lng: +at.lng.toFixed(5) });
   }
 
-  const [trouble, setTrouble] = useState("");
-  async function toMe() {
-    setTrouble("");
-    const at = await myLocation();
-    if (typeof at === "string") setTrouble(at);
-    else onPick(at);
+  function useMyLocation() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) =>
+        onPick({
+          lat: +pos.coords.latitude.toFixed(5),
+          lng: +pos.coords.longitude.toFixed(5),
+        }),
+      () => {},
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   }
 
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-ink-500">{label}</p>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setFrame((f) => zoomFrame(f, 0.5))}
             aria-label="تكبير"
-            className="grid size-10 place-items-center rounded-xl border border-line-control bg-white text-ink-900 transition hover:border-ink-900"
+            className="grid size-tap place-items-center rounded-xl border border-line-control bg-white text-lg font-bold text-ink-700 transition hover:border-ink-900"
           >
-            <IconPlus className="size-5" />
+            +
           </button>
           <button
             type="button"
             onClick={() => setFrame((f) => zoomFrame(f, 2))}
             aria-label="تصغير"
-            className="grid size-10 place-items-center rounded-xl border border-line-control bg-white text-ink-900 transition hover:border-ink-900"
+            className="grid size-tap place-items-center rounded-xl border border-line-control bg-white text-lg font-bold text-ink-700 transition hover:border-ink-900"
           >
-            <IconMinus className="size-5" />
+            −
           </button>
           <button
             type="button"
-            onClick={toMe}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-xs font-semibold text-ink-900 transition hover:border-ink-900"
+            onClick={useMyLocation}
+            className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-xs font-semibold text-ink-700 transition hover:border-ink-900"
           >
             <IconLocate className="size-4" />
             موقعي
           </button>
         </div>
-        {trouble && <p role="alert" className="w-full text-xs font-semibold text-coral-700">{trouble}</p>}
       </div>
 
       <div
@@ -152,10 +149,8 @@ export default function CoordinatePicker({
       >
         {online && frameW > 0 && (
           <iframe
-            // A new frame for each press of + and −: see SearchMap.
-            key={embedUrl(frame)}
             src={embedUrl(frame)}
-            title="اختار الموقع"
+            title="اختر الموقع"
             loading="lazy"
             tabIndex={-1}
             aria-hidden="true"
@@ -168,19 +163,17 @@ export default function CoordinatePicker({
         {marker && (
           <span
             aria-hidden="true"
-            data-marker=""
-            style={{ left: `${marker.x * 100}%`, top: `${marker.y * 100}%`, translate: `${-TIP.x}px ${-TIP.y}px` }}
-            className="pointer-events-none absolute z-10 drop-shadow-md"
+            style={{ left: `${marker.x * 100}%`, top: `${marker.y * 100}%` }}
+            className="absolute z-10 -translate-x-1/2 -translate-y-full text-coral-600 drop-shadow"
           >
-            <PinRing size={PIN_PX} />
-            <LogoPin size={PIN_PX} eye />
+            <IconPinSolid className="size-9" />
           </span>
         )}
 
         {!has && (
           <span className="pointer-events-none absolute inset-0 grid place-items-center">
-            <span className="rounded-full bg-ink-900 px-3 py-1.5 text-xs font-semibold text-white">
-              اضغط على مكانك
+            <span className="rounded-full bg-ink-900/80 px-3 py-1.5 text-xs font-semibold text-white">
+              اضغط لتحديد الموقع
             </span>
           </span>
         )}

@@ -500,7 +500,7 @@ class _NotAShortlist extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'يمكن الرابط انقص وهو ينرسل. اطلبه من ربعك مرة ثانية، أو دوّر بنفسك.',
+                'يمكن الرابط انقص وهو ينرسل. تقدر تدوّر بنفسك أو تسأل سالم.',
                 style: wainText(WainText.base, color: WainColors.ink600),
               ),
               const SizedBox(height: 20),

@@ -120,18 +120,15 @@ String _toFixed(num v, int digits) => v.toStringAsFixed(digits);
 /// metres below a kilometre, one decimal above; [rough] for pins that are the
 /// right AREA rather than the right building.
 String distanceAr(double km, {bool rough = false}) {
-  if (rough && km < 1) return 'قريب جداً';
-  // From the visitor's own spot («موقعي») a place can be at arm's length: never
-  // «٠ متر». And 950 metres is a kilometre, not «١٠٠٠ متر».
-  if (km < 0.95) {
-    final hundreds = math.max(1, _jsRound(km * 1000 / 100).toInt());
-    return '${toArabicDigits(hundreds * 100)} متر';
+  if (rough) {
+    return km < 1
+        ? 'قريب جداً'
+        : '${toArabicNumber(_jsRound(km * 2) / 2)} كم تقريباً';
   }
-  final said = rough ? _jsRound(km * 2) / 2 : _jsRound(km * 10) / 10;
-  final n = said == said.truncateToDouble()
-      ? toArabicDigits(said.toInt())
-      : toArabicNumber(said);
-  return '$n كم${rough ? ' تقريباً' : ''}';
+  if (km < 1)
+    return '${toArabicDigits((_jsRound(km * 1000 / 100) * 100).toInt())} متر';
+  final one = _jsRound(km * 10) / 10;
+  return '${one == one.truncateToDouble() ? toArabicDigits(one.toInt()) : toArabicNumber(one)} كم';
 }
 
 /// `Math.round`: halves go UP (toward +∞), unlike Dart's away-from-zero.

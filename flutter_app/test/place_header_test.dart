@@ -1,6 +1,6 @@
 // The box at the top of a place's page (22 December, the owner's pick): its own
 // drawing beside its name, the facts in words, directions and share. And the
-// faults found on the same page: a hole in «أماكن ثانية», and an area cut
+// faults found on the same page: a hole in «أماكن مشابهة», and an area cut
 // short beside a distance. In real type, as the other layout tests.
 import 'dart:io';
 
@@ -186,7 +186,7 @@ void main() {
     expect(heading.label, contains(place.areaAr));
     expect(heading.label, isNot(contains('اقتصادي')));
     // An exact label is a stop with nothing joined to it.
-    for (final alone in [place.descriptionAr, 'شنو فيه؟', 'الاتجاهات']) {
+    for (final alone in [place.descriptionAr, 'أبرز ما فيه', 'الاتجاهات']) {
       expect(find.bySemanticsLabel(alone), findsOneWidget, reason: alone);
     }
     expect(swallowers(), isEmpty);
@@ -222,7 +222,7 @@ void main() {
     (320.0, 2.0, 1),
   ]) {
     testWidgets(
-      '${width.toInt()}px, text ×$scale: «أماكن ثانية» leaves no hole, and no '
+      '${width.toInt()}px, text ×$scale: «أماكن مشابهة» leaves no hole, and no '
       'area is cut short',
       (t) async {
         t.platformDispatcher.textScaleFactorTestValue = scale;

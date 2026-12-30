@@ -2,31 +2,37 @@
 /**
  * The home hero, at every width:  npm run audit:home-hero   (needs npm run build)
  *
- * The picture (brand-source/home-hero.png, shipped by gen-home-hero.mjs) is a
- * band over the list since 23 December: the middle of it, with the towers, the
- * sun and the shore. One control is placed on it in its own coordinates: the
- * sun is the link to شوق and carries «إلى وين؟ / كلّم شوق». Nothing else goes on
- * it. Placing things on a picture is a promise about pixels the layout code
- * never sees — that the label is on the yellow of the disc and not across a
- * tower — so this keeps it by looking: it maps each control's rendered box back
- * into the master and reads the pixels under it.
+ * The hero is one picture (brand-source/home-hero.png, shipped by
+ * gen-home-hero.mjs) with two controls placed on it in its own coordinates:
+ * the sun is the link to /find and carries «إلى وين؟ / ابدأ». Nothing else
+ * goes on it: «دوّر باسم المكان» sat on the sea for a day and was moved to a
+ * row under the picture on request. Placing things on a picture is a promise about
+ * pixels the layout code never sees — that the label is on the yellow of the
+ * disc and not across a tower — so
+ * this keeps it by looking: it maps each control's rendered box back into the
+ * master and reads the pixels under it.
  *
  * Until 2 October this audited a drawn skyline with a sun dial floating over
- * it, and until 23 December the whole picture, a phone's first screen.
+ * it, where the question was whether the dial covered the dome or the spheres
+ * at a given width; it failed at 9 of these 14 widths on the layout before
+ * that one. The picture is laid out in its own coordinates, so that question
+ * is gone, and the one that replaced it is above.
  *
  * What is checked, at each width:
  *
  *   1. The generated half is current (gen-home-hero.mjs --check).
  *   2. The page does not slide sideways.
- *   3. The band has the shape HomeHero.tsx gives it, is as wide as the list,
- *      and shows exactly the rows of the master it names: the picture in it is
- *      at its own ratio and as wide as the band, neither stretched nor short.
+ *   3. Below `sm` the picture is full width; from `sm` it stands at the
+ *      screen's height, centred. It has the master's ratio, sits inside the
+ *      screen, and actually loaded. From `sm` it is whole; below `sm` the
+ *      clip keeps its top 68.5% (the sea is cut on purpose, 2 November; the cut moved to the waterline on 25 November), and the
+ *      sun, the labels and the search link must all sit in what remains.
  *   4. The sun link is a circle on the picture's sun: centre and diameter
  *      within SUN_TOL_PX of the disc's, measured in the master.
- *   5. The label («إلى وين؟» and «كلّم شوق») lies on the disc: at least
+ *   5. The label («إلى وين؟» and «ابدأ») lies on the disc: at least
  *      ON_SUN_MIN of the master's pixels under each box are the disc's yellow.
- *   6. The whole disc is in the band, and the search box is over it, on screen.
- *   7. Nothing is too small to read or tap: «كلّم شوق» at the 11px floor, the sun
+ *   6. The way to /search is under the picture, not on it, and on screen.
+ *   7. Nothing is too small to read or tap: «ابدأ» at the 11px floor, the sun
  *      no smaller than SUN_MIN_PX.
  *   8. Text drawn straight on the picture reads against the pixels under it
  *      (WCAG AA). audit:color cannot do this one: it reads backgrounds from
@@ -158,15 +164,7 @@ const browser = await chromium.launch({ executablePath: CHROMIUM });
 let problems = 0;
 const say = (msg) => { console.log("  ✗ " + msg); problems++; };
 
-// What the band shows, in the master's own rows: read out of the component, not retyped.
-const BAND = (() => {
-  const b = /const BAND = \{ top: (\d+), height: (\d+) \}/.exec(readFileSync(join(ROOT, "src/components/HomeHero.tsx"), "utf8"));
-  if (!b) { console.error("could not read BAND out of HomeHero.tsx"); process.exit(1); }
-  return { top: +b[1], height: +b[2] };
-})();
-if (G.sun.cy - G.sun.r < BAND.top + 8 || G.sun.cy + G.sun.r > BAND.top + BAND.height - 8) say(`the band (rows ${BAND.top} to ${BAND.top + BAND.height}) does not hold the sun's disc (${G.sun.cy - G.sun.r} to ${G.sun.cy + G.sun.r})`);
-
-console.log("\n── the home hero: the band over the list, and the sun on it ──");
+console.log("\n── the home hero: the picture, its sun, and the search link under it ──");
 
 for (const [width, height] of VIEWPORTS) {
   const ctx = await browser.newContext({ viewport: { width, height }, locale: "ar-KW" });
@@ -175,23 +173,27 @@ for (const [width, height] of VIEWPORTS) {
   await page.waitForTimeout(150);
 
   const m = await page.evaluate(() => {
-    const sec = document.querySelector("[data-home-band]");
-    const img = sec?.querySelector("img");
+    const img = document.querySelector("main section img");
     if (!img) return null;
+    const sec = img.closest("section");
     const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height }; };
-    const sun = sec.querySelector("a[data-hero-sun]");
+    const sun = sec.querySelector('a[href^="/find"]');
     const spans = sun ? [...sun.querySelectorAll("span")].filter((s) => s.children.length === 0 && s.textContent.trim()) : [];
-    const field = document.querySelector("[data-app-top] input[type=search]");
-    const rail = document.querySelector("[data-featured], [data-list]");
+    // The visible one: AppTabBar's tab is in the DOM and painted by nothing.
+    const pill = [...document.querySelectorAll('main a[href^="/search"]')]
+      .find((a) => a.getClientRects().length && getComputedStyle(a).visibility !== "hidden");
+    // The box that clips the picture: on a phone it cuts the sea away
+    // (HomeHero.tsx), from `sm` it is the picture's own height.
+    const clip = box(img.closest("div.home-hero").parentElement);
     return {
-      img: box(img), band: box(sec), column: rail && box(rail.closest("section")), loaded: img.complete && img.naturalWidth > 0,
+      img: box(img), clip, sec: box(sec), loaded: img.complete && img.naturalWidth > 0,
       sun: sun && box(sun),
       labels: spans.map((s) => {
         const cs = getComputedStyle(s);
         return { text: s.textContent.trim(), box: box(s), font: parseFloat(cs.fontSize), weight: parseInt(cs.fontWeight, 10),
           color: cs.color, ownBg: cs.backgroundColor !== "rgba(0, 0, 0, 0)" };
       }),
-      field: field && field.getClientRects().length ? box(field) : null,
+      pill: pill && box(pill),
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       vw: document.documentElement.clientWidth,
       vh: window.innerHeight,
@@ -207,24 +209,43 @@ for (const [width, height] of VIEWPORTS) {
 
   if (m.overflow > 1) say(`${where}: the page is ${m.overflow}px wider than the screen`);
   if (!m.loaded) say(`${where}: the picture did not load`);
-  if (Math.abs(img.h / img.w - info.height / info.width) > 0.01) say(`${where}: the picture is ${Math.round(img.w)}×${Math.round(img.h)}, not the master's ratio — it is being stretched`);
-  if (Math.abs(img.w - m.band.w) > 1 || Math.abs(img.l - m.band.l) > 1) say(`${where}: the picture is ${Math.round(img.w)}px wide in a band of ${Math.round(m.band.w)}px`);
-  if (Math.abs(m.band.w / m.band.h - info.width / BAND.height) > 0.01) say(`${where}: the band is ${Math.round(m.band.w)}×${Math.round(m.band.h)}, not the ${info.width}:${BAND.height} HomeHero.tsx gives it`);
-  if (m.band.l < -0.5 || m.band.l + m.band.w > m.vw + 0.5) say(`${where}: the band runs off the screen`);
-  if (!m.column || Math.abs(m.band.w - m.column.w) > 1) say(`${where}: the band is ${Math.round(m.band.w)}px wide over a list of ${Math.round(m.column?.w ?? 0)}px`);
-  const first = (m.band.t - img.t) * k;
-  if (Math.abs(first - BAND.top) > 2 * k) say(`${where}: the band starts at the master's row ${first.toFixed(0)}, not ${BAND.top}`);
-
-  if (!m.sun) say(`${where}: no sun link to شوق`);
+  if (Math.abs(img.h / img.w - info.height / info.width) > 0.01) say(`${where}: the picture is ${Math.round(img.w)}×${Math.round(img.h)}, not the master's ratio — it is being stretched or cropped`);
+  if (img.l < -0.5 || img.l + img.w > m.vw + 0.5) say(`${where}: the picture runs off the screen`);
+  // Below `sm` the picture is the full width. From `sm` it stands at the
+  // screen's height, centred, with its edge colours carried to the sides, so
+  // the places come up on the second screen (owner, 9 December). On a computer
+  // it had been the full width since 2 October, about 2.5 screens tall, and the
+  // places started 2,347px down at 1280×800. Never cropped either way — the
+  // ratio check above holds that.
+  else if (width < 640) { if (img.w < m.vw - 0.5) say(`${where}: the picture is ${Math.round(img.w)}px wide on a ${m.vw}px phone — below sm it spans the full width`); }
   else {
-    if (m.sun.t < m.band.t + 2 || m.sun.t + m.sun.h > m.band.t + m.band.h - 2) say(`${where}: the band cuts the sun`);
+    const wantH = Math.min(Math.max(448, m.vh - 48), 992);
+    if (Math.abs(img.h - wantH) > 1.5) say(`${where}: the picture is ${Math.round(img.h)}px tall — from sm it stands at the screen's height (${wantH}px)`);
+    if (Math.abs(img.l - (m.vw - img.l - img.w)) > 1.5) say(`${where}: the picture is not centred (${Math.round(img.l)}px left, ${Math.round(m.vw - img.l - img.w)}px right)`);
+  }
+  // The visible picture. From `sm` it is the whole picture. Below `sm` the
+  // clip keeps the top 68.5% (1315 of the master's 1920 px, the rule written in
+  // HomeHero.tsx) and nothing else: the sea below it is cut on purpose.
+  const phone = width < 640;
+  const visibleH = m.clip.h;
+  const want = phone ? (1315 / 1920) * img.h : img.h;
+  if (Math.abs(visibleH - want) > 1) say(`${where}: the visible picture is ${Math.round(visibleH)}px, expected ${Math.round(want)}px${phone ? " (the top 68.5% on a phone)" : " (the whole picture)"}`);
+  if (Math.abs(m.clip.t - img.t) > 0.5) say(`${where}: the picture does not start at the top of its clip`);
+  const visibleEnd = m.clip.t + m.clip.h;
+  if (img.t < m.sec.t - 0.5) say(`${where}: the picture starts above its section`);
+  if (!phone && img.t + img.h > m.sec.t + m.sec.h + 0.5) say(`${where}: the section cuts the picture`);
+  if (phone && Math.abs(m.sec.t + m.sec.h - visibleEnd) > 0.5) say(`${where}: the section does not end where the phone's cut is`);
+  if (m.sun && m.sun.t + m.sun.h > visibleEnd + 0.5) say(`${where}: the sun reaches below the visible picture`);
+
+  if (!m.sun) say(`${where}: no sun link to /find`);
+  else {
     const cx = (m.sun.l + m.sun.w / 2 - img.l) * k, cy = (m.sun.t + m.sun.h / 2 - img.t) * k, d = m.sun.w * k;
     const tol = SUN_TOL_PX * k;
     if (Math.abs(cx - G.sun.cx) > tol || Math.abs(cy - G.sun.cy) > tol || Math.abs(d - 2 * G.sun.r) > 2 * tol || Math.abs(m.sun.w - m.sun.h) > 1)
       say(`${where}: the sun link is not on the sun — centre (${cx.toFixed(0)}, ${cy.toFixed(0)}) ⌀${d.toFixed(0)} in the master, the disc is (${G.sun.cx}, ${G.sun.cy}) ⌀${2 * G.sun.r}`);
     if (m.sun.w < SUN_MIN_PX) say(`${where}: the sun is ${Math.round(m.sun.w)}px — under ${SUN_MIN_PX}px it stops being the page's main control`);
   }
-  if (m.labels.length < 2) say(`${where}: the sun carries ${m.labels.length} label(s), expected «إلى وين؟» and «كلّم شوق»`);
+  if (m.labels.length < 2) say(`${where}: the sun carries ${m.labels.length} label(s), expected «إلى وين؟» and «ابدأ»`);
   for (const l of m.labels) {
     const on = share(toMaster(l.box), isSun);
     if (on < ON_SUN_MIN) say(`${where}: «${l.text}» is ${(on * 100).toFixed(0)}% on the sun's yellow — it reaches past the disc or over a tower`);
@@ -240,12 +261,12 @@ for (const [width, height] of VIEWPORTS) {
       if (worst < need) say(`${where}: «${l.text}» is ${worst.toFixed(2)}:1 against the picture under it — needs ${need}`);
     }
   }
-  if (!m.field) say(`${where}: no search box on the home page`);
-  else if (m.field.t < 0 || m.field.t + m.field.h > m.band.t) say(`${where}: the search box is not over the picture, on the first screen (${Math.round(m.field.t)}px, the picture starts at ${Math.round(m.band.t)}px)`);
+  if (!m.pill) say(`${where}: no visible link to /search on the home page — it is the web's only one`);
+  else if (m.pill.t < visibleEnd - 0.5) say(`${where}: «دوّر باسم المكان» is on the picture (top ${Math.round(m.pill.t)}px, picture ends ${Math.round(visibleEnd)}px) — it belongs in the row under it`);
 
   if (problems === before) {
     const lab = m.labels.map((l) => `${l.font.toFixed(0)}px`).join("/");
-    console.log(`  ✓ ${where.padEnd(10)} band ${Math.round(m.band.w)}×${Math.round(m.band.h)} · sun ⌀${Math.round(m.sun.w)} · labels ${lab}`);
+    console.log(`  ✓ ${where.padEnd(10)} picture ${Math.round(img.w)}×${Math.round(img.h)} · sun ⌀${Math.round(m.sun.w)} · labels ${lab}`);
   }
   await ctx.close();
 }
@@ -338,4 +359,4 @@ if (problems) {
   console.log(`\n${problems} problem(s) — see the header of scripts/audit-home-hero.mjs, src/components/HomeHero.tsx and LandmarksShow.tsx\n`);
   process.exit(1);
 }
-console.log(`\n0 errors — the band shows what it says, the sun is on the sun and the search box is over it, at ${VIEWPORTS.length} sizes.\n`);
+console.log(`\n0 errors — the picture is whole and the sun is where it says and the search link is under it, at ${VIEWPORTS.length} sizes.\n`);

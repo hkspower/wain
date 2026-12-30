@@ -73,14 +73,13 @@ String icsFilename(String slug, String day) => 'wain-$slug-$day.ics';
 /// `URLSearchParams` encoding, exactly: percent-encoding with `*-._`
 /// unreserved and the space as `+`. Dart's own query encoder keeps `!~'()`
 /// bare, which the web does not, and the fixtures compare byte for byte.
-String _form(String s) =>
-    Uri.encodeComponent(s)
-        .replaceAll('!', '%21')
-        .replaceAll('~', '%7E')
-        .replaceAll("'", '%27')
-        .replaceAll('(', '%28')
-        .replaceAll(')', '%29')
-        .replaceAll('%20', '+');
+String _form(String s) => Uri.encodeComponent(s)
+    .replaceAll('!', '%21')
+    .replaceAll('~', '%7E')
+    .replaceAll("'", '%27')
+    .replaceAll('(', '%28')
+    .replaceAll(')', '%29')
+    .replaceAll('%20', '+');
 
 /// The entry for one place at one plan. [phrase] is what the message said
 /// and is printed as said; the hour a calendar needs is added beside it with
@@ -104,7 +103,7 @@ CalendarEntry calendarEntry({
   final location = '${place.nameAr}، ${place.areaAr}';
   final note = switch (plan.hourKind) {
     HourKind.approx => 'الوقت تقريبي — عقب المغرب.',
-    HourKind.defaultHour => 'الساعة ٨ من عندنا — الدعوة ما حدّدت ساعة.',
+    HourKind.defaultHour => 'الساعة ٨ افتراضية — الرسالة قالت اليوم بس.',
     _ => '',
   };
   final description = [

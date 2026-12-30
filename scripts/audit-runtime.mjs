@@ -132,13 +132,6 @@ for (const vp of VIEWPORTS) {
         external.add(wsHost);
         return;
       }
-      // And a picture a third party did not send — the map's streets, on
-      // «الخريطة» since 23 December — with the address beside the message.
-      const from = m.location().url;
-      if (/^Failed to load resource/.test(text) && from && !ours(from)) {
-        external.add(new URL(from).host);
-        return;
-      }
       found.push(`console.error: ${text.slice(0, 160)}`);
     });
     page.on("requestfailed", (r) => {
@@ -228,8 +221,6 @@ if (brokenCards.length) {
  * 404 did too, beside their own «noindex». /add set its own `openGraph` and so
  * lost the picture, and a shared «سجّل مكانك» link previewed with none.
  */
-/** One screen at two addresses (app/find/page.tsx says why): the first names the second. */
-const SAME_SCREEN = { "/find/": "/callcenter/" };
 const misnamed = [];
 const uncarded = [];
 function namesAndCards(dir = OUT) {
@@ -245,7 +236,7 @@ function namesAndCards(dir = OUT) {
       if (noindex) {
         if (canon) misnamed.push(`${route} is noindex and still names ${canon} as itself`);
       } else {
-        if (canon !== (SAME_SCREEN[route] ?? route)) misnamed.push(`${route} names ${canon ?? "nothing"} as itself`);
+        if (canon !== route) misnamed.push(`${route} names ${canon ?? "nothing"} as itself`);
         if (!/property="og:image"/.test(html)) uncarded.push(route);
       }
     }

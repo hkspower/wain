@@ -239,7 +239,7 @@ class _SunState extends State<_Sun> with SingleTickerProviderStateMixin {
         key: const ValueKey('home-sun'),
         container: true,
         button: true,
-        label: 'إلى وين؟ — كلّم شوق',
+        label: 'إلى وين؟ — اكتب أو كلّم شوق',
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) => _down(),
@@ -343,7 +343,7 @@ class _SunState extends State<_Sun> with SingleTickerProviderStateMixin {
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: Text(
-                              'كلّم شوق',
+                              'ابدأ',
                               style: wainText(
                                 math.max(11.0, 0.034 * pw),
                                 weight: FontWeight.w600,
@@ -389,7 +389,7 @@ class _Featured extends StatelessWidget {
                 child: Semantics(
                   header: true,
                   child: Text(
-                    'أماكن ما ينقال لها لا',
+                    'أماكن ما تنقال عنها لا',
                     style: wainText(
                       WainText.xl,
                       weight: FontWeight.w700,
@@ -435,14 +435,24 @@ class _HowItWorks extends StatelessWidget {
   const _HowItWorks();
 
   static const _steps = [
-    ('١', 'compass', 'قول وش تبي', 'اكتبه بالخانة فوق، أو كلّم شوق.'),
+    (
+      '١',
+      'compass',
+      'قول وين تبي',
+      'اضغط على «إلى وين؟» واختر: تكتب اسم المكان أو تكلّم شوق.',
+    ),
     (
       '٢',
       'sparkle',
-      'اختار المكان',
-      'تلقى بصفحته أحسن وقت له، ومستوى أسعاره، والاتجاهات.',
+      'اختر الجو',
+      'معالم، مطاعم، قهوة، بحر أو أسواق — كل وحدة ولها وقتها.',
     ),
-    ('٣', 'car', 'يالله نروح', 'رسّلها للربع بالوقت والموقع وخلاص.'),
+    (
+      '٣',
+      'car',
+      'يالله نروح',
+      'رسّلها للربع بالوقت والموقع — ما بقى شي يتناقش فيه.',
+    ),
   ];
 
   @override
@@ -455,7 +465,7 @@ class _HowItWorks extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              'شلون يشتغل «وين»؟',
+              'كيف يشتغل وين؟',
               style: wainText(
                 WainText.s2xl,
                 weight: FontWeight.w700,
@@ -555,7 +565,7 @@ class _Cta extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'خلّ الجروب يرتاح — اختار مكان ورسّله لهم.',
+              'خلّ الجروب يرتاح — لقِ طلعة الليلة في أقل من دقيقة.',
               textAlign: TextAlign.center,
               style: wainText(WainText.base, color: WainColors.ink900),
             ),
@@ -576,7 +586,7 @@ class _Cta extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          'شوف كل الأماكن',
+                          'استكشف الأماكن',
                           textAlign: TextAlign.center,
                           style: wainText(
                             WainText.lg,

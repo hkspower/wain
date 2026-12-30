@@ -14,11 +14,9 @@ below that it is the pin alone.
 What is made from it:
 
 - **The site's own files**, copied as they came: `src/app/icon.svg`,
-  `favicon.ico`, `apple-icon.png` and `public/brand/app-icon-{192,512,maskable-512}.png`
-  (the installed app and Android's shortcut).
-- `public/og.jpg`, the picture a shared link shows, came as he made it too.
-  `npm run og` draws it since 23 December, the same picture with its two lines
-  in the site's new font.
+  `favicon.ico`, `apple-icon.png`, `public/brand/app-icon-{192,512,maskable-512}.png`
+  (the installed app and Android's shortcut) and `public/og.jpg` (the picture a
+  shared link shows).
 - `src/components/WainLogo.tsx` **is** the logo a page draws, the same shapes.
   `scripts/lib/logo.mjs` reads it for the share cards (`npm run og`) and the
   design boards, and stops if it no longer matches the files here.
@@ -29,11 +27,6 @@ What is made from it:
 ## `previous-logo/`
 
 The mark until 22 December (Kuwait's outline with a pin on it). Nothing uses it.
-
-## `salem.jpg`
-
-سالم at full size. The pages draw his face alone (`public/find/salem-face.jpg`,
-cut from it) since the page that showed him whole went on 23 December.
 
 ## `home-hero.png`
 
@@ -47,8 +40,7 @@ re-measures the disc and stops if the numbers no longer fit the picture.
 
 ## `public/brand/kuwait-mix.png`
 
-Kuwait's landmarks on one line, with the flag, drawn by `npm run og` from the
-places' own drawings (until 23 December it had line art of its own, in
-`scripts/og-compose.html`). **Nothing on the site links to it**; it is kept at a stable public address on purpose, so it can be
+The Kuwait composite, drawn by `scripts/og-compose.html`. **Nothing on the site
+links to it**; it is kept at a stable public address on purpose, so it can be
 shared directly. `scripts/audit-assets.mjs` names it as such rather than
 reporting it as dead weight.

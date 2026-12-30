@@ -200,7 +200,7 @@ export default function LandmarksShow({ slides }: { slides: LandmarkSlide[] }) {
           })}
 
           <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-ink-900/55 to-ink-900/0" />
-          <div role="group" aria-label="اختار معلم" className="absolute inset-x-0 top-0 flex gap-1 gutter lg:gap-1.5 lg:px-6">
+          <div role="group" aria-label="اختر معلم" className="absolute inset-x-0 top-0 flex gap-1 gutter lg:gap-1.5 lg:px-6">
             {slides.map((s, i) => (
               <button
                 key={s.slug}

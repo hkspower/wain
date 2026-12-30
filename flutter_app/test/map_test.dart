@@ -13,7 +13,6 @@ import 'package:wain/map/map_marks.dart';
 import 'package:wain/map/pins.dart';
 import 'package:wain/map/wain_map.dart';
 import 'package:wain/theme/app_theme.dart' show kFontFamily;
-import 'package:wain/theme/colors.dart';
 
 import 'support.dart' show MapSeen, tapPlace;
 
@@ -517,47 +516,6 @@ void main() {
       ),
     );
     handle.dispose();
-  });
-
-  testWidgets('the place chosen on a map in a page stands on a ring of sun: '
-      'round its point, or round the head of one that is only an area', (
-    t,
-  ) async {
-    for (final p in [
-      _p('kuwait-towers'),
-      kPlaces.firstWhere((p) => p.coordsUnverified),
-    ]) {
-      await t.pumpWidget(const SizedBox());
-      await t.pumpWidget(
-        _host(
-          WainMap(
-            places: _among(p, 2),
-            activeSlug: p.slug,
-            onActive: (_) {},
-            height: 300,
-          ),
-        ),
-      );
-      await t.pumpAndSettle();
-      final ring = find.byKey(const ValueKey('map-ring'));
-      expect(ring, findsOneWidget, reason: p.slug);
-      final at = t.getRect(ring);
-      expect((at.center - _points(t, p)).distance, lessThan(1), reason: p.slug);
-      final head = t.getSize(
-        find.byWidgetPredicate((w) => w is PinShape && w.place.slug == p.slug),
-      );
-      expect(
-        at.width,
-        p.coordsUnverified ? greaterThan(head.width + 8) : lessThan(head.width),
-        reason: p.slug,
-      );
-      final sun = t
-          .widgetList<DecoratedBox>(
-            find.descendant(of: ring, matching: find.byType(DecoratedBox)),
-          )
-          .map((b) => (b.decoration as BoxDecoration).border?.top.color);
-      expect(sun, contains(WainColors.sun300));
-    }
   });
 
   testWidgets('a new set of results is framed, not left where the last was', (

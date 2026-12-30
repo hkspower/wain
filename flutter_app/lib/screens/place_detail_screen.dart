@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../data/catalogue.dart';
-import '../data/facts.dart';
 import '../data/models.dart';
 import '../map/wain_map.dart';
 import '../orders/order_panel.dart';
@@ -12,8 +11,6 @@ import '../share/hangout_panel.dart';
 import '../share/invite_banner.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
-import '../widgets/closed_pill.dart';
-import '../widgets/facts.dart';
 import '../widgets/layout.dart';
 import '../widgets/place_card.dart';
 import '../widgets/place_header.dart';
@@ -100,11 +97,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
               // No «استكشف / name» breadcrumb: the round back button is over
               // this box and falls back to /explore.
               PlaceHeader(place: place, onShare: _showShare),
-              // «مسكّر» before everything else the page says, and none of what
-              // sends anybody there: no invitation, no panel, no way (PlaceView).
-              if (place.closed != null)
-                _Closed(place.closed!, note: placeFacts(place.slug)?.noteAr),
-              if (invite != null && place.closed == null)
+              if (invite != null)
                 InviteBanner(
                   place: place,
                   when: invite!,
@@ -130,19 +123,10 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                   ),
                 ),
               ),
-              // Is it open, when, what it costs, and who to ring: what anybody
-              // checks before leaving the house (PlaceFacts.tsx).
-              if (PlaceFactsBox.has(place)) ...[
-                const SizedBox(height: 16),
-                PlaceFactsBox(place: place),
-              ],
+              const SizedBox(height: 16),
               // When to go and what is there, before the panels: both decide
               // the outing. Price, setting and shisha are chips in the header.
-              // Nobody plans a visit to one that has closed.
-              if (place.closed == null) ...[
-                SizedBox(height: PlaceFactsBox.has(place) ? 8 : 16),
-                _InfoGrid(place: place),
-              ],
+              _InfoGrid(place: place),
               if (place.bioAr != null) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -183,12 +167,12 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
               ),
               // Said where it is acted on: someone reading this page is about to
               // drive there (PlaceMap.tsx).
-              if (place.coordsUnverified && place.closed == null) ...[
+              if (place.coordsUnverified) ...[
                 const SizedBox(height: 8),
                 Semantics(
                   container: true,
                   child: Text(
-                    '$kApproxPin، مو على الباب. زر «الاتجاهات» يوديك '
+                    '$kApproxPin، مو على الباب بالضبط — «الاتجاهات» يوديك '
                     'للمكان نفسه بالاسم.',
                     style: wainText(WainText.xs, color: WainColors.ink600),
                   ),
@@ -200,7 +184,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                   container: true,
                   header: true,
                   child: Text(
-                    'أماكن ثانية',
+                    'أماكن مشابهة',
                     style: wainText(
                       WainText.xl,
                       weight: FontWeight.w700,
@@ -236,7 +220,7 @@ class _PlaceDetailScreenState extends State<PlaceDetailScreen> {
                     color: WainColors.ink700,
                   ),
                   label: Text(
-                    'شوف كل الأماكن',
+                    'رجوع للاستكشاف',
                     style: wainText(
                       WainText.base,
                       weight: FontWeight.w600,
@@ -273,7 +257,7 @@ class _Contact extends StatelessWidget {
           Uri.parse('https://www.instagram.com/${place.instagram}/'),
         ),
       if (place.website != null && isHttpUrl(place.website!))
-        ('globe', 'الموقع على النت', Uri.parse(place.website!)),
+        ('globe', 'الموقع', Uri.parse(place.website!)),
     ];
     if (items.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -303,64 +287,6 @@ bool isHttpUrl(String v) {
       u.host.isNotEmpty;
 }
 
-/// That a place has closed, since when, and what stands there now.
-class _Closed extends StatelessWidget {
-  final String since;
-  final String? note;
-  const _Closed(this.since, {this.note});
-
-  @override
-  Widget build(BuildContext context) {
-    const pill = ClosedPill(size: WainText.sm);
-    final words = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          since,
-          style: wainText(
-            WainText.sm,
-            weight: FontWeight.w600,
-            color: WainColors.ink900,
-            height: 1.6,
-          ),
-        ),
-        if (note != null)
-          Text(note!, style: wainText(WainText.sm, height: 1.6)),
-      ],
-    );
-    // In large letters the words beside the pill had no room for a whole word.
-    final large = MediaQuery.textScalerOf(context).scale(10) > 14;
-    return Semantics(
-      container: true,
-      child: Container(
-        key: const ValueKey('place-closed'),
-        width: double.infinity,
-        margin: const EdgeInsets.only(top: 12),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(WainRadius.s3xl),
-          border: Border.all(color: WainColors.line),
-          boxShadow: WainShadows.xs,
-        ),
-        child: large
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [pill, const SizedBox(height: 8), words],
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  pill,
-                  const SizedBox(width: 12),
-                  Expanded(child: words),
-                ],
-              ),
-      ),
-    );
-  }
-}
-
 class _InfoGrid extends StatelessWidget {
   final Place place;
   const _InfoGrid({required this.place});
@@ -372,7 +298,7 @@ class _InfoGrid extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _Heading('best', 'شنو فيه؟', size: WainText.lg),
+          const _Heading('sparkle', 'أبرز ما فيه', size: WainText.lg),
           const SizedBox(height: 8),
           Semantics(
             container: true,
@@ -418,7 +344,7 @@ class _InfoGrid extends StatelessWidget {
         children: [
           _Fact(icon: 'clock', name: 'أحسن وقت', value: place.bestTimeAr),
           const Divider(height: 1, thickness: 1, color: WainColors.line),
-          _Fact(icon: 'calendar', name: 'الموسم', value: place.seasonAr),
+          _Fact(icon: 'sun', name: 'الموسم', value: place.seasonAr),
         ],
       ),
     );

@@ -29,7 +29,7 @@ const _opener = {
 
 /// (rest of the year, summer). In summer nothing outdoors is offered by day.
 const _examples = {
-  DayPart.morning: ('ريوق، قهوة، مشي على البحر', 'ريوق، قهوة، مكان مكيّف'),
+  DayPart.morning: ('فطور، قهوة، مشي على البحر', 'فطور، قهوة، مكان مكيّف'),
   DayPart.noon: ('غدا، قهوة، طلعة عيال', 'غدا، مول مكيّف، طلعة عيال'),
   DayPart.evening: ('قهوة، بحر، طلعة عيال', 'قهوة، بحر عقب المغرب، طلعة عيال'),
   DayPart.night: ('عشا، قهوة، سهرة', 'عشا، قهوة، سهرة'),

@@ -71,7 +71,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>عشان تتكلم مع شوق أو سالم وتسألهم وين تطلع.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>عشان تلفونك يكتب سؤالك وأنت تتكلّم، و«وين» يدوّر لك.</string>
+	<string>عشان جوالك يحوّل كلامك لنص ووين يدوّر لك عليه بين أماكنه.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>وين ما يفتح الكاميرا أبداً. مكتبة الاتصال اللي تشغّل المكالمة تدعم الفيديو، وأبل تطلب هالسطر عشانها.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>

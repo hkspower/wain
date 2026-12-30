@@ -1,24 +1,15 @@
 # صوت وين — شوق's voice
 
-## Status, 23 December
+## Status, 22 December
 
-**شوق is recorded**, but for the sentences listed below, in `public/voice/`, in
-Maryam (`3AH0h1SXwwhE8vUUWuQW`, Kuwaiti, `eleven_v4`), at a normal pace (the
-owner's pick by ear). سالم has none and is read by the device. Not deployed yet.
+**شوق is recorded: all 127 of her lines**, 2.4MB in `public/voice/`, in Maryam
+(`3AH0h1SXwwhE8vUUWuQW`, Kuwaiti, `eleven_v4`), at a normal pace (the owner's
+pick by ear). سالم has none and is read by the device. Not deployed yet.
 
-- **Still to record, since 23 December.** The place list was corrected, and the
-  17 clips that said the old areas and best times are gone (`npm run
-  voice:import -- --prune`). The device says those answers until there is a take:
-  one of ten sentences, about 125 credits.
-  - `try-`: jacc, al-salam-palace, abdullah-al-salem-cultural-centre,
-    amricani-cultural-centre
-  - `best-`: tareq-rajab-museum, modern-art-museum, kuwait-national-museum,
-    abdullah-al-salem-cultural-centre, fish-market, wafra-farms
-  - The six places that have closed need none: nothing offers them.
-- **How they were made (22 December).** Thirteen takes of about ten sentences
-  each, so one voice, one level and her own pauses run through all of them, cut
-  apart by `npm run voice:import` (noise, presence, level −16 LUFS, 64 kbps).
-  About 1,620 credits. The takes are in ElevenLabs flow `EoytcbROstC4en5dxKNc`.
+- **How they were made.** Thirteen takes of about ten sentences each, so one
+  voice, one level and her own pauses run through all of them, cut apart by
+  `npm run voice:import` (noise, presence, level −16 LUFS, 64 kbps). About 1,620
+  credits. The takes are in ElevenLabs flow `EoytcbROstC4en5dxKNc`.
 - **Proof-listening is not free.** Sending the finished set back for
   transcription was quoted at 92 credits and charged 1,502. Every line came back
   as written. Do not do it again for the whole set.

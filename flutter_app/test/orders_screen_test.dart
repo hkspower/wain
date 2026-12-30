@@ -116,7 +116,7 @@ void main() {
       expect(find.text('أرسلته عبر واتساب'), findsOneWidget);
       expect(find.textContaining('الحالة ما تنعرض هني'), findsOneWidget);
       expect(find.textContaining('ما قدرنا نتأكد'), findsNothing);
-      expect(find.textContaining('للحين ما جهز'), findsNothing);
+      expect(find.textContaining('بانتظار التجهيز'), findsNothing);
       expect(find.text('مقاهي المباركية'), findsOneWidget);
       expect(find.text('٩:٣٠ ص'), findsOneWidget);
       expect(find.textContaining('چاي كرك'), findsOneWidget);

@@ -22,7 +22,8 @@ import 'map_marks.dart';
 /// eye (the owner's pick, 23 December).
 ///
 /// A place whose coordinates are only the right area is drawn as what it is: a
-/// round head over the area, dashed, with no tip: a pointed pin claims a door.
+/// round head over the area, dashed, with no tip. A pointed pin claims a door,
+/// and sixteen of the catalogue's do not know theirs.
 class PinShape extends StatelessWidget {
   final Place place;
   final double size;

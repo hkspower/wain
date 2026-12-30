@@ -80,38 +80,37 @@ void main() {
   tearDown(() => debugTileUrl = null);
 
   group('the panel', () {
-    testWidgets(
-      'a send nothing took shows the text itself, with its own copy',
-      (t) async {
-        final b = FakeShare()
-          ..native = null
-          ..whatsapp = false
-          ..copyOk = false;
-        debugShareBackend = b;
-        final copied = _watchClipboard(t);
-        await _pump(t, ShareHangout(place: _mall, clock: () => _thursday5pm));
-        await t.tap(find.byKey(const ValueKey('hangout-send')));
-        await t.pump();
-        await t.pump();
-        final shown = find.byKey(const ValueKey('hangout-failed-text'));
-        expect(shown, findsOneWidget);
-        final text = t
-            .widget<SelectableText>(
-              find.descendant(of: shown, matching: find.byType(SelectableText)),
-            )
-            .data!;
-        expect(text, b.lastText, reason: 'the message that was composed');
-        expect(text, contains('https://www.wainkw.com/places/${_mall.slug}/'));
-        // The block sits under the chips and the send button, past the first
-        // screen at 390×800; a tap off the viewport lands on nothing.
-        await t.ensureVisible(find.byKey(const ValueKey('hangout-copy')));
-        await t.pump();
-        await t.tap(find.byKey(const ValueKey('hangout-copy')));
-        await t.pump();
-        expect(copied, [text]);
-        await t.pumpWidget(const SizedBox());
-      },
-    );
+    testWidgets('a send nothing took shows the text itself, with its own copy', (
+      t,
+    ) async {
+      final b = FakeShare()
+        ..native = null
+        ..whatsapp = false
+        ..copyOk = false;
+      debugShareBackend = b;
+      final copied = _watchClipboard(t);
+      await _pump(t, ShareHangout(place: _mall, clock: () => _thursday5pm));
+      await t.tap(find.byKey(const ValueKey('hangout-send')));
+      await t.pump();
+      await t.pump();
+      final shown = find.byKey(const ValueKey('hangout-failed-text'));
+      expect(shown, findsOneWidget);
+      final text = t
+          .widget<SelectableText>(
+            find.descendant(of: shown, matching: find.byType(SelectableText)),
+          )
+          .data!;
+      expect(text, b.lastText, reason: 'the message that was composed');
+      expect(text, contains('https://www.wainkw.com/places/${_mall.slug}/'));
+      // The block sits under the chips and the send button, past the first
+      // screen at 390×800; a tap off the viewport lands on nothing.
+      await t.ensureVisible(find.byKey(const ValueKey('hangout-copy')));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('hangout-copy')));
+      await t.pump();
+      expect(copied, [text]);
+      await t.pumpWidget(const SizedBox());
+    });
 
     testWidgets(
       'the link carries the day it was sent, and after the send the plan can '
@@ -176,7 +175,9 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('a hot place in July is offered «عقب المغرب» first', (t) async {
+    testWidgets('a hot place in July is offered «عقب المغرب» first', (
+      t,
+    ) async {
       final july2pm = DateTime.utc(2026, 7, 15, 11, 5);
       await _pump(t, ShareHangout(place: _beach, clock: () => july2pm));
       expect(find.byKey(const ValueKey('when-sunset')), findsOneWidget);
@@ -186,46 +187,44 @@ void main() {
   });
 
   group('the invitation banner', () {
-    testWidgets(
-      'a plan from last week has gone, and «اقترح وقت ثاني» leads on',
-      (t) async {
-        var proposed = 0;
-        await _pump(
-          t,
-          InviteBanner(
-            place: _mall,
-            when: WhenId.tomorrow,
-            day: '2026-01-08',
-            clock: () => _thursday5pm,
-            onPropose: () => proposed++,
-          ),
-        );
-        expect(find.text('هالدعوة راح وقتها'), findsOneWidget);
-        expect(find.byKey(const ValueKey('invite-accept')), findsNothing);
-        await t.tap(find.byKey(const ValueKey('invite-propose')));
-        expect(proposed, 1);
-        await t.pumpWidget(const SizedBox());
-      },
-    );
+    testWidgets('a plan from last week has gone, and «اقترح وقت ثاني» leads on', (
+      t,
+    ) async {
+      var proposed = 0;
+      await _pump(
+        t,
+        InviteBanner(
+          place: _mall,
+          when: WhenId.tomorrow,
+          day: '2026-01-08',
+          clock: () => _thursday5pm,
+          onPropose: () => proposed++,
+        ),
+      );
+      expect(find.text('الدعوة هذي راحت'), findsOneWidget);
+      expect(find.byKey(const ValueKey('invite-accept')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('invite-propose')));
+      expect(proposed, 1);
+      await t.pumpWidget(const SizedBox());
+    });
 
-    testWidgets(
-      '«باچر» sent today names the weekday, and goes on the calendar',
-      (t) async {
-        await _pump(
-          t,
-          InviteBanner(
-            place: _mall,
-            when: WhenId.tomorrow,
-            day: '2026-01-15',
-            clock: () => _thursday5pm,
-          ),
-        );
-        expect(find.text('ربعك عازمينك هني'), findsOneWidget);
-        expect(find.textContaining('باچر الجمعة'), findsOneWidget);
-        expect(find.byKey(const ValueKey('add-to-calendar')), findsOneWidget);
-        await t.pumpWidget(const SizedBox());
-      },
-    );
+    testWidgets('«باچر» sent today names the weekday, and goes on the calendar', (
+      t,
+    ) async {
+      await _pump(
+        t,
+        InviteBanner(
+          place: _mall,
+          when: WhenId.tomorrow,
+          day: '2026-01-15',
+          clock: () => _thursday5pm,
+        ),
+      );
+      expect(find.text('ربعك عازمينك هني'), findsOneWidget);
+      expect(find.textContaining('باچر الجمعة'), findsOneWidget);
+      expect(find.byKey(const ValueKey('add-to-calendar')), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    });
 
     testWidgets('a link with no day is read as it always was: no weekday, no '
         'calendar, never passed', (t) async {
@@ -285,24 +284,23 @@ void main() {
 
     final three = '${_park.slug},${_souq.slug},${_towers.slug}';
 
-    testWidgets(
-      'a vote carries the place\'s own dated link, then the calendar',
-      (t) async {
-        final b = FakeShare()..native = true;
-        debugShareBackend = b;
-        await pick(t, '?p=$three&when=tonight-8&d=2026-01-15');
-        expect(find.byKey(const ValueKey('add-to-calendar')), findsNothing);
-        await t.tap(find.byKey(ValueKey('pick-vote-${_towers.slug}')));
-        await t.pump();
-        await t.pump();
-        expect(b.lastText, startsWith('أنا مع ٣: ${_towers.nameAr} 👍'));
-        expect(
-          b.lastText,
-          contains('/places/${_towers.slug}/?when=tonight-8&d=2026-01-15'),
-        );
-        expect(find.byKey(const ValueKey('add-to-calendar')), findsOneWidget);
-      },
-    );
+    testWidgets('a vote carries the place\'s own dated link, then the calendar', (
+      t,
+    ) async {
+      final b = FakeShare()..native = true;
+      debugShareBackend = b;
+      await pick(t, '?p=$three&when=tonight-8&d=2026-01-15');
+      expect(find.byKey(const ValueKey('add-to-calendar')), findsNothing);
+      await t.tap(find.byKey(ValueKey('pick-vote-${_towers.slug}')));
+      await t.pump();
+      await t.pump();
+      expect(b.lastText, startsWith('أنا مع ٣: ${_towers.nameAr} 👍'));
+      expect(
+        b.lastText,
+        contains('/places/${_towers.slug}/?when=tonight-8&d=2026-01-15'),
+      );
+      expect(find.byKey(const ValueKey('add-to-calendar')), findsOneWidget);
+    });
 
     testWidgets('a shortlist sent yesterday for «الليلة» has gone: no vote', (
       t,

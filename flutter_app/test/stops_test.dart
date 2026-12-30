@@ -2,7 +2,7 @@
 //
 // Flutter joins loose words to whatever stands beside them. Until 23 December
 // شوق's half of her tab was read as one button, the search box as the voice
-// switch, and the heading of «شنو «وين»؟» was the whole page; and three buttons
+// switch, and the heading of «وين؟ شنو هذا» was the whole page; and three buttons
 // that carry a name of their own (a card's «رسّلها», a vote, the voice switch) had
 // lost their tap with it, so a double tap on them did nothing.
 import 'dart:ui' show ImageByteFormat, PictureRecorder, Tristate;
@@ -209,7 +209,7 @@ void main() {
       final box = find.byKey(const ValueKey('search-input'));
       await pumpAt(t, '/search');
       await settleSteps(t);
-      final (_, dots) = await _ink(t, find.text('دوّر بدليل وين'));
+      final (_, dots) = await _ink(t, find.text('دوّر في وين'));
       expect(dots, lessThan(t.getRect(box).top - 1));
       for (final slug in const [
         'kuwait-fairground',

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../data/catalogue.dart';
+import '../data/places.g.dart';
 import '../data/text_kit.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
@@ -16,7 +16,7 @@ class AboutScreen extends StatelessWidget {
 
   static const _cards = [
     ('pinsolid', 'من أهل الديرة', 'مختارة من ناس عايشين هني فعلاً.'),
-    ('best', 'مو أي مكان', 'ما نحط إلا اللي يستاهل الروحة.'),
+    ('sparkle', 'كيف مو كم', 'كل مكان يستاهل مكانه بالقائمة.'),
     ('send', 'رسّلها للربع', 'المكان بالوقت والموقع، جاهز للجروب.'),
   ];
 
@@ -39,7 +39,7 @@ class AboutScreen extends StatelessWidget {
               Semantics(
                 header: true,
                 child: Text(
-                  'شنو «وين»؟',
+                  'وين؟ شنو هذا',
                   style: wainText(
                     WainText.s4xl,
                     weight: FontWeight.w700,
@@ -62,14 +62,14 @@ class AboutScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               Text(
-                '«وين» يجاوب على هالسؤال: دليل مختار لأحلى أماكن الكويت — المعالم، الأسواق اللي ريحتها هيل '
-                'وزعفران، البحر، المتاحف والمولات. دوّر بنفسك، أو كلّم شوق، أو اكتب لسالم.',
+                'وين يجاوب على هذا السؤال. دليل مختار لأحلى ما في الكويت — المعالم، الأسواق اللي ريحتها هيل '
+                'وزعفران، البحر، المتاحف، المولات، والأماكن اللي ما يعرفها إلا أهل الديرة.',
                 style: body,
               ),
               const SizedBox(height: 20),
               Text(
-                'بصفحة كل مكان تلقى شنو يميّزه، وأحسن وقت له، ومستوى أسعاره — '
-                'وما يبقى نقاش بالجروب إلا منو بيسوق.',
+                'كل مكان عندنا فيه أبرز ما يميّزه، وأحسن وقت تروح فيه، وكم بيكلّفك — عشان آخر شي يتناقشون '
+                'فيه بالجروب يكون منو بيسوق.',
                 style: body,
               ),
               const SizedBox(height: 32),
@@ -128,7 +128,7 @@ class AboutScreen extends StatelessWidget {
                 child: Column(
                   children: [
                     Text(
-                      '${countAr(openPlaces.length, kPlacesCount)} جاهز لك',
+                      '${countAr(kPlaces.length, kPlacesCount)} جاهز لك',
                       textAlign: TextAlign.center,
                       style: wainText(
                         WainText.s2xl,
@@ -158,14 +158,12 @@ class AboutScreen extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Flexible(
-                        child: Text(
-                          'شوف كل الأماكن',
-                          style: wainText(
-                            WainText.lg,
-                            weight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
+                      Text(
+                        'يالله نبدأ',
+                        style: wainText(
+                          WainText.lg,
+                          weight: FontWeight.w600,
+                          color: Colors.white,
                         ),
                       ),
                       const SizedBox(width: 8),

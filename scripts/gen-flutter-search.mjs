@@ -8,11 +8,7 @@
  * the index is built from (`buildDocs`), the synonym table, the stopwords and
  * the «elsewhere in Kuwait» list are all read out of the real module, so a
  * synonym added on the web tomorrow reaches the app on the next run instead of
- * the next time somebody remembers. Since 23 December the same is true of how a
- * question is READ — what is said to a person, what a question is for, what a
- * short reply to سالم means (social.ts, answer-order.ts, answer-wants.ts,
- * salem-followup.ts): some eighty word lists and patterns, each of which had
- * been copied into Dart by hand.
+ * the next time somebody remembers.
  *
  * What the port cannot inherit is behaviour, so this also records the web
  * engine's own answers for a few hundred queries to
@@ -29,51 +25,20 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CHECK = process.argv.includes("--check");
-const DATA = (name) => join(ROOT, "flutter_app/lib/data", name);
-const DART = DATA("search_data.g.dart");
+const DART = join(ROOT, "flutter_app/lib/data/search_data.g.dart");
 const FIXTURE = join(ROOT, "flutter_app/test/fixtures/search_parity.json");
 /* The questions and chat messages the web's red-first assertions of 2 December
    ask with — harvested once from those suites — so every new reading (the
    typed spelling and its guess mark, the named place, the area rule, the
    chat's spellings, positions, facts and constraints) is replayed in Dart and
-   not only the readings the lists above happened to cover. `asked` and
-   `replies` are those of 23 December; the first at two clocks, because it is
-   the reading that is new and the fixture is 5MB. */
+   not only the readings the lists above happened to cover. */
 const UNDERSTAND = JSON.parse(readFileSync(join(ROOT, "flutter_app/test/fixtures/understand_cases.json"), "utf8"));
 
 const tmp = mkdtempSync(join(tmpdir(), "wain-flutter-search-"));
 const entry = join(tmp, "entry.ts");
-/* The reader's lists are private to their modules, and nothing on the site
-   reads one from outside. So each module is read from a copy that hands them
-   over, rather than exporting eighty names for this script. A name that is
-   renamed there stops this run. */
-const LISTS = {
-  "search.ts": ["READ_AS", "ENDS", "KEYS", "ALONE", "COUNTED", "BORED"],
-  "social.ts": ["SOCIAL_PHRASES", "VOCATIVE", "AROUND", "SILENT", "PRIORITY", "DISTRESS", "NOT_OURS", "PRAISE", "GIRLS", "ONE_THING"],
-  "answer-order.ts": [
-    "ASKS_OUTSIDE", "ASKS_INSIDE", "ASKS_PART", "PART_OF_BEST", "ASKS_CHEAP", "DEAR", "HOURS", "OUTING_AT", "NIGHT_OUT",
-    "WEATHER", "COUNTRY", "EITHER", "OPEN_AIR",
-  ],
-  "answer-wants.ts": ["FACTS", "WITH_IT", "OPENING", "DAY", "ABOUT_A_PLACE", "CAFE_TAGS", "TRENDS"],
-  "salem-followup.ts": [
-    "FILLER", "MORE", "WHERE", "ORDINALS", "ORDINAL_FILLER", "NEXT", "PREV", "CARDINAL", "LAST", "BEST", "PRICE", "HOW",
-    "NEAR", "NEAR_FILLER", "REFINERS", "ALIAS", "CLITICS", "COUNT_ASK", "COUNT_NOUN", "COUNT_WORDS", "NEGATORS_CHAT",
-    "WANT", "NOT_THIS", "WRONG", "DEAR", "OPPOSITE", "THERE_IS", "FACT_FILLER", "THEN", "NEAR_IT", "CONSTRAIN", "UNSAY",
-    "WITHOUT_THING", "COMPLAINT", "FAR", "AREA_LEAD", "GUIDE", "KINDS", "NOT_A_NAME", "DEAR_ASK", "ASKING", "SOFT",
-    "FIT", "SEE", "HAS", "OUTSIDE_BAD", "GOING", "SEA", "DINNER", "CAFE", "IT", "ITS", "THEY", "CAN", "SEEN", "JUDGED", "CHOICE",
-    "HAS_IT", "ABOUT_IT", "BEEN", "BEEN_VERB", "SAME", "IS_THERE_MORE", "WAY", "DEAR_SAID", "QUESTION", "BROKE",
-    "AREA_ALIAS", "ASK_GROUPS", "PARTS", "MOOD", "GROUP", "SUPPOSE",
-  ],
-};
-const lists = Object.entries(LISTS).map(([file, names], i) => {
-  const copy = join(tmp, file);
-  writeFileSync(copy, `${readFileSync(join(ROOT, "src/lib", file), "utf8")}\nexport const LISTS = { ${names.join(", ")} };\n`);
-  return `export { LISTS as LISTS_${i} } from ${JSON.stringify(copy)};\n`;
-});
 writeFileSync(
   entry,
-  lists.join("") +
-    `export * from ${JSON.stringify(join(ROOT, "src/lib/search.ts"))};\n` +
+  `export * from ${JSON.stringify(join(ROOT, "src/lib/search.ts"))};\n` +
     `export { places, categories } from ${JSON.stringify(join(ROOT, "src/lib/places.ts"))};\n` +
     // The answer's order and words ride on the search, so they are replayed
     // with it: same documents, same hits, then the same first place and the
@@ -83,7 +48,7 @@ writeFileSync(
     `export { answerParts } from ${JSON.stringify(join(ROOT, "src/lib/voice-lines.ts"))};\n` +
     // سالم's memory reads a short reply against the last answer, folding words
     // with this same search's `normalise` — so it is replayed with it too.
-    `export { readFollowUp, nextPlaces, followUpChips, withinAnswer, areaIndex, screenOf, fitFirst, elsewhereNamed, factParts } from ${JSON.stringify(join(ROOT, "src/lib/salem-followup.ts"))};\n` +
+    `export { readFollowUp, nextPlaces, followUpChips, withinAnswer, areaIndex, onScreenIndex, fitFirst, elsewhereNamed } from ${JSON.stringify(join(ROOT, "src/lib/salem-followup.ts"))};\n` +
     // سالم's typing help checks every offer by asking the chat's own answer
     // path what it would show, so it is replayed on the same search.
     `export * as Sug from ${JSON.stringify(join(ROOT, "src/lib/salem-suggest.ts"))};\n`
@@ -99,27 +64,6 @@ rmSync(tmp, { recursive: true, force: true });
 
 const dq = (s) => "'" + String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, "\\n").replace(/\$/g, "\\$") + "'";
 const list = (a) => `[${a.map(dq).join(", ")}]`;
-/** A web table as Dart writes it. \`pairs\`: rows of two are records. */
-const lit = (v, pairs) =>
-  v == null ? "null"
-  : typeof v === "string" ? dq(v)
-  : typeof v !== "object" ? String(v)
-  : v instanceof RegExp
-    ? `RegExp(${dq(v.source)}${v.flags.includes("i") ? ", caseSensitive: false" : ""}${v.flags.includes("u") ? ", unicode: true" : ""})`
-  : v instanceof Set ? `{${[...v].map((x) => lit(x)).join(", ")}}`
-  : Array.isArray(v) ? `[${v.map((x) => (pairs ? `(${x.map((y) => lit(y)).join(", ")})` : lit(x))).join(", ")}]`
-  : `{${(v instanceof Map ? [...v] : Object.entries(v)).map(([k, x]) => `${lit(k)}: ${lit(x)}`).join(", ")}}`;
-const camel = (s) => s.toLowerCase().replace(/_(\w)/g, (_, c) => c.toUpperCase());
-/** One table, with its Dart type: a pattern cannot be a constant. */
-const table = (name, type, v) => `${type.includes("RegExp") ? "final" : "const"} ${type} ${name} = ${lit(v, type.includes("("))};`;
-const typeOf = (v) =>
-  v instanceof RegExp ? "RegExp"
-  : v instanceof Set ? "Set<String>"
-  : v instanceof Map ? `Map<String, ${typeof [...v.values()][0] === "number" ? "int" : "String"}>`
-  : v[0] instanceof RegExp ? "List<RegExp>"
-  : v[0] instanceof Set ? "List<Set<String>>"
-  : "List<String>";
-const listsOf = (file) => S[`LISTS_${Object.keys(LISTS).indexOf(file)}`];
 
 const docs = S.buildDocs(S.places);
 const docRows = docs
@@ -144,7 +88,6 @@ const tableRows = (t) =>
     .map(([k, v]) => `  ${dq(k)}: ${list(v)},`)
     .join("\n");
 
-const READ = listsOf("search.ts");
 const dartOut = `// GENERATED by scripts/gen-flutter-search.mjs from src/lib/search.ts.
 // Do not edit: run \`npm run flutter:search\`.
 library;
@@ -188,21 +131,6 @@ const List<String> kNearWords = ${list(S.NEAR_WORDS)};
 const List<String> kWhenWords = ${list(S.WHEN_WORDS)};
 const List<String> kCompanyWords = ${list(S.COMPANY_WORDS)};
 
-/// \`NEAREST\` and \`NOT_HERE\`: what the guide lacks, with its nearest kind or
-/// with nothing like it. \`SOUNDS\`: Arabic on a Latin keyboard.
-${table("kNearest", "Map<String, String>", S.NEAREST)}
-${table("kNotHere", "List<String>", S.NOT_HERE)}
-${table("kSounds", "Map<String, String>", S.SOUNDS)}
-
-/// The sentence before its words (\`READ_AS\`), each with what it is read as;
-/// \`$1\` in that is the pattern's own group.
-${table("kReadAs", "List<(RegExp, String)>", READ.READ_AS)}
-${table("kEnds", "List<String>", READ.ENDS)}
-${table("kKeys", "List<String>", READ.KEYS)}
-${table("kAlone", "Map<String, List<String>>", READ.ALONE)}
-${table("kCounted", "RegExp", READ.COUNTED)}
-${table("kBored", "RegExp", READ.BORED)}
-
 /// \`GOOGLE_FIGURES\` from place-reviews.ts: secondhand ratings that may ORDER
 /// near-equal matches and may never be shown. (rating, count or null,
 /// corroborated).
@@ -212,47 +140,6 @@ ${Object.entries(S.GOOGLE_FIGURES)
   .join("\n")}
 };
 `;
-
-const readerFile = (from, about, body) => `// GENERATED by scripts/gen-flutter-search.mjs from ${from}.
-// Do not edit: run \`npm run flutter:search\`.
-
-/// ${about}
-/// Folded, and named as the web names them.
-library;
-
-${body.join("\n")}
-`;
-const plainTables = (file, types = {}) =>
-  Object.entries(listsOf(file)).map(([name, v]) => table(camel(name), types[name] ?? typeOf(v), v));
-const said = listsOf("social.ts");
-const readerFiles = {
-  "social_data.g.dart": readerFile("src/lib/social.ts", "What is said to a person and not to a search box, as social_reader.dart reads it.", [
-    "import 'social_act.dart';\n",
-    "/// Every phrase, and the ones derived from it: said to a woman, to several.",
-    `const Map<String, SocialAct> socialPhrases = {${[...said.SOCIAL_PHRASES].map(([k, act]) => `${dq(k)}: SocialAct.${act}`).join(", ")}};`,
-    `const int longestPhrase = ${Math.max(...[...said.SOCIAL_PHRASES.keys()].map((k) => k.split(" ").length))};`,
-    `const Set<SocialAct> silent = {${[...said.SILENT].map((a) => `SocialAct.${a}`).join(", ")}};`,
-    `const List<SocialAct> priority = [${said.PRIORITY.map((a) => `SocialAct.${a}`).join(", ")}];`,
-    ...["VOCATIVE", "AROUND", "NOT_OURS", "DISTRESS", "PRAISE", "GIRLS", "ONE_THING"].map((n) => table(camel(n), typeOf(said[n]), said[n])),
-  ]),
-  "answer_data.g.dart": readerFile("src/lib/answer-order.ts and answer-wants.ts", "What a question asks of its answer (answer_order.dart, answer_wants.dart).", [
-    ...plainTables("answer-order.ts", {
-      OUTING_AT: "List<(int, Set<String>)>",
-      ASKS_PART: "List<(String, Set<String>)>",
-      PART_OF_BEST: "Map<String, RegExp>",
-    }),
-    ...plainTables("answer-wants.ts", {
-      FACTS: "List<(String, RegExp)>",
-      ABOUT_A_PLACE: "List<(String, RegExp)>",
-      CAFE_TAGS: "List<(String, RegExp)>",
-      TRENDS: "List<(String?, RegExp)>",
-      WITH_IT: "Map<String, RegExp>",
-    }),
-  ]),
-  "followup_data.g.dart": readerFile("src/lib/salem-followup.ts", "The words of a short reply to سالم (salem_followup.dart).", plainTables("salem-followup.ts", {
-    ASK_GROUPS: "List<(Set<String>, Set<String>)>",
-  })),
-};
 
 // ── fixtures ───────────────────────────────────────────────────────────────
 const names = S.places.map((p) => p.nameAr);
@@ -287,15 +174,14 @@ const phrases = [
   "ابيييي بحرررر","مارينا مووول","شاورمااا","مطاعممم","مطعمسمك","سوقالمباركية","سالمهي",
   "حر وايد","على","وين","ابي","أبي أطلع","وين نطلع","وين اودي اهلي","أكل حار","مشي","رياضة",
 ];
-const before = [...new Set([...names, ...plausible, ...shisha, ...phrases, ...UNDERSTAND.questions])];
-const queries = [...new Set([...before, ...UNDERSTAND.asked])];
+const queries = [...new Set([...names, ...plausible, ...shisha, ...phrases, ...UNDERSTAND.questions])];
 const index = S.buildIndex(S.places);
 /* The answer, at four Kuwait clocks: a winter afternoon, a summer afternoon,
    a summer night, a winter morning. The hits are the place hits /search asks
    for (limit 40), so the order and the words the app gives can be checked
    against the web's rather than against a reading of it. */
 const answerQueries = [
-  ...before.filter((_, i) => i % 3 === 0),
+  ...queries.filter((_, i) => i % 3 === 0),
   "قهوة", "قهوة هادية", "مطعم رخيص", "مطعم مو غالي", "مطعم غالي فخم", "مطعم كويتي", "وين أتعشى", "عيال",
   "بحر", "عشا على البحر", "قهوة على البحر", "سهرة", "وين اسهر", "ملاهي", "بر", "مكان للبنات", "مطعن",
   "سائح أول مرة بالكويت", "جمعة الصبح", "سوق السمك", "وين أروح الحين", "وين نطلع", "زهقان", "ملل", "وين",
@@ -321,9 +207,8 @@ const answerQueries = [
 const clocks = [{ month: 0, hour: 14 }, { month: 7, hour: 14 }, { month: 7, hour: 21 }, { month: 0, hour: 8 }];
 const bySlug = new Map(S.places.map((p) => [p.slug, p]));
 const answers = [];
-const everyClock = new Set(answerQueries);
-for (const q of new Set([...everyClock, ...UNDERSTAND.asked])) {
-  for (const clock of everyClock.has(q) ? clocks : [clocks[1], clocks[3]]) {
+for (const q of [...new Set(answerQueries)]) {
+  for (const clock of clocks) {
     // As /search asks (8 October): the engine is given the question as
     // `readQuestion` reads it, and what `answerOrder` reads beside the order
     // — a social act, «قريب مني», a part of Kuwait with nothing in it, a
@@ -333,7 +218,7 @@ for (const q of new Set([...everyClock, ...UNDERSTAND.asked])) {
     const ordered = S.answerOrder(q, hits, index, S.places, clock);
     const found = ordered.hits.map((h) => bySlug.get(h.doc.id.slice(6))).filter(Boolean);
     const parts = S.answerParts(ordered.hits, found, {
-      ...clock, special: ordered.special, opener: ordered.opener, missed: ordered.missed, wants: ordered.wants,
+      ...clock, special: ordered.special, opener: ordered.opener, missed: ordered.missed,
     });
     answers.push({
       q,
@@ -344,7 +229,6 @@ for (const q of new Set([...everyClock, ...UNDERSTAND.asked])) {
       special: ordered.special ?? null,
       opener: ordered.opener ?? null,
       missed: ordered.missed ?? null,
-      ...(ordered.wants ? { wants: ordered.wants } : {}),
       slugs: found.map((p) => p.slug),
       parts: parts.map((p) => [p.key ?? null, p.text, !!p.note]),
     });
@@ -391,7 +275,6 @@ const followMessages = [
   "كم مكان فيه؟", "كم عدد الأماكن؟", "عددهم كم؟", "كم واحد؟", "كم مكان عندك؟",
   "الخامس", "السادس", "العاشر", "رقم 12", "وين السادس؟",
   ...UNDERSTAND.messages,
-  ...UNDERSTAND.replies,
 ];
 // «السالمية» (an area said first), «وين نروح» (the hour's picks) and «مول»
 // (a place named by a word of its name, «مارينا») joined on 2 December.
@@ -401,8 +284,6 @@ const followClocks = [{ month: 0, hour: 20 }, { month: 7, hour: 13 }];
 // Rows, as SalemChat passes them: a row carries its English area too.
 const areas = S.areaIndex(S.places);
 const followups = {
-  // What he says to a question about a place that nothing here answers.
-  factLines: [undefined, "فيه شيشة", ""].map((asked) => ({ asked, line: S.factParts({ about: "facts", asked }, S.places[0])[0].text })),
   noContext: [...new Set(followMessages)].map((m) => ({ m, out: S.readFollowUp(m, null, null, areas) })),
   contexts: [],
 };
@@ -412,7 +293,7 @@ for (const q of followBases) {
     const shown = ranked.slice(0, 8);
     const ctx = { query: q, ranked, seen: shown, shown };
     const shownPlaces = shown.map((s) => bySlug.get(s));
-    const screen = S.screenOf(ctx, (s) => bySlug.get(s));
+    const screen = S.onScreenIndex(shownPlaces);
     // What the chat shows for a narrowing: the last answer in that area, or
     // the narrowed question's places that the last answer had found — and,
     // for the second, what fits the narrowing first (fitFirst, as
@@ -442,9 +323,8 @@ for (const q of followBases) {
       next: S.nextPlaces(ctx),
       reads: [
         ...[...new Set(followMessages)].map((m) => read(m)),
-        // Pointed at the third: «اللي بعده», «قريب منه», «متى يفتح؟», and
-        // «فيه شيشة؟» of the one place, not of the list.
-        ...["اللي بعده", "اللي قبله", "قريب منه", "مطعم قريب منه", "متى يفتح؟", "كم سعره؟", "فيه شيشة؟", "بنفس المنطقة"].map((m) => read(m, shown[2] ?? null)),
+        // Pointed at the third: «اللي بعده», «قريب منه», «متى يفتح؟».
+        ...["اللي بعده", "اللي قبله", "قريب منه", "مطعم قريب منه", "متى يفتح؟", "كم سعره؟"].map((m) => read(m, shown[2] ?? null)),
         read("وين بالضبط؟", shown[3] ?? null),
         read("وين بالضبط؟", "not-a-place"),
       ],
@@ -532,7 +412,7 @@ const fixtureOut = JSON.stringify(fixture, null, 1) + "\n";
 
 if (CHECK) {
   const same = (p, s) => existsSync(p) && readFileSync(p, "utf8") === s;
-  if (!same(DART, dartOut) || !same(FIXTURE, fixtureOut) || Object.entries(readerFiles).some(([name, s]) => !same(DATA(name), s))) {
+  if (!same(DART, dartOut) || !same(FIXTURE, fixtureOut)) {
     console.error("flutter search data is stale — run `npm run flutter:search`");
     process.exit(1);
   }
@@ -540,7 +420,6 @@ if (CHECK) {
 } else {
   mkdirSync(dirname(FIXTURE), { recursive: true });
   writeFileSync(DART, dartOut);
-  for (const [name, s] of Object.entries(readerFiles)) writeFileSync(DATA(name), s);
   writeFileSync(FIXTURE, fixtureOut);
   console.log(`wrote ${docs.length} docs, ${Object.keys(S.SYNONYMS).length} synonyms, ${fixture.cases.length} parity cases, ${answers.length} answers`);
 }

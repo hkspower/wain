@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wain/data/catalogue.dart';
 import 'package:wain/data/search.dart';
-import 'package:wain/data/text_kit.dart';
 import 'package:wain/map/wain_map.dart';
 import 'package:wain/widgets/place_card.dart';
 
@@ -31,7 +30,7 @@ void main() {
         find.byKey(const ValueKey('search-category-coffee')),
         findsOneWidget,
       );
-      expect(find.text('أماكن ما ينقال لها لا'), findsOneWidget);
+      expect(find.text('أماكن ما تنقال عنها لا'), findsOneWidget);
       // Lazy grid: scroll to the end so every card is built and laid out.
       await t.scrollUntilVisible(
         find.byType(PlaceCard).last,
@@ -52,11 +51,8 @@ void main() {
     await t.ensureVisible(chip);
     await t.tap(chip);
     await t.pumpAndSettle(const Duration(milliseconds: 100));
-    expect(find.textContaining('أماكن الكويت'), findsWidgets);
-    expect(
-      find.textContaining(countAr(openPlaces.length, kResultsCount)),
-      findsNothing,
-    );
+    expect(find.textContaining('استكشف الكويت'), findsWidgets);
+    expect(find.textContaining('٥٢ نتيجة'), findsNothing);
   });
 
   testWidgets('a query shows chips only for the kinds it found', (t) async {
@@ -84,7 +80,7 @@ void main() {
 
   testWidgets('home names its featured rail', (t) async {
     await pumpAt(t, '/');
-    final heading = find.text('أماكن ما ينقال لها لا', skipOffstage: false);
+    final heading = find.text('أماكن ما تنقال عنها لا', skipOffstage: false);
     await t.scrollUntilVisible(
       heading,
       300,

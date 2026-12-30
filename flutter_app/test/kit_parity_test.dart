@@ -67,23 +67,18 @@ void main() {
       }
     });
 
-    test(
-      'the gates agree with the web on how many places take orders or a queue',
-      () {
-        // A count against the web's own reading, not a zero: the catalogue
-        // decides (docs/content.md says how many today), and a menu landing in
-        // places.ts must move both sides together.
-        final counts = f['orders'] as Map<String, dynamic>;
-        expect(kPlaces.where(acceptsOrders).length, counts['orders']);
-        expect(kPlaces.where(takesQueue).length, counts['queue']);
-        expect(
-          kPlaces
-              .where((p) => acceptsOrders(p) && p.orderWhatsApp != null)
-              .length,
-          counts['whatsapp'],
-        );
-      },
-    );
+    test('the gates agree with the web on how many places take orders or a queue', () {
+      // A count against the web's own reading, not a zero: the catalogue
+      // decides (docs/content.md says how many today), and a menu landing in
+      // places.ts must move both sides together.
+      final counts = f['orders'] as Map<String, dynamic>;
+      expect(kPlaces.where(acceptsOrders).length, counts['orders']);
+      expect(kPlaces.where(takesQueue).length, counts['queue']);
+      expect(
+        kPlaces.where((p) => acceptsOrders(p) && p.orderWhatsApp != null).length,
+        counts['whatsapp'],
+      );
+    });
   });
 
   group('voice lines', () {
@@ -197,10 +192,7 @@ void main() {
       for (final c in (sl['fit'] as List).cast<Map>()) {
         final choices = [for (final s in (c['choices'] as List)) bySlug[s]!];
         expect(
-          fitShortlist(
-            choices,
-            DateTime.parse(c['at'] as String),
-          ).map((p) => p.slug).toList(),
+          fitShortlist(choices, DateTime.parse(c['at'] as String)).map((p) => p.slug).toList(),
           c['out'],
           reason: '${c['at']} ${c['choices']}',
         );
@@ -208,34 +200,17 @@ void main() {
       // With a poll, and with a value that is not one (7 October).
       final n = lists.length;
       expect(
-        shortlistUrl(
-          lists[0],
-          WhenId.tomorrow,
-          'https://www.wainkw.com',
-          '2026-10-07',
-          'abc123def456',
-        ),
+        shortlistUrl(lists[0], WhenId.tomorrow, 'https://www.wainkw.com', '2026-10-07', 'abc123def456'),
         (sl['urls'] as List)[n],
       );
       expect(
-        shortlistUrl(
-          lists[0],
-          WhenId.tomorrow,
-          'https://www.wainkw.com',
-          '2026-10-07',
-          'NOT-a-poll',
-        ),
+        shortlistUrl(lists[0], WhenId.tomorrow, 'https://www.wainkw.com', '2026-10-07', 'NOT-a-poll'),
         (sl['urls'] as List)[n + 1],
       );
       for (final r in (sl['read'] as List).cast<Map>()) {
         final got = readShortlist(r['q'] as String, known.contains);
         expect(
-          {
-            'slugs': got.slugs,
-            'when': got.when?.wire,
-            'day': got.day,
-            'poll': got.poll,
-          },
+          {'slugs': got.slugs, 'when': got.when?.wire, 'day': got.day, 'poll': got.poll},
           r['out'],
           reason: r['q'] as String,
         );
@@ -315,11 +290,7 @@ void main() {
         expect(weekday(r['d'] as String), r['out'], reason: r['d'] as String);
       }
       for (final r in (pl['readDayFromLink'] as List).cast<Map>()) {
-        expect(
-          readInviteDay(r['s'] as String),
-          r['out'],
-          reason: r['s'] as String,
-        );
+        expect(readInviteDay(r['s'] as String), r['out'], reason: r['s'] as String);
       }
     });
 
@@ -369,58 +340,39 @@ void main() {
     test('the links carry the day, and only when given one', () {
       final urls = pl['urls'] as List;
       expect(
-        inviteUrl(
-          kPlaces[0],
-          WhenId.tomorrow,
-          'https://www.wainkw.com',
-          '2026-10-03',
-        ),
+        inviteUrl(kPlaces[0], WhenId.tomorrow, 'https://www.wainkw.com', '2026-10-03'),
         urls[0],
       );
+      expect(inviteUrl(kPlaces[0], WhenId.tomorrow, 'https://www.wainkw.com'), urls[1]);
       expect(
-        inviteUrl(kPlaces[0], WhenId.tomorrow, 'https://www.wainkw.com'),
-        urls[1],
-      );
-      expect(
-        shortlistUrl(
-          [kPlaces[0], kPlaces[1]],
-          WhenId.weekend,
-          'https://www.wainkw.com/',
-          '2026-10-03',
-        ),
+        shortlistUrl([kPlaces[0], kPlaces[1]], WhenId.weekend, 'https://www.wainkw.com/', '2026-10-03'),
         urls[2],
       );
     });
 
-    test(
-      'passed, with and without a day; which plans get a calendar entry',
-      () {
-        for (final r in (pl['passed'] as List).cast<Map>()) {
-          expect(
-            invitePassed(
-              WhenId.parse(r['when'] as String)!,
-              DateTime.parse(r['at'] as String),
-              r['day'] as String?,
-            ),
-            r['out'],
-            reason: '${r['when']} ${r['day']} ${r['at']}',
-          );
-        }
-        for (final r in (pl['hasEntry'] as List).cast<Map>()) {
-          expect(
-            hasCalendarEntry(
-              WhenId.parse(r['when'] as String)!,
-              r['day'] as String?,
-            ),
-            r['out'],
-            reason: '${r['when']} ${r['day']}',
-          );
-        }
-      },
-    );
+    test('passed, with and without a day; which plans get a calendar entry', () {
+      for (final r in (pl['passed'] as List).cast<Map>()) {
+        expect(
+          invitePassed(
+            WhenId.parse(r['when'] as String)!,
+            DateTime.parse(r['at'] as String),
+            r['day'] as String?,
+          ),
+          r['out'],
+          reason: '${r['when']} ${r['day']} ${r['at']}',
+        );
+      }
+      for (final r in (pl['hasEntry'] as List).cast<Map>()) {
+        expect(
+          hasCalendarEntry(WhenId.parse(r['when'] as String)!, r['day'] as String?),
+          r['out'],
+          reason: '${r['when']} ${r['day']}',
+        );
+      }
+    });
   });
 
-  // «حطّها بالتقويم»: the ICS text, the Google link and the file name, byte
+  // «أضفها للتقويم»: the ICS text, the Google link and the file name, byte
   // for byte — a calendar app reads the bytes, so «equivalent» is not enough.
   test('the calendar entry is the web\'s, byte for byte', () {
     final cases = (f['calendar'] as List).cast<Map<String, dynamic>>();

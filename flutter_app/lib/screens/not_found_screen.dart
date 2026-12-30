@@ -34,7 +34,7 @@ class NotFoundScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'هالصفحة مو موجودة — يمكن الرابط ناقص أو قديم.',
+                  'هالصفحة مو موجودة.',
                   style: wainText(WainText.base, color: WainColors.ink500),
                 ),
                 const SizedBox(height: 24),
@@ -45,7 +45,7 @@ class NotFoundScreen extends StatelessWidget {
                 ),
                 TextButton(
                   onPressed: () => context.go('/explore'),
-                  child: const Text('شوف كل الأماكن'),
+                  child: const Text('استكشف الأماكن'),
                 ),
               ],
             ),

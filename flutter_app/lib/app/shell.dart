@@ -285,12 +285,7 @@ class _TabButton extends StatelessWidget {
                       : WainColors.sun300.withValues(alpha: 0),
                   borderRadius: BorderRadius.circular(99),
                 ),
-                // And its icon solid, as on the site (AppTabBar.tsx).
-                child: WainSvg.icon(
-                  active ? '${tab.icon}solid' : tab.icon,
-                  size: 24,
-                  color: color,
-                ),
+                child: WainSvg.icon(tab.icon, size: 24, color: color),
               ),
               const SizedBox(height: 2),
               // One line at any text size, coming down to fit: with an order on

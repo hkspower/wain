@@ -67,7 +67,7 @@ void main() {
       // 23 December (CallBarFrame in call_overlay.dart).
       expect(find.bySemanticsLabel(kOfflineLine), findsOneWidget);
       expect(
-        find.textContaining('أماكن الكويت'),
+        find.textContaining('استكشف الكويت'),
         findsWidgets,
         reason: 'the bundled places still work',
       );

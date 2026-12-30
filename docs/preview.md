@@ -1,31 +1,19 @@
 # The app preview deck
 
 ```
-npm run build && npm run preview
+npm run build && node scripts/gen-preview.mjs
 ```
 
 Writes `docs/wain-app-preview.pdf` — five A4 landscape pages of the app as it
-actually runs — and a PNG of every page beside it in `docs/preview-pages/`:
-the cover, three screens for finding a place, three for asking and adding one,
-the app on a computer, and what each colour is for.
+actually runs — and a PNG of every page beside it in `docs/preview-pages/`.
 
 Screens are captured from the real static export, so the deck cannot drift from
-the product the way a hand-made mockup does. The pages round them are laid out
-on a page of the site as well, in its own font, colours and logo. Until 23
-December they had their own copies of all three, and the script had stopped
-running: it named font files that the next build renamed, and pressed a button
-the site no longer has.
-
-The street picture under the map pins is OpenStreetMap's, not ours. Where the
-machine cannot reach it, the pins are shown on the plain ground and the search
-takes the map's place on the second page. Run it where the map loads to get
-both.
+the product the way a hand-made mockup does.
 
 ## Resolution
 
 The page PNGs export at **3840 × 2715 — 4K UHD on the long edge**, which for a
-297mm page is about 328dpi. They were 3509 × 2481 (300dpi). Every colour round
-the screens is flat, so they are saved with a palette, at a quarter of the size.
+297mm page is about 328dpi. They were 3509 × 2481 (300dpi).
 
 The PDF is unchanged in size and in kind: its type is not rasterised at all.
 The deck is printed through Chromium with `preferCSSPageSize`, so Arabic stays
@@ -61,11 +49,14 @@ The generator prints that table on every run and **exits 1 rather than write a
 soft page**. Asking for 5200px, for instance, is refused:
 
 ```
-gen-preview: 445dpi would enlarge cover phone, computer past the capture. Raise that capture's scale, or lower LONG_EDGE.
+gen-preview: 445dpi would enlarge assets past their capture:
+  cover hero phone: needs 1301px, captured 1170px
+  desktop plate: needs 4503px, captured 4320px
+Raise the deviceScaleFactor on those captures, or lower TARGET_LONG_EDGE.
 ```
 
 ## Going higher than 4K
 
-Raise `LONG_EDGE`. Up to about 4670px the current captures cover it. Past that,
-the guard will name whichever picture is short, and the fix is to raise the
-scale of that capture — not to let the export invent the detail.
+Raise `TARGET_LONG_EDGE`. Up to about 4670px the current captures cover it. Past
+that, the guard will name whichever asset is short, and the fix is to raise the
+`deviceScaleFactor` on that capture — not to let the export invent the detail.

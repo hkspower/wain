@@ -16,9 +16,9 @@
 export const WAIN_AI_CHAT_COPY = {
   placeholder: "اكتب رسالتك…",
   send: "إرسال",
-  connecting: "ثواني…",
+  connecting: "نوصّل سالم…",
   connected: "متصل",
-  disconnected: "خلصت المحادثة",
+  disconnected: "خلصت المحادثة — تبي نبدأ من جديد؟",
   // The three ways a session fails, said apart — one «جرّب مرة ثانية» for all
   // of them was wrong for each. The header says only that the line is down;
   // the banner under the transcript says which kind of down.
@@ -26,18 +26,19 @@ export const WAIN_AI_CHAT_COPY = {
   failedTimeout: "طوّلنا نوصله — تأكد من النت وجرّب مرة ثانية.",
   failedDropped: "انقطع الاتصال في نص المحادثة — ابدأ من جديد.",
   // Said when a message could not be sent. The bubble is NOT drawn for it.
-  sendFailed: "ما انرسلت رسالتك — تأكد من النت وأرسلها مرة ثانية.",
+  sendFailed: "ما انرسلت رسالتك — الاتصال مو مفتوح.",
   // A reply is on its way (read by a screen reader as it appears).
   typing: "يكتب…",
   // Between the old conversation and the new one after «ابدأ من جديد», so a
   // fresh greeting does not land as if it were the next line of the old chat.
   newConversation: "— محادثة جديدة —",
-  noResults: "ما لقيت شي عن",
+  noResults: "ما لقينا شي لـ",
   // Until the first line of a conversation arrives she has said nothing, and a
   // bare input box under an empty transcript reads as a page that did not load.
   starterLabel: "جرّب تسأل:",
   // The starters themselves are drawn by lib/salem-suggest-ui.tsx for the
-  // hour (startersFor), so no list of them is here.
+  // hour (startersFor); the fixed four left this object so /callcenter, at its
+  // 178K budget, does not carry a list it no longer draws (9 December).
   // The typing dots vanished after 45s with no word; this is the word. It
   // said «منها» — her reply, on سالم's page — and the app always said «وصلنا».
   noReply: "ما وصلنا رد — جرّب مرة ثانية.",
@@ -50,7 +51,7 @@ export const WAIN_AI_CHAT_COPY = {
   // tried to open a place or the map from here and could not. The call in the
   // header is سالم's own (persona="salem"), so the «كلّم شوق» below points at
   // her call from his page. Kept as it is: it is visible copy, for the owner.
-  toolUnavailable: "ما أقدر أسوّيها من هني — دوّر بنفسك أو كلّم شوق.",
+  toolUnavailable: "ما أقدر أفتح صفحات من هنا — دوّر بنفسك أو كلّم شوق بمكالمة.",
   failed: "ما قدرنا نوصله — جرّب مرة ثانية.",
   // The server refused for credits (2 and 7 October). No retry this minute
   // changes that, so he does not offer one: the page answers from وين's own
@@ -63,20 +64,20 @@ export const WAIN_AI_CHAT_COPY = {
   // so سالم answers from وين's own search inside the page. Every line here is
   // something this page does itself, so a greeting written in advance is
   // honest — unlike the agent's, where only the wire may speak first.
-  freeGreeting: "هلا! أنا سالم. اكتب لي وش تبي، أو اسم منطقة، وأدوّر لك وين تطلع.",
+  freeGreeting: "هلا! أنا سالم. اكتب وش تبي — قهوة، بحر، طلعة عيال، منطقة — وأدوّر لك بين أماكن وين.",
   freeStatus: "جاهز",
-  freeNotice: "اللي تكتبه يبقى بجهازك وما ينرسل لأحد.",
-  freeEmpty: "ما لقيت لك شي — جرّب كلمة ثانية، مثل «قهوة» أو «بحر»، أو اسم منطقة.",
+  freeNotice: "اللي تكتبه يبقى بجهازك — البحث يصير داخل الصفحة وما ينرسل لأحد.",
+  freeEmpty: "ما لقيت شي يطابق هذا — جرّب كلمة ثانية، مثل «قهوة» أو «بحر» أو اسم منطقة.",
   // The same miss with an answer already on screen. It used to wipe the
   // chat's memory, so the «غيره» typed next asked «عن شنو؟» while the chip
   // under the old answer still worked (14 October). The answer stays now.
-  freeEmptyKept: "ما لقيت لك شي — جرّب كلمة ثانية، والأماكن اللي قبل باقية فوق.",
+  freeEmptyKept: "ما لقيت شي يطابق هذا — جرّب كلمة ثانية، والأماكن اللي قبل باقية فوق.",
   notConfigured: "المحادثة مو متاحة الحين.",
   // The chat's memory (lib/salem-followup.ts): what he says when a short
   // reply is read against his last answer rather than as a new question.
   moreIntro: "وهذي غيرها:",
-  moreNone: "هذا كل اللي عندي — جرّب كلمة ثانية.",
-  refineNone: "ما لقيت شي يجمع الاثنين — والأماكن اللي قبل باقية فوق.",
+  moreNone: "هذي كل الأماكن اللي عندي عن هالطلب — جرّب كلمة ثانية.",
+  refineNone: "ما لقيت شي يجمع الاثنين — هذي اللي عندي قبل.",
   // Before a narrowed answer whose first place did not move: the sentence
   // after it is the last reply word for word, and «بحر» then «أرخص» read as
   // ignored — the top three were already the cheapest, and every card that
@@ -85,7 +86,7 @@ export const WAIN_AI_CHAT_COPY = {
   // neither when it changed nothing at all: «ضيّقتها» would then be untrue.
   refineSameTop: "ضيّقتها لك — والأول ما تغيّر:",
   refineSameTopCheaper: "هذي أرخصها — والأول ما تغيّر:",
-  where: "شوف المكان على الخريطة تحت.",
+  where: "مكانه على الخريطة تحت.",
   /*
    * Four more replies the chat's memory reads (14 October), each of which was
    * searched and answered with a stranger: «كم مكان فيه؟» (a count, of the
@@ -94,7 +95,7 @@ export const WAIN_AI_CHAT_COPY = {
    * «كم سعره؟» (the guide holds a price band, never a price, and says so).
    */
   count: (found: string, query: string, seen: string | null) =>
-    seen ? `لقيت ${found} عن «${query}» — وريتك ${seen} منها، وإذا تبي الباقي قول «غيره».` : `لقيت ${found} عن «${query}»، وهذا كل اللي عندي.`,
+    seen ? `لقيت ${found} عن «${query}» — وريتك ${seen} منها، وإذا تبي الباقي قول «غيره».` : `لقيت ${found} عن «${query}»، وكلها قدامك.`,
   countAll: (found: string) => `عندي ${found} بالكويت — قول لي وش تبي وأدوّر لك فيها.`,
   beyond: (ordinal: string, onScreen: string, more: boolean) =>
     `ما عندي ${ordinal} — اللي قدامك ${onScreen} بس.${more ? " قول «غيره» وأوريك غيرها." : ""}`,
@@ -108,7 +109,7 @@ export const WAIN_AI_CHAT_COPY = {
         ? "ما عجبتك؟ قول لي وش تبي بدالها، أو قول «غيره» وأوريك غيرها."
         : "ما عجبتك؟ قول لي وش تبي بدالها وأدوّر لك.",
   priceNote: (name: string, band: string) =>
-    band ? `ما عندي أسعار ${name} بالضبط، بس المستوى «${band}».` : `ما عندي أسعار ${name} بالضبط.`,
+    band ? `${name}: ما عندي أسعاره بالضبط، بس مستواه «${band}».` : `${name}: ما عندي أسعاره بالضبط.`,
   /*
    * What he says to a message that is not about places (lib/salem-followup.ts,
    * 8 October). Each of these was searched: «السلام عليكم» → «جرّب قصر
@@ -127,43 +128,29 @@ export const WAIN_AI_CHAT_COPY = {
     how: "الحمد لله بخير!",
     thanks: "العفو! إذا تبي شي ثاني قول لي.",
     afia: "الله يعافيك! إذا تبي شي ثاني قول لي.",
-    who: "أنا سالم من «وين»، أدوّر لك وين تطلع بالكويت. قول لي وش تبي.",
-    notShouq: "لا، أنا سالم. تبي شوق؟ اضغط على اسمها وكلّمها.",
+    who: "أنا سالم من وين — أدوّر لك بين أماكن الكويت اللي عندنا: قهوة، بحر، مطاعم، وطلعات. قول لي وش تبي.",
+    notShouq: "لا، أنا سالم. شوق تكلّمك بمكالمة من صفحة «إلى وين؟».",
     help: "اكتب لي وش تبي — «قهوة هادية»، «عشا على البحر»، أو اسم منطقة — وأعطيك أماكن على الخريطة، وتقدر ترسلها للربع.",
     bye: "الله يسلمك! حيّاك أي وقت.",
     ok: "تمام! إذا تبي غيرها قول «غيره»، أو اسألني عن شي ثاني.",
     okFresh: "تمام! قول لي وش تبي وأدوّر لك.",
     no: "أوكي! إذا احتجت شي قول لي.",
-    // Somebody in distress (lib/social.ts, wholeAct). The same words as شوق's
-    // line for it, and no places under them.
-    care: "سلامتك أهم من كل شي. كلّم أحد تثق فيه الحين، وإذا الوضع خطر اتصل على ١١٢.",
   },
   // A follow-up with nothing to follow («غيره» as the first thing said), and
   // «قريب مني» on a page that never asks where you are.
   askSubject: "عن شنو؟ قول لي وش تبي — قهوة، بحر، مطعم، ولا طلعة عيال.",
-  askArea: "ما أعرف وين أنت — قول لي منطقتك، مثل «السالمية» أو «حولي»، أو حدّد موقعك من الخريطة.",
+  askArea: "ما أعرف وين أنت — قول لي منطقتك، مثل «السالمية» أو «حولي»، وأدوّر لك فيها.",
   // A part of Kuwait the catalogue has nothing in: it used to be «ما لقيت شي…
   // جرّب… اسم منطقة», said to the name of a governorate.
   elsewhere: (area: string) => `ما عندي أماكن ب${area} للحين — جرّب «قهوة» أو «بحر» وأوريك اللي عندي.`,
   // An area named after an answer, with none of that answer's places in it.
-  areaNone: (area: string) => `ما عندي منها شي ب${area} — والأماكن اللي قبل باقية فوق.`,
-  // Under an answer: the map strip's one button, then the two beside each
-  // other, or for one place the way there and its page (23 December).
-  bigMap: "كبّر الخريطة",
-  mapTitle: "خريطة الأماكن",
-  share: "رسّلها للربع",
-  seeAll: "شوف الكل",
-  directions: "الاتجاهات",
-  openPlace: "افتح الصفحة",
-  // While the share panel's own code is on its way, and when it never came.
-  loading: "لحظة…",
-  shareFailed: "ما قدرنا نفتحها — جرّب مرة ثانية.",
-  // The follow-up chips, to a screen reader: «تبي» was drawn before them.
+  areaNone: (area: string) => `ما عندي منها شي ب${area} — هذي اللي عندي قبل.`,
+  directions: "الطريق",
+  openPlace: "صفحته",
   followLabel: "تبي",
-  // What is left of the notice under the box once a message has gone.
-  privacy: "الخصوصية",
-  // The header's call button is his own: its label is callShouq in
-  // SALEM_CALL_COPY (wain-ai.ts), «كلّم سالم».
+  // The other ways in, from inside the chat: the same answer as a full page,
+  // and his call. The header's call button is his own: its label is callShouq
+  // in SALEM_CALL_COPY (wain-ai.ts), «كلّم سالم».
   // The line over a question handed to him from شوق, so the chat says where it
   // picked up rather than looking like the visitor typed it.
   fromCall: "من مكالمتك مع شوق",
@@ -173,5 +160,6 @@ export const WAIN_AI_CHAT_COPY = {
   // After the question, the place picked with the agent before — it travels
   // with the job (lib/agent-job.ts).
   fromPicked: (name: string) => ` — واخترت «${name}»`,
+  seeAll: "شوف الكل بالبحث",
   readAloud: "اقرا لي الردود",
 } as const;

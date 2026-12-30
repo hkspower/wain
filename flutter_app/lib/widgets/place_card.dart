@@ -10,7 +10,6 @@ import '../share/share_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/colors.dart';
 import 'art.dart';
-import 'closed_pill.dart';
 import 'illustrative_tag.dart';
 import 'landmark_picture.dart';
 import 'svg.dart';
@@ -93,11 +92,10 @@ class PlaceCard extends StatelessWidget {
     final category = kCategories.firstWhere((c) => c.id == place.category);
     final picture = placePictureOf(place.slug);
     final width = MediaQuery.sizeOf(context).width;
-    final shareable = this.shareable && place.closed == null;
     return Semantics(
       button: true,
       label: place.nameAr,
-      onLongPressHint: place.closed == null ? 'شارك المكان' : null,
+      onLongPressHint: 'شارك المكان',
       child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(WainRadius.s3xl),
@@ -110,16 +108,10 @@ class PlaceCard extends StatelessWidget {
           // A long press shares the place's link, as a long press on a
           // card does in most phone apps. The link opens the place in the app
           // for anyone who has it, and on the site for anyone who does not.
-          // Nobody is sent to one that has closed.
-          onLongPress: place.closed != null
-              ? null
-              : () {
-                  HapticFeedback.mediumImpact();
-                  shareHangout(
-                    text: placeShareText(place),
-                    title: place.nameAr,
-                  );
-                },
+          onLongPress: () {
+            HapticFeedback.mediumImpact();
+            shareHangout(text: placeShareText(place), title: place.nameAr);
+          },
           child: Ink(
             decoration: BoxDecoration(
               // A fill is required: a BoxShadow on a transparent box shows
@@ -171,15 +163,7 @@ class PlaceCard extends StatelessWidget {
                         // No chip at all without a rating. A placeholder would be
                         // a worse answer than silence: it draws the eye to a
                         // number that does not exist.
-                        // For one that has closed, how it was rated is not the
-                        // news.
-                        if (place.closed != null)
-                          const PositionedDirectional(
-                            start: 6,
-                            top: 6,
-                            child: ClosedPill(size: WainText.s2xs),
-                          )
-                        else if (place.rating != null)
+                        if (place.rating != null)
                           PositionedDirectional(
                             start: 6,
                             top: 6,

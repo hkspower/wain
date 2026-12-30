@@ -1,13 +1,14 @@
 "use client";
 /**
  * The drawn half of سالم's typing help, loaded with lib/salem-suggest.ts by
- * the same runtime import(): the starters, and every control that only matters
- * once the visitor is typing. The page keeps the box and four hooks.
+ * the same runtime import(). It lives here and not in SalemChat because
+ * /callcenter had 87 bytes of its first-load budget left (agent build,
+ * 9 December) and the page's own share of this feature measured 622 bytes:
+ * every control that only matters once the visitor is typing is drawn from
+ * this on-demand chunk instead, and the page keeps the box and four hooks.
  */
-import { useEffect, useId, useLayoutEffect, useState } from "react";
-import CategoryIcon from "@/components/CategoryIcon";
-import { IconClose, IconSparkle } from "@/components/icons";
-import { IconCoins } from "@/components/icons-rare";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { IconClose } from "@/components/icons";
 import { WAIN_AI_CHAT_COPY } from "@/lib/salem-copy";
 import type { ChatContext, FollowUp } from "@/lib/salem-followup";
 import type { AnswerClock } from "@/lib/answer-order";
@@ -17,24 +18,7 @@ export * from "@/lib/salem-suggest";
 
 /** The × name (the owner's word, 9 December). */
 export const CLEAR = "امسح";
-const CHIP =
-  "inline-flex min-h-tap shrink-0 items-center rounded-full border border-line-control bg-white px-3.5 text-sm font-semibold text-ink-900 transition hover:border-ink-900 disabled:opacity-50";
-
-/** A starter's picture: its category's own, the first that fits, so dinner by the
- *  sea is dinner. «شي رخيص» is money, and what fits nothing («سهرة») the sparkle. */
-const SUBJECTS = [
-  [/قهوة/, "coffee"],
-  [/ريوق|غدا|عشا|مطعم/, "cutlery"],
-  [/عيال/, "ferris"],
-  [/مول/, "bag"],
-  [/بحر/, "palm"],
-] as const;
-function Subject({ of }: { of: string }) {
-  const name = SUBJECTS.find(([words]) => words.test(of))?.[1];
-  if (name) return <CategoryIcon name={name} className="size-5" />;
-  const Icon = /رخيص/.test(of) ? IconCoins : IconSparkle;
-  return <Icon className="size-5" />;
-}
+const CHIP = "inline-flex min-h-tap shrink-0 items-center rounded-full bg-white/10 px-3 text-sm text-white transition hover:bg-white/20 disabled:opacity-50";
 
 /** The box grows with its text; its class caps it (three lines, two under 360px tall). */
 export function fit(el: HTMLTextAreaElement | null) {
@@ -45,8 +29,7 @@ export function fit(el: HTMLTextAreaElement | null) {
   el.style.maxHeight = `${h <= 300 ? 44 : h < 360 ? 68 : 92}px`;
   // Empty, the class's one line holds: an empty textarea measures two rows.
   el.style.height = "0px";
-  // scrollHeight stops at the border, and the height set here does not.
-  el.style.height = el.value ? `${el.scrollHeight + el.offsetHeight - el.clientHeight}px` : "";
+  el.style.height = el.value ? `${el.scrollHeight}px` : "";
 }
 
 /** What SalemChat hands its controls: its draft, its send, its box. */
@@ -92,7 +75,8 @@ export function Doing({ t }: { t: string }) {
 
 /** «قصدك:» — one button, part of his sentence. */
 // Tappable under an older line too: it sends the corrected question afresh,
-// which needs no answer of its own on screen.
+// which needs no answer of its own on screen (not limited to the newest line:
+// that cost bytes of /callcenter's first load, which had none to spare).
 export function Offer({ kit, offer }: { kit: Kit; offer: [string, string] }) {
   return (
     <button type="button" dir="auto" disabled={kit.busy} onClick={() => kit.submit(offer[1])} className={`mb-1 ${CHIP}`}>
@@ -160,7 +144,7 @@ export function Row({ kit, g }: { kit: Kit; g: Guide }) {
             if (keyboard) focusBox(kit);
             else kit.inputRef.current?.blur();
           }}
-          className={CHIP}
+          className={`border border-white/20 ${CHIP}`}
         >
           {x.label}
         </button>
@@ -176,36 +160,28 @@ export function Row({ kit, g }: { kit: Kit; g: Guide }) {
  * other «جرّب تسأل:») is up.
  */
 function Starters({ kit, list }: { kit: Kit; list: string[] }) {
-  const id = useId();
   return (
-    <div role="group" aria-labelledby={id} data-starters="" className="pt-1 [html:has([data-suggest])_&]:hidden">
-      <p id={id} className="text-sm font-semibold text-ink-700">{WAIN_AI_CHAT_COPY.starterLabel}</p>
-      {/* Two to a row, and one where text at 200% leaves a tile no room for its
-          words; four on a computer. */}
-      <div className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-2">
-        {list.map((q) => (
-          <button
-            key={q}
-            type="button"
-            disabled={!kit.ready}
-            onClick={(e) => {
-              // The starters leave with the first message, and a keyboard's
-              // focus left with them to <body>. From the keyboard the focus goes
-              // to the box; a tap does not, so the keyboard does not come up
-              // over the answer.
-              const keyboard = e.currentTarget.matches(":focus-visible");
-              kit.submit(q);
-              if (keyboard) focusBox(kit);
-            }}
-            className="flex min-h-14 items-center gap-2.5 rounded-2xl border border-line-control bg-white px-2.5 py-2 text-start text-sm font-semibold leading-snug text-ink-900 transition hover:border-ink-900 disabled:opacity-50"
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sun-100">
-              <Subject of={q} />
-            </span>
-            {q}
-          </button>
-        ))}
-      </div>
+    <div className="flex flex-wrap items-center gap-2 pt-1 [html:has([data-suggest])_&]:hidden">
+      <span className="text-xs text-sand-200">{WAIN_AI_CHAT_COPY.starterLabel}</span>
+      {list.map((q) => (
+        <button
+          key={q}
+          type="button"
+          disabled={!kit.ready}
+          onClick={(e) => {
+            // The starters leave with the first message, and a keyboard's
+            // focus left with them to <body>. From the keyboard the focus goes
+            // to the box; a tap does not, so the keyboard does not come up
+            // over the answer.
+            const keyboard = e.currentTarget.matches(":focus-visible");
+            kit.submit(q);
+            if (keyboard) focusBox(kit);
+          }}
+          className="inline-flex min-h-10 items-center rounded-full border border-white/20 bg-white/10 px-4 text-sm text-white transition hover:bg-white/20 disabled:opacity-50"
+        >
+          {q}
+        </button>
+      ))}
     </div>
   );
 }

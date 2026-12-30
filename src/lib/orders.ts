@@ -436,7 +436,7 @@ export async function submitOrder(
     return {
       ok: false,
       reason: "disabled",
-      message: "الطلب المسبق مو شغّال الحين. اتصل بالمكان.",
+      message: "الطلب المسبق مو متاح حالياً. اتصل بالمكان مباشرة.",
     };
   }
   if (!attempt.id || !attempt.token) return { ok: false, reason: "unsupported", message: NO_CRYPTO_AR };
@@ -489,7 +489,7 @@ export async function submitOrder(
     return {
       ok: false,
       reason: "network",
-      message: describeNetError(err, "ما وصل الطلب. تأكد من النت وجرّب مرة ثانية."),
+      message: describeNetError(err, "ما وصل الطلب. تأكد من الاتصال وجرّب مرة ثانية."),
     };
   }
 
@@ -514,7 +514,7 @@ export async function submitOrder(
   return {
     ok: false,
     reason: "network",
-    message: describeApiFailure(result, "ما وصل الطلب. تأكد من النت وجرّب مرة ثانية."),
+    message: describeApiFailure(result, "ما وصل الطلب. تأكد من الاتصال وجرّب مرة ثانية."),
   };
 }
 

@@ -105,7 +105,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       key: const ValueKey('orders-explore'),
                       onPressed: () => context.go('/explore'),
                       style: primaryButton(),
-                      child: const Text('شوف كل الأماكن'),
+                      child: const Text('تصفّح الأماكن'),
                     ),
                   )
                 else
@@ -138,7 +138,7 @@ String _agoAr(String? iso, DateTime now) {
 
 /// The web's status words, and the three steps of its ladder.
 const _kStatusAr = {
-  'placed': 'للحين ما جهز',
+  'placed': 'بانتظار التجهيز',
   'ready': 'جاهز',
   'collected': 'تسلّمته',
   'cancelled': 'ملغي',

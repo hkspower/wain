@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { IconPhone } from "@/components/icons";
-import { IconRoute } from "@/components/icons-rare";
-import { directionsLink } from "@/lib/directions";
+import { IconOpen, IconPhone } from "@/components/icons";
 import { toArabicDigits } from "@/lib/place-kit";
 import { getPlace } from "@/lib/places";
 import { formatKwd, lineTotal, type OrderLine } from "@/lib/orders";
@@ -57,21 +55,23 @@ export function CollectionDetails({ slug }: { slug: string }) {
   const place = getPlace(slug);
   if (!place) return null;
 
+  const directions = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`;
+
   return (
     <div className="mt-4 flex flex-wrap items-center gap-2">
       <a
-        href={directionsLink(place)}
+        href={directions}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line-control bg-white px-3.5 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+        className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
       >
-        <IconRoute className="size-4" />
-        الاتجاهات
+        <IconOpen className="size-4 text-ink-900" />
+        الطريق للمكان
       </a>
       {place.phone && (
         <a
           href={`tel:${place.phone.replace(/\s/g, "")}`}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-line-control bg-white px-3.5 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+          className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-3 text-sm font-semibold text-ink-700 transition hover:border-ink-900"
         >
           <IconPhone className="size-4 text-palm-600" />
           اتصل فيهم

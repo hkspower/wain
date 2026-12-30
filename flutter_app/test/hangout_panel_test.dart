@@ -21,12 +21,7 @@ class FakeShare extends ShareBackend {
   List<int>? lastFileBytes;
 
   @override
-  Future<bool?> shareFile(
-    List<int> bytes,
-    String name,
-    String mime,
-    String title,
-  ) async {
+  Future<bool?> shareFile(List<int> bytes, String name, String mime, String title) async {
     calls.add('file');
     lastFileBytes = bytes;
     lastFileName = name;
@@ -305,9 +300,7 @@ void main() {
         final listed = [four[0], four[2], beach];
         // A fresh poll per message (7 October) — random, so read it back
         // from what was sent; its shape is the assertion.
-        final poll = RegExp(r'&v=([a-z0-9]{12})')
-            .firstMatch(b.lastText ?? '')
-            ?.group(1);
+        final poll = RegExp(r'&v=([a-z0-9]{12})').firstMatch(b.lastText ?? '')?.group(1);
         expect(poll, isNotNull, reason: 'the list link carries a poll');
         expect(b.lastTitle, shortlistTitle());
         expect(
@@ -351,7 +344,7 @@ void main() {
         expect(find.byKey(const ValueKey('hangout-too-few')), findsNothing);
         await t.tap(find.byKey(ValueKey('place-${four[1].slug}')));
         await t.pump();
-        expect(find.text('اختار مكانين على الأقل.'), findsOneWidget);
+        expect(find.text('اختر مكانين على الأقل.'), findsOneWidget);
         await t.tap(find.byKey(const ValueKey('hangout-send')));
         await t.pump();
         expect(b.calls, isEmpty);

@@ -1,7 +1,7 @@
 /// Whether the phone has any network at all. Everything that needs one — the
 /// call, the typed chat, the map's tiles — says so at once instead of waiting
 /// out its own timeout: before this a visitor with no signal watched «يرن…»
-/// for twenty seconds, or «ثواني…» for twelve, before learning anything.
+/// for twenty seconds, or «نوصّل سالم…» for twelve, before learning anything.
 ///
 /// It is the interface's view (`connectivity_plus`): «no network», not «no
 /// internet». A Wi-Fi with no way out still reads as online, and for that the

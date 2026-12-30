@@ -188,22 +188,13 @@ export default function OrderPanel({ place }: { place: Place }) {
     const blocked = !!wa && !wa.opened;
     return (
       <section
-        className={`mt-5 rounded-3xl border p-4 sm:p-5 shadow-xs ${
-          blocked ? "border-sun-300 bg-sun-100" : "border-line bg-white"
+        className={`mt-5 rounded-3xl border p-4 sm:p-5 ${
+          blocked ? "border-sun-500/40 bg-sun-50" : "border-palm-500/30 bg-palm-500/8"
         }`}
         data-order-placed={placed.channel}
       >
-        <h2 className="flex items-center gap-2.5 font-display text-xl font-bold text-ink-900">
-          {/* The tick is for an order that has gone; a message still to be
-              sent by hand is not one. */}
-          <span
-            aria-hidden="true"
-            className={`grid size-8 shrink-0 place-items-center rounded-full ${
-              blocked ? "bg-sun-300 text-ink-900" : "bg-palm-600 text-white"
-            }`}
-          >
-            {blocked ? <IconWhatsApp className="size-4.5" /> : <IconCheck className="size-5" />}
-          </span>
+        <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink-900">
+          <IconCheck className="size-5 text-palm-600" />
           {wa ? (blocked ? "جهّزنا رسالتك" : "فتحنا لك واتساب") : "وصل طلبك"}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-ink-600">
@@ -238,7 +229,7 @@ export default function OrderPanel({ place }: { place: Place }) {
                 href={wa.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
+                className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-palm-600 px-4 text-sm font-semibold text-white transition hover:bg-palm-700"
               >
                 <IconWhatsApp className="size-4" />
                 افتح واتساب
@@ -246,7 +237,7 @@ export default function OrderPanel({ place }: { place: Place }) {
               <button
                 type="button"
                 onClick={() => copyText(wa.text)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
+                className="inline-flex min-h-tap items-center gap-1.5 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
               >
                 {copied ? <IconCheck className="size-4" /> : <IconCopy className="size-4" />}
                 {copied ? "انتسخ" : "انسخ"}
@@ -266,7 +257,7 @@ export default function OrderPanel({ place }: { place: Place }) {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Link
             href="/orders"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700 active:scale-[0.98]"
+            className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-800 active:scale-[0.98]"
           >
             تابع طلبك
             <IconGo className="size-4" />
@@ -276,7 +267,7 @@ export default function OrderPanel({ place }: { place: Place }) {
               href={wa.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-tap items-center px-2 text-sm font-semibold link"
+              className="inline-flex min-h-tap items-center px-2 text-sm font-semibold text-ink-600 transition hover:text-palm-700"
             >
               ما انفتح؟ افتح واتساب
             </a>
@@ -301,8 +292,8 @@ export default function OrderPanel({ place }: { place: Place }) {
       </div>
       <p className="mt-1 text-sm text-ink-500">
         {channel === "whatsapp"
-          ? "اختار اللي تبيه ومتى تستلمه. طلبك يوصلهم على واتساب، ويردون عليك هناك."
-          : "اختار اللي تبيه ومتى تستلمه، ويكون جاهز لك."}
+          ? "اختر اللي تبيه ووقت الاستلام، ويوصل طلبك للمكان على واتساب وهم يردون عليك هناك. ما ندفع ولا نمسك فلوسك — تدفع لهم مباشرة."
+          : "اختر اللي تبيه ووقت الاستلام، ويكون جاهز لك. ما ندفع ولا نمسك فلوسك — تدفع لهم مباشرة."}
       </p>
 
       {/* ---- the menu ---- */}
@@ -330,7 +321,7 @@ export default function OrderPanel({ place }: { place: Place }) {
                     onClick={() => bump(item.id, -1)}
                     disabled={n === 0}
                     aria-label={`أنقص ${item.nameAr}`}
-                    className="grid size-10 place-items-center rounded-xl border border-line-control bg-white text-lg font-bold text-ink-900 transition hover:border-ink-900 disabled:opacity-35"
+                    className="grid size-6 place-items-center rounded-xl border border-line-control bg-white text-lg font-bold text-ink-700 transition hover:border-ink-900 disabled:opacity-35"
                   >
                     −
                   </button>
@@ -346,7 +337,7 @@ export default function OrderPanel({ place }: { place: Place }) {
                     onClick={() => bump(item.id, 1)}
                     disabled={n >= MAX_QTY_PER_ITEM}
                     aria-label={`زد ${item.nameAr}`}
-                    className="grid size-10 place-items-center rounded-xl border border-line-control bg-white text-lg font-bold text-ink-900 transition hover:border-ink-900 disabled:opacity-35"
+                    className="grid size-6 place-items-center rounded-xl border border-line-control bg-white text-lg font-bold text-ink-700 transition hover:border-ink-900 disabled:opacity-35"
                   >
                     +
                   </button>
@@ -360,10 +351,10 @@ export default function OrderPanel({ place }: { place: Place }) {
       {/* ---- total ---- */}
       <div className="mt-4 flex items-center justify-between rounded-2xl bg-sand-100 px-4 py-3">
         <span className="flex items-center gap-2 text-sm font-semibold text-ink-700">
-          <IconCoins className="size-4 text-ink-900" />
+          <IconCoins className="size-4 text-sand-600" />
           المجموع التقريبي
           {count > 0 && (
-            <span className="font-normal text-ink-500">({toArabicDigits(count)} بالطلب)</span>
+            <span className="font-normal text-ink-500">({toArabicDigits(count)} صنف)</span>
           )}
         </span>
         <span className="font-display text-lg font-bold text-ink-900">{formatKwd(total)}</span>
@@ -380,11 +371,11 @@ export default function OrderPanel({ place }: { place: Place }) {
           </label>
           <select
             id="o-time"
-            className={`${fieldClass} min-h-12`}
+            className={fieldClass}
             value={pickupAt}
             onChange={(e) => setPickupAt(e.target.value)}
           >
-            <option value="">اختار وقت…</option>
+            <option value="">اختر وقت…</option>
             {slots.map((s) => (
               <option key={s.value} value={s.value}>
                 {s.labelAr}
@@ -402,7 +393,7 @@ export default function OrderPanel({ place }: { place: Place }) {
             are writing from. A field nobody reads is a field to leave out. */}
         {channel === "db" && (
           <div>
-            <label htmlFor="o-phone" className={labelClass}>رقم تلفونك</label>
+            <label htmlFor="o-phone" className={labelClass}>تلفونك</label>
             <input id="o-phone" dir="ltr" inputMode="numeric" className={fieldClass} value={phone}
               maxLength={20} onChange={(e) => setPhone(e.target.value)} placeholder="5xxxxxxx" />
             <p className={hintClass}>يوصل للمكان بس، عشان يتواصلون معك لو احتاجوا.</p>
@@ -435,13 +426,14 @@ export default function OrderPanel({ place }: { place: Place }) {
         type="button"
         onClick={send}
         disabled={busy || count === 0}
-        className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-ink-900 px-6 font-display text-base font-semibold text-white transition hover:bg-ink-700 disabled:opacity-40"
+        className={`mt-5 min-h-12 w-full rounded-2xl px-6 font-display text-base font-semibold text-white transition disabled:opacity-40 ${
+          channel === "whatsapp" ? "bg-palm-600 hover:bg-palm-700" : "bg-ink-900 hover:bg-ink-800"
+        }`}
       >
-        {channel === "whatsapp" && <IconWhatsApp className="size-5" />}
         {channel === "whatsapp" ? "أرسل عبر واتساب" : busy ? "نرسل الطلب…" : "أرسل الطلب"}
       </button>
       <p className="mt-2 text-center text-2xs leading-relaxed text-ink-500">
-        ما تدفع شي هني — تدفع للمكان وقت الاستلام.
+        ما تدفع شي هنا. الطلب يوصل للمكان وتدفع لهم وقت الاستلام.
         {place.orderNoteAr ? ` ${place.orderNoteAr}` : ""}
       </p>
     </section>

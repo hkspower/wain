@@ -64,11 +64,9 @@ void main() {
           clock: () => after8pm,
         ),
       );
-      expect(find.text('هالدعوة راح وقتها'), findsOneWidget);
+      expect(find.text('الدعوة هذي راحت'), findsOneWidget);
       expect(find.byKey(const ValueKey('invite-accept')), findsNothing);
-      // The hour it was for is not tonight's any more.
-      expect(find.textContaining('الليلة الساعة ٨'), findsNothing);
-      expect(find.textContaining('اقترح على ربعك وقت ثاني'), findsOneWidget);
+      expect(find.textContaining('المكان نفسه بعده هني'), findsOneWidget);
     });
 
     testWidgets(

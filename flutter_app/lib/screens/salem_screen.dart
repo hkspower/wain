@@ -752,7 +752,15 @@ class _SalemScreenState extends State<SalemScreen> {
   void _beatThenAnswer(String text, [ChatContext? asked]) {
     final ctx = asked ?? _ctx;
     final line = sug.workingLine(
-      readFollowUp(text, ctx, _active, _areas, screenOf(ctx, getPlace)),
+      readFollowUp(
+        text,
+        ctx,
+        _active,
+        _areas,
+        ctx == null
+            ? null
+            : onScreenIndex([for (final s in ctx.shown) ?getPlace(s)]),
+      ),
     );
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (line.isEmpty || still) {
@@ -813,9 +821,10 @@ class _SalemScreenState extends State<SalemScreen> {
   void _answerLocally(String q, [ChatContext? asked]) {
     final clock = (widget.clock ?? kuwaitClock)();
     final ctx = asked ?? _ctx;
-    // The places on screen by name, for «شرق» under souqs and «قريب منه», and
-    // what the guide says of all it found, for «عندهم برجر؟».
-    final screen = screenOf(ctx, getPlace);
+    // The places on screen by name, for «شرق» under souqs and «قريب منه».
+    final screen = ctx == null
+        ? null
+        : onScreenIndex([for (final s in ctx.shown) ?getPlace(s)]);
     final intent = readFollowUp(q, ctx, _active, _areas, screen);
     final lines = <ChatLine>[];
     var parts = <SpeechPart>[];
@@ -823,7 +832,10 @@ class _SalemScreenState extends State<SalemScreen> {
         ? ''
         : '${_openerText(intent.opener!)} ';
 
-    List<SpeechPart> about(Place p) => placeParts(p, clock.month, clock.hour);
+    List<SpeechPart> placeParts(Place p) => [
+      SpeechPart(key: 'try-${p.slug}', text: placeTryLine(p)),
+      ...whenParts(p, clock.month, clock.hour),
+    ];
     String said(List<SpeechPart> ps) => ps.map((p) => p.text).join(' ');
     // A line of his own that is not an answer: said, and nothing remembered.
     void say(String text) {
@@ -925,7 +937,7 @@ class _SalemScreenState extends State<SalemScreen> {
         );
       } else {
         say(
-          '$opener${ChatCopy.countAll(countAr(openPlaces.length, kPlacesCount))}',
+          '$opener${ChatCopy.countAll(countAr(kPlaces.length, kPlacesCount))}',
         );
       }
     } else if (ctx != null && intent.kind == FollowUpKind.beyond) {
@@ -946,7 +958,7 @@ class _SalemScreenState extends State<SalemScreen> {
       if (slugs.isEmpty) {
         say('$opener${ChatCopy.moreNone}');
       } else {
-        final spoken = about(getPlace(slugs.first)!);
+        final spoken = placeParts(getPlace(slugs.first)!);
         answerLine(spoken, '${ChatCopy.moreIntro} ');
         showList(
           ctx.query,
@@ -976,11 +988,9 @@ class _SalemScreenState extends State<SalemScreen> {
                   ),
                 ),
               ]
-            : intent.asked != null
-            ? [SpeechPart(text: ChatCopy.factNote(place.nameAr, intent.asked))]
             : intent.facts
             ? [SpeechPart(text: ChatCopy.factNote(place.nameAr))]
-            : about(place);
+            : placeParts(place);
         answerLine(parts);
         lines.add(ChatPlace(place.slug));
       } else {
@@ -1525,7 +1535,6 @@ String _socialLine(SocialAct act, SocialAct? opener, bool remembers) {
     SocialAct.help => '$open${ChatCopy.socialHelp}',
     SocialAct.bye => '$open${ChatCopy.socialBye}',
     SocialAct.no => '$open${ChatCopy.socialNo}',
-    SocialAct.care => ChatCopy.socialCare,
   };
 }
 
@@ -2172,18 +2181,16 @@ class _Where extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                // No way there, for one that has closed.
-                if (place.closed == null)
-                  FilledButton.icon(
-                    key: const ValueKey('chat-directions'),
-                    onPressed: () {
-                      HapticFeedback.selectionClick();
-                      openDirections(place);
-                    },
-                    style: primaryButton(),
-                    icon: WainSvg.icon('open', size: 16, color: Colors.white),
-                    label: const Text(ChatCopy.directions),
-                  ),
+                FilledButton.icon(
+                  key: const ValueKey('chat-directions'),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    openDirections(place);
+                  },
+                  style: primaryButton(),
+                  icon: WainSvg.icon('open', size: 16, color: Colors.white),
+                  label: const Text(ChatCopy.directions),
+                ),
                 OutlinedButton(
                   key: const ValueKey('chat-open-place'),
                   onPressed: () => context.push('/places/${place.slug}'),
