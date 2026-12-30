@@ -65,13 +65,13 @@ SRC="$WORK/website"
 
 # يُتحقَّق من المصدر **قبل** أن يُكتب حرفٌ في الجذر: مرجعٌ خاطئ أو أرشيفٌ
 # ناقص يجب أن يقف هنا، لا أن يترك الموقع الحيّ نصفَ منشور.
-for f in index.html site.css order.js robots.txt sitemap.xml; do
+for f in index.html site.css order.js robots.txt sitemap.xml llms.txt; do
   [ -f "$SRC/$f" ] || { echo "خطأ: $f ليس في الأرشيف — لا شيء نُشر"; exit 5; }
 done
 [ -d "$SRC/assets" ] || { echo "خطأ: assets ليست في الأرشيف — لا شيء نُشر"; exit 5; }
 
 echo "· ينسخ…"
-cp -f "$SRC/index.html" "$SRC/site.css" "$SRC/order.js" "$SRC/robots.txt" "$SRC/sitemap.xml" "$DOCROOT/"
+cp -f "$SRC/index.html" "$SRC/site.css" "$SRC/order.js" "$SRC/robots.txt" "$SRC/sitemap.xml" "$SRC/llms.txt" "$DOCROOT/"
 mkdir -p "$DOCROOT/assets"
 cp -Rf "$SRC/assets/." "$DOCROOT/assets/"
 
@@ -79,10 +79,10 @@ cp -Rf "$SRC/assets/." "$DOCROOT/assets/"
 #   before.split(PLACEHOLDER).join(DOMAIN)
 echo "· يستبدل النطاق $PLACEHOLDER ← $DOMAIN"
 cd "$DOCROOT"
-sed -i "s|$PLACEHOLDER|$DOMAIN|g" index.html robots.txt order.js sitemap.xml
+sed -i "s|$PLACEHOLDER|$DOMAIN|g" index.html robots.txt order.js sitemap.xml llms.txt
 
 # ولا يبقى منه أثر — وإلّا فالصفحة تشير إلى نطاقٍ ليس لنا
-if grep -l "$PLACEHOLDER" index.html robots.txt order.js sitemap.xml 2>/dev/null; then
+if grep -l "$PLACEHOLDER" index.html robots.txt order.js sitemap.xml llms.txt 2>/dev/null; then
   echo "تحذير: بقي ذكرٌ للنطاق النموذجيّ في الملفّات أعلاه"
 fi
 
@@ -102,7 +102,7 @@ fi
 
 # بصمةٌ لكل ملفّ تُقارَن بالمحلّي — تثبُّتٌ بلا تنزيل
 echo "── البصمات ──"
-for f in index.html site.css order.js robots.txt sitemap.xml; do
+for f in index.html site.css order.js robots.txt sitemap.xml llms.txt; do
   if command -v sha256sum >/dev/null 2>&1; then
     echo "  $(sha256sum "$f" | cut -c1-16)  $f"
   else
