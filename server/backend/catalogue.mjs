@@ -19,8 +19,8 @@ export const RESALE_CAR_FRAC_DEFAULT = 0.62;
 export const RESALE_PART_FRAC_DEFAULT = 0.4;
 export const STARTING_KD_DEFAULT = 10;
 /** Parts every car leaves the lot with (freshBuild in mods.ts). */
-export const FREE_PARTS = ["paint-white", "glow-none", "intake-basic", "diff-open"];
-export const FREE_EQUIPPED = { paint: "paint-white", glow: "glow-none", intake: "intake-basic", diff: "diff-open" };
+export const FREE_PARTS = ["paint-white", "glow-none", "intake-basic", "diff-open", "wing-stock", "wingskin-twill"];
+export const FREE_EQUIPPED = { paint: "paint-white", glow: "glow-none", intake: "intake-basic", diff: "diff-open", wing: "wing-stock", wingskin: "wingskin-twill" };
 /** The free car every account owns (and the one anyone can always fall back to). */
 export const STARTER_CAR = "wain-special";
 /** The car a new account starts in, delivered built: MAIN_CAR_ID in mods.ts. */

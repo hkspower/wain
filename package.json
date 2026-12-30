@@ -233,6 +233,7 @@
     "test:tint": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/tint.mjs",
     "test:tow": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/slipstream.mjs",
     "test:tow:game": "node tests/tow.mjs",
+    "test:wings": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/wings.mjs",
     "test:tyres": "node tests/tyres.mjs",
     "test:vfx": "node tests/vfx.mjs",
     "test:views": "node tests/views.mjs",

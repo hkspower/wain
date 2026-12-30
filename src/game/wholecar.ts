@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { assetUrl } from "./cdn";
 import { BODY_EULER_ORDER, WHEEL_EULER_ORDER } from "./suspension";
+import { wearWing } from "./wings";
 
 /**
  * A car that is a finished model rather than a profile plus trim.
@@ -35,6 +36,9 @@ export interface WholeCarColors {
    *  wheel-front-centre, wheel-rear-right and wheel-rear-left. Said here rather than read off the
    *  file, because the engine takes the wheels array the moment the car is built. */
   trike?: boolean;
+  /** The rear wing bought for it, in place of the model's own (wings.ts). */
+  wing?: string;
+  wingForged?: boolean;
   /** The game's own ground shadow: a dark lid the size of the body and a patch under every tyre
    *  ([x, z, size against the fleet's]). For a model that states its footprint. */
   groundShadow?: (width: number, length: number, tyres: ReadonlyArray<readonly [number, number, number]>) => { geo: THREE.PlaneGeometry; mat: THREE.MeshBasicMaterial };
@@ -187,6 +191,10 @@ export function createWholeCar(colors: WholeCarColors): THREE.Group {
         if (n === "taillamp-lens") return tailMat;
         return m;
       };
+      // What it was in the file, for whoever has to tell the bodywork from the lamps afterwards.
+      const was = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+      mesh.userData.surface = was.name;
+      mesh.userData.twoSided = was.side === THREE.DoubleSide;
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
     });
     // The wheels: each node is moved onto a wheel group at its own centre, so the group's
@@ -271,6 +279,7 @@ export function createWholeCar(colors: WholeCarColors): THREE.Group {
     // A wing the model keeps as a part of its own: the engine tilts it, up as an airbrake (aero.ts).
     const wing = model.getObjectByName("wing");
     if (wing) group.userData.wing = wing;
+    if (colors.wing) wearWing(group, { wing: colors.wing, wingForged: colors.wingForged, whole: colors.whole });
     // What the model says for itself, over what was guessed from its box: a tall wing would put the
     // bonnet camera through the roof.
     let facts: WholeCarFacts | undefined;

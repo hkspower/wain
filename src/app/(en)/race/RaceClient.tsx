@@ -2449,7 +2449,8 @@ function raceCut(): { w: number; h: number } | null {
             stripes: tune.stripes,
             style: tune.bodyStyle,
             underglow: tune.glow ?? undefined,
-            spoiler: tune.spoiler,
+            wing: tune.wing,
+            wingForged: tune.wingForged,
             goldRims: tune.goldRims,
             rims: tune.rims,
             livery: tune.livery,
@@ -2490,7 +2491,6 @@ function raceCut(): { w: number; h: number } | null {
                   style: prize.style,
                   raceKit: true,
                   kit: "attack" as const,
-                  spoiler: false,
                   lengthM: prize.lengthM,
                   widthMul: prize.widthMul,
                 }

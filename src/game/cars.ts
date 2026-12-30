@@ -5,6 +5,7 @@ import { EXHAUSTS, FINISHES, kitAtLeast, type ExhaustSpec, type KitLevel, type P
 import { PAINTS, currentPaintHex, type CarbonLevel } from "./paints";
 import { upgradeCarShells, upgradeWheels, upgradeDriver, upgradePoliceBar } from "./models";
 import { createWholeCar } from "./wholecar";
+import { wearWing } from "./wings";
 import { arabicUI, arabicSign, latinDisplay, textTexture } from "./text";
 import { kuwaitiDriver } from "./characters";
 import { RIG } from "./rig";
@@ -76,8 +77,11 @@ export interface CarColors {
   underglow?: number;
   /** Skip the fine detailing (seams, trim, interior) — used for traffic. */
   simple?: boolean;
-  /** GT wing on the trunk (garage mod). */
-  spoiler?: boolean;
+  /** The rear wing bought for it: a part id (wingset.ts). It takes the place of whatever the
+   *  car has on its tail (wings.ts). */
+  wing?: string;
+  /** That wing in forged carbon instead of the twill. */
+  wingForged?: boolean;
   /** The fitted exhaust system: sets the tips and where flame comes out. */
   exhaust?: ExhaustSpec;
   /**
@@ -7375,6 +7379,7 @@ export function createCar(colors: CarColors): THREE.Group {
   if (colors.whole) {
     return createWholeCar({
       whole: colors.whole, body: colors.body ?? 0x808080, lengthM: colors.lengthM, name: colors.name, trike: colors.trike,
+      wing: colors.wing, wingForged: colors.wingForged,
       // The game's own wheel, in the car's rim finish (5-spoke, 6-spoke or steel by finish and style).
       makeWheel: colors.wholePackWheels
         ? undefined
@@ -10179,6 +10184,9 @@ export function createCar(colors: CarColors): THREE.Group {
     }
   }
 
+  // What the car was built with on its tail. A bought wing takes the place of all of it, once it is here.
+  const factoryWing = <T extends THREE.Object3D>(o: T): T => { o.userData.factoryWing = true; return o; };
+
   // Time-attack aero — the whole catalogue at once, factory-fitted.
   // Modelled on the classic yellow FD time-attack formula: swan-neck GT
   // wing, front splitter, canards, vented hood, skirts and a diffuser.
@@ -10199,16 +10207,16 @@ export function createCar(colors: CarColors): THREE.Group {
     for (const sx of [-0.6, 0.6]) {
       const post = new THREE.Mesh(roundedBox(0.045, 0.26, 0.14, 0.014), carbonMat);
       post.position.set(sx, d.deckY + 0.14, -1.92);
-      group.add(post);
+      group.add(factoryWing(post));
     }
     const plane = new THREE.Mesh(roundedBox(1.62, 0.042, 0.36, 0.014), bodyMat);
     plane.position.set(0, wingY, -1.95);
     plane.rotation.x = -0.14;
-    group.add(plane);
+    group.add(factoryWing(plane));
     for (const sx of [-0.81, 0.81]) {
       const endplate = new THREE.Mesh(roundedBox(0.026, 0.2, 0.4, 0.01), carbonMat);
       endplate.position.set(sx, wingY, -1.95);
-      group.add(endplate);
+      group.add(factoryWing(endplate));
     }
     // Lip splitter — a blade off the bumper, not the full undertray.
     const lip = new THREE.Mesh(roundedBox(1.74, 0.03, 0.34, 0.011), carbonMat);
@@ -10229,13 +10237,13 @@ export function createCar(colors: CarColors): THREE.Group {
   // The cheapest cars in the game are still built — they just are not
   // built LOUD. A ducktail lip and the arches are the whole of it, which
   // is what a first car on this road actually looks like.
-  if (kit === "street" && !colors.spoiler && !colors.simple) {
+  if (kit === "street" && !colors.simple) {
     const lipZ = d.tail + 0.34;
     const seat = skinY(lipZ, d.deckY);
     const duck = new THREE.Mesh(roundedBox(1.44, 0.055, 0.26, 0.02), bodyMat);
     duck.position.set(0, seat + 0.03, lipZ);
     duck.rotation.x = -0.22;
-    group.add(duck);
+    group.add(factoryWing(duck));
   }
 
   // ----------------------------------------------- the base-spec car
@@ -10325,7 +10333,7 @@ export function createCar(colors: CarColors): THREE.Group {
       const stay = new THREE.Mesh(roundedBox(0.05, STAY_LEN, 0.22, 0.016), carbonMat);
       stay.position.set(sx, d.deckY + 0.28, -1.88);
       stay.rotation.x = STAY_RAKE; // swept back into the plane
-      group.add(stay);
+      group.add(factoryWing(stay));
     }
     // The wing itself hangs from a pivot at the top of the stays — the
     // swan-neck mount — so the engine can pitch it: up as an airbrake
@@ -10443,129 +10451,44 @@ export function createCar(colors: CarColors): THREE.Group {
   // two-post blade, not a bolt-on GT plank. Without it the tail is a
   // bare sheet from the glass to the bumper, which is the one thing that
   // made this silhouette read as unfinished from behind. It steps aside
-  // for either aftermarket wing rather than stacking with them.
+  // for the attack kit's wing rather than stacking with it.
   // A hatch's spoiler is a lip off the roof's trailing edge, over the
   // glass — not a plank on a boot it does not have. Seated on the roof
   // panel's own measured surface so it sits ON the car whatever the
   // extrusion's bevel does.
-  if (style === "hatch" && !colors.spoiler && !colors.raceKit) {
+  if (style === "hatch" && !colors.raceKit) {
     const [rz] = d.roof;
     const lipZ = rz - 0.62;
     const seat = deckY(rGeo, style, Math.min(lipZ + 0.1, rz), "roof") ?? d.roof[1];
     const lip = new THREE.Mesh(roundedBox(1.42, 0.05, 0.34, 0.018), bodyMat);
     lip.position.set(0, seat - 0.02, lipZ);
     lip.rotation.x = 0.32; // follows the hatch glass down
-    group.add(lip);
+    group.add(factoryWing(lip));
     for (const sx of [-0.66, 0.66]) {
       const fin = new THREE.Mesh(roundedBox(0.05, 0.09, 0.26, 0.016), bodyMat);
       fin.position.set(sx, seat - 0.05, lipZ - 0.02);
       fin.rotation.x = 0.32;
-      group.add(fin);
+      group.add(factoryWing(fin));
     }
   }
 
-  if (style === "zx" && !colors.spoiler && !colors.raceKit) {
+  if (style === "zx" && !colors.raceKit) {
     const wz = -1.98;
     const deck = deckY(bGeo, style, wz) ?? d.deckY + 0.12;
     for (const sx of [-0.66, 0.66]) {
       const post = new THREE.Mesh(roundedBox(0.07, 0.13, 0.2, 0.02), bodyMat);
       post.position.set(sx, deck + 0.05, wz);
-      group.add(post);
+      group.add(factoryWing(post));
     }
     const blade = new THREE.Mesh(roundedBox(1.66, 0.045, 0.36, 0.016), bodyMat);
     blade.position.set(0, deck + 0.125, wz - 0.02);
     blade.rotation.x = -0.07;
-    group.add(blade);
+    group.add(factoryWing(blade));
     // A lip turned up at the trailing edge, which is what the real ones
     // have and what stops the blade reading as a shelf.
     const lip = new THREE.Mesh(roundedBox(1.62, 0.05, 0.02, 0.008), bodyMat);
     lip.position.set(0, deck + 0.15, wz - 0.19);
-    group.add(lip);
-  }
-
-  // GT wing — always the player's choice: equip the part or run clean
-  // (the attack kit brings its own swan-neck; don't stack two wings)
-  if (colors.spoiler && !colors.raceKit) {
-    const baseY = d.deckY + 0.18;
-    // Uprights lean back with the airflow and carry the blade at two
-    // points each, so the wing reads as bolted to the deck rather than
-    // balanced on a post.
-    for (const sx of [-0.62, 0.62]) {
-      const strut = new THREE.Mesh(roundedBox(0.045, 0.27, 0.15, 0.015), seamMat);
-      strut.position.set(sx, baseY - 0.005, -1.93);
-      strut.rotation.x = 0.22;
-      group.add(strut);
-      const foot = new THREE.Mesh(roundedBox(0.09, 0.025, 0.2, 0.01), seamMat);
-      foot.position.set(sx, baseY - 0.13, -1.9);
-      group.add(foot);
-    }
-    // The blade is a cambered aerofoil with a Gurney lip, not a slab:
-    // chord 0.42 m, rounded leading edge, upper surface arching over a
-    // concave underside, and a small lip standing up off the trailing
-    // edge. Extruded across the 1.8 m span, then turned so the chord
-    // runs rearwards (-z) and the span along x.
-    const chord = 0.42;
-    const sh = new THREE.Shape();
-    const N = 14;
-    const camber = (t: number) => 0.016 * Math.sin(Math.PI * Math.min(1, t * 1.05));
-    const half = (t: number) => 0.024 * Math.pow(Math.max(t, 1e-4), 0.42) * Math.pow(1 - t, 0.85) * 2.1;
-    for (let i = 0; i <= N; i++) {
-      const t = i / N;
-      const x = t * chord, y = camber(t) + half(t);
-      if (i === 0) sh.moveTo(x, y); else sh.lineTo(x, y);
-    }
-    const tipTop = camber(1) + 0.002;
-    sh.lineTo(chord, tipTop + 0.022);      // Gurney lip
-    sh.lineTo(chord - 0.007, tipTop + 0.022);
-    sh.lineTo(chord - 0.007, tipTop - 0.002);
-    for (let i = N; i >= 0; i--) {
-      const t = i / N;
-      sh.lineTo(t * chord, camber(t) - half(t) * 0.85);
-    }
-    const bladeGeo = new THREE.ExtrudeGeometry(sh, { depth: 1.8, bevelEnabled: false, curveSegments: 4 });
-    bladeGeo.translate(-chord / 2, 0, -0.9);
-    // (x, y, z) -> (z, y, -x): chord to the rear, span across the car.
-    bladeGeo.applyMatrix4(new THREE.Matrix4().set(
-      0, 0, 1, 0,
-      0, 1, 0, 0,
-      -1, 0, 0, 0,
-      0, 0, 0, 1
-    ));
-    bladeGeo.computeVertexNormals();
-    const wing = new THREE.Mesh(bladeGeo, bodyMat);
-    wing.position.set(0, baseY + 0.15, -1.98);
-    wing.rotation.x = -0.12;
-    group.add(wing);
-    // Brake strip on the wing's trailing edge — behind it and just under
-    // it, not inside it. At z -2.17 it sat within the blade's own depth
-    // and never showed on any car that fitted this wing.
-    const strip = new THREE.Mesh(roundedBox(0.9, 0.025, 0.09, 0.008), tailMat);
-    strip.position.set(0, baseY + 0.155, -2.245);
-    group.add(strip);
-    // Endplates: taller at the trailing edge than the leading one, with
-    // the top corner swept, the way a real wing's are cut to hold the
-    // pressure on the blade.
-    const ep = new THREE.Shape();
-    ep.moveTo(-0.2, -0.05);
-    ep.lineTo(0.2, -0.065);
-    ep.lineTo(0.2, 0.1);
-    ep.lineTo(0.12, 0.14);
-    ep.lineTo(-0.2, 0.06);
-    ep.closePath();
-    for (const sx of [-0.9, 0.9]) {
-      const epGeo = new THREE.ExtrudeGeometry(ep, { depth: 0.025, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1 });
-      // shape x runs along the car (rearwards = -z), shape y is up.
-      epGeo.translate(0, 0, -0.0125);
-      epGeo.applyMatrix4(new THREE.Matrix4().set(
-        0, 0, 1, 0,
-        0, 1, 0, 0,
-        -1, 0, 0, 0,
-        0, 0, 0, 1
-      ));
-      const endplate = new THREE.Mesh(epGeo, seamMat);
-      endplate.position.set(sx, baseY + 0.15, -1.98);
-      group.add(endplate);
-    }
+    group.add(factoryWing(lip));
   }
 
   // ------------------------------------------------------------ stickers
@@ -11604,6 +11527,13 @@ export function createCar(colors: CarColors): THREE.Group {
       carveTrikeWell(group, wheels);
     };
     carveTrikeWell(group, wheels);
+  }
+  // The bought wing, measured on to the shells that are really there: now, and again if the modelled
+  // ones take their place.
+  if (colors.wing) {
+    const wear = () => wearWing(group, { wing: colors.wing, wingForged: colors.wingForged });
+    wear();
+    group.userData.refitWing = wear;
   }
   if (!colors.simple) {
     upgradeCarShells(group, style);

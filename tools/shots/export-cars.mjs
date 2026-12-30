@@ -52,7 +52,7 @@ const arg = (name, fallback) => {
 };
 const ONLY = arg("only", "").split(",").filter(Boolean);
 const OUT = arg("out", "press/renders");
-// --set '{"spoiler":true}' fits aftermarket parts on top of the factory build, by
+// --set '{"wing":"wing-swan"}' fits aftermarket parts on top of the factory build, by
 // overriding fields of the colours createCar is given; --suffix names the file
 // (<id>-<suffix>.glb) and leaves cars.json alone, so the stock GLBs are never touched.
 const SET = JSON.parse(arg("set", "{}"));
@@ -226,7 +226,7 @@ for (const id of todo) {
     // player car).
     const colors = {
       body: t.paint, accent: t.accent ?? 0x007a3d, stripes: t.stripes, style: t.bodyStyle,
-      underglow: t.glow ?? undefined, spoiler: t.spoiler, goldRims: t.goldRims, rims: t.rims,
+      underglow: t.glow ?? undefined, wing: t.wing, wingForged: t.wingForged, goldRims: t.goldRims, rims: t.rims,
       livery: t.livery, trike: t.trike, whole: t.whole, wholePackWheels: t.wholePackWheels, face: t.face, tyreSticker: t.tyreSticker,
       engineCover: t.engineCover ?? undefined, carbon: t.carbon, raceKit: t.raceKit, kit: t.kit,
       headlamps: t.headlamps, tint: t.tint, tintFilm: t.tintFilm, finish: t.finish,

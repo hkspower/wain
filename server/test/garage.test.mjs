@@ -56,7 +56,7 @@ test("new guest garage matches the client shape", async () => {
   assert.equal(g.body.kd, cat.startingKd);
   assert.deepEqual(g.body.cars, ["wain-special"]);
   assert.equal(g.body.car, "wain-special");
-  assert.deepEqual(g.body.builds["wain-special"].equipped, { paint: "paint-white", glow: "glow-none", intake: "intake-basic", diff: "diff-open" });
+  assert.deepEqual(g.body.builds["wain-special"].equipped, { paint: "paint-white", glow: "glow-none", intake: "intake-basic", diff: "diff-open", wing: "wing-stock", wingskin: "wingskin-twill" });
   assert.equal((await fetch(base + "/v1/garage")).status, 401);
 });
 

@@ -18,6 +18,7 @@ import { HANDLING } from "./handling";
 import type { TyreSticker, WheelFinish, Livery, FaceSpec } from "./cars";
 import type { Bulb } from "./bulbs";
 import type { TintFilm } from "./tint";
+import { FACTORY_WING_DOWNFORCE, WINGS, hasFactoryWing } from "./wingset";
 import { writeJSON } from "./storage";
 import {
   PAINTS, PAINT_HEX, GLOW_HEX, COVER_HEX, CARBON_KG, NOMINAL_CAR_KG, RETIRED_PAINTS,
@@ -42,7 +43,9 @@ export type ExclusiveCat =
   | "bulbs"
   | "film"
   | "diff"
-  | "carbon";
+  | "carbon"
+  | "wing"
+  | "wingskin";
 export type Category = ExclusiveCat | "internals" | "chassis" | "extras";
 
 /** Slots where equipping one part unequips the previous one. */
@@ -81,6 +84,12 @@ export const EXCLUSIVE_CATS: ReadonlySet<string> = new Set([
   // alternative and no downside.
   "diff",
   "carbon",
+  // The rear wing. One tail, one wing: a bought one takes the place of the
+  // car's own, and "Factory Tail" is the way back to it. It was a tick-box
+  // that every car wore and only the old bodies drew.
+  "wing",
+  // What the fitted wing is made of. Looks only, so it has a slot of its own.
+  "wingskin",
 ]);
 
 export interface Part {
@@ -173,7 +182,6 @@ export const PARTS: Part[] = [
   // Extras — additive
   { id: "weight", cat: "extras", name: "Weight Reduction", ar: "تخفيف الوزن", price: 1300, desc: "Less car to move: +10% power, +3 braking, and the brakes take 15% more heat before they fade." },
   { id: "nos", cat: "extras", name: "NOS Kit", ar: "نيترو", price: 1000, desc: "Hold N: +14 m/s² of shove for up to 3 s. The bottle takes about 17 s to refill." },
-  { id: "spoiler", cat: "extras", name: "GT Wing", ar: "جناح", price: 300, desc: "+0.8 m/s² downforce at 250 km/h, growing with speed. +0.1 grip, 8% less slide." },
   { id: "gold-rims", cat: "extras", name: "Gold Rims", ar: "رنجات ذهب", price: 600, desc: "Gold wheels, pure Salmiya energy. Cosmetic: they change nothing about how the car drives." },
   // Gloss-black trim: the mirror caps, grille surrounds and window frames go
   // from chrome to gloss black. Owned, it applies to the car like stickers do.
@@ -183,6 +191,22 @@ export const PARTS: Part[] = [
   { id: "pack-gloss", cat: "extras", name: "Gloss Package", ar: "باكيج اللمعة", price: 1800, desc: "Show Gloss lacquer plus gloss-black trim, 200 KD under buying them apart. Cosmetic." },
   { id: "stickers", cat: "extras", name: "Rally Sticker Pack", ar: "ملصقات", price: 450, desc: "Rally livery: door roundels, stripes, bonnet decal, fender flag. Cosmetic." },
   { id: "sticker-full", cat: "extras", name: "Full-Length Side Graphic", ar: "ملصق جانبي كامل", price: 380, desc: "One graphic, nose to tail, cut to the body. Works with the rally pack too. Cosmetic." },
+  // Rear wings, in real carbon (wings.ts). Exclusive, and the figures are the
+  // ones in wingset.ts said in words: tests/wings.mjs reads them back out of
+  // this text. "spoiler" is the GT Wing's old id, from when it was the only
+  // one; a save that owns it still does.
+  { id: "wing-stock", cat: "wing", name: "Factory Tail", ar: "ذيل الوكالة", price: 0, desc: "The tail this car left the factory with, wing or no wing. Free, and always there to go back to." },
+  { id: "wing-ducktail", cat: "wing", name: "Carbon Ducktail", ar: "سبويلر ذيل البطة", price: 180, desc: "+0.3 m/s² downforce at 250 km/h, growing with speed, and 3% less slide. Costs no top speed." },
+  { id: "wing-street", cat: "wing", name: "Low Street Wing", ar: "جناح شارع نازل", price: 260, desc: "+0.5 m/s² downforce at 250 km/h, growing with speed, and 5% less slide. Costs no top speed." },
+  { id: "spoiler", cat: "wing", name: "GT Wing", ar: "جناح جي تي", price: 300, desc: "+0.8 m/s² downforce at 250 km/h, growing with speed. +0.1 grip, 8% less slide. Costs 2 km/h of top speed." },
+  { id: "wing-swan", cat: "wing", name: "Swan-Neck GT Wing", ar: "جناح رقبة البجعة", price: 720, desc: "+1.1 m/s² downforce at 250 km/h, growing with speed, and 10% less slide. Costs 3 km/h of top speed." },
+  { id: "wing-double", cat: "wing", name: "Double-Plane Race Wing", ar: "جناح سباق طابقين", price: 1150, desc: "+1.5 m/s² downforce at 250 km/h, growing with speed, and 12% less slide. Costs 6 km/h of top speed." },
+  { id: "wing-attack", cat: "wing", name: "Time-Attack Wing", ar: "جناح تايم أتاك", price: 1600, desc: "+1.9 m/s² downforce at 250 km/h, growing with speed, and 15% less slide. Costs 10 km/h of top speed." },
+  { id: "wing-active", cat: "wing", name: "Active Air-Brake Wing", ar: "جناح متحرك", price: 2400, desc: "+1.2 m/s² downforce at 250 km/h, growing with speed, and 10% less slide. Under braking it stands up: +2 m/s² of braking at 250 km/h. Costs 3 km/h of top speed." },
+  { id: "wing-demon", cat: "wing", name: "Demon Wing", ar: "جناح الشيطان", price: 1900, desc: "+1.4 m/s² downforce at 250 km/h, growing with speed, and 12% less slide. Costs 5 km/h of top speed." },
+  // Which carbon it is. Cosmetic, for any wing.
+  { id: "wingskin-twill", cat: "wingskin", name: "Twill Carbon", ar: "كاربون منسوج", price: 0, desc: "Woven 2x2 carbon under clear lacquer. Comes with every wing, free. Cosmetic." },
+  { id: "wingskin-forged", cat: "wingskin", name: "Forged Carbon", ar: "كاربون فورج", price: 240, desc: "Marbled forged carbon in place of the weave, on any wing you fit. Cosmetic." },
   // Tyre sidewall lettering. Its own slot, so it survives a change of
   // compound — and purely cosmetic, which the descriptions say out loud
   // rather than leaving a player to work out what they bought in a shop
@@ -1723,12 +1747,16 @@ export function freshBuild(carId?: string): CarBuild {
     // does not roll out of a showroom. Both are free and both are
     // fitted, so the slot is never empty and the shop always has a
     // "this is what you have now" to argue against.
-    owned: ["paint-white", "glow-none", "intake-basic", "diff-open"],
+    // The tail it left the factory with is a part too, so a car that comes
+    // with a wing has something to go back to.
+    owned: ["paint-white", "glow-none", "intake-basic", "diff-open", "wing-stock", "wingskin-twill"],
     equipped: {
       paint: "paint-white",
       glow: "glow-none",
       intake: "intake-basic",
       diff: "diff-open",
+      wing: "wing-stock",
+      wingskin: "wingskin-twill",
     },
   };
   const factory = carId ? CARS.find((c) => c.id === carId)?.factoryBuild : undefined;
@@ -1881,6 +1909,13 @@ export function loadGarage(): GarageState {
           if (!b.equipped.diff) {
             b.equipped.diff = b.owned.includes("lsd") ? "lsd" : "diff-open";
           }
+          // And the wing. The GT Wing was a tick-box in the extras: own it
+          // and the car wore it. Whoever paid for one has it fitted; every
+          // other car starts from its own tail. Asked only of a save with an
+          // empty slot, so taking the wing off stays taken off.
+          for (const id of ["wing-stock", "wingskin-twill"]) if (!b.owned.includes(id)) b.owned.push(id);
+          if (!b.equipped.wing) b.equipped.wing = b.owned.includes("spoiler") ? "spoiler" : "wing-stock";
+          if (!b.equipped.wingskin) b.equipped.wingskin = "wingskin-twill";
           if (clampTint(b.tint) > 0 && !b.equipped.film) {
             if (!b.owned.includes("film-dyed")) b.owned.push("film-dyed");
             b.equipped.film = "film-dyed";
@@ -2042,6 +2077,9 @@ export interface TuneEffects {
    *  catalogue means something you can check against a corner. */
   downforce: number;
   slipMult: number; // scales centrifugal slip (base 1)
+  /** Braking the active wing adds as it stands up, m/s² at
+   *  downforceRefSpeed: air, on top of what the tyres do (aero.ts). */
+  airbrake: number;
   /** Scales what the driven axle can transmit — an LSD puts both rear
    *  tires to work, so less torque is wasted as wheelspin. */
   tractionMult: number;
@@ -2080,7 +2118,10 @@ export interface TuneEffects {
   spoolRate: number;
   boostMult: number; // extra accel fraction at full boost
   hasNos: boolean;
-  spoiler: boolean;
+  /** The bought rear wing's part id (wingset.ts), or undefined for the
+   *  car's own tail, and whether it is in forged carbon. */
+  wing?: string;
+  wingForged: boolean;
   goldRims: boolean;
   /** Sidewall lettering, or undefined for a bare tyre. Cosmetic. */
   tyreSticker?: TyreSticker;
@@ -2261,14 +2302,19 @@ export function computeEffects(
     slipMult = 1.1;
     driftAngleMult = 1.45;
   }
-  // Aero is a v² term now, not a constant. The GT wing used to add a
-  // flat +0.5 m/s² of grip — the same +0.5 parked in the garage as at
-  // 300 km/h, which is not a wing. Sized so it delivers roughly the old
-  // figure at 200 km/h, nothing at walking pace, and twice as much on
-  // the coastal sweepers. A splitter does a little mechanical work at
-  // any speed, and that little is what is left flat.
+  // Aero is a v² term, not a constant: nothing at walking pace, the quoted
+  // figure at 250 km/h. Each wing's numbers are in wingset.ts. The big ones
+  // push the air as well as the car, and that comes off the top speed.
   let downforce = 0;
-  if (has("spoiler")) { gripAccel += 0.1; downforce += 0.8; slipMult *= 0.92; }
+  const wing = eq.wing ? WINGS[eq.wing] : undefined;
+  if (wing) {
+    gripAccel += wing.grip;
+    downforce += wing.downforce;
+    slipMult *= 1 - wing.slide;
+    topSpeedKmh -= wing.drag;
+    // It stands where the car's own wing stood, so what that one did goes.
+    if (hasFactoryWing(car)) downforce -= FACTORY_WING_DOWNFORCE;
+  }
   gripAccel *= massTax;
 
   // Real downforce: the attack kit's wing and splitter plant the car
@@ -2422,6 +2468,7 @@ export function computeEffects(
     gripAccel,
     downforce,
     slipMult,
+    airbrake: wing?.airbrake ?? 0,
     tractionMult,
     driveShare: driveShareFor(car.drive),
     understeerMult,
@@ -2440,7 +2487,8 @@ export function computeEffects(
     spoolRate,
     boostMult,
     hasNos: has("nos"),
-    spoiler: has("spoiler"),
+    wing: wing ? eq.wing : undefined,
+    wingForged: eq.wingskin === "wingskin-forged",
     goldRims: has("gold-rims"),
     bulb:
       eq.bulbs === "bulb-xenon" ? "xenon"
@@ -2523,6 +2571,8 @@ export const SLOT_STOCK: Readonly<Partial<Record<ExclusiveCat, string>>> = {
   diff: "diff-open",
   paint: "paint-white",
   glow: "glow-none",
+  wing: "wing-stock",
+  wingskin: "wingskin-twill",
 };
 
 /** True for a part that came with the car and can only be replaced. */

@@ -239,15 +239,13 @@ def jet(at):
 # ------------------------------------------------------------------ the round minimap
 def weave():
     """Carbon: a two-by-two weave, each tow catching the light its own way."""
-    carbon = mat("carbon", "#14161a", .3, .55, 0, None, 0, 1.); n = carbon.node_tree; b = bsdf(carbon); tc = n.nodes.new("ShaderNodeTexCoord"); ck = n.nodes.new("ShaderNodeTexChecker"); ck.inputs["Scale"].default_value = 13; mp = n.nodes.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value = (0, math.radians(45), 0); n.links.new(tc.outputs["Object"], mp.inputs[0]); n.links.new(mp.outputs[0], ck.inputs[0]); ck.inputs["Color1"].default_value = (.012, .013, .016, 1); ck.inputs["Color2"].default_value = (.13, .14, .16, 1); n.links.new(ck.outputs[0], b.inputs["Base Color"]); mr = n.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = .22; mr.inputs["To Max"].default_value = .46; n.links.new(ck.outputs[1], mr.inputs[0]); n.links.new(mr.outputs[0], b.inputs["Roughness"]); return carbon
+    carbon = mat("carbon", "#14161a", .3, .55, 0, None, 0, 1.); n = carbon.node_tree; b = bsdf(carbon); tc = n.nodes.new("ShaderNodeTexCoord"); ck = n.nodes.new("ShaderNodeTexChecker"); ck.inputs["Scale"].default_value = 13; mp = n.nodes.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value = (0, math.radians(45), 0); n.links.new(tc.outputs["Object"], mp.inputs[0]); n.links.new(mp.outputs[0], ck.inputs[0]); ck.inputs["Color1"].default_value = (.012, .013, .016, 1); ck.inputs["Color2"].default_value = (.06, .065, .075, 1); n.links.new(ck.outputs[0], b.inputs["Base Color"]); mr = n.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = .22; mr.inputs["To Max"].default_value = .46; n.links.new(ck.outputs[1], mr.inputs[0]); n.links.new(mr.outputs[0], b.inputs["Roughness"]); return carbon
 
 
-def lens_glass(name, r, amount=.045):
-    """The glass over a dial of radius r: clear, with one soft sheen from the upper left fading out before the middle, as
-    the game draws it (tach-glass). A true mirror this faint is hit by one ray in two hundred and never comes clean."""
-    m = bpy.data.materials.new(name); m.use_nodes = True; n = m.node_tree; n.nodes.clear(); N = n.nodes.new; K = n.links.new; out, add_, tr, em, tc, vm, mr = (N("ShaderNode" + k) for k in ("OutputMaterial", "AddShader", "BsdfTransparent", "Emission", "TexCoord", "VectorMath", "MapRange"))
-    vm.operation = "DOT_PRODUCT"; vm.inputs[1].default_value = (-.52, 0, .854); K(tc.outputs["Object"], vm.inputs[0]); mr.interpolation_type = "SMOOTHERSTEP"; mr.inputs["From Min"].default_value = .12 * r; mr.inputs["From Max"].default_value = 1.02 * r; mr.inputs["To Max"].default_value = amount
-    K(vm.outputs["Value"], mr.inputs["Value"]); K(mr.outputs[0], em.inputs[1]); em.inputs[0].default_value = (.80, .88, 1, 1); K(tr.outputs[0], add_.inputs[0]); K(em.outputs[0], add_.inputs[1]); K(add_.outputs[0], out.inputs[0]); return m
+def lens_glass(name, amount=.17):
+    """Glass that only adds its reflections: what is behind it stays exactly as bright as it is."""
+    m = bpy.data.materials.new(name); m.use_nodes = True; n = m.node_tree; n.nodes.clear(); o, x, t, g, f = (n.nodes.new("ShaderNode" + k) for k in ("OutputMaterial", "MixShader", "BsdfTransparent", "BsdfGlossy", "Fresnel")); g.inputs["Roughness"].default_value = .09; f.inputs[0].default_value = 1.45
+    k = n.nodes.new("ShaderNodeMath"); k.operation = "MULTIPLY"; k.inputs[1].default_value = amount; n.links.new(f.outputs[0], k.inputs[0]); n.links.new(k.outputs[0], x.inputs[0]); n.links.new(t.outputs[0], x.inputs[1]); n.links.new(g.outputs[0], x.inputs[2]); n.links.new(x.outputs[0], o.inputs[0]); return m
 
 
 def ribbon(pts, half):
@@ -314,7 +312,7 @@ def minimap():
             ball(*on(k["s"]), .092, green, .12)
     plate("start", [rrect(0, mid, .042, .24, .01)], .05, .10, white, .008); plate("rr", [ring(*on(rival + 60), .118, 40)], .08, .03, black, .006); ball(*on(rival + 60), .094, red, .13); plate("yr", [ring(*on(you), .142, 40)], .08, .04, black, .006); ball(*on(you), .112, mat("youb", "#ffffff", .3, 0, 2.8), .145)
     # The glass, a little domed, and the pump chip on its foot.
-    lathe("dome", [(R + .02 - 1e-3, .20)] + [((R + .02) * math.cos(t), .20 + .20 * math.sin(t)) for t in np.linspace(.03, math.pi / 2 - .02, 26)] + [(.002, .40)], lens_glass("domeglass", R), 200, "y", caps=False)
+    lathe("dome", [(R + .02 - 1e-3, .20)] + [((R + .02) * math.cos(t), .20 + .20 * math.sin(t)) for t in np.linspace(.03, math.pi / 2 - .02, 26)] + [(.002, .40)], lens_glass("domeglass"), 200, "y", caps=False)
     y0 = -R - .02; plate("chipedge", [rrect(0, y0, 1.50, .46, .23)], .16, .16, green, .02); plate("chip", [rrect(0, y0, 1.43, .39, .195)], .17, .17, mat("chip", "#070b10", .3, .2, 0, None, 0, .6), .015); word("pump", "pump", .20, (.17, y0), mat("chiptext", "#ffffff", .4, 0, 1.4), .34, .012, v="mid")
     px, py = -.45, y0 - .115
     ico = [rrect(px, py + .115, .125, .23, .02), rrect(px, py + .165, .08, .07, .008)]; plate("pumpicon", ico, .34, .012, green); plate("hose", [[(px + .075, py + .03), (px + .115, py + .03), (px + .115, py + .155), (px + .075, py + .20), (px + .062, py + .187), (px + .094, py + .147), (px + .094, py + .05), (px + .075, py + .05)]], .34, .012, green); plate("base", [rrect(px, py, .17, .022, .005)], .34, .012, green)
@@ -376,7 +374,7 @@ def bar():
 def plates():
     """The game's own plate (src/game/cars.ts, plateTexture: 512 x 128 px over 0.52 m) pressed in aluminium. One unit is 0.1 m."""
     room(0, .12, 16); U = 5.2 / 512; Q = lambda x, y: ((x - 256) * U, (64 - y) * U)
-    alu, steel, inkm, blue, pale = mat("alu", "#c9ced6", .3, 1.), mat("steel", "#e8ebef", .42, 1.), mat("inkm", "#14171c", .28, 0, 0, None, 0, .5), mat("band", "#123a6b", .3, 0, 0, None, 0, .6), mat("pale", "#f4f6fa", .35, 0, .12)
+    alu, steel, inkm, blue, pale = mat("alu", "#c9ced6", .3, 1.), mat("steel", "#d5d9df", .2, 1.), mat("inkm", "#14171c", .28, 0, 0, None, 0, .5), mat("band", "#123a6b", .3, 0, 0, None, 0, .6), mat("pale", "#f4f6fa", .35, 0, .12)
     # Reflective sheeting: glass beads under a clear skin, so it sparkles as it turns to the light.
     sheet = mat("sheet", "#f3f4f1", .34, 0, .05, None, 0, .55); n = sheet.node_tree; b = bsdf(sheet); tc = n.nodes.new("ShaderNodeTexCoord"); vo = n.nodes.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value = 95; n.links.new(tc.outputs["Object"], vo.inputs["Vector"]); nm = n.nodes.new("ShaderNodeBump"); nm.inputs["Strength"].default_value = .16; nm.inputs["Distance"].default_value = .004; n.links.new(vo.outputs["Distance"], nm.inputs["Height"]); n.links.new(nm.outputs[0], b.inputs["Normal"]); b.inputs["Metallic"].default_value = .22
     carbon = weave()
@@ -387,9 +385,9 @@ def plates():
         plate("alu", [rrect(0, 0, w, h, .06)], -.03, .045, alu, .008); plate("sheet", [rrect(0, 0, w - .05, h - .05, .045)], .015, .006, sheet)
         plate("rim", [rrect(0, 0, w - .035, h - .035, .05), rrect(0, 0, w - .13, h - .13, .035)], .018, .032, inkm, .010); plate("rim2", [rrect(0, 0, w - .145, h - .145, .03), rrect(0, 0, w - .185, h - .185, .02)], .018, .016, alu, .005)
         bw = round(512 * .24); x0, y0 = Q(9 + bw / 2, 64); plate("band", [rrect(x0 + .035, y0, bw * U - .07, h - .24, .03)], .020, .010, blue, .003)
-        word("layl", "layl", 20.4 * U, Q(9 + bw / 2 + 2, 56), pale, .030, .014, cap=60.); word("night", "NIGHT", 20 * .7 * U, Q(9 + bw / 2 + 2, 88), pale, .030, .012)
+        word("layl", "layl", 20.4 * U, Q(9 + bw / 2 + 2, 56), pale, .030, .014, bevel=.003, cap=60.); word("night", "NIGHT", 20 * .7 * U, Q(9 + bw / 2 + 2, 88), pale, .030, .012, bevel=.002)
         # The digits the game's size and place: 82 px, right-aligned 20 px in, a baseline 28 px under the middle.
-        q = word("reg", "n:" + reg, 82 * .7 * U, Q(512 - 26, 64 + 28), inkm, .020, .052, "end").modifiers.new("b", "BEVEL"); q.width = .009; q.segments = 2; q.limit_method = "ANGLE"; q.angle_limit = math.radians(50)
+        word("reg", "n:" + reg, 82 * .7 * U, Q(512 - 26, 64 + 28), inkm, .020, .052, "end", bevel=.013)
         for sx in (-1, 1):
             x, z = (Q(9 + bw + 13, 24) if sx < 0 else Q(512 - 26, 24)); lathe("screw", rounded([(0, .02, 0), (.062, .02, 0), (.062, .046, .014), (.036, .052, 0), (.034, .036, 0), (0, .036, 0)]), steel, 40, "y", (x, 0, z))
         e = bpy.data.objects.new("e", None); sc.collection.objects.link(e)
@@ -397,23 +395,23 @@ def plates():
             o.parent = e
         e.scale = (k, k, k); e.rotation_euler = (math.radians(-lean), 0, math.radians(yaw)); e.location = at
 
-    regs = TEXT["plates"]; one(regs[0], 1.86, (.15, -3.8, 1.46), 12, -5)
-    step = mat("step", "#0d0f14", .2, 0, 0, None, 0, .5); amb, cy_ = mat("la", "#ff9a1e", .4, 0, 3.2), mat("lc", "#19c4ff", .4, 0, 3.2); k = .80; gap = 4.58
-    for r, (y, z) in enumerate(((.6, 2.20), (3.4, 3.85))):
+    regs = TEXT["plates"]; one(regs[0], 1.72, (.15, -3.6, 1.36), 12, -5)
+    step = mat("step", "#0d0f14", .2, 0, 0, None, 0, .5); amb, cy_ = mat("la", "#ff9a1e", .4, 0, 3.2), mat("lc", "#19c4ff", .4, 0, 3.2); k = .80; gap = 4.62
+    for r, (y, z) in enumerate(((.6, 2.30), (3.4, 4.25))):
         raw("step", [(x, yy, zz) for x in (-10.6, 10.6) for yy in (y - .55, y + 3.2) for zz in (0, z)], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3)], step)
         raw("edge", [(x, y - .56, z - .07 + v) for x in (-10.6, 10.6) for v in (0, .025)], [(0, 2, 3, 1)], amb if r == 0 else cy_)
         for i in range(4):
             x = (i - 1.5) * gap + (.0 if r == 0 else .0); one(regs[1 + r * 4 + i], k, (x, y - .05 + abs(i - 1.5) * -.10, z + .62), 11, (i - 1.5) * -5.5)
     tubes([(-11.8, 8.2, .14, 7, "#ff8a10", 2.4), (-10.7, 7.9, .07, 6, "#ff9a1e", 1.8), (12.6, 8.2, .14, 7, "#0ab4ff", 2.4), (13.7, 7.9, .07, 6, "#19c4ff", 1.8)], 14)
-    light((-10.5, -6.5, 7.5), (-1, 0, 3), 1500, 2.2, "#ffc27a", 7); light((10.5, -6.0, 7.5), (1, 0, 3), 1600, 2.2, "#8fdcff", 7); light((0, -9.0, 12.5), (0, 0, 2.8), 1700, 13, "#eef3ff", 1.8); light((0, -14, 2.2), (0, 0, 2.4), 260, 9, "#ffffff", 1.2, False); light((0, 9.0, 11), (0, 2, 4), 900, 12, "#8fb4ff", 1.0, False)
-    camera((-1.3, -31.5, 6.6), (0, 0, 2.55), 60, (0, -3.0, 2.0), 4.0)
+    light((-10.5, -6.5, 7.5), (-1, 0, 3), 1500, 2.2, "#ffc27a", 7); light((10.5, -6.0, 7.5), (1, 0, 3), 1600, 2.2, "#8fdcff", 7); light((0, -9.0, 12.5), (0, 0, 2.8), 1500, 12, "#eef3ff", 1.6); light((0, -14, 2.2), (0, 0, 2.4), 260, 9, "#ffffff", 1.2, False); light((0, 9.0, 11), (0, 2, 4), 900, 12, "#8fb4ff", 1.0, False)
+    camera((-1.6, -30.5, 6.3), (0, 0, 3.02), 63, (0, -3.0, 2.0), 3.4)
 
 
 # ------------------------------------------------------------------ the gauges
 def gauges():
     """The whole set on one carbon panel: the rev counter in the middle, thirteen round pods about it. The dials are drawn
     from the game's own (RaceClient.tsx, RevCounter); --gauges is every shape of them flattened, on a 100-unit dial centred on 0."""
-    D = json.load(open(a.gauges)); items, col = D["items"], D["colors"]; room(-3.6, .12, 15); carbon = weave(); face = mat("dish", "#10161f", .6); case, bright, dark = mat("case", "#5a616e", .40, 1.), mat("polish", "#e6eaf0", .30, 1.), mat("dark", "#06080b", .5)
+    D = json.load(open(a.gauges)); items, col = D["items"], D["colors"]; room(-3.6, .12, 15); carbon = weave(); face = mat("dish", "#10161f", .6); case, bright, dark = mat("case", "#262a31", .3, 1.), mat("polish", "#c4c9d2", .16, 1.), mat("dark", "#06080b", .5)
     glow = {"sweep": 1.9, "red": 1.5, "led_g": 2.4, "led_a": 2.4, "led_r": 2.6, "fuelfill": 1.9, "dot": 2.0, "needle": 1.5, "speed": 1.5, "gear": 1.6, "value": 1.2, "num": 1.05, "tick": .95, "tickred": 1.3, "numred": 1.3, "unit": .7, "label": 1.1, "ar": .95, "bigred": 1.9, "lapval": 1.4, "good": 1.7, "white2": 1.4, "youdot": 2.0, "trail": .8, "grid": .25}
     fix = {"needle": "#ff2a18", "red": "#ee1408", "led_r": "#ff1c10", "dot": "#ff2a18", "sweep": "#ff9d12", "fuelfill": "#18dd82"}; ms = {}
     def m_of(k):
@@ -422,6 +420,7 @@ def gauges():
         return ms[k]
     # Height off the face and thickness, in dial units: the needle flies over the figures, the cap over the needle.
     H = {"ring": (.1, .5), "ringfuel": (3.2, .6), "fuelfill": (3.4, 1.1), "cut": (3.5, 1.3), "sweep": (.2, 1.0), "red": (.2, 1.0), "white2": (.2, 1.0), "tick": (.5, 1.0), "tickred": (.5, 1.0), "num": (.2, .9), "numred": (.2, .9), "needle": (3.6, 1.0), "hub": (3.2, 3.0), "hub2": (6.2, .3), "cap": (3.0, 2.6), "speed": (5.7, .5), "gearbox": (5.6, .3), "gear": (5.9, .4), "grid": (.1, .25), "trail": (.4, .5), "dot": (.8, 1.8), "youdot": (.8, 1.8)}
+    glass = lens_glass("gaugeglass", .15)
     def gauge(key, x, z, R):
         u = R / 47.0; o0 = set(sc.objects); by = {}
         for k, c in items[key]:
@@ -437,7 +436,7 @@ def gauges():
                 d, t = (3.4, 1.6) if key == "rpm" else (.4, 1.5)
             if c2:
                 plate(k, c2, d * u, t * u, m_of(k), scale=u)
-        lathe("glass", [(43.4 * math.cos(t) * u, (6.4 + 4.2 * math.sin(t)) * u) for t in np.linspace(.03, math.pi / 2 - .02, 20)], lens_glass("gaugeglass", 43.4 * u), 140, "y", caps=False)
+        lathe("glass", [(43.4 * math.cos(t) * u, (6.4 + 4.2 * math.sin(t)) * u) for t in np.linspace(.03, math.pi / 2 - .02, 20)], glass, 140, "y", caps=False)
         e = bpy.data.objects.new("e", None); sc.collection.objects.link(e)
         for o in set(sc.objects) - o0 - {e}:
             o.parent = e
@@ -453,14 +452,14 @@ def gauges():
         gauge(k, x, z, .81)
     lean.rotation_euler = (math.radians(-9), 0, math.radians(-7)); lean.location = (0, 0, -.18)
     tubes([(-8.6, 3.2, .12, 8, "#ff8a10", 2.4), (-7.6, 3.0, .06, 7, "#ff9a1e", 1.8), (9.4, 3.2, .12, 8, "#0ab4ff", 2.4), (10.4, 3.0, .06, 7, "#19c4ff", 1.8)], 12)
-    light((-7.5, -4.4, 5.2), (-1, 0, 0), 620, 1.0, "#ffc27a", 5.5); light((7.8, -4.0, 4.8), (1, 0, 0), 680, 1.0, "#8fdcff", 5.5); light((0, -5.0, 8.4), (0, 0, .3), 700, 10, "#eef3ff", .9); light((0, -15, 6.5), (0, 0, 0), 520, 11, "#dfe9ff", 2.4, False); light((0, 6.0, 7), (0, 1, 1), 600, 9, "#8fb4ff", .8, False)
-    camera((-1.9, -19.5, 1.5), (.0, 0, -.10), 55, (0, -.5, .3), 2.4)
+    light((-7.5, -4.4, 5.2), (-1, 0, 0), 620, 1.0, "#ffc27a", 5.5); light((7.8, -4.0, 4.8), (1, 0, 0), 680, 1.0, "#8fdcff", 5.5); light((0, -5.0, 8.4), (0, 0, .3), 520, 9, "#eef3ff", .7); light((0, 6.0, 7), (0, 1, 1), 600, 9, "#8fb4ff", .8, False)
+    camera((-1.9, -19.5, 1.5), (.0, 0, -.12), 57, (0, -.5, .3), 2.4)
 
 
 # ------------------------------------------------------------------ the shared finish
 def shoot():
     w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; bg = next(x for x in w.node_tree.nodes if x.type == "BACKGROUND"); bg.inputs[0].default_value = (*lin("#0c1322"), 1); bg.inputs[1].default_value = .35
-    r = sc.render; r.engine = "CYCLES"; cy = sc.cycles; cy.device = "CPU"; cy.samples = a.samples; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .03; cy.adaptive_min_samples = 10; cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"
+    r = sc.render; r.engine = "CYCLES"; cy = sc.cycles; cy.device = "CPU"; cy.samples = a.samples; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02; cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"
     cy.max_bounces = 6; cy.diffuse_bounces = 2; cy.glossy_bounces = 4; cy.transmission_bounces = 6; cy.transparent_max_bounces = 8; cy.volume_bounces = 0; cy.sample_clamp_indirect = 6; cy.volume_step_rate = 2.5; cy.volume_max_steps = 96; cy.caustics_refractive = False; cy.caustics_reflective = False
     sc.view_settings.view_transform = "ACES 1.3"; sc.view_settings.exposure = .25; r.resolution_x, r.resolution_y = a.width, a.height; r.image_settings.file_format = "PNG"
     raw_ = os.path.abspath(a.out) + ".raw.png"; r.filepath = raw_; t0 = time.time(); bpy.ops.render.render(write_still=True)

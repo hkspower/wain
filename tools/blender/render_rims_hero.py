@@ -133,24 +133,19 @@ s.location.y = STEP_Y + 0.95
 edge = new_mat("edge", (0, 0, 0), 0, 1, emit=(1.0, 0.44, 0.08), strength=5.0)
 bpy.ops.mesh.primitive_cube_add(size=1, location=(0, STEP_Y - 0.004, STEP_Z - 0.030)); e = bpy.context.active_object; e.scale = (5.0, 0.004, 0.007); e.data.materials.append(edge)
 wall = new_mat("wall", (0.010, 0.013, 0.020), 0.0, 0.7)
-bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 5.6, 3)); q = bpy.context.active_object; q.scale = (24, 10, 1); q.rotation_euler = (math.pi / 2, 0, 0); q.data.materials.append(wall); q.visible_glossy = False      # metal would mirror it as a black sky
+bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 5.6, 3)); q = bpy.context.active_object; q.scale = (24, 10, 1); q.rotation_euler = (math.pi / 2, 0, 0); q.data.materials.append(wall)
 
 def panel(name, at, target, sx, sy, radiance, color):
     d = bpy.data.lights.new(name, "AREA"); d.shape = "RECTANGLE"; d.size, d.size_y = sx, sy; d.energy = radiance * math.pi * sx * sy; d.color = color
     o = bpy.data.objects.new(name, d); sc.collection.objects.link(o); o.location = at; o.rotation_euler = (Vector(target) - Vector(at)).to_track_quat("-Z", "Y").to_euler(); o.visible_camera = False; return o
-panel("key", (-3.4, -4.4, 3.6), (0, 0.4, 0.5), 3.0, 1.9, 11.0, (1.0, 0.95, 0.88))
-panel("fill", (4.4, -3.6, 1.7), (0, 0.4, 0.5), 1.6, 2.6, 4.5, (0.72, 0.84, 1.0))
-panel("top", (0.0, 0.2, 4.2), (0, 0.5, 0.4), 6.8, 1.4, 7.0, (0.90, 0.95, 1.0))
-panel("rimL", (-4.6, 3.4, 1.9), (0, 0.4, 0.7), 0.6, 2.8, 30.0, (1.0, 0.60, 0.26))
-panel("rimR", (4.6, 3.4, 1.9), (0, 0.4, 0.7), 0.6, 2.8, 25.0, (0.34, 0.66, 1.0))
-panel("low", (0.0, -4.4, 0.25), (0, 0.2, 0.45), 5.2, 0.6, 4.0, (0.85, 0.92, 1.0))
-panel("wash", (0.0, 4.4, 0.8), (0, 5.6, 1.8), 6.0, 0.4, 3.5, (0.30, 0.45, 0.85))
+panel("key", (-3.4, -4.4, 3.6), (0, 0.4, 0.5), 2.6, 1.5, 3.4, (1.0, 0.95, 0.88))
+panel("fill", (4.4, -3.6, 1.7), (0, 0.4, 0.5), 1.4, 2.6, 0.75, (0.72, 0.84, 1.0))
+panel("top", (0.0, 0.2, 4.2), (0, 0.5, 0.4), 6.5, 0.9, 3.0, (0.90, 0.95, 1.0))
+panel("rimL", (-4.6, 3.4, 1.9), (0, 0.4, 0.7), 0.5, 2.6, 8.0, (1.0, 0.60, 0.26))
+panel("rimR", (4.6, 3.4, 1.9), (0, 0.4, 0.7), 0.5, 2.6, 7.0, (0.34, 0.66, 1.0))
+panel("low", (0.0, -4.4, 0.25), (0, 0.2, 0.45), 5.0, 0.35, 0.8, (0.85, 0.92, 1.0))
+panel("wash", (0.0, 4.4, 0.8), (0, 5.6, 1.8), 6.0, 0.4, 0.55, (0.30, 0.45, 0.85))
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (0.012, 0.016, 0.026, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.6
-
-# What metal and rubber see where no softbox is: a dim room, lighter overhead. The camera still sees the dark.
-nt = w.node_tree; bgd = nt.nodes["Background"]; rm = nt.nodes.new("ShaderNodeBackground"); lp = nt.nodes.new("ShaderNodeLightPath"); mx = nt.nodes.new("ShaderNodeMixShader"); gm = nt.nodes.new("ShaderNodeNewGeometry"); sz = nt.nodes.new("ShaderNodeSeparateXYZ"); gr = nt.nodes.new("ShaderNodeMapRange")
-gr.inputs[1].default_value, gr.inputs[2].default_value, gr.inputs[3].default_value, gr.inputs[4].default_value = -0.25, 0.9, 0.02, 0.42; rm.inputs[0].default_value = (0.86, 0.92, 1.0, 1)
-nt.links.new(gm.outputs["Position"], sz.inputs[0]); nt.links.new(sz.outputs["Z"], gr.inputs[0]); nt.links.new(gr.outputs[0], rm.inputs[1]); nt.links.new(lp.outputs["Is Camera Ray"], mx.inputs[0]); nt.links.new(rm.outputs[0], mx.inputs[1]); nt.links.new(bgd.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], nt.nodes["World Output"].inputs["Surface"])
 
 cd = bpy.data.cameras.new("Cam"); cd.lens = 70.0; cd.sensor_width = 36.0; cam = bpy.data.objects.new("Cam", cd); sc.collection.objects.link(cam); sc.camera = cam
 cam.location = (0.0, -9.35, 1.32); aim = Vector((0.0, 0.2, 0.66)); cam.rotation_euler = (aim - cam.location).to_track_quat("-Z", "Y").to_euler()

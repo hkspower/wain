@@ -42,7 +42,14 @@ const V = {
 };
 // id -> [slot, view, extra equipped]
 const SHOTS = {
-  spoiler: ["extras", "wing"],
+  "wing-ducktail": ["wing", "wing"],
+  "wing-street": ["wing", "wing"],
+  spoiler: ["wing", "wing"],
+  "wing-swan": ["wing", "wing"],
+  "wing-double": ["wing", "wing"],
+  "wing-attack": ["wing", "wing"],
+  "wing-active": ["wing", "wing"],
+  "wing-demon": ["wing", "wing"],
   "gold-rims": ["extras", "wheel"],
   stickers: ["extras", "door"],
   "sticker-full": ["extras", "side"],

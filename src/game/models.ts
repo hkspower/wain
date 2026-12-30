@@ -545,6 +545,8 @@ export function upgradeCarShells(group: THREE.Group, style: BodyStyle): void {
     (group.userData.refitCabin as ((g: THREE.BufferGeometry) => void) | undefined)?.(
       live.get("canopy") ?? bySlot.get("canopy")!.geometry
     );
+    // And a bought wing stands on the boot lid that is really there.
+    (group.userData.refitWing as (() => void) | undefined)?.();
   });
 }
 

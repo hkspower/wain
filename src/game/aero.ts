@@ -15,6 +15,9 @@
 // downforce a part delivers, against the same reference speed: the
 // wing trims flat at the speed its downforce figure is quoted at, not
 // at a second threshold invented here.
+//
+// The Active Air-Brake Wing in the shop (wingset.ts) is tilted by the same
+// solver and adds what `airbrake` says while it stands up.
 
 import { HANDLING as H } from "./handling";
 
@@ -44,4 +47,19 @@ export function solveWing(i: WingInput): number {
   const step = H.wingRate * i.dt;
   const d = target - i.angle;
   return i.angle + (d > step ? step : d < -step ? -step : d);
+}
+
+/**
+ * What the raised wing is worth as a brake, in m/s².
+ *
+ * `quoted` is the shop's figure: the braking it adds at downforceRefSpeed
+ * with the pedal to the floor. It is air, so it goes with the square of the
+ * speed like the downforce does, up to half as much again on the fastest
+ * cars, and it is worth nothing in a car park. Added beside the drag, not to
+ * the brakes: it asks nothing of the tyres.
+ */
+export function airbrake(quoted: number, brake: number, speed: number): number {
+  if (!(quoted > 0)) return 0;
+  const v = speed / H.downforceRefSpeed;
+  return quoted * Math.min(1, Math.max(0, brake)) * Math.min(1.5, v * v);
 }

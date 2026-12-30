@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import version  # noqa: E402
 
 version.require()
-ap = argparse.ArgumentParser(); ap.add_argument("--map", required=True); ap.add_argument("--labels", default=""); ap.add_argument("--out", required=True); ap.add_argument("--view", default="table"); ap.add_argument("--width", type=int, default=2560); ap.add_argument("--height", type=int, default=1440); ap.add_argument("--samples", type=int, default=96); ap.add_argument("--preview", action="store_true"); ap.add_argument("--region", default="", help="render only x0,y0,x1,y1 (fractions, y down), the rest black"); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("--map", required=True); ap.add_argument("--labels", default=""); ap.add_argument("--out", required=True); ap.add_argument("--view", default="table"); ap.add_argument("--width", type=int, default=2560); ap.add_argument("--height", type=int, default=1440); ap.add_argument("--samples", type=int, default=96); ap.add_argument("--preview", action="store_true"); a = ap.parse_args()
 if a.preview:
     a.width, a.height, a.samples = 960, 540, 40
 M = json.load(open(a.map)); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; rnd = np.random.default_rng(3); S = 10.0      # the tile is 10 units across
@@ -62,10 +62,6 @@ for k in range(1, 27, 2):      # nor just in front of one, where it would hide t
     CLEAR[k:] = np.maximum(CLEAR[k:], CLEAR[:-k]) if k == 1 else np.maximum(CLEAR[k:], BASE[:-k])
     BASE = CLEAR.copy() if k == 1 else BASE
 
-LOW = CLEAR.copy()      # and nothing tall stands further down in front of one either
-for k in range(4, 84, 4):
-    LOW[k:] = np.maximum(LOW[k:], CLEAR[:-k])
-
 
 def cube(V_, F_, x, y, w, d, z0, h):
     k = len(V_); V_ += [(x + i * w / 2, y + j * d / 2, z0 + q * h) for i in (-1, 1) for j in (-1, 1) for q in (0, 1)]; F_ += [tuple(k + i for i in f) for f in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3))]; return 5
@@ -76,7 +72,7 @@ for gx in np.arange(.3, S + .2, .235):
         x, y = gx + rnd.uniform(-.03, .03), gy + rnd.uniform(-.03, .03)
         if not inside(x, y) or not inside(x - .1, y) or np.hypot(P[:, 0] - x, P[:, 1] - y).min() < .23 or rnd.random() < .10 or CLEAR[min(511, max(0, int((1 - y / S) * 512))), min(511, max(0, int(x / S * 512)))] > 40:
             continue
-        c = math.hypot(x - 3.6, y - 1.5); w, d = rnd.uniform(.10, .17, 2); h = rnd.uniform(.05, .17) + (rnd.random() < .42) * max(0, 1.05 - c * .32) * rnd.uniform(.3, 1.0); h = min(h, .15) if LOW[min(511, max(0, int((1 - y / S) * 512))), min(511, max(0, int(x / S * 512)))] > 40 else h; m = int(rnd.integers(0, 3)); FI += [m] * cube(V, F, x, y, w, d, .10, h)
+        c = math.hypot(x - 3.6, y - 1.5); w, d = rnd.uniform(.10, .17, 2); h = rnd.uniform(.05, .17) + (rnd.random() < .42) * max(0, 1.05 - c * .32) * rnd.uniform(.3, 1.0); m = int(rnd.integers(0, 3)); FI += [m] * cube(V, F, x, y, w, d, .10, h)
         for q in range(int(h / .055)):
             if rnd.random() < .5:
                 LI += [int(rnd.random() < .22)] * cube(LV, LF, x, y, w * 1.012, d * rnd.uniform(.2, .75), .125 + q * .055, .014)
@@ -117,7 +113,4 @@ def area(loc, to, e, size, c, sy=None):
 area((-7, 12, 10), (5, 5, 0), 1500, 4, "#a9c8ff").visible_glossy = False; area((16, 8, 8), (5, 5, 0), 900, 3, "#ffc98a").visible_glossy = False; area((5, -6, 12), (5, 5, 0), 700, 7, "#dfe8ff", 3).visible_glossy = False
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; bg = next(x for x in w.node_tree.nodes if x.type == "BACKGROUND"); bg.inputs[0].default_value = (*lin("#141a2a"), 1); bg.inputs[1].default_value = .9
 e, t_, lens = ((4.75, -8.0, 11.6), (4.98, 4.62, 0), 53) if a.view == "table" else ((5, 5, 24), (5, 5.0001, 0), 60); c = bpy.data.cameras.new("c"); c.lens = lens; o = bpy.data.objects.new("c", c); sc.collection.objects.link(o); sc.camera = o; o.location = e; o.rotation_euler = (Vector(t_) - Vector(e)).to_track_quat("-Z", "Y").to_euler()
-r = sc.render; r.engine = "CYCLES"; cy = sc.cycles; cy.device = "CPU"; cy.samples = a.samples; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02; cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"; cy.max_bounces = 4; cy.sample_clamp_indirect = 5; sc.view_settings.view_transform = "ACES 1.3"; sc.view_settings.exposure = .3; r.resolution_x, r.resolution_y = a.width, a.height; r.image_settings.file_format = "PNG"
-if a.region:
-    x0, y0, x1, y1 = map(float, a.region.split(",")); r.use_border = True; r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0, x1, 1 - y1, 1 - y0
-r.filepath = os.path.abspath(a.out); t0 = time.time(); bpy.ops.render.render(write_still=True); print(f"[minimap] {a.width}x{a.height} in {time.time() - t0:.0f} s -> {a.out}", flush=True)
+r = sc.render; r.engine = "CYCLES"; cy = sc.cycles; cy.device = "CPU"; cy.samples = a.samples; cy.use_adaptive_sampling = True; cy.adaptive_threshold = .02; cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"; cy.max_bounces = 6; cy.sample_clamp_indirect = 5; sc.view_settings.view_transform = "ACES 1.3"; sc.view_settings.exposure = .3; r.resolution_x, r.resolution_y = a.width, a.height; r.image_settings.file_format = "PNG"; r.filepath = os.path.abspath(a.out); t0 = time.time(); bpy.ops.render.render(write_still=True); print(f"[minimap] {a.width}x{a.height} in {time.time() - t0:.0f} s -> {a.out}", flush=True)

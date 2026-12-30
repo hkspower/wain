@@ -77,12 +77,14 @@ const PERFORMANCE_CATS: Array<{ cat: string; label: string; short: string }> = [
   // the engine the tires get, so the two are read together.
   { cat: "diff", label: "DIFFERENTIAL · الدفرنس", short: "DIFF" },
   { cat: "chassis", label: "CHASSIS · الهيكل", short: "CHASSIS" },
+  { cat: "wing", label: "REAR WINGS · الأجنحة", short: "WINGS" },
   { cat: "extras", label: "EXTRAS & NOS · الإضافات", short: "EXTRAS" },
 ];
 const STYLE_CATS: Array<{ cat: string; label: string; short: string }> = [
   { cat: "paint", label: "PAINT · الصبغ", short: "PAINT" },
   { cat: "finish", label: "FINISH · اللمعة", short: "FINISH" },
   { cat: "carbon", label: "CARBON · الكاربون", short: "CARBON" },
+  { cat: "wingskin", label: "WING CARBON · كاربون الجناح", short: "WING CARBON" },
   { cat: "cover", label: "ENGINE COVER · غطاء المكينة", short: "COVER" },
   { cat: "lamps", label: "HEADLIGHTS · الشمعات", short: "LAMPS" },
   { cat: "grille", label: "GRILLE · الشبك", short: "GRILLE" },

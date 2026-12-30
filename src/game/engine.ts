@@ -28,7 +28,7 @@ import { BLOOM, BRIGHT_PASS_FRAG, HEAD_FLARE, SPARK, setFlareBack, sparkShower }
 import { solveTwoBone } from "./ik";
 import { solveSuspension, steerAngles } from "./suspension";
 import { lateralAccel, stepAttitude, type Attitude } from "./attitude";
-import { solveWing } from "./aero";
+import { airbrake, solveWing } from "./aero";
 import { newWeatherState, solveWeather, type WeatherState, type WeatherResult } from "./weather";
 import { BULBS, bulbColor, highBeamOf, kelvinColor, warmupOf } from "./bulbs";
 import { LOW_BEAM, bakeCookie, lampTargetY } from "./lowbeam";
@@ -2426,7 +2426,8 @@ export class GameEngine {
         stripes: this.tune.stripes,
       style: this.tune.bodyStyle,
       underglow: this.tune.glow ?? undefined,
-      spoiler: this.tune.spoiler,
+      wing: this.tune.wing,
+      wingForged: this.tune.wingForged,
       goldRims: this.tune.goldRims,
       rims: this.tune.rims,
       livery: this.tune.livery,
@@ -4513,7 +4514,6 @@ export class GameEngine {
         body: def.bodyColor,
         accent: def.accentColor,
         style: def.bodyStyle,
-        spoiler: def.bodyStyle === "gtr",
         underglow: def.accentColor,
         // Built as far as its class is built — arches, aero and all.
         // These are the cars you spend the game looking at from a metre
@@ -5199,7 +5199,8 @@ export class GameEngine {
         stripes: this.tune.stripes,
         style: this.tune.bodyStyle,
         underglow: this.tune.glow ?? undefined,
-        spoiler: this.tune.spoiler,
+        wing: this.tune.wing,
+        wingForged: this.tune.wingForged,
         goldRims: this.tune.goldRims,
         rims: this.tune.rims,
         livery: this.tune.livery,
@@ -6123,7 +6124,7 @@ export class GameEngine {
     const REV_RISE = 2.2;
     const REV_FALL = 1.4;
     const freeRev = IDLE_FRAC + this.throttle * (1 - IDLE_FRAC);
-    const flyTarget = freeRev + (gearRev - freeRev) * clutch;
+    const flyTarget = freeRev + (gearRev - freeRev) * (1 - clutch);
     if (shifting) {
       this.flyRev = gearRev;
     } else {
@@ -6355,7 +6356,10 @@ export class GameEngine {
     // coasting further than they should.
     this.updateTow();
     const drag = 0.0012 * p.speed * p.speed * this.tow.drag + 1.2;
-    p.speed = Math.max(0, p.speed + (accel - braking - drag * (this.throttle ? 0.35 : 1)) * dt);
+    // The wing that stands up under the brakes is air, not tyre: it is counted here, and nowhere
+    // the tyres' share is asked for.
+    const slowing = braking + airbrake(this.tune.airbrake, press, p.speed);
+    p.speed = Math.max(0, p.speed + (accel - slowing - drag * (this.throttle ? 0.35 : 1)) * dt);
     // The governor cuts fuel: nitrous and a tow can get you here faster,
     // but not past it.
     if (p.speed > limitMs) p.speed = limitMs;
@@ -6364,7 +6368,7 @@ export class GameEngine {
     // next frame's grip is where this frame's pedals put it.
     this.load = solveLoad(this.ls, {
       dt,
-      aLong: accel - braking - drag * (this.throttle ? 0.35 : 1),
+      aLong: accel - slowing - drag * (this.throttle ? 0.35 : 1),
       drive: this.tune.drive,
       throttle: this.throttle,
     });

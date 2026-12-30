@@ -63,7 +63,7 @@ for (const id of todo) {
     const stickerNumber = window.__grnShowroom.doorNumber(id);
     const colorsFor = (extra) => ({
       body: t.paint, accent: t.accent ?? 0x007a3d, stripes: t.stripes, style: t.bodyStyle,
-      underglow: t.glow ?? undefined, spoiler: t.spoiler, goldRims: t.goldRims, rims: t.rims,
+      underglow: t.glow ?? undefined, wing: t.wing, wingForged: t.wingForged, goldRims: t.goldRims, rims: t.rims,
       livery: t.livery, trike: t.trike, face: t.face, tyreSticker: t.tyreSticker,
       engineCover: t.engineCover ?? undefined, carbon: t.carbon, raceKit: t.raceKit, kit: t.kit,
       headlamps: t.headlamps, tint: t.tint, tintFilm: t.tintFilm, finish: t.finish,
