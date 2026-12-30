@@ -1,4 +1,4 @@
-// Demon Hunter, Demon Hunter's own body, measured on the car the game builds.
+// Demon Hunter, the Black Demon's own body, measured on the car the game builds.
 //
 //   npm run test:demonhunter      (no browser, no dev server)
 //

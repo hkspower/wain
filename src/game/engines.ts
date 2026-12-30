@@ -389,38 +389,6 @@ export function landingRev(e: EngineSpec, gear: number): number {
   return lands[g];
 }
 
-const GEAR_MEAN: Partial<Record<EngineId, number[]>> = {};
-/** Mean torqueShape over the revs an engine uses in a gear. */
-function gearMean(e: EngineSpec, gear: number): number {
-  const g = Math.min(Math.max(gear, 0), GEARS.length - 2);
-  const means = (GEAR_MEAN[e.id] ??= GEARS.slice(0, -1).map((_, i) => {
-    const land = landingRev(e, i);
-    if (land === 0) return 1;
-    const N = 128;
-    let sum = 0;
-    for (let k = 0; k < N; k++) sum += torqueShape(e, land + ((1 - land) * (k + 0.5)) / N);
-    return sum / N;
-  }));
-  return means[g];
-}
-
-/**
- * Torque in a gear, as a multiplier on the car's power, for the engine
- * fitted to a car that was built with `own`.
- *
- * torqueShape averages 1 across the whole dial. An engine that lands half
- * way up it is only ever in its strong half, and the car it was built for
- * was solved with that box (accel.ts), so there it reads as it is. Put the
- * same engine in another car and the box alone would be power: the 1.6
- * out-pulled the 5.7 at every speed in fifth. So a swap is held to what
- * the car's own engine averages in that gear. Where the push comes is the
- * engine's; how much of it there is stays with its powerMult.
- */
-export function torqueInGear(e: EngineSpec, gear: number, rev: number, own: EngineSpec = e): number {
-  const t = torqueShape(e, rev);
-  return e.id === own.id ? t : (t * gearMean(own, gear)) / gearMean(e, gear);
-}
-
 /** Crank speed at a point in the rev range. */
 export function rpmAt(e: EngineSpec, rev: number): number {
   return e.idleRpm + (e.redlineRpm - e.idleRpm) * Math.min(1, Math.max(0, rev));

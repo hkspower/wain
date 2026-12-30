@@ -34,10 +34,10 @@ mkdirSync(OUT, { recursive: true });
 // across is toward the car's own +x. ev: stops over the meter's night floor.
 // mate: another car on the road, `ahead` metres in front, in its own lane.
 const SHOTS = [
-  { name: "night", car: "black-demon", m: 2203, cam: [-6.0, 2.7, 0.85], look: [3.4, -1.1, 1.25], fov: 42, exposure: 0.98 },
+  { name: "night", car: "black-demon", m: 2203, cam: [-6.4, 2.9, 1.15], look: [3.2, -0.5, 0.95], fov: 44 },
   { name: "towers", car: "zeta-300-gtr", m: -150, cam: [-7.2, 2.6, 1.25], look: [9, -0.6, 2.6], fov: 46 },
-  { name: "towersday", car: "zeta-300-gtr", m: -150, cam: [-7.2, 2.6, 1.25], look: [9, -0.6, 2.6], fov: 46, hour: 16.5, exposure: 1.0 },
-  { name: "rain", car: "black-demon", m: 1281, cam: [6.6, 2.7, 0.75], look: [-0.6, 0, 0.55], fov: 40, wx: "downpour", exposure: 0.65 },
+  { name: "towersday", car: "zeta-300-gtr", m: -150, cam: [-7.2, 2.6, 1.25], look: [9, -0.6, 2.6], fov: 46, hour: 16.5 },
+  { name: "rain", car: "black-demon", m: 1300, cam: [6.6, 2.7, 0.75], look: [-0.6, 0, 0.55], fov: 40, wx: "downpour" },
   { name: "city", car: "kaiju-r", m: 587, cam: [-6.2, -2.9, 1.05], look: [4, 0.8, 1.7], fov: 48 },
   { name: "coast", car: "falcon-720", m: 1300, cam: [5.6, -3.4, 0.95], look: [-0.8, 0.3, 0.6], fov: 42 },
   { name: "love", car: "sharq-hatch", m: 6155, cam: [-6.0, 2.6, 1.2], look: [6, -0.8, 1.7], fov: 46 },
@@ -54,7 +54,7 @@ const browser = await chromium.launch({
   executablePath: exe,
   args: ["--use-gl=angle", "--enable-webgl", "--no-sandbox", "--disable-dev-shm-usage", "--force-color-profile=srgb"],
 });
-const page = await browser.newPage({ viewport: { width: 480, height: 270 } }); // small until the world is built
+const page = await browser.newPage({ viewport: { width: W, height: H } });
 page.setDefaultTimeout(300000);
 page.on("pageerror", (e) => console.log("PAGEERROR:", e.message.slice(0, 200)));
 // A build made for the live site asks it for its models. They are answered from BASE instead, so a
@@ -86,18 +86,6 @@ for (let i = 0; i < 12; i++) {
   if (await page.waitForFunction(() => !!window.__grnEngine && !!window.__grnThree, null, { timeout: 20000 }).then(() => true, () => false)) break;
 }
 await page.waitForFunction(() => ["road", "cityBlocks", "street-columns", "palm-trunks"].every((n) => !!window.__grnEngine.scene?.getObjectByName(n)));
-
-// The world is built, so the game's own frame loop stops here. It went on drawing full-size frames
-// behind every staging step, paused or not, and on a software renderer that was nine tenths of the
-// time. From here on nothing is drawn but what this script asks for.
-await page.evaluate(async () => {
-  const count = () => { let n = 0; window.__grnEngine.scene.traverse((o) => { if (o.isMesh) n++; }); return n; };
-  let last = -1, still = 0;
-  for (let i = 0; i < 60 && still < 4; i++) { const n = count(); still = n === last ? still + 1 : 0; last = n; await new Promise((r) => setTimeout(r, 700)); }
-  window.requestAnimationFrame = () => 0;
-});
-await page.setViewportSize({ width: W, height: H });
-await page.evaluate(() => window.__grnEngine.resize());
 
 let wearing = "";
 for (const shot of list) {
@@ -138,7 +126,7 @@ for (const shot of list) {
       if (s.mate) { e.rival.s = e.track.wrap(e.player.s + s.mate.ahead); e.rival.lat = e.rival.targetLat = s.mate.lat; e.rival.speed = 25; }
       else { e.rival.s = f; e.rival.speed = 0; }
     };
-    const v = s.drift ? 38 : 25, N = s.drift ? 150 : 24;
+    const v = s.drift ? 38 : 25, N = s.drift ? 200 : 80;
     Object.assign(e, { heading: 0, steerSmooth: 0, slipVel: 0, driftYaw: 0, roll: 0, rollVel: 0, pitch: 0, pitchVel: 0 });
     if (s.drift && window.__grnDriftModel) Object.assign(e.ds, window.__grnDriftModel.newDriftState());
     e.touch.drift = !!s.drift;
@@ -161,10 +149,8 @@ for (const shot of list) {
     e.updateBeamVisibility();
     // The paint's reflections are of where the car stands now, not of where the last picture was.
     if (e.renderProbe) { while (e.probeFace !== 0) e.renderProbe(); for (let i = 0; i < 6; i++) e.renderProbe(); }
-    // The meter adapts a step a frame and a frame here is seconds, so the exposure it settles at is
-    // set outright: its night floor lifted by a third of a stop, or the game's own daylight setting.
-    e.setExposure(0, false); e.setManualExposure(s.exposure ?? 0.78);
-    for (let i = 0; i < 3; i++) e.composer.render();
+    // The meter adapts a step a frame, so it is given the frames to get there.
+    for (let i = 0; i < 40; i++) { e.composer.render(); if (i % 8 === 0) await new Promise((g) => setTimeout(g, 0)); }
     const p = e.track.pointAt(at, new V()), side = e.track.sideAt(at, new V());
     return { png: e.renderer.domElement.toDataURL("image/png"), car: s.car, mate: s.mate ? e.rival?.def.carId : undefined,
       size: e.renderer.getDrawingBufferSize(new T.Vector2()).toArray(), yaw: +e.driftYaw.toFixed(2),

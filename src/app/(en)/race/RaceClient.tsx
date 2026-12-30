@@ -4,6 +4,7 @@ import { assetUrl } from "@/game/cdn";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { DriverCard, GameEngine, HudData, RaceResult } from "@/game/engine";
 import { playSfx, preloadSfx, setSfxVolume } from "@/game/sfx";
+import { useMenuSounds } from "./useMenuSounds";
 import Results from "./Results";
 import Onboarding, { CoachHint, CoachState, hasOnboarded } from "./Onboarding";
 import { ICONS, IconFlash, IconCrown, IconGear, IconFlagKW, IconChat, IconPaint, IconDriver, type IconName } from "./Icons";
@@ -13,11 +14,9 @@ import KuwaitClock from "./KuwaitClock";
 import RoadMapView from "./RoadMapView";
 import type { RoadMap } from "@/game/roadmap";
 import { RIVALS, RivalDef, rivalCar } from "@/game/rivals";
-import { MINI_RIVAL, MiniMap, drawMiniMap } from "./MiniMap";
-import { NosBottle, NosRush, RaceStrip, paintNos, paintPips, paintStrip, type NosRefs, type RaceStripRefs } from "./RaceHud";
 import { HubClient, DuelInvite, loadProfile, saveProfile, formatLap, DEFAULT_HUB_URL, HUB_CONFIGURED } from "@/game/net";
 import { RACE_DISTANCES, distanceById } from "@/game/distances";
-import { kuwaitTime, racingOpenNow } from "@/game/clock";
+import { kuwaitTime, racingOpenNow, RACE_OPEN_H, RACE_CLOSE_H } from "@/game/clock";
 import { QUESTS, questDone, loadProgress as loadRunProgress } from "@/game/quests";
 import { cleanHandle, rollHandle } from "@/game/handles";
 import {
@@ -172,6 +171,112 @@ function tachArc(from: number, to: number, radius: number): string {
   return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${radius} ${radius} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
 }
 
+/**
+ * The GAME's clock, as a 24-hour dial: midnight at the top, noon at the
+ * bottom, one turn a day — the hour the sky is showing, not the real
+ * time in Kuwait (that is KuwaitClock, top right, and the two are kept
+ * looking different on purpose).
+ *
+ * Twenty-four hours, not twelve, because the fact this clock exists to
+ * show is WHERE IN THE DAY you are relative to the racing window, and a
+ * twelve-hour dial puts 03:00 and 15:00 on the same spot. The window,
+ * midnight to 05:50, is an arc on the rim: lit sodium while racing is
+ * open, dim while the road is only rolling. The hour hand points into it
+ * or away from it, which is readable from the corner of the eye; a
+ * minute hand turns once an hour for the finer read.
+ */
+function gameDialArc(fromH: number, toH: number, r: number): string {
+  const pt = (h: number) => {
+    const a = (h / 24) * Math.PI * 2;
+    return [Math.round(Math.sin(a) * r * 1000) / 1000, Math.round(-Math.cos(a) * r * 1000) / 1000];
+  };
+  const [x0, y0] = pt(fromH);
+  const [x1, y1] = pt(toH);
+  const large = toH - fromH > 12 ? 1 : 0;
+  return `M ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1}`;
+}
+function GameClockDial({
+  hourRef,
+  minRef,
+  windowRef,
+}: {
+  hourRef: React.RefObject<SVGGElement | null>;
+  minRef: React.RefObject<SVGGElement | null>;
+  windowRef: React.RefObject<SVGPathElement | null>;
+}) {
+  const ticks = [];
+  for (let h = 0; h < 24; h++) {
+    const a = (h / 24) * Math.PI * 2;
+    const major = h % 6 === 0;
+    const r0 = major ? 23 : 26.5;
+    ticks.push(
+      <line
+        key={h}
+        x1={Math.round(Math.sin(a) * r0 * 1000) / 1000}
+        y1={Math.round(-Math.cos(a) * r0 * 1000) / 1000}
+        x2={Math.round(Math.sin(a) * 29.5 * 1000) / 1000}
+        y2={Math.round(-Math.cos(a) * 29.5 * 1000) / 1000}
+        stroke="currentColor"
+        strokeWidth={major ? 2.2 : 1}
+        strokeLinecap="round"
+        opacity={major ? 0.9 : 0.4}
+      />
+    );
+  }
+  return (
+    <svg
+      data-testid="game-clock"
+      viewBox="-36 -36 72 72"
+      className="size-[46px] shrink-0 text-white"
+      aria-hidden="true"
+    >
+      <circle r="33" fill="rgba(6,8,11,0.6)" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
+      {/* The racing window on the rim. */}
+      <path
+        ref={windowRef}
+        d={gameDialArc(RACE_OPEN_H, RACE_CLOSE_H, 31.5)}
+        fill="none"
+        stroke="#f5a524"
+        strokeWidth="3.4"
+        strokeLinecap="butt"
+        opacity="0.35"
+      />
+      {ticks}
+      {/* The four cardinal hours, so a 24-hour dial is never misread as
+          a twelve-hour one: 0 at the top, 12 at the bottom. */}
+      {[
+        [0, "0"],
+        [6, "6"],
+        [12, "12"],
+        [18, "18"],
+      ].map(([h, label]) => {
+        const a = ((h as number) / 24) * Math.PI * 2;
+        return (
+          <text
+            key={h}
+            x={Math.round(Math.sin(a) * 15.5 * 1000) / 1000}
+            y={Math.round(-Math.cos(a) * 15.5 * 1000) / 1000 + 3}
+            textAnchor="middle"
+            fontFamily="var(--font-display)"
+            fontSize="8.5"
+            fontWeight="700"
+            fill="rgba(255,255,255,0.7)"
+          >
+            {label}
+          </text>
+        );
+      })}
+      <g ref={minRef}>
+        <line x1="0" y1="3" x2="0" y2="-25" stroke="rgba(255,255,255,0.75)" strokeWidth="1.3" strokeLinecap="round" />
+      </g>
+      <g ref={hourRef}>
+        <line x1="0" y1="4" x2="0" y2="-19" stroke="#f5a524" strokeWidth="3.4" strokeLinecap="round" />
+      </g>
+      <circle r="2.6" fill="#f5a524" />
+    </svg>
+  );
+}
+
 /** An arc outside the bezel, in degrees clockwise from the top: the side
  *  gauges start at their bottom end, so the fill grows upward. */
 function sideArc(fromDeg: number, toDeg: number, radius: number): string {
@@ -202,10 +307,10 @@ function shiftLedsLit(frac: number): number {
   return Math.min(SHIFT_LEDS, 1 + Math.floor((frac - SHIFT_LED_FROM) / step + 1e-6));
 }
 
-/* The fuel arc: 50 degrees, outside the bezel on the lower left flank,
- * where the rev scale leaves the dial's rim free. Nitrous is a bottle of
- * its own beside the dial (RaceHud.tsx). */
+/* The fuel and NOS arcs: 50 degrees each, outside the bezel on the two
+ * lower flanks, where the rev scale leaves the dial's rim free. */
 const FUEL_ARC = sideArc(202, 252, 51.2);
+const NOS_ARC = sideArc(158, 108, 51.2);
 
 function SideGauge({
   kind,
@@ -295,7 +400,11 @@ function RevCounter({
   ledsRef,
   fuelTrackRef,
   fuelRef,
+  nosArcRef,
+  nosTrackRef,
+  nosRef,
   fuelLabelRef,
+  nosPctRef,
   speedUnit,
 }: {
   needleRef: React.RefObject<SVGGElement | null>;
@@ -311,7 +420,11 @@ function RevCounter({
   ledsRef: React.RefObject<SVGGElement | null>;
   fuelTrackRef: React.RefObject<SVGGElement | null>;
   fuelRef: React.RefObject<SVGPathElement | null>;
+  nosArcRef: React.RefObject<SVGGElement | null>;
+  nosTrackRef: React.RefObject<SVGGElement | null>;
+  nosRef: React.RefObject<SVGPathElement | null>;
   fuelLabelRef: React.RefObject<SVGTextElement | null>;
+  nosPctRef: React.RefObject<SVGTextElement | null>;
   speedUnit: SpeedUnit;
 }) {
   // Sized by --tach-size (globals.css), not a prop: it follows the
@@ -509,6 +622,8 @@ function RevCounter({
         </g>
         <SideGauge kind="fuel" d={FUEL_ARC} trackRef={fuelTrackRef} fillRef={fuelRef}
           readoutRef={fuelLabelRef} readout="— L" state="ok" />
+        <SideGauge kind="nos" d={NOS_ARC} trackRef={nosTrackRef} fillRef={nosRef} wrapRef={nosArcRef}
+          readoutRef={nosPctRef} readout="100%" state="charged" />
 
         {/* The needle. Tapered, with the counterweight tail a real one
             carries past the hub to balance it — leave that off and the
@@ -538,20 +653,20 @@ function RevCounter({
           26 radius, and a stack centred on the hub put the speed's top
           edge into the 4, 5 and 6. The hub is not the stack's centre on
           a real cluster either — the digits sit in the dish under it. */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ paddingTop: "5.5cqw" }}>
+      <div className="absolute inset-0 flex flex-col items-center justify-center" style={{ paddingTop: "7cqw" }}>
         <span
           ref={speedRef}
           className="grn-display block italic leading-[0.78] tabular-nums text-[#e9edf1] [text-shadow:0_0_14px_rgba(56,201,238,0.25),0_3px_12px_rgba(0,0,0,0.9)]"
-          style={{ fontSize: "23cqw" }}
+          style={{ fontSize: "18.5cqw" }}
         >
           0
         </span>
-        <span className="grn-label text-white/80" style={{ fontSize: "4.8cqw", marginTop: "0.4cqw" }}>
+        <span className="grn-label text-white/74" style={{ fontSize: "4.6cqw", marginTop: "0.6cqw" }}>
           {speedUnit === "mph" ? "mph" : "km/h"}
         </span>
         <span
           className="flex items-center justify-center gap-[0.45em]"
-          style={{ marginTop: "1.1cqw" }}
+          style={{ marginTop: "1.6cqw" }}
         >
           {/* tabular-nums, like the speed above it. Without it this was
               the worst-behaved thing on the HUD: measured, the gear's box
@@ -671,6 +786,39 @@ function Flag({ code }: { code?: string }) {
     return <IconFlagKW size={13} className="inline-block align-[-0.1em]" />;
   }
   return <>{code}</>;
+}
+
+/** The two roads' colours. The same pair RoadMapView uses — a corner map
+ *  and a full map that disagree about which road is which are two maps. */
+const MAP_LEG_COLOR = ["#f59e0b", "#f5f5f5"];
+
+/** The box the loop and its start and pump marks fill, in map units. Memoised
+ *  per path, because the minimap asks every frame and the path never changes. */
+const miniFitMemo = new WeakMap<object, { x0: number; y0: number; w: number; h: number }>();
+function miniFit(
+  path: Array<[number, number]>,
+  marks: Array<{ x: number; y: number }>
+): { x0: number; y0: number; w: number; h: number } {
+  const hit = miniFitMemo.get(path);
+  if (hit && hit.w > 0) return hit;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of path) {
+    if (x < x0) x0 = x;
+    if (y < y0) y0 = y;
+    if (x > x1) x1 = x;
+    if (y > y1) y1 = y;
+  }
+  for (const m of marks) {
+    if (m.x < x0) x0 = m.x;
+    if (m.y < y0) y0 = m.y;
+    if (m.x > x1) x1 = m.x;
+    if (m.y > y1) y1 = m.y;
+  }
+  if (!Number.isFinite(x0)) return { x0: 0, y0: 0, w: 1, h: 1 };
+  const pad = 0.03;
+  const out = { x0: x0 - pad, y0: y0 - pad, w: Math.max(1e-6, x1 - x0 + 2 * pad), h: Math.max(1e-6, y1 - y0 + 2 * pad) };
+  miniFitMemo.set(path, out);
+  return out;
 }
 
 /**
@@ -813,11 +961,12 @@ function raceCut(): { w: number; h: number } | null {
   }, [raceBox !== null]);
   const mapRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
-  // The corner map's own: the road model without a render, the pump distance, and the
-  // heading and view it last drew.
-  const roadMapRef = useRef<RoadMap | null>(null);
-  const miniPumpRef = useRef<HTMLSpanElement | null>(null);
-  const miniTurn = useRef({ a: 0, r: 0, ready: false });
+  const mapPathRef = useRef<Array<[number, number]>>([]);
+  /** The same legs and marks the full map draws. The corner map had the
+   *  outline and nothing else: two roads in one colour, no start line, no
+   *  pump, and a dot for a car that is pointing somewhere. */
+  const mapLegsRef = useRef<Array<{ from: number; to: number }>>([]);
+  const mapMarksRef = useRef<Array<{ x: number; y: number; kind: string }>>([]);
   /** The whole road, built once by the engine. Null until it starts. */
   const [roadMap, setRoadMap] = useState<RoadMap | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
@@ -842,20 +991,37 @@ function raceCut(): { w: number; h: number } | null {
     };
   }, [mapPeek]);
 
+  // The corner minimap. On a touch screen it sits under the Kuwait clock, out of the
+  // control pad's way; on a keyboard it stays in the bottom-right stack.
+  const minimapButton = (
+            <button
+              onPointerDown={() => {
+                if (!roadMap) return;
+                cancelMapPeek();
+                mapPeekTimer.current = window.setTimeout(() => {
+                  mapPeekTimer.current = null;
+                  setMapPeek(true);
+                }, 250);
+              }}
+              onPointerUp={cancelMapPeek}
+              onPointerLeave={cancelMapPeek}
+              onPointerCancel={cancelMapPeek}
+              onClick={() => setMapOpen(true)}
+              disabled={!roadMap}
+              title="Open the full map"
+              aria-label="Open the full map"
+              className="pointer-events-auto grn-panel relative p-1 transition hover:border-white/35 disabled:opacity-60"
+            >
+              <canvas ref={mapRef} width={320} height={320} className="size-[116px]" />
+              <span className="grn-label absolute inset-x-0 bottom-1 text-center text-2xs text-white/85">
+                tap to open
+              </span>
+            </button>
+  );
   /** The per-frame half of the map, kept on a ref rather than in state:
    *  the full map redraws at the display's rate and a setState per frame
    *  would re-render the overlay with it. */
   const hudMapRef = useRef<HudData["map"] | null>(null);
-  // The strip's and the bottle's parts, each a bundle made once.
-  const stripRefs = useRef<RaceStripRefs>({
-    root: { current: null }, place: { current: null }, you: { current: null }, them: { current: null },
-    nameAr: { current: null }, nameEn: { current: null }, gap: { current: null }, left: { current: null },
-    youDot: { current: null }, themDot: { current: null }, rail: { current: null },
-  });
-  const nosRefs = useRef<NosRefs>({
-    wrap: { current: null }, track: { current: null }, fill: { current: null }, readout: { current: null },
-    rush: { current: null }, button: { current: null }, dry: { current: false },
-  });
 
   const speedRef = useRef<HTMLSpanElement>(null);
   const gearRef = useRef<HTMLSpanElement>(null);
@@ -900,8 +1066,16 @@ function raceCut(): { w: number; h: number } | null {
   const roadRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLDivElement>(null);
   const rivalInfoRef = useRef<HTMLDivElement>(null);
+  const battleRef = useRef<HTMLDivElement>(null);
+  const playerBarRef = useRef<HTMLDivElement>(null);
+  const rivalBarRef = useRef<HTMLDivElement>(null);
+  const battleNameRef = useRef<HTMLDivElement>(null);
+  const raceLeftRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const clockRef = useRef<HTMLDivElement>(null);
+  const gameHourRef = useRef<SVGGElement>(null);
+  const gameMinRef = useRef<SVGGElement>(null);
+  const gameWindowRef = useRef<SVGPathElement>(null);
   const flashRef = useRef<HTMLDivElement>(null);
   /** The title block: the strapline is tracked to the wordmark's width
    *  at render time — see the effect by lockStrapline(). */
@@ -1135,6 +1309,10 @@ function raceCut(): { w: number; h: number } | null {
   const boostRef = useRef<HTMLDivElement>(null);
   const towWrapRef = useRef<HTMLDivElement>(null);
   const towRef = useRef<HTMLDivElement>(null);
+  const nosArcRef = useRef<SVGGElement>(null);
+  const nosRef = useRef<SVGPathElement>(null);
+  const nosTrackRef = useRef<SVGGElement>(null);
+  const nosPctRef = useRef<SVGTextElement>(null);
   const fuelTrackRef = useRef<SVGGElement>(null);
   const fuelRef = useRef<SVGPathElement>(null);
   const meterPanelRef = useRef<HTMLDivElement>(null);
@@ -1413,12 +1591,122 @@ function raceCut(): { w: number; h: number } | null {
   const resultTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const drawMap = useCallback((d: HudData) => {
-    const map = roadMapRef.current;
-    if (!mapRef.current || !d.map || !map) return;
-    drawMiniMap(mapRef.current, map, d.map, d.speedKmh, document.documentElement.dataset.cvd === "1" ? "#4fb0ff" : MINI_RIVAL, miniTurn.current);
-    if (miniPumpRef.current) {
-      const t = metresLabel(d.map.toPump);
-      if (miniPumpRef.current.textContent !== t) miniPumpRef.current.textContent = t;
+    const canvas = mapRef.current;
+    if (!canvas || !d.map) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    // The route is drawn INSIDE the panel, not across it.
+    //
+    // It used to be laid straight onto 0..1 of the buffer, so the loop
+    // ran off all four edges and the caption underneath it crossed the
+    // road at the bottom of the box — the line and the words fighting
+    // over the same pixels, which is the whole reason the map read as
+    // unfinished. Reserving a margin, and more of it at the foot where
+    // the caption sits, costs a few per cent of the route and buys a
+    // gadget that looks made rather than dumped.
+    const PAD = 0.1;
+    const FOOT = 0.2; // room for "tap to open"
+    // The loop is fitted into the panel by its own bounds and ONE scale on both
+    // axes. Mapping the unit square onto a box that is not square squashed the
+    // road: the loop read as an oval where it is a round lap.
+    const fit = miniFit(mapPathRef.current, mapMarksRef.current);
+    const left = PAD * w;
+    const right = (1 - PAD) * w;
+    const top = PAD * h;
+    const bottom = (1 - FOOT) * h - 0.02 * h;
+    const sc = Math.min((right - left) / fit.w, (bottom - top) / fit.h);
+    const ox = left + (right - left - fit.w * sc) / 2 - fit.x0 * sc;
+    const oy = top + (bottom - top - fit.h * sc) / 2 - fit.y0 * sc;
+    const X = (x: number) => ox + x * sc;
+    const Y = (y: number) => oy + y * sc;
+    // The same two roads, in the same two colours the full map uses.
+    //
+    // This drew one closed stroke in one colour, which is the shape of
+    // the lap and nothing else about it. The corniche and the ring are
+    // different roads with different names on the signs, and the corner
+    // map is the one a driver actually looks at — telling them apart at
+    // a glance is the single most useful thing a map of a two-road lap
+    // can do, and the full map has been doing it while the minimap next
+    // to it said the road was one thing.
+    //
+    // A road, not a wire: a dark casing with a lit core on top of it is
+    // how every map in the world draws one, and it is what stops the
+    // line disappearing wherever the panel behind it happens to be pale.
+    // Marks scale with the buffer, which is outsized vs the CSS box —
+    // hardcoded pixel widths would come out hairline-thin.
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    const legs = mapLegsRef.current.length
+      ? mapLegsRef.current
+      : [{ from: 0, to: mapPathRef.current.length - 1 }];
+    const legStroke = (from: number, to: number) => {
+      ctx.beginPath();
+      for (let k = from; k <= to && k < mapPathRef.current.length; k++) {
+        const [x, y] = mapPathRef.current[k];
+        if (k === from) ctx.moveTo(X(x), Y(y));
+        else ctx.lineTo(X(x), Y(y));
+      }
+    };
+    for (let i = 0; i < legs.length; i++) {
+      legStroke(legs[i].from, legs[i].to);
+      ctx.strokeStyle = "rgba(0,0,0,0.55)";
+      ctx.lineWidth = w / 34;
+      ctx.stroke();
+    }
+    for (let i = 0; i < legs.length; i++) {
+      legStroke(legs[i].from, legs[i].to);
+      ctx.strokeStyle = MAP_LEG_COLOR[i % MAP_LEG_COLOR.length];
+      ctx.lineWidth = w / 75;
+      ctx.stroke();
+    }
+
+    // Markers get a casing too, for the same reason: a bare dot on a
+    // pale stretch of route is a dot you have to hunt for.
+    const mark = (x: number, y: number, fill: string, r: number) => {
+      ctx.beginPath();
+      ctx.arc(X(x), Y(y), r * w, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = w / 90;
+      ctx.strokeStyle = "rgba(6,7,9,0.9)";
+      ctx.stroke();
+    };
+    // The start line and every pump, which the tank makes the one piece
+    // of routing this game needs.
+    for (const mk of mapMarksRef.current) {
+      mark(mk.x, mk.y, mk.kind === "station" ? "#f59e0b" : "#f5f5f5", 0.02);
+    }
+    if (d.map.rx >= 0) mark(d.map.rx, d.map.ry, "#ef4444", 0.028);
+    // You: an arrow, pointing the way the car is pointing.
+    //
+    // The engine has computed `facing` in map space every frame since
+    // the map was written and nothing drew it. A dot on a loop cannot
+    // tell you which way round you are going, which is the first
+    // question anybody asks of a map of a circuit — and the projection
+    // is a rigid scale, so the road's tangent IS the map's tangent and
+    // the arrow needs no correction.
+    {
+      const cx = X(d.map.px);
+      const cy = Y(d.map.py);
+      const r = w * 0.05;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(d.map.facing);
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.lineTo(-r * 0.62, r * 0.6);
+      ctx.lineTo(-r * 0.3, 0);
+      ctx.lineTo(-r * 0.62, -r * 0.6);
+      ctx.closePath();
+      ctx.fillStyle = "#eaf6ff";
+      ctx.fill();
+      ctx.lineWidth = w / 90;
+      ctx.strokeStyle = "rgba(6,7,9,0.9)";
+      ctx.stroke();
+      ctx.restore();
     }
   }, []);
 
@@ -1687,8 +1975,19 @@ function raceCut(): { w: number; h: number } | null {
         }
       }
       if (progressRef.current)
-        paintPips(progressRef.current, d.defeated, d.total);
+        progressRef.current.textContent = `Rivals beaten: ${d.defeated} / ${d.total}`;
 
+      // The analogue game clock beside it. Transforms only; the dial
+      // itself never re-renders.
+      {
+        const hh = ((d.hour % 24) + 24) % 24;
+        gameHourRef.current?.setAttribute("transform", `rotate(${((hh / 24) * 360).toFixed(2)})`);
+        gameMinRef.current?.setAttribute("transform", `rotate(${(((hh % 1) * 360)).toFixed(2)})`);
+        if (gameWindowRef.current) {
+          const o = d.racingOpen ? "1" : "0.35";
+          if (gameWindowRef.current.getAttribute("opacity") !== o) gameWindowRef.current.setAttribute("opacity", o);
+        }
+      }
       if (clockRef.current) {
         const [time, state] = clockRef.current.children as unknown as HTMLElement[];
         const h = Math.floor(d.hour);
@@ -1699,7 +1998,7 @@ function raceCut(): { w: number; h: number } | null {
           const label = d.racingOpen ? "RACING" : "ROLLING";
           if (state.textContent !== label) {
             state.textContent = label;
-            state.className = `rounded-sm px-1.5 py-px text-xs ${
+            state.className = `rounded-sm px-1.5 py-px text-2xs ${
               d.racingOpen
                 ? "bg-sodium-500/25 text-sodium-400"
                 : "bg-white/10 text-white/55"
@@ -1709,13 +2008,12 @@ function raceCut(): { w: number; h: number } | null {
       }
 
       if (rivalInfoRef.current) {
-        if (d.battle === null && !d.duel && d.rivalDist !== null) {
+        if (d.battle === null && d.rivalDist !== null) {
           const dist = Math.round(d.rivalDist);
           rivalInfoRef.current.textContent =
             dist >= 0
               ? `Rival ${metresLabel(dist)} ahead`
               : `Rival ${metresLabel(-dist)} behind`;
-          rivalInfoRef.current.dataset.way = dist >= 0 ? "ahead" : "behind";
           rivalInfoRef.current.style.opacity = "1";
         } else {
           rivalInfoRef.current.style.opacity = "0";
@@ -1800,30 +2098,17 @@ function raceCut(): { w: number; h: number } | null {
         return n;
       });
 
-      // The race strip: a duel and a rival battle draw the same instrument.
-      // Both distances arrive as "how far ahead the OTHER car is".
-      paintStrip(
-        stripRefs.current,
-        d.duel
-          ? { mode: "duel", you: d.duel.you, them: d.duel.them, nameAr: "", nameEn: d.duel.opponent, ahead: -d.duel.gap, done: 0.5, lenM: 400, leftKm: null }
-          : d.battle
-            ? {
-                mode: "race",
-                you: d.battle.playerSp,
-                them: d.battle.rivalSp,
-                nameAr: d.battle.rivalArabic,
-                nameEn: d.battle.rivalName,
-                ahead: d.rivalDist === null ? null : -d.rivalDist,
-                done: d.battle.raceKm > 0 ? 1 - d.battle.leftKm / d.battle.raceKm : 0,
-                lenM: d.battle.raceKm * 1000,
-                leftKm: d.battle.leftKm,
-              }
-            : null,
-        metresLabel,
-      );
-      if (rootRef.current) {
-        const race = d.duel || d.battle ? "on" : "off";
-        if (rootRef.current.dataset.race !== race) rootRef.current.dataset.race = race;
+      // A live duel drives the same SP bars as a rival battle
+      if (d.duel && battleRef.current) {
+        battleRef.current.style.opacity = "1";
+        if (playerBarRef.current) playerBarRef.current.style.width = `${d.duel.you}%`;
+        if (rivalBarRef.current) rivalBarRef.current.style.width = `${d.duel.them}%`;
+        if (battleNameRef.current)
+          battleNameRef.current.textContent = `DUEL · ${d.duel.opponent} · ${
+            d.duel.gap >= 0
+              ? `${metresLabel(d.duel.gap)} ahead`
+              : `${metresLabel(-d.duel.gap)} behind`
+          }`;
       }
 
       // The run in front of you, while there is somebody to do it with.
@@ -1863,12 +2148,30 @@ function raceCut(): { w: number; h: number } | null {
         boostWrapRef.current.style.display = d.boost === null ? "none" : "flex";
       if (boostRef.current && d.boost !== null)
         boostRef.current.style.width = `${Math.round(d.boost * 100)}%`;
+      if (nosArcRef.current) nosArcRef.current.style.display = d.nos === null ? "none" : "";
       // The panel under the dial carries only the bars that come and go;
       // with none of them up it is not there at all.
       if (meterPanelRef.current)
         meterPanelRef.current.style.display =
           d.tow > 0.1 || d.boost !== null || d.pump !== null ? "" : "none";
-      paintNos(nosRefs.current, d.nos);
+      if (d.nos !== null) {
+        const pct = Math.round(d.nos.charge * 100);
+        // Sub-1% is not "0%" while the bottle can still fire, and it is
+        // not "1%" once it cannot: the readout and the colour have to
+        // agree with the button, not with each other.
+        if (nosRef.current)
+          nosRef.current.style.strokeDashoffset = (1 - Math.min(1, Math.max(0, d.nos.charge))).toFixed(4);
+        if (nosTrackRef.current)
+          nosTrackRef.current.dataset.state = d.nos.firing
+            ? "firing"
+            : d.nos.ready
+              ? "charged"
+              : "spent";
+        if (nosPctRef.current) {
+          const label = d.nos.ready ? `${Math.max(1, pct)}%` : "EMPTY";
+          if (nosPctRef.current.textContent !== label) nosPctRef.current.textContent = label;
+        }
+      }
 
       // Fuel. Litres, not a percentage: a quarter of a tank means
       // something different in the pickup and the hatchback, and the
@@ -1909,6 +2212,32 @@ function raceCut(): { w: number; h: number } | null {
         }
       }
 
+      if (battleRef.current && !d.duel) {
+        battleRef.current.style.opacity = d.battle ? "1" : "0";
+        if (d.battle) {
+          if (playerBarRef.current) playerBarRef.current.style.width = `${d.battle.playerSp}%`;
+          if (rivalBarRef.current) rivalBarRef.current.style.width = `${d.battle.rivalSp}%`;
+          if (battleNameRef.current)
+            battleNameRef.current.textContent = `${d.battle.rivalName} ${d.battle.rivalArabic} · ${d.battle.rivalCrew}`;
+          // How much of the race is left.
+          //
+          // The SP bars say who is winning; this says how long they have
+          // to keep it up. Without it the race simply stops one day, and
+          // a race that ends for a reason the player was never shown
+          // reads as a bug rather than as a finish line.
+          //
+          // Whole metres under a kilometre, one decimal above: "300 m"
+          // is a number you can act on and "0.3 km" is not.
+          if (raceLeftRef.current) {
+            const left = d.battle.leftKm;
+            raceLeftRef.current.textContent =
+              left < 1 ? `${Math.round(left * 1000)} m left` : `${left.toFixed(1)} km left`;
+            // The last half kilometre is the part that decides it.
+            raceLeftRef.current.style.color =
+              left < 0.5 ? "var(--color-sodium-400)" : "rgba(255,255,255,0.6)";
+          }
+        }
+      }
       coachRef.current = {
         speedKmh: d.speedKmh,
         rivalDist: d.rivalDist ?? 0,
@@ -2113,9 +2442,15 @@ function raceCut(): { w: number; h: number } | null {
           challengeTimer.current = setTimeout(() => setChallenge(null), accepted ? 1200 : 2600);
         },
       }, Number.isFinite(startS) ? { startS } : undefined);
-      roadMapRef.current = engine.getRoadMap();
-      miniTurn.current.ready = false;
-      setRoadMap(roadMapRef.current);
+      mapPathRef.current = engine.getMapPath();
+      {
+        const rm = engine.getRoadMap();
+        mapLegsRef.current = rm.legs.map((l) => ({ from: l.from, to: l.to }));
+        mapMarksRef.current = rm.markers
+          .filter((m) => m.kind === "start" || m.kind === "station")
+          .map((m) => ({ x: m.x, y: m.y, kind: m.kind }));
+      }
+      setRoadMap(engine.getRoadMap());
       engine.resize();
       engine.start();
     } catch (err) {
@@ -2219,8 +2554,6 @@ function raceCut(): { w: number; h: number } | null {
           },
           onDuelDeclined: () => showMessage("Challenge declined", "They weren't interested"),
           onClose: () => {
-            // No duel-end can arrive on a closed line: without this the strip stays up.
-            engineRef.current?.setDuel(null);
             setOnlineCount(null);
             showMessage("Hub disconnected", "Cruising solo — the road is still yours");
           },
@@ -2755,6 +3088,15 @@ function raceCut(): { w: number; h: number } | null {
   const menuItemsRef = useRef(menuItems);
   menuItemsRef.current = menuItems;
 
+  // Every menu's sounds, from what is open and where the player is in it.
+  {
+    const screens = Object.entries({
+      garage: garageOpen, settings: settingsOpen, map: mapOpen, pause: pauseOpen, paint: painterOpen, credits: creditsOpen,
+      howto: onboarding, driver: !!dossier, results: !!result, challenge: !!challenge && !challenge.sent,
+    }).filter(([, open]) => open).map(([name]) => name).join(" ");
+    useMenuSounds({ live: phase === "menu" || phase === "champion" || screens !== "", screens, sure: phase === "loading" || !!challenge?.sent });
+  }
+
   // The corner's keyboard reference retires twelve seconds into the
   // first race, not twelve seconds after the page loaded.
   const [hintDone, setHintDone] = useState(false);
@@ -2766,31 +3108,6 @@ function raceCut(): { w: number; h: number } | null {
 
   const lvl = levelInfo(career?.xp ?? 0);
   const rank = rankTitle(lvl.level);
-
-  // The corner minimap. On a touch screen it sits under the Kuwait clock, out of the
-  // control pad's way; on a keyboard it stays in the bottom-right stack.
-  const minimapButton = (
-            <button
-              onPointerDown={() => {
-                if (!roadMap) return;
-                cancelMapPeek();
-                mapPeekTimer.current = window.setTimeout(() => {
-                  mapPeekTimer.current = null;
-                  setMapPeek(true);
-                }, 250);
-              }}
-              onPointerUp={cancelMapPeek}
-              onPointerLeave={cancelMapPeek}
-              onPointerCancel={cancelMapPeek}
-              onClick={() => setMapOpen(true)}
-              disabled={!roadMap}
-              title="Open the full map"
-              aria-label="Open the full map"
-              className={`mini-map pointer-events-auto ${isTouch ? "mini-map--touch" : ""}`}
-            >
-              <MiniMap canvasRef={mapRef} pumpRef={miniPumpRef} />
-            </button>
-  );
 
   return (
     <div ref={rootRef} className="fixed inset-0 z-[60] bg-black text-white">
@@ -2819,20 +3136,17 @@ function raceCut(): { w: number; h: number } | null {
         className={`pointer-events-none absolute inset-0 transition-opacity ${
           phase === "playing" && !cine ? "opacity-100" : "opacity-0"
         }`}
-        data-frozen={pauseOpen || settingsOpen || garageOpen || painterOpen || !!dossier || !!result || (!!challenge && !challenge.sent)}
         style={{ zoom: hudZoom, "--hud-inset-x": `${hudInsetX}px` } as React.CSSProperties}
       >
-        {/* First, so everything a driver reads is painted over it. */}
-        <NosRush rushRef={nosRefs.current.rush} box={raceBox} zoom={hudZoom} />
         {/* Kuwait wall clock — the real hour on the corniche, which is
             not the game's own time of day. */}
         <div className="hud-safe-t hud-safe-r absolute flex flex-col items-end gap-2">
-          <div className="hud-clock"><KuwaitClock /></div>
+          <KuwaitClock />
           {isTouch && minimapButton}
         </div>
 
         {/* Area + progress */}
-        <div className="hud-area hud-safe-t hud-safe-l absolute">
+        <div className="hud-safe-t hud-safe-l absolute">
           <div className="grn-plate px-4 py-2">
             {/* The road, above the district. That order is the order a
                 navigation display uses and the order a driver thinks
@@ -2840,10 +3154,10 @@ function raceCut(): { w: number; h: number } | null {
                 after a road and never used to say which one you were
                 on. */}
             <div ref={roadRef} className="flex items-baseline gap-1.5">
-              <span className="grn-label text-xs text-sodium-400" />
-              <span className="grn-ar text-sm text-white/85" lang="ar" />
+              <span className="grn-label text-2xs text-sodium-400/90" />
+              <span className="grn-ar text-xs text-white/85" lang="ar" />
             </div>
-            <div ref={areaRef} className="flex items-baseline gap-2 text-2xl leading-tight">
+            <div ref={areaRef} className="flex items-baseline gap-2 text-xl leading-tight">
               <span className="grn-display tracking-wide" />
               <span className="grn-ar-display text-[0.95em] text-white/80" lang="ar" />
             </div>
@@ -2851,25 +3165,26 @@ function raceCut(): { w: number; h: number } | null {
                 name where you already are, which a driver can see out of
                 the window; the only part of this plate that tells you
                 something you cannot see yet is this one. */}
-            <div ref={nextRef} className="grn-label mt-0.5 flex items-baseline gap-1.5 text-xs">
-              <span className="text-white/70" />
+            <div ref={nextRef} className="grn-label mt-0.5 flex items-baseline gap-1.5 text-2xs">
+              <span className="text-white/62" />
               <span className="text-white/85" />
               <span className="grn-ar text-xs text-white/85" lang="ar" />
               {/* normal-case, because grn-label uppercases everything and
                   a distance is not an abbreviation: "80 M" reads as a
                   unit symbol shouted, "80 m" reads as a distance. */}
-              <span className="tnum normal-case text-sm text-sodium-400" />
+              <span className="tnum normal-case text-sodium-400/85" />
             </div>
-            <div ref={progressRef} className="hud-rivals" role="img" />
+            <div ref={progressRef} className="grn-label tabular-nums mt-0.5 text-xs" />
             {/* The clock, and whether the night is still open.
                 Racing runs midnight to 05:50 and nothing else on screen
                 would tell you that — a player who flashes at a rival at
                 six in the morning and gets nothing deserves to have been
                 able to see why. */}
             <div className="mt-1.5 flex items-center gap-2">
-              <div ref={clockRef} className="grn-label flex items-center gap-2 text-xs">
-                <span className="tnum text-base text-white/90" />
-                <span className="rounded-sm px-1.5 py-px text-xs" />
+              <GameClockDial hourRef={gameHourRef} minRef={gameMinRef} windowRef={gameWindowRef} />
+              <div ref={clockRef} className="grn-label flex flex-col items-start gap-1 text-xs">
+                <span className="tnum text-sm text-white/85" />
+                <span className="rounded-sm px-1.5 py-px text-2xs" />
               </div>
             </div>
           </div>
@@ -2920,14 +3235,46 @@ function raceCut(): { w: number; h: number } | null {
           </div>
         )}
 
-        {/* Place, both SP bars and the road to the finish (RaceHud.tsx). */}
-        <RaceStrip r={stripRefs.current} />
+        {/* Battle SP bars */}
+        <div
+          ref={battleRef}
+          className="absolute left-1/2 top-4 w-[min(560px,90vw)] -translate-x-1/2 opacity-0 transition-opacity"
+        >
+          <div className="mb-1.5 flex items-end justify-between">
+            <span className="grn-label text-xs text-emerald-300 [text-shadow:0_0_8px_rgba(52,211,153,0.45)]">
+              ▲ YOU SP <span className="grn-ar" lang="ar">أنت</span>
+            </span>
+            <span className="grn-label rival-ink text-xs text-rose-300 [text-shadow:0_0_8px_rgba(251,113,133,0.45)]">
+              ▼ Rival SP
+            </span>
+          </div>
+          <div className="grn-meter h-[18px] -skew-x-12">
+            <div
+              ref={playerBarRef}
+              className="h-full bg-gradient-to-r from-emerald-600 via-emerald-400 to-emerald-200 shadow-[0_0_18px_rgba(52,211,153,0.85)] transition-[width] duration-150"
+            />
+          </div>
+          <div className="grn-meter mt-2 h-[18px] -skew-x-12">
+            <div
+              ref={rivalBarRef}
+              className="rival-bar h-full bg-gradient-to-r from-rose-700 via-rose-500 to-amber-300 shadow-[0_0_18px_rgba(244,63,94,0.85)] transition-[width] duration-150"
+            />
+          </div>
+          <div
+            ref={battleNameRef}
+            className="grn-display mt-1.5 text-center text-sm tracking-[0.14em] text-white/90 [text-shadow:0_2px_10px_rgba(0,0,0,0.9)]"
+          />
+          <div
+            ref={raceLeftRef}
+            className="grn-label mt-1 text-center text-2xs tabular-nums [text-shadow:0_2px_10px_rgba(0,0,0,0.9)]"
+          />
+        </div>
 
         {/* Rival distance + flash prompt */}
         <div className="absolute left-1/2 top-24 -translate-x-1/2 text-center">
           <div
             ref={rivalInfoRef}
-            className="hud-near grn-display tabular-nums"
+            className="grn-display tabular-nums text-base tracking-[0.16em] text-sodium-400 transition-opacity [text-shadow:0_2px_12px_rgba(0,0,0,0.95)]"
           />
           <div
             ref={flashRef}
@@ -2974,7 +3321,7 @@ function raceCut(): { w: number; h: number } | null {
         <div
           className={`tach-cluster hud-safe-l absolute select-none ${
             isTouch
-              ? `hud-touch ${settings?.ps5Pads ? "hud-ps5 " : ""}bottom-[calc(env(safe-area-inset-bottom)+7rem)]`
+              ? "hud-touch bottom-[calc(env(safe-area-inset-bottom)+7rem)]"
               : "bottom-[calc(env(safe-area-inset-bottom)+1.75rem)]"
           }`}
         >
@@ -2992,10 +3339,13 @@ function raceCut(): { w: number; h: number } | null {
             ledsRef={ledsRef}
             fuelTrackRef={fuelTrackRef}
             fuelRef={fuelRef}
+            nosArcRef={nosArcRef}
+            nosTrackRef={nosTrackRef}
+            nosRef={nosRef}
             fuelLabelRef={fuelLabelRef}
+            nosPctRef={nosPctRef}
             speedUnit={settings?.speedUnit ?? "kmh"}
           />
-          <NosBottle trackRef={nosRefs.current.track} fillRef={nosRefs.current.fill} wrapRef={nosRefs.current.wrap} readoutRef={nosRefs.current.readout} keyHint={isTouch ? null : "N"} />
           {/* The meters that come and go, on a ground of their own: a bar
               reading against tarmac at one moment and a lit shopfront the
               next has no fixed contrast at all. Same panel as the clock
@@ -3581,8 +3931,7 @@ function raceCut(): { w: number; h: number } | null {
                 onPointerDown={() => engineRef.current?.touchNos(true)}
                 onPointerUp={() => engineRef.current?.touchNos(false)}
                 onPointerCancel={() => engineRef.current?.touchNos(false)}
-                ref={nosRefs.current.button}
-                className="tap grn-panel grn-label nos-button px-5 py-3.5"
+                className="tap grn-panel grn-label px-5 py-3.5 text-2xs text-indigo-300 active:bg-indigo-500/25"
               >
                 NOS
               </button>
@@ -3738,8 +4087,7 @@ function raceCut(): { w: number; h: number } | null {
                 onPointerDown={() => engineRef.current?.touchNos(true)}
                 onPointerUp={() => engineRef.current?.touchNos(false)}
                 onPointerCancel={() => engineRef.current?.touchNos(false)}
-                ref={nosRefs.current.button}
-                className="tap grn-panel grn-label nos-button grid size-12 place-items-center"
+                className="tap grn-panel grn-label grid size-12 place-items-center text-base text-indigo-300 active:bg-indigo-500/25"
                 aria-label="NOS, cross"
               >
                 ✕

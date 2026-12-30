@@ -112,6 +112,8 @@
     "test:assets": "node tests/assets.mjs",
     "test:site-htaccess": "node tests/site-htaccess.mjs",
     "test:audio": "node tests/audio.mjs",
+    "test:mastering": "node --experimental-strip-types --import ./tools/parity/ts-resolve.mjs tests/mastering.mjs",
+    "test:menusounds": "node tests/menusounds.mjs",
     "test:audio-quality": "node tests/audio-quality.mjs",
     "test:blacks": "node tests/blacks.mjs",
     "test:shine": "node tests/shine.mjs",

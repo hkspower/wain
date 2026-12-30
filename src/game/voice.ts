@@ -4,6 +4,7 @@
 // gets a pitch/rate signature so rivals sound distinct even when the
 // system only ships one Arabic voice.
 
+import { speechChain } from "./mastering";
 import { assetUrl } from "./cdn";
 import { gainFor, loadLoudness } from "./loudness";
 
@@ -160,7 +161,7 @@ export class VoiceBox {
    *  has a running context. */
   attachMix(ctx: AudioContext, out: AudioNode): void {
     this.mixCtx = ctx;
-    this.mixOut = out;
+    this.mixOut = speechChain(ctx, out);
   }
 
   /** Ref-counted, because lines overlap: the duck lifts when the LAST

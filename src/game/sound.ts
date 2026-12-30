@@ -10,11 +10,14 @@
 // is hung out; brakes as pad rumble plus a resonant rotor squeal; and
 // one-shot impacts, scrapes, blow-off, horn and battle stings.
 
+import { setMenuSoundMuted } from "./menusound";
 import { LAP, TUNNEL_BOX } from "./track";
 import { conditionSfx } from "./sfxcondition";
 import { ENGINE_VOICES, voiceLevels, voiceTables } from "./voices";
 import type { EngineId } from "./engines";
 import { assetUrl } from "./cdn";
+import { ceilingCurve, masterChain } from "./mastering";
+import { type HornId, type HornVoice, startHorn } from "./horns";
 import { gainFor, loadLoudness } from "./loudness";
 import { wetGripMult } from "./weather";
 
@@ -196,11 +199,20 @@ function makeTunnelImpulse(ctx: BaseAudioContext): AudioBuffer {
       lp += (white - lp) * k;
       d[i] = lp * decay * slap;
     }
-    // Normalise so the send's gain means the same thing whatever the
-    // sample rate the browser gave us.
-    let peak = 0;
-    for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(d[i]));
-    if (peak > 0) for (let i = 0; i < n; i++) d[i] /= peak;
+    // Normalise by ENERGY, so the send's gain is how loud the echo is
+    // against the car, whatever the sample rate the browser gave us.
+    //
+    // It was normalised by its tallest sample, which says nothing about a
+    // 2.5 s tail of noise: a tail like that has some 120,000 samples and
+    // each one plays. Measured through the send, the echo came back 18 to
+    // 22 dB LOUDER than the car making it, and every trip through the
+    // underpass put 25 dB of work on the limiter and buried the engine.
+    let energy = 0;
+    for (let i = 0; i < n; i++) energy += d[i] * d[i];
+    if (energy > 0) {
+      const k = 1 / Math.sqrt(energy);
+      for (let i = 0; i < n; i++) d[i] *= k;
+    }
   }
   return buf;
 }
@@ -286,37 +298,6 @@ function makeNoisePool(ctx: AudioContext): AudioBuffer[] {
   return pool;
 }
 
-/**
- * The output ceiling: identity below the knee, asymptotic above it.
- *
- * A DynamicsCompressorNode is a COMPRESSOR, and calling it a limiter
- * does not make it one. Measured: driven six times past the mix's
- * staging it pulled 12.4 dB — working exactly as specified — and the
- * output still peaked at 2.69, because a 20:1 ratio reduces overs
- * rather than stopping them, and a 3 ms attack lets transients through
- * underneath it entirely.
- *
- * This is the actual brick wall. Below `knee` it is the identity, so at
- * the levels this game really runs (peaks around 0.44) it is bit for
- * bit transparent and does nothing at all. Above it the curve bends
- * toward 1 and never reaches it — and because a WaveShaper clamps any
- * input beyond +/-1 to the curve's endpoint, the output cannot exceed
- * 1.0 no matter what arrives. That is a guarantee rather than a
- * tendency, which is what "cannot clip" has to mean.
- */
-function ceilingCurve(knee = 0.85): Float32Array {
-  const n = 2048;
-  const curve = new Float32Array(n);
-  const span = 1 - knee;
-  for (let i = 0; i < n; i++) {
-    const x = (i / (n - 1)) * 2 - 1;
-    const a = Math.abs(x);
-    const y = a <= knee ? a : knee + span * Math.tanh((a - knee) / span);
-    curve[i] = Math.sign(x) * y;
-  }
-  return curve;
-}
-
 function softClipCurve(): Float32Array {
   const n = 256;
   const curve = new Float32Array(n);
@@ -328,44 +309,37 @@ function softClipCurve(): Float32Array {
 }
 
 /**
- * Where the whole mix sits, before the limiter.
+ * Where the whole mix sits, before the master bus (mastering.ts).
  *
- * 0.75, unchanged — and it is worth saying why, because it was briefly
- * 12 on the strength of a measurement that was wrong.
+ * Mastered against eleven scenes of the real game, replayed offline and
+ * measured at the output to BS.1770 with the music on:
  *
- * An analyser on the output appeared to show the game peaking at 0.025
- * flat out at 300 km/h in a slide, about 32 dB below full scale, and
- * barely louder than an idling car. Both readings came from a MUTED
- * master: the test paused the game to control the frame, engine
- * setPaused() forwards to sound setPaused(), and that sets this gain to
- * zero. The only thing still reaching the tap was the music, which is a
- * soundtrack playing at a steady level — measured correctly, and
- * mistaken for the mix.
+ *   cruising at 100 km/h     -16 LUFS, the limiter asleep
+ *   flat out, nitrous, slide -13, never over -11 for three seconds together
+ *   a voice line             -15, 10 dB clear of everything under it
+ *   true peak                -2 dBTP at the worst
  *
- * Measured properly, with the game paused and the sound explicitly
- * un-paused, the mix runs 0.048 RMS at idle and 0.154 flat out. That is
- * about -16 dBFS with a threefold swing between resting and working,
- * which is a healthy game mix and needed no gain at all. Sixteen times
- * it would have pinned the limiter permanently and flattened every
- * dynamic the rest of this file exists to create.
- *
- * 0.89 is +1.5 dB over 0.75. Measured at flat out, 0.75 peaked at 0.785
- * with the limiter taking 1.1 dB; 0.89 peaks at 0.793 with the limiter
- * taking 2.5 dB, past the 1 dB this level was set against. A step of
- * +3 dB (1.05) would have the limiter taking 3-4 dB, so 0.89 is a judgement
- * between loudness and headroom, not a measured target.
+ * The number is over 1 because the limiter no longer turns the mix up behind
+ * its back: 0.89 with the compressor's hidden +3.4 dB was 1.32.
  */
-const MASTER_GAIN = 0.89;
+const MASTER_GAIN = 1.4;
+
+/** Seconds before the bottle can be heard opening, or shutting, again. */
+const NOS_REKICK_S = 0.7;
+
+/** Where the one-shots start to bend and the most they may reach, linear, before the master. */
+const SFX_KNEE = 0.42;
+const SFX_TOP = 0.7;
 
 export class SoundEngine {
   private ctx: AudioContext;
   private master: GainNode;
   /** Final stage. Everything, music included, passes through it. */
   private limiter: DynamicsCompressorNode;
-  /** The hard ceiling after the limiter — see ceilingCurve. */
+  /** Impacts, held on their own bus. */
+  private sfxCeiling: WaveShaperNode;
+  /** The hard ceiling after the limiter — see mastering.ts. */
   private ceiling: WaveShaperNode;
-  /** Sub-sonic highpass ahead of the limiter; see the constructor. */
-  private clarityHp: BiquadFilterNode;
   /** The bed's low-mid dip; see the constructor. */
   private bedTone!: BiquadFilterNode;
   /** The continuous bed: engine, exhaust, tires, wind, ambience. This is
@@ -465,13 +439,11 @@ export class SoundEngine {
   private prevBrake = 0;
   private prevLock = 0;
   private nextBrakeCueAt = 0;
-  // The horn: the trumpets and the beat LFO, the clip/formant chain, and
-  // the envelope — which doubles as the "is it on" flag. hornBase is the
-  // low trumpet in Hz; setHorn() moves it with the car.
-  private hornOscs: OscillatorNode[] = [];
-  private hornNodes: AudioNode[] = [];
-  private hornGain: GainNode | null = null;
-  private hornBase = 420;
+  /** The horn that is sounding, or null: also the "is it on" flag. */
+  private horn: HornVoice | null = null;
+  private hornId: HornId = "twin";
+  private hornLength = 4.7;
+  private otherHorns = new Map<object, { voice: HornVoice; panner: PannerNode; at: () => { x: number; y: number; z: number }; until: number; d: number }>();
   private lastGear = 0;
   private revUntil = 0;
   private paused = false;
@@ -481,6 +453,8 @@ export class SoundEngine {
   private whineGain: GainNode | null = null;
   private whineMode: "none" | "turbo" | "super" = "none";
   private nosGain: GainNode | null = null;
+  private nosKickedAt = -9;
+  private nosReleasedAt = -9;
   /** The lower "rush of air" layer under the NOS hiss — see setNos(). */
   private nosBodyGain: GainNode | null = null;
 
@@ -525,52 +499,11 @@ export class SoundEngine {
     this.noise = makeNoisePool(this.ctx);
     this.master = this.ctx.createGain();
     this.master.gain.value = MASTER_GAIN;
-    /**
-     * The limiter, and the reason there is now a bus to put it on.
-     *
-     * Before this the master was a gain wired straight to the
-     * destination, and the music was not even wired to the master — it
-     * connected to the destination on its own. So the game had no final
-     * bus at all: the summing point was the DAC, and nothing can meter,
-     * compress or limit a DAC. Every level in this file was authored
-     * blind to what the sum of them did.
-     *
-     * Configured as a limiter rather than a compressor: hard knee, high
-     * ratio, fast attack, and a release long enough not to pump on the
-     * engine's own beat. It should be doing nothing at all most of the
-     * time — it exists so that a crash, a backfire and a redline landing
-     * on the same frame cannot clip, which is exactly when a mix without
-     * one falls apart.
-     */
-    this.limiter = this.ctx.createDynamicsCompressor();
-    this.limiter.threshold.value = -6;
-    this.limiter.knee.value = 0;
-    this.limiter.ratio.value = 20;
-    this.limiter.attack.value = 0.003;
-    this.limiter.release.value = 0.25;
-    // ...and the ceiling after it. The compressor does the musical work
-    // — riding a loud passage down gently — and this catches whatever it
-    // was too slow or too gentle to stop. Oversampled, because
-    // saturating a signal generates harmonics and the ones above Nyquist
-    // fold back down as aliasing if they are not run at a higher rate.
-    this.ceiling = this.ctx.createWaveShaper();
-    this.ceiling.curve = ceilingCurve() as Float32Array<ArrayBuffer>;
-    this.ceiling.oversample = "4x";
-    // CLARITY, measured at the output tap (tools: clarity sweep in the
-    // commit that added this). Two cuts that clear room rather than add
-    // colour:
-    //
-    //   sub-sonic  a 25 Hz highpass ahead of the limiter. Below that is
-    //              energy no speaker in a laptop or a phone reproduces,
-    //              and the music alone was 35% of its power under 60 Hz
-    //              — so the limiter was riding 2-3 dB of gain reduction
-    //              on flat-out and slide scenes largely for rumble nobody
-    //              hears, and ducking everything that is heard with it.
-    this.clarityHp = this.ctx.createBiquadFilter();
-    this.clarityHp.type = "highpass";
-    this.clarityHp.frequency.value = 25;
-    this.clarityHp.Q.value = 0.707;
-    this.master.connect(this.clarityHp).connect(this.limiter).connect(this.ceiling).connect(this.ctx.destination);
+    // The master bus: high-pass, limiter, ceiling (mastering.ts).
+    const chain = masterChain(this.ctx);
+    this.master.connect(chain.input);
+    this.limiter = chain.limiter;
+    this.ceiling = chain.output;
     // Two sub-buses under the master, so the mix has somewhere to move.
     // Before this everything connected straight to the master and there
     // was no way to duck one thing under another — which is the whole
@@ -587,10 +520,26 @@ export class SoundEngine {
     this.bedTone.frequency.value = 320;
     this.bedTone.Q.value = 0.8;
     this.bedTone.gain.value = -3;
-    this.bed.connect(this.bedTone).connect(this.master);
+    //   edge       a 3 dB dip at 3.4 kHz, on the bed too. Wind, tyre hiss, the
+    //              turbo and the exhaust's metal all land between 2.5 and
+    //              5 kHz, where the ear is sharpest and where every word a
+    //              rival says is made.
+    const bedEdge = this.ctx.createBiquadFilter();
+    bedEdge.type = "peaking";
+    bedEdge.frequency.value = 3400;
+    bedEdge.Q.value = 0.9;
+    bedEdge.gain.value = -3;
+    this.bed.connect(this.bedTone).connect(bedEdge).connect(this.master);
     this.sfx = this.ctx.createGain();
     this.sfx.gain.value = this.sfxLevel;
-    this.sfx.connect(this.master);
+    // Impacts are caught here, on their own bus, and not at the master: a
+    // crash that pulled the limiter down took the music and the engine with
+    // it, which is a hole in the mix exactly when it should be fullest. No
+    // compressor either, because this has no delay in it at all.
+    this.sfxCeiling = this.ctx.createWaveShaper();
+    this.sfxCeiling.curve = ceilingCurve(SFX_KNEE, SFX_TOP) as Float32Array<ArrayBuffer>;
+    this.sfxCeiling.oversample = "2x";
+    this.sfx.connect(this.sfxCeiling).connect(this.master);
 
     // The room, as a parallel send off both sub-buses.
     //
@@ -1095,6 +1044,11 @@ export class SoundEngine {
     return this.ceiling;
   }
 
+  /** What the limiter is taking off right now, dB: 0 in normal driving. */
+  get limiting(): number {
+    return this.limiter.reduction;
+  }
+
   get audioContext(): AudioContext {
     return this.ctx;
   }
@@ -1320,7 +1274,7 @@ export class SoundEngine {
       this.loopNoise().connect(filter).connect(this.nosBodyGain).connect(this.bed);
     }
     const t = this.ctx.currentTime;
-    this.nosGain.gain.setTargetAtTime(active ? 0.09 : 0, t, 0.04);
+    this.nosGain.gain.setTargetAtTime(active ? 0.06 : 0, t, 0.04);
     this.nosBodyGain.gain.setTargetAtTime(active ? 0.11 : 0, t, 0.04);
   }
 
@@ -1332,6 +1286,10 @@ export class SoundEngine {
    * own.
    */
   nosKick(): void {
+    // An empty bottle with the button held refills for a frame, fires for a
+    // frame and is empty again, eight times a second. That is one event.
+    if (this.ctx.currentTime - this.nosKickedAt < NOS_REKICK_S) return;
+    this.nosKickedAt = this.ctx.currentTime;
     if (this.playSample("nos-kick", 0.6)) return;
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -1355,6 +1313,8 @@ export class SoundEngine {
    * same sound played backwards.
    */
   nosRelease(): void {
+    if (this.ctx.currentTime - this.nosReleasedAt < NOS_REKICK_S) return;
+    this.nosReleasedAt = this.ctx.currentTime;
     if (this.playSample("nos-release", 0.4)) return;
     const t = this.ctx.currentTime;
     const filter = this.ctx.createBiquadFilter();
@@ -1493,9 +1453,10 @@ export class SoundEngine {
    */
   duckForVoice(on: boolean): void {
     const t = this.ctx.currentTime;
-    // -8 dB on the bed, -2.5 dB on the one-shots
-    this.bed.gain.setTargetAtTime(on ? this.bedLevel * 0.4 : this.bedLevel, t, on ? 0.08 : 0.34);
-    this.sfx.gain.setTargetAtTime(on ? this.sfxLevel * 0.75 : this.sfxLevel, t, on ? 0.08 : 0.34);
+    // -11 dB on the bed, -4.5 dB on the one-shots. The line itself came down 2 dB
+    // to stop jumping out (mastering.ts, SPEECH), so it is the bed that makes room.
+    this.bed.gain.setTargetAtTime(on ? this.bedLevel * 0.28 : this.bedLevel, t, on ? 0.08 : 0.34);
+    this.sfx.gain.setTargetAtTime(on ? this.sfxLevel * 0.6 : this.sfxLevel, t, on ? 0.08 : 0.34);
   }
 
   /** Balance between the recorded/one-shot layer and the synth bed, for
@@ -1557,6 +1518,7 @@ export class SoundEngine {
     const dt = this.limiterLast > 0 ? Math.min(0.1, t - this.limiterLast) : 0;
     this.limiterLast = t;
     this.limiterPhase += limited * LIMITER_STUTTER * dt;
+    if (this.otherHorns.size) this.moveOtherHorns(f.listener, t, dt);
     // Depth scales with how hard the car is leaning on the stop, rather
     // than snapping to full at the first frame over it. `limited` used
     // to be binary and only ever meant the top-gear governor, so this
@@ -1598,12 +1560,14 @@ export class SoundEngine {
     // of what makes it sound CLOSE; the throttle and revs still open it,
     // from about 650 Hz at idle to about 3.7 kHz on song.
     this.engFilter.frequency.setTargetAtTime(600 + throttle * 1700 + rpm * 1700, t, 0.06);
-    // Idle sits 20% lower than it was (0.05 -> 0.04) so the crash clears
-    // the 2x idle-to-crash range the audio test asks for. Crash level and
-    // the limiter are unchanged.
-    const idle = 0.04;
+    // Idle is low so that everything else has somewhere to go.
+    const idle = 0.032;
+    // An engine moving a car is working, whatever the pedal says. Without this
+    // a car held at 100 km/h was as quiet as one parked, and the pedal made
+    // up all of the difference on its own: 9 dB from a cruise to flat out.
+    const onRoad = 0.026 * Math.min(1, f.speedKmh / 80);
     this.engGain.gain.setTargetAtTime(
-      (idle + throttle * 0.12 + rpm * 0.03) * limiterCut,
+      (idle + onRoad + throttle * 0.024 + rpm * 0.028) * limiterCut,
       t,
       limited > 0 ? 0.012 : 0.05
     );
@@ -1629,15 +1593,15 @@ export class SoundEngine {
     //   high — REVS. The metallic edge only arrives near the top of a
     //          gear, and it arrives whether or not you are still on the
     //          throttle, because it is gas velocity and not fuelling.
-    const exLevel = (throttle * 0.05 + rpm * 0.01) * this.exLoud;
+    const exLevel = (throttle * 0.036 + rpm * 0.01) * this.exLoud;
     this.exLowGain.gain.setTargetAtTime(
-      (throttle * 0.055 + rpm * 0.004) * this.exLoud * this.exLow,
+      (throttle * 0.038 + rpm * 0.004) * this.exLoud * this.exLow,
       t,
       0.07
     );
     this.exhaustGain.gain.setTargetAtTime(exLevel * this.exMid, t, 0.06);
     this.exHighGain.gain.setTargetAtTime(
-      (rpm * rpm * 0.028 + throttle * 0.006) * this.exLoud * this.exHigh,
+      (rpm * rpm * 0.02 + throttle * 0.005) * this.exLoud * this.exHigh,
       t,
       0.05
     );
@@ -1654,17 +1618,17 @@ export class SoundEngine {
     // stabbing the throttle barks and lifting off falls away naturally.
     const load = throttle * (0.35 + rpm * 0.65);
     this.inductionFilter.frequency.setTargetAtTime(320 + rpm * 900, t, 0.05);
-    this.inductionGain.gain.setTargetAtTime(load * 0.055, t, load > 0.3 ? 0.03 : 0.12);
+    this.inductionGain.gain.setTargetAtTime(load * 0.044, t, load > 0.3 ? 0.03 : 0.12);
 
     // Wind: speed-squared roar, with a slow buffet on top so it breathes
     // instead of sitting as a flat hiss.
-    const windAmt = Math.pow(Math.min(f.speedKmh / 330, 1), 2);
+    const windAmt = Math.pow(Math.min(f.speedKmh / 330, 1), 1.6);
     const buffet = 1 + Math.sin(t * 1.7) * 0.12 + Math.sin(t * 0.41) * 0.08;
     // Wind is a broadband rush that brightens with speed, not a hum: it
     // was lowpassed at 300 + 7 x speed, 1 kHz at 100 km/h. Now about
     // 2.5 kHz at 100 and 4.5 kHz at 200 — the hiss that says "fast".
-    this.windFilter.frequency.setTargetAtTime(450 + f.speedKmh * 20, t, 0.1);
-    this.windGain.gain.setTargetAtTime(windAmt * 0.24 * buffet, t, 0.1);
+    this.windFilter.frequency.setTargetAtTime(450 + f.speedKmh * 13, t, 0.1);
+    this.windGain.gain.setTargetAtTime(windAmt * 0.15 * buffet, t, 0.1);
 
     // Tire roll on asphalt: the ever-present hiss that says "road".
     //
@@ -1678,8 +1642,8 @@ export class SoundEngine {
     // player lives with longest.
     const wet = Math.min(Math.max(f.wet ?? 0, 0), 1);
     const roll = Math.min(f.speedKmh / 190, 1);
-    this.rollFilter.frequency.setTargetAtTime((420 + f.speedKmh * 3.4) * (1 + wet * 0.25), t, 0.08);
-    this.rollGain.gain.setTargetAtTime(Math.pow(roll, 1.4) * 0.1 * (1 + wet * 0.41), t, 0.08);
+    this.rollFilter.frequency.setTargetAtTime((520 + f.speedKmh * 4) * (1 + wet * 0.25), t, 0.08);
+    this.rollGain.gain.setTargetAtTime(Math.pow(roll, 0.8) * 0.13 * (1 + wet * 0.41), t, 0.08);
 
     // Kerb strip: buzz frequency tracks how fast the ribs go past
     const rumble = Math.min(Math.max(f.rumble ?? 0, 0), 1);
@@ -1692,13 +1656,9 @@ export class SoundEngine {
       const coast = Math.min(Math.max(f.coast, 0), 1);
       // The car's own noise masks the environment at speed, so duck it
       const duck = 1 - Math.min(0.75, f.speedKmh / 240);
-      // Left at 0.5. The surf IS the largest single gain in this file,
-      // and it was briefly cut to 0.16 on the theory that it was
-      // flattening the mix — but the output says otherwise: idle 0.048
-      // RMS against 0.154 flat out is a threefold swing, so the car
-      // overtakes the sea perfectly well already. The theory was built
-      // on a measurement of the music with the master muted. A number
-      // this audible does not get changed on an argument.
+      // The surf is the place, and at a standstill beside it it is most of what
+      // you hear; 0.5 had it level with the engine of the car you were sitting in.
+      //
       // ...and under the deck the outside stops arriving. Concrete on
       // three sides is the same masking argument as speed, so it is a
       // term in the SAME duck rather than a second one of its own: the
@@ -1707,7 +1667,7 @@ export class SoundEngine {
       // more of a wall between you and them than 240 km/h of wind.
       const enclosed = Math.min(Math.max(f.enclosure ?? 0, 0), 1);
       const outside = duck * (1 - enclosed * 0.85);
-      this.seaGain!.gain.setTargetAtTime(coast * 0.5 * outside, t, 0.6);
+      this.seaGain!.gain.setTargetAtTime(coast * 0.24 * outside, t, 0.6);
       this.cityGain!.gain.setTargetAtTime((1 - coast) * 0.22 * outside, t, 0.6);
       if (f.seaX !== undefined && f.seaZ !== undefined) {
         this.setPannerPos("sea", f.seaX, 0, f.seaZ);
@@ -1718,19 +1678,16 @@ export class SoundEngine {
       // under a clear sky is silent overhead and loud under the tyres,
       // and that is the whole reason the two are separate fields.
       //
-      // The level is measured, not picked. 0.048 RMS is what this file's
-      // own comment above records the mix sitting at with the sea at
-      // idle, and rain hard enough to flood a road and surf fifty-five
-      // metres away are about equally loud — so a downpour is set to
-      // arrive at the same place the sea already does, and the constant
-      // falls out of a measurement this repo had already taken.
+      // The level is measured, not picked: a downpour lifts a cruise by
+      // about 2 dB. It was 0.5, which lifted it by 6 and made rain at 100
+      // km/h as loud as flat out in the dry, most of it a hiss at 3 kHz.
       //
       // It ducks with speed like everything else in the near field, but
       // less: at 300 km/h your own wind buries the sea, and rain is
       // still hitting the glass a foot from your ear.
       const rain = Math.min(Math.max(f.rain ?? 0, 0), 1);
       this.rainGain!.gain.setTargetAtTime(
-        rain * 0.5 * (1 - Math.min(0.4, f.speedKmh / 600)), t, 0.4);
+        rain * 0.24 * (1 - Math.min(0.4, f.speedKmh / 600)), t, 0.4);
       // Faster water is brighter: a drizzle taps, a downpour hisses.
       this.rainFilter!.frequency.setTargetAtTime(1500 + rain * 1400, t, 0.4);
 
@@ -1942,7 +1899,7 @@ export class SoundEngine {
       if (this.whineMode === "turbo") {
         const boost = f.boost ?? 0;
         this.whineOsc.frequency.setTargetAtTime(1200 + boost * 2600, t, 0.06);
-        this.whineGain.gain.setTargetAtTime(boost * 0.035, t, 0.06);
+        this.whineGain.gain.setTargetAtTime(boost * 0.024, t, 0.06);
       } else if (this.whineMode === "super") {
         this.whineOsc.frequency.setTargetAtTime(700 + rpm * 2400, t, 0.05);
         this.whineGain.gain.setTargetAtTime(throttle * 0.03 + rpm * 0.01, t, 0.05);
@@ -2220,181 +2177,67 @@ export class SoundEngine {
   }
 
   /**
-   * The horn a car of this size ships with. Bigger car, lower note: a
-   * 3.95 m hatch lands at 500/600 Hz, the 4.7 m sedan on the canonical
-   * 420/504, a 5.35 m pickup at 369/443. Five semitones end to end —
-   * enough to hear which car is leaning on you, not enough to leave the
-   * band the formants in hornOn() were tuned for.
+   * Fit the horn: which one (horns.ts), and the length of the car it is on.
+   * With none named it is the plain twin tone, as every car had.
    */
-  setHorn(lengthM: number): void {
-    const L = Math.min(5.35, Math.max(3.95, lengthM || 4.7));
-    this.hornBase = 420 * (4.7 / L);
+  setHorn(lengthM: number, id: HornId = "twin"): void {
+    this.hornLength = lengthM;
+    this.hornId = id;
+  }
+
+  /** Button down. Holds until hornOff(); a second press while it sounds is the same press.
+   *  `start` is the race starter's: three plain horns that mean one thing, whatever is
+   *  fitted to the car: a wedding on the start line is not a countdown. */
+  hornOn(start = false): void {
+    if (this.horn) return;
+    this.horn = startHorn(this.ctx, this.sfx, start ? "twin" : this.hornId, start ? 4.7 : this.hornLength);
+  }
+
+  /** Button up. The horn finishes the way it does: see horns.ts, `least` and `stop`. */
+  hornOff(): void {
+    this.horn?.stop();
+    this.horn = null;
   }
 
   /**
-   * The horn.
-   *
-   * This was two square waves a major-third-ish apart into one gain: a
-   * beep. A car horn is two electric trumpets — a diaphragm driven by a
-   * contact breaker behind a flared throat — tuned a MINOR third apart,
-   * and everything that makes it read as a car rather than a beep is in
-   * what the trumpet and the car do to that tone. So it is built the way
-   * the part is, in the layers bump() uses:
-   *
-   *   TRUMPETS  two voices at a true 6:5. Each is a sawtooth (the even
-   *             harmonics a square cannot make, and the body of the note)
-   *             under a square detuned a few cents (the bite); the four
-   *             sum into the engine's soft clip, so the peaks fold into
-   *             harmonics instead of stacking.
-   *   FLARE     a highpass that tracks the low trumpet so a low horn keeps
-   *             its root; three formants — 900 Hz for the cabin and the
-   *             throat (this one follows the car), ~2 kHz for the cut (the
-   *             hole in the engine's spectrum a horn lives in), 3.6 kHz for
-   *             the diaphragm's brightness; and a 6.5 kHz lowpass to take
-   *             the fizz off the top.
-   *   SPIN-UP   the diaphragm reaches pitch after the current does: every
-   *             trumpet starts a little flat and rides up over the attack,
-   *             and on release coasts a little flat again as it slows.
-   *   BEAT      a slow wobble on the high trumpet only. Two horns on one
-   *             relay never draw equal current, and the wow is what says
-   *             "mechanical".
-   *   CONTACT   the relay: a few milliseconds of click under the attack.
-   *
-   * Every press is a little different — pitch, attack, the cut and the
-   * click — for the reason playSample() nudges playbackRate: two honks
-   * in a row must not be bit-identical.
-   *
-   * Level is held near what it was. The layered voice is far denser than
-   * two bare squares, so the envelope sits under the old 0.12; "full"
-   * comes from the harmonics and the body, not from gain.
+   * Somebody else's horn, out in the road: placed where they are, fading with
+   * distance, and bent by how fast they are coming or going. `at` is asked every
+   * frame, because they are usually moving. One a car, and three at once: past
+   * that it is a jam and nobody could say whose was whose.
    */
-  hornOn(): void {
-    if (this.hornGain) return;
-    const t = this.ctx.currentTime;
-    const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-    const lenScale = 420 / this.hornBase;
-
-    const low = this.hornBase * rnd(0.97, 1.03);
-    const high = low * 1.2;
-    const atk = rnd(0.018, 0.03);
-
-    const env = this.ctx.createGain();
-    env.gain.setValueAtTime(0.0001, t);
-    env.gain.exponentialRampToValueAtTime(0.1, t + atk);
-    env.gain.exponentialRampToValueAtTime(0.088, t + 0.085);
-    env.connect(this.sfx);
-    this.hornGain = env;
-
-    // FLARE — wired from the output back: lowpass, formants, highpass, clip.
-    const lp = this.ctx.createBiquadFilter();
-    lp.type = "lowpass";
-    lp.frequency.value = 6500;
-    lp.Q.value = 0.7;
-    lp.connect(env);
-    let tail: AudioNode = lp;
-    const formants: Array<[number, number, number]> = [
-      [3600, 3, 5],
-      [rnd(1850, 2150), 2.4, 9],
-      [900 * lenScale, 1.2, 6],
-    ];
-    for (const [hz, q, db] of formants) {
-      const f = this.ctx.createBiquadFilter();
-      f.type = "peaking";
-      f.frequency.value = hz;
-      f.Q.value = q;
-      f.gain.value = db;
-      f.connect(tail);
-      tail = f;
-      this.hornNodes.push(f);
-    }
-    const hp = this.ctx.createBiquadFilter();
-    hp.type = "highpass";
-    hp.frequency.value = low * 0.62;
-    hp.Q.value = 0.7;
-    hp.connect(tail);
-    const shaper = this.ctx.createWaveShaper();
-    shaper.curve = softClipCurve() as Float32Array<ArrayBuffer>;
-    shaper.connect(hp);
-    this.hornNodes.push(lp, hp, shaper);
-
-    // TRUMPETS — frequency, square detune in cents, saw gain, square gain.
-    const voices: Array<[number, number, number, number]> = [
-      [low, -4, 0.5, 0.22],
-      [high, 6, 0.42, 0.18],
-    ];
-    voices.forEach(([f, det, sawG, sqG], i) => {
-      const vg = this.ctx.createGain();
-      vg.gain.value = 1;
-      vg.connect(shaper);
-      this.hornNodes.push(vg);
-      const parts: Array<[OscillatorType, number, number]> = [
-        ["sawtooth", sawG, 0],
-        ["square", sqG, det],
-      ];
-      for (const [type, g, d] of parts) {
-        const o = this.ctx.createOscillator();
-        o.type = type;
-        o.detune.value = d;
-        // SPIN-UP
-        o.frequency.setValueAtTime(f * rnd(0.93, 0.955), t);
-        o.frequency.exponentialRampToValueAtTime(f, t + atk + 0.02);
-        const og = this.ctx.createGain();
-        og.gain.value = g;
-        o.connect(og).connect(vg);
-        o.start(t);
-        this.hornOscs.push(o);
-        this.hornNodes.push(og);
-      }
-      // BEAT
-      if (i === 1) {
-        const lfo = this.ctx.createOscillator();
-        lfo.type = "sine";
-        lfo.frequency.value = rnd(4.2, 6.4);
-        const amt = this.ctx.createGain();
-        amt.gain.value = 0.07;
-        lfo.connect(amt).connect(vg.gain);
-        lfo.start(t);
-        this.hornOscs.push(lfo);
-        this.hornNodes.push(amt);
-      }
-    });
-
-    // CONTACT
-    this.oneShotNoise("bandpass", 1800, rnd(0.06, 0.1), 0.012, 3);
+  otherHorn(o: { who: object; id: HornId; lengthM: number; seconds: number; at: () => { x: number; y: number; z: number } }): void {
+    if (this.otherHorns.size >= 3 || this.otherHorns.has(o.who)) return;
+    const panner = this.ctx.createPanner();
+    panner.panningModel = "HRTF";
+    panner.distanceModel = "inverse";
+    panner.refDistance = 9; // a horn is made to carry
+    panner.rolloffFactor = 1;
+    panner.maxDistance = 400;
+    const p = o.at();
+    panner.positionX.value = p.x; panner.positionY.value = p.y; panner.positionZ.value = p.z;
+    panner.connect(this.sfx);
+    const voice = startHorn(this.ctx, panner, o.id, o.lengthM);
+    this.otherHorns.set(o.who, { voice, panner, at: o.at, until: this.ctx.currentTime + o.seconds, d: -1 });
+    voice.onDone = () => { panner.disconnect(); this.otherHorns.delete(o.who); };
   }
 
-  hornOff(): void {
-    const env = this.hornGain;
-    if (!env) return;
-    const t = this.ctx.currentTime;
-    const oscs = this.hornOscs;
-    const nodes = this.hornNodes;
-    // Cleared now, not when the release ends, so a press during the
-    // release builds a fresh chain while this one dies on its own clock.
-    this.hornOscs = [];
-    this.hornNodes = [];
-    this.hornGain = null;
-
-    // SPIN-DOWN: current cut, the diaphragm coasts flat as it slows. The
-    // beat LFO is the one oscillator under 20 Hz, and it stays put.
-    for (const o of oscs) {
-      if (o.frequency.value < 20) continue;
-      o.frequency.cancelScheduledValues(t);
-      o.frequency.setValueAtTime(o.frequency.value, t);
-      o.frequency.exponentialRampToValueAtTime(o.frequency.value * 0.965, t + 0.07);
+  /** Every frame: where the other horns are, and the Doppler. The panner has none of its own. */
+  private moveOtherHorns(ear: { x: number; y: number; z: number } | undefined, t: number, dt: number): void {
+    for (const h of this.otherHorns.values()) {
+      if (t >= h.until) h.voice.stop();
+      if (!ear) continue;
+      const p = h.at();
+      h.panner.positionX.setTargetAtTime(p.x, t, 0.02);
+      h.panner.positionY.setTargetAtTime(p.y, t, 0.02);
+      h.panner.positionZ.setTargetAtTime(p.z, t, 0.02);
+      const d = Math.hypot(p.x - ear.x, p.y - ear.y, p.z - ear.z);
+      if (h.d >= 0 && dt > 0) {
+        // Metres a second away from the ear, held under what a road can do: a camera cut is not a speed.
+        const away = Math.min(110, Math.max(-110, (d - h.d) / dt));
+        h.voice.bend.setTargetAtTime(1200 * Math.log2(343 / (343 + away)), t, 0.035);
+      }
+      h.d = d;
     }
-    env.gain.cancelScheduledValues(t);
-    env.gain.setValueAtTime(env.gain.value, t);
-    env.gain.setTargetAtTime(0.0001, t, 0.02);
-    // Stopped on the audio clock, not a setTimeout: a throttled background
-    // tab fires a timer seconds late and leaves the horn sounding until it
-    // does. Everything comes off the graph once the last oscillator ends.
-    for (const o of oscs) o.stop(t + 0.16);
-    oscs[0].onended = () => {
-      for (const o of oscs) o.disconnect();
-      for (const n of nodes) n.disconnect();
-      env.disconnect();
-    };
   }
 
   /** What the master gain is heading for. Read this rather than the live
@@ -2429,6 +2272,7 @@ export class SoundEngine {
 
   toggleMute(): boolean {
     this.muted = !this.muted;
+    setMenuSoundMuted(this.muted); // M silences the pause menu too
     this.applyMaster();
     return this.muted;
   }

@@ -6,6 +6,7 @@
 // tracks play; otherwise a procedural synth score keeps the night
 // scored, so the game is never silent and ships with no audio assets.
 
+import { masterChain } from "./mastering";
 import { assetUrl } from "./cdn";
 import { gainFor, loadLoudness } from "./loudness";
 
@@ -73,8 +74,22 @@ export function musicIntensity(
   return clamp(v);
 }
 
+/** How far forward a recorded score stands at an intensity of 0..1. */
+export const scoreLevel = (intensity: number): number =>
+  0.4 + 0.6 * Math.pow(Math.min(1, Math.max(0, intensity)), 0.35);
+
 const MANIFEST = assetUrl("/audio/music/manifest.json");
 const FADE = 1.6; // seconds
+
+/**
+ * What the score is turned up by on its way into the mix, linear, after the
+ * player's slider. In the race it sits about 5 dB under a cruising car, where
+ * it was 12 and could not be heard over one. In the menu nothing stands in
+ * front of it, so it stands higher: it was at -30 LUFS there and is at -19,
+ * a little under the road.
+ */
+export const MUSIC_PLACE = 2;
+export const MENU_PLACE = 3.6;
 
 export class Music {
   enabled = true;
@@ -121,7 +136,12 @@ export class Music {
     tone.type = "lowshelf";
     tone.frequency.value = 100;
     tone.gain.value = -3;
-    this.master.connect(tone).connect(out ?? ctx.destination);
+    // Up to its place under the engine, after the slider, so the slider still reads as it did.
+    const place = ctx.createGain();
+    // The menu's score has no sound engine over it: it brings the same master
+    // bus, and stands a little higher, because nothing stands in front of it.
+    place.gain.value = out ? MUSIC_PLACE : MENU_PLACE;
+    this.master.connect(tone).connect(place).connect(out ?? masterChain(ctx).input);
 
     fetch(MANIFEST)
       .then((r) => (r.ok ? r.json() : null))
@@ -242,9 +262,14 @@ export class Music {
     if (this.haveTracks) {
       // Authored tracks: intensity rides the playback level of the mood
       // that is already playing, so it swells rather than switching.
+      //
+      // Steep at the bottom, gentle at the top: a parked car has the score
+      // well back, it comes forward as the car pulls away, and from a cruise
+      // up it is there. At a flat 0.75 to 1 it filled every quiet moment the
+      // mix had, now that it can be heard at all.
       const g = this.gains.get(this.mood);
       g?.gain.setTargetAtTime(
-        (this.enabled ? 0.75 + this.intensity * 0.25 : 0) * (this.norm.get(this.mood) ?? 1),
+        (this.enabled ? scoreLevel(this.intensity) : 0) * (this.norm.get(this.mood) ?? 1),
         this.ctx.currentTime,
         0.4
       );

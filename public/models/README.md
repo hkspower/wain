@@ -10,7 +10,7 @@ simply stands — nothing waits and nothing breaks.
 | `car-{sedan,zx,gtr,rx7,hatch,pony,pickup,super,suv}.glb` | Body, Canopy, Roof | the bevel-extruded body shells — all nine silhouettes |
 | `wheel-{5,6}.glb` | Tire, Barrel, Alloy, Rotor, Lugs | the hero wheel (5-spoke cast / 6-spoke forged) |
 | `whole-<name>.glb` | the whole car: body, glass, lamps, and the four wheels as `wheel-{front,rear}-{left,right}` nodes | the entire profile-and-trim build, for a car whose record sets `whole` (`src/game/wholecar.ts`). Made by `tools/blender/import_blend_cars.py --whole` |
-| `whole-demon.glb` | Demon Hunter, Demon Hunter's own body: three wheels, as `wheel-front-centre` and `wheel-rear-{left,right}`. They only mark where a tyre stands and how big it is; the game puts its own wheels there | the same, plus the facts a mesh cannot say (camera spots, exhausts, lamp glow, ground shadow), in the root node's `extras`. Made by `tools/blender/build_demon_hunter.py --wheels <a Demon Hunter GLB> --game public/models/whole-demon.glb` |
+| `whole-demon.glb` | Demon Hunter, the Black Demon's own body: three wheels, as `wheel-front-centre` and `wheel-rear-{left,right}`. They only mark where a tyre stands and how big it is; the game puts its own wheels there | the same, plus the facts a mesh cannot say (camera spots, exhausts, lamp glow, ground shadow), in the root node's `extras`. Made by `tools/blender/build_demon_hunter.py --wheels <a Black Demon GLB> --game public/models/whole-demon.glb` |
 | `driver.glb` | Helmet, Visor, Glove, Wheel, Pedal | the driver at the wheel. These hang off joints the IK solver moves every frame, so each part is modelled in its own joint's local frame and dimensioned from `src/game/rig.ts` (via the `rig` block in `profiles.json`) — an authored rim at the wrong radius leaves the solved hands gripping thin air |
 
 `build.json` records what the last build produced — quality preset,
@@ -140,7 +140,7 @@ authored at: 0.36 m rolling radius, 0.26 m section width, 0.205 m bead,
 they are not the size of the wheel the game runs.
 
 The fitted wheel is `TIRE_RADIUS` × `TIRE_HALF_W` — currently 0.375 m and
-0.1325 m (Demon Hunter's three-wheeler layout scales it per wheel: 0.86
+0.1325 m (the Black Demon's three-wheeler layout scales it per wheel: 0.86
 at the nose and 1.4 at the rear, `TRIKE_FRONT_R` and `TRIKE_REAR_R`), because the fleet measured at a body-length-to-wheel-diameter
 ratio of 8.05 where a real car sits between 6.5 and 7.1, and the wheels
 read as castors. `models.ts` scales every authored wheel part by

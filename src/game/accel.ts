@@ -39,7 +39,7 @@
 import { HANDLING as H } from "./handling";
 import { driveCap, gripAtSpeed } from "./grip";
 import { GEARS, revFractionIn, upshiftAt } from "./gears";
-import { landingRev, torqueInGear, type EngineSpec } from "./engines";
+import { landingRev, torqueShape, type EngineSpec } from "./engines";
 
 /** 100 km/h, in metres per second — the number every card is quoted to. */
 export const HUNDRED_MS = 100 / 3.6;
@@ -69,8 +69,6 @@ export interface LaunchCar {
   /** The block. Its torque curve is most of why two cars with the same
    *  thrust figure do not do the same time. */
   engine: EngineSpec;
-  /** The engine the car was built with, where that is not it. */
-  ownEngine?: EngineSpec;
   /** Extra thrust at full boost, 0 for anything atmospheric. */
   boostMult: number;
   /** How fast the turbo spools: a twin fills in half the time. */
@@ -95,10 +93,10 @@ export interface LaunchCar {
  * dragged toward the torque peak, because a car pulling away is
  * slipping a clutch rather than lugging from idle.
  */
-export function torqueAtSpeed(engine: EngineSpec, kmh: number, gear: number, own?: EngineSpec): number {
+export function torqueAtSpeed(engine: EngineSpec, kmh: number, gear: number): number {
   const gearRev = revFractionIn(gear, kmh, landingRev(engine, gear));
   const launch = Math.max(0, 1 - kmh / 24);
-  return torqueInGear(engine, gear, gearRev + (engine.peakAt - gearRev) * launch, own);
+  return torqueShape(engine, gearRev + (engine.peakAt - gearRev) * launch);
 }
 
 /**
@@ -194,7 +192,7 @@ export function timeTo100(thrust: number, car: LaunchCar): number {
     const push = Math.max(
       0,
       thrust *
-        torqueAtSpeed(car.engine, kmh, gear, car.ownEngine) *
+        torqueAtSpeed(car.engine, kmh, gear) *
         shiftCut *
         (1 + boost * car.boostMult) *
         (1 - v / car.ceiling)
@@ -257,7 +255,6 @@ export interface LaunchTune {
   boostMult: number;
   aspiration: string;
   engine: EngineSpec;
-  ownEngine: EngineSpec;
 }
 
 /**
@@ -282,7 +279,6 @@ export function zeroTo100For(tune: LaunchTune): number {
     tractionMult: tune.tractionMult,
     driveShare: tune.driveShare,
     engine: tune.engine,
-    ownEngine: tune.ownEngine,
     boostMult: tune.boostMult,
     twinTurbo: tune.aspiration === "twin",
   });
@@ -306,7 +302,7 @@ export function pullAt(tune: LaunchTune, v: number): number {
   ) gear++;
   const partsGain = tune.stockAccelMult > 0 ? tune.accelMult / tune.stockAccelMult : 1;
   const thrust =
-    tune.launchThrust * partsGain * (1 + tune.boostMult) * torqueAtSpeed(tune.engine, kmh, gear, tune.ownEngine);
+    tune.launchThrust * partsGain * (1 + tune.boostMult) * torqueAtSpeed(tune.engine, kmh, gear);
   const limitMs = tune.topSpeedKmh / 3.6;
   const headroom = 1 - ((H.dragA * limitMs * limitMs + H.dragB) * 0.35) / thrust;
   const ceiling = Math.max(H.ceiling, headroom > 0.08 ? limitMs / headroom : limitMs * 12);

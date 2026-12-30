@@ -107,7 +107,6 @@ import { loadCrew, type TeamLogo } from "./teams";
 import {
   ENGINES,
   landingRev,
-  torqueInGear,
   torqueShape,
   firingHz,
   fuelLitresPerSecond,
@@ -6123,7 +6122,7 @@ export class GameEngine {
     const REV_RISE = 2.2;
     const REV_FALL = 1.4;
     const freeRev = IDLE_FRAC + this.throttle * (1 - IDLE_FRAC);
-    const flyTarget = freeRev + (gearRev - freeRev) * clutch;
+    const flyTarget = freeRev + (gearRev - freeRev) * (1 - clutch);
     if (shifting) {
       this.flyRev = gearRev;
     } else {
@@ -6196,7 +6195,7 @@ export class GameEngine {
       }
     }
 
-    const torque = torqueInGear(this.tune.engine, this.gearHeld, this.revFrac, this.tune.ownEngine);
+    const torque = torqueShape(this.tune.engine, this.revFrac);
     // Torque interruption, and only on the way UP. That is the half of a
     // shift a driver feels in their back: the clutch comes out, the car
     // stops pulling for a fifth of a second, and the revs fall because
@@ -9619,7 +9618,7 @@ export class GameEngine {
       hour: this.timeHours,
       racingOpen: this.racingOpen(),
       rivalDist,
-      canSizeUp: !!this.rival && !this.inBattle && !this.duel && !this.cine && !this.locked &&
+      canSizeUp: !!this.rival && !this.inBattle && !this.cine && !this.locked &&
         Math.abs(this.track.deltaAhead(this.player.s, this.rival.s)) <= SIZE_UP_RANGE,
       canFlash,
       battle:

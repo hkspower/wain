@@ -255,8 +255,8 @@ export const TAIL = {
    *  decides whether the back of the car is a pair of lamps or one
    *  bright smear. */
   glowColor: 0xff2a0a,
-  glowIdle: 0.1,
-  glowBrake: 0.32,
+  glowIdle: 0.16,
+  glowBrake: 0.5,
 } as const;
 
 /**

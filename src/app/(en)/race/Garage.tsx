@@ -423,7 +423,8 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
           if (k === "b") back();
           else if (k === "a") {
             if (el && el !== document.body) el.click();
-          } else if (!el || el === document.body) {
+          } else if (!el?.closest(".garage-backdrop")) {
+            // Nothing in the garage has focus yet: it is still on the button that opened it.
             document.querySelector<HTMLElement>("[data-garage-tab][aria-selected='true']")?.focus();
           } else {
             el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
@@ -473,7 +474,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
 
   const pick = (t: Tab) => {
     haptic(HAPTIC.tap, loadSettings().haptics);
-    playSfx("ui-tap", 0.5);
+    // No sound here: the focus this moves makes it (useMenuSounds.ts), and two calls were two sounds.
     setSelling(null);
     setTab(t);
   };
@@ -545,7 +546,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
   const commit = (p: Part) => {
     const owned = build.owned.includes(p.id);
     if (!owned) {
-      if (garage.kd < p.price) return;
+      if (garage.kd < p.price) { playSfx("ui-refuse"); return; }
       haptic(HAPTIC.reward, loadSettings().haptics);
       playSfx("ui-confirm", 0.6);
       onBuyPart(p, ramp);
@@ -1046,6 +1047,7 @@ export default function Garage({ garage, onClose, onBuyCar, onSellCar, onBuyPart
                         <button
                           onClick={() => {
                             setSelling(null);
+                            playSfx(owned ? "ui-tap" : "ui-confirm");
                             onBuyCar(c.id);
                           }}
                           disabled={!owned && (!affordable || shut)}

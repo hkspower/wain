@@ -17,16 +17,22 @@
 // reader could not read the file.
 
 import { assetUrl } from "./cdn";
+import { type MenuSound, menuSound, setMenuSoundVolume } from "./menusound";
 
 export type SfxName =
   | "ui-tap"
   | "ui-confirm"
+  | "ui-refuse"
   | "xp-tick"
   | "level-up"
   | "unlock"
   | "victory"
   | "defeat"
   | "challenge";
+
+/** The three the interface asks for by name that are drawn when no clip was
+ *  rendered (menusound.ts). A clip in the manifest still wins. */
+const DRAWN: Partial<Record<SfxName, MenuSound>> = { "ui-tap": "move", "ui-confirm": "confirm", "ui-refuse": "refuse" };
 
 /** Name -> the file that IS that sound, from the manifest. */
 let manifest: Map<string, string> | null = null;
@@ -82,6 +88,7 @@ function ensureManifest(): Promise<void> {
 
 export function setSfxVolume(v: number): void {
   volume = Math.max(0, Math.min(1, v));
+  setMenuSoundVolume(volume);
   for (const a of cache.values()) a.volume = volume;
 }
 
@@ -91,6 +98,9 @@ export function setSfxVolume(v: number): void {
  */
 export function playSfx(name: SfxName, gain = 1): void {
   if (typeof window === "undefined") return;
+  // Asked for now, not after the manifest: a sound a turn late is a second sound.
+  const drawn = DRAWN[name];
+  if (drawn && !manifest?.has(name)) return menuSound(drawn);
   void ensureManifest().then(() => {
     const file = manifest?.get(name);
     if (!file) return;

@@ -82,10 +82,10 @@ const held = async (car, keys, secs = 30, kmh = 200) => {
   return r;
 };
 
-// --- 1. Demon Hunter, sold with ceramic brakes and no anti-lock ---
+// --- 1. Black Demon, sold with ceramic brakes and no anti-lock ---
 const s = await held("black-demon", ["s"]);
 const ws = await held("black-demon", ["w", "s"]);
-console.log(`keys        Demon Hunter 200-0 on S ${s.d} m (lock ${s.lock}); with W still down ${ws.d} m`);
+console.log(`keys        Black Demon 200-0 on S ${s.d} m (lock ${s.lock}); with W still down ${ws.d} m`);
 check(s.lock < 0.1, `the S key locks the wheels in a straight line (${s.lock})`);
 check(s.d < 45, `200-0 took ${s.d} m: it was 51.5 with the wheels locked, and the kit is worth 40.5`);
 check(ws.d < s.d * 1.05, `the gas still fights the brakes: ${ws.d} m with W held against ${s.d} m without`);

@@ -37,7 +37,6 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--scene", required=True, help="the folder tools/shots/export-scene.mjs wrote (glb/scene.glb and scene.json)")
 ap.add_argument("--cars", default="black-demon,zeta-300-gtr")
 ap.add_argument("--glb-dir", default="press/renders/glb")
-ap.add_argument("--paint", choices=("own", "white", "black"), default="own", help="the cars' own colours, or both cars in the game's white or its deepest black")
 ap.add_argument("--views", default="front,rear,side,wide")
 ap.add_argument("--out", default="press/renders/game")
 ap.add_argument("--width", type=int, default=3840)
@@ -470,15 +469,6 @@ for k, cid in enumerate(ids):
         # The cars are racing forward: no reversing lamps.
         if mat.name.split(".")[0] == "reverse-lamp":
             b.inputs["Emission Strength"].default_value = 0.0
-        # Both cars in one colour, in the same gloss: the coat is the car's own.
-        if args.paint != "own" and mat.name.split(".")[0] == "paint":
-            for link in list(b.inputs["Base Color"].links):
-                mat.node_tree.links.remove(link)
-            b.inputs["Base Color"].default_value = {"white": (0.80, 0.82, 0.85, 1.0), "black": (0.0103, 0.0103, 0.0116, 1.0)}[args.paint]
-            b.inputs["Metallic"].default_value = 0.0 if args.paint == "white" else 0.2
-            b.inputs["Roughness"].default_value = 0.28
-            b.inputs["Coat Weight"].default_value = 1.0
-            b.inputs["Coat Roughness"].default_value = 0.04
     log(f"car {cid}: lane {LANES[k]:+.2f}, nose {ds:+.1f} m along, {mx.z - mn.z:.2f} m tall, {mx.y - mn.y if abs(h.y) > abs(h.x) else mx.x - mn.x:.2f} m long, {restored} night glows restored")
 # The pair's own frame: its middle on the road, the road's heading there.
 MID_DS = args.at + sum(STAGGER[:len(cars)]) / max(1, len(cars)) - sum(c["nose"] - c["tail"] for c in cars) / max(1, len(cars)) / 2

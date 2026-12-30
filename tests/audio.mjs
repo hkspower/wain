@@ -1101,41 +1101,54 @@ if (music) {
 // --- The horn: a layered voice, per-car pitch, and a real teardown ------
 //
 // The horn is press-and-hold, so what can go wrong is structural rather
-// than tonal: a second press stacking a second chain on top of the first,
-// or a release that leaves oscillators registered. Both are read off the
-// live fields, the way the rest of this file reads gains.
+// than tonal: a second press stacking a second horn on top of the first, or a
+// release that leaves one on the graph. And there are twelve of them now
+// (horns.ts), so: each one starts, each one ends, and a tap is long enough to
+// be that horn. tests/horns.mjs checks the table; this is the live engine.
 {
   const horn = await page.evaluate(async () => {
     const s = window.__grnEngine.sound;
-    s.hornOn();
-    const on = s.hornOscs.length;
-    s.hornOn();
-    const again = s.hornOscs.length;
-    s.hornOff();
-    await new Promise((r) => setTimeout(r, 300));
-    const after = s.hornOscs.length;
-    const gainAfter = s.hornGain;
-    const bases = {};
-    for (const L of [4.7, 3.95, 5.35]) {
-      s.setHorn(L);
-      bases[L] = s.hornBase;
-    }
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     s.setHorn(4.7);
-    return { on, again, after, gainAfter, bases };
+    s.hornOn();
+    const first = s.horn, on = first.oscillators;
+    s.hornOn();
+    const same = s.horn === first;
+    let gone = 0;
+    first.onDone = () => gone++;
+    s.hornOff();
+    const cleared = s.horn === null;
+    await wait(700);
+    const out = { on, same, cleared, gone, each: {} };
+    for (const id of ["single", "beep", "twin", "deep", "sport", "classic", "gulf3", "trumpets", "zaffa", "air", "airlong", "demon"]) {
+      s.setHorn(4.7, id);
+      s.hornOn();
+      const v = s.horn, t0 = s.audioContext.currentTime;
+      let ended = 0;
+      v.onDone = () => { ended = s.audioContext.currentTime - t0; };
+      s.hornOff(); // a tap as short as a tap can be
+      for (let i = 0; i < 60 && !ended; i++) await wait(100);
+      out.each[id] = +ended.toFixed(2);
+    }
+    // Somebody else's: placed, moving, and gone when its time is up.
+    const who = {}, ear = { x: 0, y: 2, z: 0, fx: 0, fy: 0, fz: -1, ux: 0, uy: 1, uz: 0 };
+    let z = -40;
+    s.otherHorn({ who, id: "twin", lengthM: 4.7, seconds: 0.4, at: () => ({ x: 3, y: 0.6, z }) });
+    s.otherHorn({ who, id: "twin", lengthM: 4.7, seconds: 0.4, at: () => ({ x: 3, y: 0.6, z }) });
+    out.others = s.otherHorns.size;
+    for (let i = 0; i < 40; i++) { z += 3; s.update({ speedKmh: 0, throttle: 0, rpmFrac: 0.1, gear: 0, skid: 0, listener: ear }); await wait(60); }
+    out.othersLeft = s.otherHorns.size;
+    s.setHorn(4.7);
+    return out;
   });
-  console.log(
-    `horn        ${horn.on} voices on, ${horn.again} after a second press, ${horn.after} registered 300 ms after release`
-  );
-  check(horn.on === 5, `the horn should build 4 trumpets + 1 beat LFO, built ${horn.on}`);
-  check(horn.again === 5, `a second hornOn() stacked a second chain (${horn.again} voices)`);
-  check(horn.after === 0, `${horn.after} horn oscillator(s) still registered 300 ms after hornOff()`);
-  check(horn.gainAfter === null, "hornGain was not cleared on release");
-  console.log(
-    `             base ${horn.bases[4.7].toFixed(1)} Hz at 4.7 m, ${horn.bases[3.95].toFixed(1)} at 3.95 m, ${horn.bases[5.35].toFixed(1)} at 5.35 m`
-  );
-  check(Math.abs(horn.bases[4.7] - 420) < 0.01, `the 4.7 m sedan should sit at exactly 420 Hz, got ${horn.bases[4.7]}`);
-  check(Math.abs(horn.bases[3.95] - 500) < 1, `a 3.95 m car should sit near 500 Hz, got ${horn.bases[3.95]}`);
-  check(Math.abs(horn.bases[5.35] - 369) < 1, `a 5.35 m car should sit near 369 Hz, got ${horn.bases[5.35]}`);
+  console.log(`horn        ${horn.on} sources on; pressing again ${horn.same ? "is the same press" : "STACKS"}; ${horn.gone} let go of after release`);
+  check(horn.on >= 4 && horn.same, "a second hornOn() stacked a second horn");
+  check(horn.cleared && horn.gone === 1, "the horn is still on the graph after hornOff()");
+  console.log(`             a tap lasts ${Object.entries(horn.each).map(([k, v]) => `${k} ${v}`).join(", ")} s`);
+  check(Object.values(horn.each).every((v) => v > 0.08 && v < 3.5), "a horn never ended, or a tap of it cannot be heard");
+  check(horn.each.classic > 0.5 && horn.each.zaffa > 1 && horn.each.gulf3 > 0.8, "a tap cuts a wind-up or a rhythm in half");
+  console.log(`             another car's: ${horn.others} for one car asked twice, ${horn.othersLeft} left when its time is up`);
+  check(horn.others === 1 && horn.othersLeft === 0, "another car's horn doubled, or never stopped");
 }
 
 console.log(fail.length ? "\nFAILURES:\n - " + fail.join("\n - ") : "\nall audio checks passed");

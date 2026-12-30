@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { HANDLING as H } from "../src/game/handling.ts";
 import { driveCap, gripAtSpeed, newLoadState, solveLoad } from "../src/game/grip.ts";
 import { GEARS, revFractionIn, upshiftAt } from "../src/game/gears.ts";
-import { ENGINES, landingRev, torqueInGear, torqueShape } from "../src/game/engines.ts";
+import { ENGINES, landingRev, torqueShape } from "../src/game/engines.ts";
 import { CARS, computeEffects, freshBuild, showroomTune } from "../src/game/mods.ts";
 import { pullAt } from "../src/game/accel.ts";
 import { PACE, leadPace, rivalPull, solvePace } from "../src/game/pedal.ts";
@@ -42,7 +42,7 @@ const drive = (t, fromKmh, toKmh) => {
     if (t.boostMult) boost += ((v > 4 ? 1 : 0) - boost) * Math.min(1, DT * t.spoolRate);
     const cut = shift > 0 ? 1 - (1 - H.shiftTorqueCut) * (shift / H.shiftUpTime) : 1;
     const hold = g >= GEARS.length - 2 ? 1 : 1 - (1 - H.limiterTorqueCut) * limiter;
-    const power = t.launchThrust * (t.accelMult / t.stockAccelMult) * torqueInGear(t.engine, g, rev, t.ownEngine) * cut * hold * (1 + boost * t.boostMult);
+    const power = t.launchThrust * (t.accelMult / t.stockAccelMult) * torqueShape(t.engine, rev) * cut * hold * (1 + boost * t.boostMult);
     const room = 1 - ((H.dragA * top * top + H.dragB) * 0.35) / power;
     const engine = Math.max(0, power * (1 - v / Math.max(H.ceiling, room > 0.08 ? top / room : top * 12)));
     const cap = driveCap({ grip: gripAtSpeed(t.gripAccel, t.downforce, v), speed: v, tractionMult: t.tractionMult, driveShare: t.driveShare, driveScale: squat });
@@ -80,26 +80,8 @@ const drive = (t, fromKmh, toKmh) => {
     check(land <= ratio + 1e-9, `${e.id} lands at ${land.toFixed(2)} in gear ${g + 1}, above what the ratio allows (${ratio.toFixed(2)})`);
     check(revFractionIn(g, GEARS[g + 1], land) === 1, `${e.id} does not reach its redline at the top of gear ${g + 1}`);
   }
-  // ...and a box is not power. Swapped into the same car, every engine
-  // averages what that car's own does, so what a swap buys is the shape of
-  // the push and the figure on its card.
-  let off = 0;
-  const host = showroomTune("efreet-rx-kai").engine;
-  for (const e of ENGINES) for (let g = 1; g < GEARS.length - 1; g++) {
-    const land = Math.max(0.12, landingRev(e, g));
-    let sum = 0;
-    for (let k = 0; k < 400; k++) sum += torqueInGear(e, g, land + ((1 - land) * (k + 0.5)) / 400, host);
-    let mine = 0;
-    const from = Math.max(0.12, landingRev(host, g));
-    for (let k = 0; k < 400; k++) mine += torqueShape(host, from + ((1 - from) * (k + 0.5)) / 400);
-    off = Math.max(off, Math.abs(sum / mine - 1));
-  }
-  const fifth = (id, r) => torqueInGear(ENGINES.find((e) => e.id === id), 5, r, host);
-  console.log(`engines     swapped into one car, each averages the same in every gear (worst ${(off * 100).toFixed(1)}% off); entering fifth the V8 gives ${fifth("v8-57", 0.12).toFixed(2)} to the 1.6's ${fifth("i4-16", landingRev(ENGINES.find((e) => e.id === "i4-16"), 5)).toFixed(2)}, at the top ${fifth("v8-57", 0.95).toFixed(2)} to ${fifth("i4-16", 0.95).toFixed(2)}`);
-  check(off < 0.01, `a swapped engine's gearbox adds or takes ${(off * 100).toFixed(1)}% of an engine's power`);
-  check(fifth("v8-57", 0.12) > fifth("i4-16", 0.76) && fifth("i4-16", 0.95) > fifth("v8-57", 0.95), "the V8 and the 1.6 no longer pull at opposite ends");
   const f = drive(showroomTune("wain-special"), 80, 120).time;
-  console.log(`rolling     the free car from 80 to 120 km/h: ${f.toFixed(1)} s (it was 8.5)  ` + check(f < 7, `80 to 120 takes ${f.toFixed(1)} s`));
+  console.log(`rolling     the free car from 80 to 120 km/h: ${f.toFixed(1)} s (it was 8.5)  ` + check(f < 6, `80 to 120 takes ${f.toFixed(1)} s`));
 }
 
 // --- 2. Every car posts the time on its card, and the strong ones spin ---

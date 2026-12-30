@@ -88,9 +88,9 @@ const stop = (tune, kmh, control, { wet = 0, dt = DT, turnAt = null } = {}) => {
 // --- 2. The physics is where it was: a trigger can still be overdone ---
 {
   const tune = tuneFor("black-demon");
-  check(!tune.hasAbs, "Demon Hunter has anti-lock now, so this section needs another car");
+  check(!tune.hasAbs, "Black Demon has anti-lock now, so this section needs another car");
   const edge = stop(tune, 100, PEDAL.padEdge - 0.02), flat = stop(tune, 100, 1), button = stop(tune, 100, "button");
-  console.log(`trigger     Demon Hunter from 100: held on the edge ${edge.d.toFixed(1)} m, flat ${flat.d.toFixed(1)} m (lock ${flat.lock.toFixed(2)}), a button ${button.d.toFixed(1)} m`);
+  console.log(`trigger     Black Demon from 100: held on the edge ${edge.d.toFixed(1)} m, flat ${flat.d.toFixed(1)} m (lock ${flat.lock.toFixed(2)}), a button ${button.d.toFixed(1)} m`);
   check(flat.lock > 0.9, "a trigger pulled all the way never locks a car with no anti-lock");
   check(edge.lock < 0.1 && edge.d < button.d && button.d < flat.d - 2,
     "the trigger's edge should beat a button, and a button should beat a locked wheel");

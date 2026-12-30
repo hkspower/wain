@@ -78,14 +78,14 @@ const showroom = async (kd, beaten, cars) => {
   // one that becomes visible, so the wait timed out on a garage that had
   // opened correctly. The card is also the thing every check below
   // reads, so waiting for it is waiting for the right event.
-  await page.waitForSelector("text=Demon Hunter", { timeout: 60000 });
+  await page.waitForSelector("text=Black Demon", { timeout: 60000 });
   await page.waitForTimeout(500);
 };
 
 const card = () =>
   page.evaluate(() => {
     const b = [...document.querySelectorAll("button")].find((el) =>
-      el.textContent?.includes("Demon Hunter")
+      el.textContent?.includes("Black Demon")
     );
     if (!b) return null;
     return { disabled: b.disabled, text: b.textContent.replace(/\s+/g, " ").trim() };
@@ -103,7 +103,7 @@ console.log(
   `finished  ${check(
     done && done.disabled,
     !done
-      ? "Demon Hunter is not in the showroom at all — a car you cannot see is not rare, it is absent"
+      ? "the Black Demon is not in the showroom at all — a car you cannot see is not rare, it is absent"
       : "a save that has beaten every legend can buy it, so it is exactly as rare as every car behind them"
   )}  every legend beaten, ${done?.disabled ? "still not for sale" : "FOR SALE"}`
 );
@@ -396,7 +396,7 @@ const moving = await page.evaluate(async () => {
   const [t0, t1, t2] = menu?.turned ?? [];
   const k = t2 / t0;
   console.log(`menu      ${menu?.whole ?? "no model"}, ${menu?.count} wheels, rears turn ${k.toFixed(2)}x the front's rate  ` +
-    check(menu?.whole === look.record && menu.count === 3, `the menu's Demon Hunter is ${menu?.whole ?? "the old body"} on ${menu?.count} wheels`) + " " +
+    check(menu?.whole === look.record && menu.count === 3, `the menu's Black Demon is ${menu?.whole ?? "the old body"} on ${menu?.count} wheels`) + " " +
     check(Math.abs(k - 1.72 / 1.4) < 0.04 && Math.abs(t1 / t2 - 1) < 0.02,
       `the rear tyres turn ${k.toFixed(2)}x as fast as the front one (want ${(1.72 / 1.4).toFixed(2)})`));
 }
@@ -406,4 +406,4 @@ if (fail.length) {
   console.log(`\nFAILURES:\n${fail.map((f) => ` - ${f}`).join("\n")}`);
   process.exit(1);
 }
-console.log("\nDemon Hunter is Demon Hunter: black, on three wheels that stay on the road and clear of the body, and behind two locks");
+console.log("\nthe Black Demon is Demon Hunter: black, on three wheels that stay on the road and clear of the body, and behind two locks");

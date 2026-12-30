@@ -961,8 +961,8 @@ export const CARS: CarModel[] = [
     face: { w: 1.22, h: 0.24, pattern: "honeycomb", pitch: 0.038, surround: "carbon", ducts: true, lower: true, badge: false },
     drive: "rwd",
     finish: "gloss",
-    name: "Demon Hunter",
-    ar: "صائد الشياطين",
+    name: "Black Demon",
+    ar: "الشيطان الأسود",
     cls: "supercar",
     kit: "attack",
     style: "gtr",
@@ -1533,6 +1533,20 @@ export const CARS: CarModel[] = [
 ];
 
 /**
+ * Cars designed but not in the game yet. Kept out of CARS on purpose: the
+ * garage, the showroom, the rivals and the API read CARS, so nothing here
+ * can be bought, raced or shown until it is moved into CARS with a model
+ * and its stats.
+ */
+export const UPCOMING_CARS: { id: string; name: string; status: string }[] = [
+  {
+    id: "demon-hunter",
+    name: "Demon Hunter",
+    status: "hidden: no model and no stats yet",
+  },
+];
+
+/**
  * The three bands, in the words the showroom uses for them.
  *
  * Read from the cheap end, the fleet now runs five basic, four high
@@ -2067,8 +2081,6 @@ export interface TuneEffects {
   /** The fitted engine. The sim reads its torque curve every frame and
    *  the sound engine reads its cylinder count — see engines.ts. */
   engine: EngineSpec;
-  /** The engine the car was built with: what its gearbox is cut for. */
-  ownEngine: EngineSpec;
   /** Tank size, litres — the car's, not the engine's. */
   tankLitres: number;
   /** Overall length in metres — the shell is fitted to it. */
@@ -2432,7 +2444,6 @@ export function computeEffects(
     rollDegPerG,
     crashResist,
     engine,
-    ownEngine: getEngine(car.engine),
     tankLitres: car.tankLitres,
     lengthM: car.lengthM,
     widthMul: car.widthMul ?? 1,

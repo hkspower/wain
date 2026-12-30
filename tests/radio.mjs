@@ -161,6 +161,9 @@ const duck = await page.evaluate(async () => {
   e.setPaused(true);
   s.setPaused(false);
   s.setMixLevels(0, 0);
+  // The score too: it is not on either of those buses. It used to be too faint to disturb the reading.
+  const score = e.music?.volume ?? 0;
+  e.music?.setVolume(0);
 
   // Straight into the tuner's bus, which is the node ducking acts on.
   const osc = ctx.createOscillator();
@@ -191,6 +194,7 @@ const duck = await page.evaluate(async () => {
   osc.stop();
   osc.disconnect();
   s.setMixLevels(1, 1);
+  e.music?.setVolume(score);
   e.setPaused(false);
   return { open, under };
 });
