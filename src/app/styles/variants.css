@@ -1,0 +1,66 @@
+/* Variants and utilities: the standalone variant, the page gutter, the link style and the touch target. */
+
+
+/* A finger gets 40px to aim at; a mouse keeps the compact 24px. `pointer:
+   coarse` rather than a width, because what decides how big a target must be
+   is what hits it — a tablet is as wide as a laptop and as fat-fingered as a
+   phone. See --spacing-tap in theme.css. */
+@media (pointer: coarse) {
+  :root {
+    --spacing-tap: 2.5rem;
+  }
+}
+
+/* `standalone:` applies only in the installed app (home-screen launch), never
+   in a browser tab. Two signals, because iOS reports home-screen launches
+   through navigator.standalone and older versions never match the media
+   query; AppShell mirrors that onto <html data-standalone>.
+
+   It used to carry a whole second spacing system — the compact app theme —
+   so the same card was 20px of padding on the website and 16px in the app,
+   and every screen had to remember to write both. There is one spacing
+   system now, and it is the tight one: the compact values were folded into
+   the base classes, so the website looks like the app rather than the app
+   being a special case of the website. What is left behind this variant is
+   the genuine app chrome: the tab bar at every width, where a browser has it
+   on a phone only. */
+@custom-variant standalone {
+  @media (display-mode: standalone) {
+    @slot;
+  }
+  html[data-standalone="true"] & {
+    @slot;
+  }
+}
+
+/* The page gutter: 10px on a phone, 16px from `sm` — and never less than the
+   notch. `viewport-fit=cover` gives the page the whole screen, so turned
+   sideways an iPhone's notch and rounded corners take 47px off each side and
+   nothing but the page keeps text out of them; every shell was a flat
+   `px-2.5 sm:px-4`, and /explore's heading sat 16px from an edge the notch
+   covers (8 October, measured with the insets emulated — audit:padding).
+   Upright, and on every screen with no notch, env() is 0 and this is exactly
+   the old gutter. Full-bleed pictures and bands stay full-bleed: only the
+   content is held in. */
+@utility gutter {
+  padding-left: max(0.625rem, env(safe-area-inset-left));
+  padding-right: max(0.625rem, env(safe-area-inset-right));
+  @variant sm {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+}
+
+/* A link inside running text: black words on a line of sun. A coloured word was
+   the only sign before, and it was the colour of everything else on the page. */
+@utility link {
+  color: var(--color-ink-900);
+  text-decoration-line: underline;
+  text-decoration-color: var(--color-sun-300);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+

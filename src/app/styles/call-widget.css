@@ -1,0 +1,22 @@
+/* The call widget's box: the widget's own fixed UI stays inside it. */
+
+/* The call widget draws its own UI with `position: fixed` inside its shadow
+   root, so it ignored the box it was mounted in and floated over the whole
+   sheet: its «بدء مكالمة» card sat on our hang-up button, and once started
+   its chat panel covered the screen (7 October, measured on the live build).
+   A transform makes this box the containing block for fixed descendants —
+   shadow DOM included, since that follows the flat tree — so the widget
+   lands inside the box, and `overflow: hidden` keeps it there. */
+@layer components {
+.wain-ai-slot {
+  transform: translateZ(0);
+  overflow: hidden;
+}
+
+/* Its cards stand 32px in from every edge, which suits a page. On a 320 phone
+   this box is 288px wide: the 264px card ran past its edge, and the consent
+   card lost its top. A rule out here wins over the widget's own `:host`. */
+.wain-ai-slot elevenlabs-convai {
+  --el-overlay-padding: 1rem;
+}
+}

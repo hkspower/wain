@@ -2,8 +2,9 @@
 /**
  * Is the CSS still what it claims to be?   npm run audit:css
  *
- * Two stylesheets — theme.css for the tokens, globals.css for everything that
- * paints with them — feeding a 90KB Tailwind build. Scanned by hand it came
+ * Two stylesheets — theme.css for the tokens, and globals.css with the files it
+ * imports from styles/ for everything that paints with them — feeding a 90KB
+ * Tailwind build. Scanned by hand it came
  * out clean — no dead tokens, no unused classes, 84% of the shipped bytes
  * used across sixteen routes, every animation covered by the reduced-motion
  * block, the custom `standalone:` variant properly defined for both the media
@@ -17,13 +18,13 @@
  * does not look wrong to anyone reading the source in English — it just puts
  * the margin on the wrong side for every visitor.
  *
- * Reads both files concatenated, theme.css first — the same order globals.css
- * @imports it — because every check below needs BOTH halves: a token is
- * declared in theme.css and spent (or not) in globals.css's own rules just as
- * often as in a component, and the class/keyframe/standalone-variant checks
- * only exist in globals.css. Splitting the audit along the file boundary
- * would mean re-deriving which half a given regex needs; concatenating means
- * it never has to.
+ * Reads them concatenated, theme.css first, then globals.css, then the rule
+ * files globals.css imports, in the order it imports them. Every check below
+ * needs the tokens AND the rules: a token is declared in theme.css and spent
+ * (or not) in a rule just as often as in a component, and the class, keyframe
+ * and standalone-variant checks look at the rules. Splitting the audit along
+ * the file boundaries would mean re-deriving which half a given regex needs;
+ * concatenating means it never has to.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, extname, relative, dirname } from "node:path";
@@ -32,7 +33,17 @@ import { fileURLToPath } from "node:url";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const THEME_FILE = join(ROOT, "src/app/theme.css");
 const GLOBALS_FILE = join(ROOT, "src/app/globals.css");
-const css = readFileSync(THEME_FILE, "utf8") + "\n" + readFileSync(GLOBALS_FILE, "utf8");
+// globals.css is the entry point: it imports the rules from styles/, in cascade
+// order. Read them through the imports, so a piece that is added or renamed
+// there is audited without touching this file. An empty list would audit
+// nothing and pass, so it is refused.
+const RULE_FILES = [...readFileSync(GLOBALS_FILE, "utf8").matchAll(/@import\s+"\.\/(styles\/[^"]+)"/g)].map(
+  (m) => join(ROOT, "src/app", m[1]),
+);
+if (RULE_FILES.length === 0) {
+  throw new Error("globals.css imports no rule files from styles/ — the audit would read nothing");
+}
+const css = [THEME_FILE, GLOBALS_FILE, ...RULE_FILES].map((f) => readFileSync(f, "utf8")).join("\n");
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {

@@ -1,0 +1,157 @@
+/* The call sheet's notes, the footer, a shared search, the place sheet, the map's tiles and names, and the page while a call is up. */
+
+/* The call sheet used to be a floating card and `bottom` for it lived HERE —
+   a `.wain-ai-panel { bottom: calc(6rem + env(safe-area-inset-bottom)) }`
+   rule, clearing شوق's launcher and then, in standalone mode, the tab bar
+   underneath it. Gone now that the sheet is `fixed inset-0` (see
+   `WainAiCall.tsx`): a call covering the WHOLE screen has no bottom edge
+   left to clear anything from — including the tab bar, which a real phone's
+   own call screen covers too. Its safe-area insets are carried as padding
+   on the header and the body now, not as a position, the same move made
+   once already when `.wain-ai-fab`'s equivalent rule went dead here and sat
+   unnoticed until `audit:css` found a selector nothing used.
+
+   The standalone-mode override that used to sit here — `10.25rem` instead
+   of `6rem`, so the sheet cleared the tab bar specifically — is gone for
+   the same reason: `inset-0` already covers the tab bar, in every mode. */
+
+/* The footer is for pages that scroll through to an end. سالم's chat and the
+   full map are fixed screens, and a light strip would sit behind them. */
+body:has([data-salem-frame], [data-map-view]) .site-footer {
+  display: none;
+}
+
+/* A shared search («/search/?q=…») is the same HTML as the list, and the words
+   are read once the script has arrived: 52 places flashed in front of the four
+   asked for. layout.tsx marks the page before it paints and WainApp takes the
+   mark off. If the script never comes, the list is what there is to show. */
+@keyframes show-late {
+  to {
+    visibility: visible;
+  }
+}
+html[data-asking] [data-browse] {
+  visibility: hidden;
+  animation: show-late 0s 5s forwards;
+}
+
+/* A place, slid up over the app (components/app/PlaceSheet). What is inside is
+   the place's own page, and its way back, its logo and «كل الأماكن» at its foot
+   are for a page: the sheet's bar is the way out here. */
+[data-place-sheet] :is([data-back-spacer], [data-back-button], [data-all-places]) {
+  display: none;
+}
+html:has([data-place-sheet]) {
+  overflow: hidden;
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+.animate-sheet-in {
+  animation: sheet-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes dim-in {
+  from {
+    opacity: 0;
+  }
+}
+.animate-dim-in {
+  animation: dim-in 0.2s ease-out;
+}
+
+/* The live map's tiles, smooth in Safari as they are everywhere else. Leaflet
+   gives its tiles `image-rendering: -webkit-optimize-contrast` in Safari alone
+   (`.leaflet-safari`, set from the user agent — for an old Safari that blurred
+   non-retina tiles), and today's WebKit reads that value as crisp-edges: no
+   smoothing at all, so a 256px tile drawn 3× on an iPhone is blocky and a
+   pinch stair-steps (8 October). One class more specific than Leaflet's own,
+   because its stylesheet arrives with the map and lands after this one. */
+.leaflet-container.leaflet-safari .leaflet-tile {
+  image-rendering: auto;
+}
+
+/* The street picture, a step quieter than OpenStreetMap draws it. Its motorways
+   are pink and red, and so are our pins: at full strength a pin on the Fifth
+   Ring was one more piece of road. On the whole map and not on each tile, so a
+   pan costs one pass; the pins are drawn over this, not in it. The ground is
+   the land's own colour while the picture is on its way: Leaflet's is grey. */
+.map-tone {
+  filter: saturate(0.55) contrast(0.94) brightness(1.05);
+}
+.leaflet-container.map-tone {
+  background: var(--color-sand-100);
+}
+
+/* A place's name over that picture: a halo rather than a box, so the street
+   under it still reads. The place being pointed at gets the box. */
+.map-name {
+  text-shadow:
+    0 0 2px var(--color-white),
+    0 0 2px var(--color-white),
+    1px 1px 1px var(--color-white),
+    -1px -1px 1px var(--color-white),
+    1px -1px 1px var(--color-white),
+    -1px 1px 1px var(--color-white);
+}
+.map-name-on {
+  text-shadow: none;
+}
+.map-name-on::before {
+  content: "";
+  position: absolute;
+  inset: -3px -7px;
+  z-index: -1;
+  border-radius: 7px;
+  background: var(--color-ink-900);
+}
+
+/* While a call is on screen the page behind it does not scroll. WainAiCall
+   sets the attribute; why it is needed — a drag on a sheet with nothing to
+   scroll moved the document, and on an iPhone Safari's toolbar with it — is
+   written there. Safari honours this on the root element since 16. */
+html[data-call-open] {
+  overflow: hidden;
+}
+
+/* After a free call's answer the call is a bar at the foot of the results
+   (WainAiCall's «answered»): the page scrolls, and gets room under its last
+   row for the bar, or that row sits under it with no way to scroll past. */
+html[data-call-bar] main {
+  padding-bottom: 5rem;
+}
+
+/* The footer is outside <main>, so the room above does not reach it: its links
+   sat under the bar and Tab landed on them. It goes while the bar is up — the
+   bar is the page's last word then, and the footer is back with it gone. */
+html[data-call-bar] .site-footer {
+  display: none;
+}
+
+/* سالم's chat is a fixed frame, not flow in <main>, so the rule above moved
+   nothing there and his bar — the next step after his call is typing — sat on
+   the box: a tap on the input landed on the bar, at 320×568 on «اسأل مرة
+   ثانية», which rang again (15 October). 3.8125rem is the bar's own height: its
+   1px border, pt-2, the 44px row and pb-2. */
+html[data-call-bar] [data-salem-frame] {
+  padding-bottom: 3.8125rem;
+}
+
+/* Where a link to a section, or keyboard focus, lands: under the back button
+   or the app's own top bar, and over whatever is fixed at the foot (UX survey
+   M7). While the call bar is up, over that too: focus scrolled a result to the
+   foot of the screen, which was under it — a card 95% hidden, «رسّلها» wholly
+   (2 December's call-centre scan, C15; WCAG 2.4.11). 4.0625rem is that bar and
+   the focus ring's 4px. */
+html {
+  scroll-padding-top: calc(3.75rem + env(safe-area-inset-top));
+  scroll-padding-bottom: calc(var(--tabbar) + var(--foot));
+}
+html:has([data-app]:not([hidden])) {
+  scroll-padding-top: calc(var(--app-top) + 0.75rem);
+}
+html[data-call-bar] {
+  scroll-padding-bottom: calc(4.0625rem + var(--tabbar) + var(--foot));
+}
+

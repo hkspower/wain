@@ -1,0 +1,95 @@
+/* The landmarks slideshow under the home hero, and its drift. */
+
+/* Slow Ken Burns pan/zoom: the landmarks slideshow drifts on these (below). */
+@keyframes kb-a {
+  from {
+    transform: scale(1) translate(0, 0);
+  }
+  to {
+    transform: scale(1.12) translate(2%, -1.5%);
+  }
+}
+@keyframes kb-b {
+  from {
+    transform: scale(1.1) translate(-1.5%, 1%);
+  }
+  to {
+    transform: scale(1) translate(0, 0);
+  }
+}
+
+/* «معالم الكويت» under the home hero (LandmarksShow.tsx), direction A «القصة»
+   from the 3 October canvas.
+
+   The slide on screen is `.is-on`; the others are transparent, hidden and
+   `inert`, so the link under a finger is always the one in view. `visibility`
+   waits for the fade before hiding, so the next slide fades in over the last.
+
+   **The clock is the progress bar.** The bar of the slide on screen fills over
+   6s (`landmark-fill`), and its `animationend` is what moves the show on — so
+   `.is-held` (paused, a mouse resting on it, a tab in the background) pauses
+   that one animation and the drift with it, and the bar shows what is left.
+
+   The drift is `kb-a`/`kb-b`, once, on the slide on screen only. */
+@keyframes landmark-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@layer components {
+.landmark-slide {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.7s ease,
+    visibility 0s linear 0.7s;
+}
+.landmark-slide.is-on {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.7s ease,
+    visibility 0s;
+}
+.landmark-slide.is-on .landmark-drift.is-a {
+  animation: kb-a 7s ease-out both;
+}
+.landmark-slide.is-on .landmark-drift.is-b {
+  animation: kb-b 7s ease-out both;
+}
+/* The bars fill from the right: the row reads right to left like the page. */
+.landmark-seg > span {
+  transform: scaleX(0);
+  transform-origin: right;
+}
+.landmark-seg.is-done > span {
+  transform: scaleX(1);
+}
+.landmark-seg.is-run > span {
+  animation: landmark-fill 6s linear both;
+}
+.landmark-show.is-held :is(.landmark-seg.is-run > span, .landmark-drift) {
+  animation-play-state: paused;
+}
+/* The global reduced-motion rule shortens every animation to nothing — which
+   here would END the bar at once, and the show would spin through all six. So
+   the bar has no animation at all: nothing moves on, the first landmark stays,
+   and its bar stands full to say which one it is. */
+@media (prefers-reduced-motion: reduce) {
+  .landmark-seg.is-run > span {
+    animation: none !important;
+    transform: scaleX(1);
+  }
+  .landmark-drift {
+    animation: none !important;
+  }
+  .landmark-slide,
+  .landmark-slide.is-on {
+    transition: none !important;
+  }
+}
+}
+

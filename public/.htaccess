@@ -146,128 +146,8 @@ Options -Indexes
   RedirectMatch 404 "/\.(?!well-known/)"
 </IfModule>
 
-# ---------------------------------------------------------------------------
-# What the previous site left behind — as first written, September 2026
-#
-# These rules were written for the old shared-hosting docroot. Before this
-# export existed that directory ran a single-file HTML app with a PHP back end:
-# api.php, admin.html, an admin token, ~28 index.bak-*.html copies, two zipped
-# archives of the whole site, and wain.db, a SQLite database. docs/hosting.md
-# has the first reading and the later one that found those files gone from the
-# docroot's root, and CLAUDE.md records that on 31 October 2026 that docroot was
-# no longer on the account at all. Nothing here says any of those files exist on
-# whatever serves the site now, and every present-tense sentence in the blocks
-# below is as of the date it was written.
-#
-# The rules stay anyway: they cost nothing, audit:htaccess proves each one
-# misses everything the export ships, and a restore from an old backup would
-# publish those files again. The .htaccess the old app shipped denied wain.db;
-# this file replaced it, so its rules had to come along — dropping a
-# static-export file on top of that server without them would have put a 94KB
-# database on the public web.
-#
-# These deny access; they do not delete anything. Removing the rules, like
-# removing the files, is a decision for whoever knows what is still served.
-
-<FilesMatch "^wain\.db">
-  Require all denied
-</FilesMatch>
-
-# A 60-byte credential in the web root, next to the admin panel it belongs to.
-# It should be rotated and moved out; until then it must not be downloadable.
-<Files "admin.token">
-  Require all denied
-</Files>
-
-# Backups and archives of the site, served under guessable names —
-# index.bak-300.html, index.bak-301.html, and two zips of everything. The
-# optional suffix is SQLite's own: with the write-ahead log on (wain.php turns
-# it on) the newest orders sit in wain.sqlite-wal before they reach the
-# database file, and the -shm and -journal files sit beside it.
-<FilesMatch "\.(bak|zip|db|sqlite|sqlite3)(-wal|-shm|-journal)?$|^index\.bak|\.broken-|\.bak-">
-  Require all denied
-</FilesMatch>
-
-# Scratch output from the old deploy scripts: 52 files, including ones named
-# sec-out.txt and keys-out.txt.
-<FilesMatch "-out\.txt$|^admin\.token$">
-  Require all denied
-</FilesMatch>
-
-# ---------------------------------------------------------------------------
-# The rest of what is actually in that docroot.
-#
-# The rules above were written from a directory listing. The docroot has since
-# been read file by file through the Hostinger connector — 147 files, 21.21MB,
-# of which 18.40MB is backups, scratch and zipped archives — and it turned up
-# several things the patterns above do not catch. Each block below exists
-# because of a specific file that was reachable when the docroot was read.
-#
-# NOTE, as of that reading (September 2026): none of this was in force until the
-# export was actually deployed, because a deny rule in this repository protects
-# nothing while the server still runs its own .htaccess. The credential below
-# had to be rotated regardless.
-# ---------------------------------------------------------------------------
-
-# Shell scripts. upload-ftp.sh sits in the web root with the FTP host, username
-# and password written into it in plaintext — a write credential for the whole
-# document root, readable by anyone who requests the filename. Rotating that
-# password is the fix; this only stops the next one being readable.
-<FilesMatch "\.(sh|bash|zsh|env|ini|conf|log|sql)$|^\.env">
-  Require all denied
-</FilesMatch>
-
-# The old PHP helpers. api.php is deliberately NOT here — the admin panel calls
-# it on every load — but the rest are installers and repair scripts that should
-# never have been reachable. wain-inst.php is a 21KB installer.
-<FilesMatch "^(wain-inst|wain-restore|wain-fix|wain-ver|wain-search-cache|v)\.php$">
-  Require all denied
-</FilesMatch>
-
-# Build configuration that leaked out of a repository into the web root. It
-# gives away dependency versions and build layout for nothing in return.
-<FilesMatch "^(package|package-lock|tsconfig|composer|composer-lock)\.json$|^(next|postcss|tailwind|eslint)\.config\.(ts|js|mjs|cjs)$|^next-env\.d\.ts$">
-  Require all denied
-</FilesMatch>
-
-# Whole copies of the old single-file app, each a few hundred KB of source with
-# its own inline logic: wain-app-latest.html, qareeb.html, wain-local-test.html,
-# extracted_index.html, wain-admin-latest.html.
-<FilesMatch "^(wain-app-latest|wain-admin-latest|wain-local-test|qareeb|extracted_.+)\.(html|js|webmanifest)$">
-  Require all denied
-</FilesMatch>
-
-# Dumps and checks that the -out.txt pattern misses because they are named
-# differently: *-check.txt, verify.txt, cache-selftest.txt, sentinel-live-urls
-# .json, rashed-v2.json.
-#
-# index.txt is deliberately NOT here, though the server carries a 92KB one from
-# the old app. This export writes an index.txt of its own beside every single
-# index.html — 45 of them, the App Router's prefetch payloads — so a rule on
-# that name would break client-side navigation on every route of the new site
-# to tidy away one stale file that the deploy overwrites anyway. Checked
-# against out/ rather than guessed; the first draft of this block had it and
-# would have shipped the bug.
-<FilesMatch "-check\.txt$|^(verify|cache-selftest|claude-upload-test)\.txt$|^(sentinel-live-urls|rashed-v2)\.json$">
-  Require all denied
-</FilesMatch>
-
-# Internal notes. Markdown in a web root is documentation for an attacker as
-# readily as for a maintainer; wain-db-audit.md describes the database.
-<FilesMatch "\.md$">
-  Require all denied
-</FilesMatch>
-
-# What /api/wain.php keeps in storage/ — the board's password, the deploy key,
-# the voice key, the MySQL settings and the allowed-hosts list — and the rotated
-# log. storage/ is meant to sit OUTSIDE the docroot, but wain.php's storageDir()
-# tries <docroot>/storage first, so one created inside it would be served. None
-# of these names has an extension a rule above knows, and nothing the export
-# ships matches any of them (audit:htaccess holds both).
-<FilesMatch "\.(secret|key)(\.off)?$|^(db\.json|deploy\.hosts)$|\.log\.1$">
-  Require all denied
-</FilesMatch>
-RedirectMatch 404 ^/storage(/|$)
+# The files the old site left behind are denied at the end of this file, below the
+# security headers, where their rules can be found together.
 
 # ---------------------------------------------------------------------------
 # Caching
@@ -579,3 +459,127 @@ RedirectMatch 404 ^/storage(/|$)
   # the privacy page: on those devices the visitor's address reaches jsDelivr.
   Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; img-src 'self' data: blob: https://tile.openstreetmap.org https://storage.googleapis.com/eleven-public-cdn/images/; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' blob: https://cdn.jsdelivr.net/npm/@alexanderolsen/libsamplerate-js@2.1.2/dist/libsamplerate.worklet.js; connect-src 'self' https://api.elevenlabs.io https://api.us.elevenlabs.io wss://api.elevenlabs.io wss://api.us.elevenlabs.io; frame-src https://www.openstreetmap.org; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'"
 </IfModule>
+
+# ---------------------------------------------------------------------------
+# What the previous site left behind — as first written, September 2026
+#
+# These rules were written for the old shared-hosting docroot. Before this
+# export existed that directory ran a single-file HTML app with a PHP back end:
+# api.php, admin.html, an admin token, ~28 index.bak-*.html copies, two zipped
+# archives of the whole site, and wain.db, a SQLite database. docs/hosting.md
+# has the first reading and the later one that found those files gone from the
+# docroot's root, and CLAUDE.md records that on 31 October 2026 that docroot was
+# no longer on the account at all. Nothing here says any of those files exist on
+# whatever serves the site now, and every present-tense sentence in the blocks
+# below is as of the date it was written.
+#
+# The rules stay anyway: they cost nothing, audit:htaccess proves each one
+# misses everything the export ships, and a restore from an old backup would
+# publish those files again. The .htaccess the old app shipped denied wain.db;
+# this file replaced it, so its rules had to come along — dropping a
+# static-export file on top of that server without them would have put a 94KB
+# database on the public web.
+#
+# These deny access; they do not delete anything. Removing the rules, like
+# removing the files, is a decision for whoever knows what is still served.
+
+<FilesMatch "^wain\.db">
+  Require all denied
+</FilesMatch>
+
+# A 60-byte credential in the web root, next to the admin panel it belongs to.
+# It should be rotated and moved out; until then it must not be downloadable.
+<Files "admin.token">
+  Require all denied
+</Files>
+
+# Backups and archives of the site, served under guessable names —
+# index.bak-300.html, index.bak-301.html, and two zips of everything. The
+# optional suffix is SQLite's own: with the write-ahead log on (wain.php turns
+# it on) the newest orders sit in wain.sqlite-wal before they reach the
+# database file, and the -shm and -journal files sit beside it.
+<FilesMatch "\.(bak|zip|db|sqlite|sqlite3)(-wal|-shm|-journal)?$|^index\.bak|\.broken-|\.bak-">
+  Require all denied
+</FilesMatch>
+
+# Scratch output from the old deploy scripts: 52 files, including ones named
+# sec-out.txt and keys-out.txt.
+<FilesMatch "-out\.txt$|^admin\.token$">
+  Require all denied
+</FilesMatch>
+
+# ---------------------------------------------------------------------------
+# The rest of what is actually in that docroot.
+#
+# The rules above were written from a directory listing. The docroot has since
+# been read file by file through the Hostinger connector — 147 files, 21.21MB,
+# of which 18.40MB is backups, scratch and zipped archives — and it turned up
+# several things the patterns above do not catch. Each block below exists
+# because of a specific file that was reachable when the docroot was read.
+#
+# NOTE, as of that reading (September 2026): none of this was in force until the
+# export was actually deployed, because a deny rule in this repository protects
+# nothing while the server still runs its own .htaccess. The credential below
+# had to be rotated regardless.
+# ---------------------------------------------------------------------------
+
+# Shell scripts. upload-ftp.sh sits in the web root with the FTP host, username
+# and password written into it in plaintext — a write credential for the whole
+# document root, readable by anyone who requests the filename. Rotating that
+# password is the fix; this only stops the next one being readable.
+<FilesMatch "\.(sh|bash|zsh|env|ini|conf|log|sql)$|^\.env">
+  Require all denied
+</FilesMatch>
+
+# The old PHP helpers. api.php is deliberately NOT here — the admin panel calls
+# it on every load — but the rest are installers and repair scripts that should
+# never have been reachable. wain-inst.php is a 21KB installer.
+<FilesMatch "^(wain-inst|wain-restore|wain-fix|wain-ver|wain-search-cache|v)\.php$">
+  Require all denied
+</FilesMatch>
+
+# Build configuration that leaked out of a repository into the web root. It
+# gives away dependency versions and build layout for nothing in return.
+<FilesMatch "^(package|package-lock|tsconfig|composer|composer-lock)\.json$|^(next|postcss|tailwind|eslint)\.config\.(ts|js|mjs|cjs)$|^next-env\.d\.ts$">
+  Require all denied
+</FilesMatch>
+
+# Whole copies of the old single-file app, each a few hundred KB of source with
+# its own inline logic: wain-app-latest.html, qareeb.html, wain-local-test.html,
+# extracted_index.html, wain-admin-latest.html.
+<FilesMatch "^(wain-app-latest|wain-admin-latest|wain-local-test|qareeb|extracted_.+)\.(html|js|webmanifest)$">
+  Require all denied
+</FilesMatch>
+
+# Dumps and checks that the -out.txt pattern misses because they are named
+# differently: *-check.txt, verify.txt, cache-selftest.txt, sentinel-live-urls
+# .json, rashed-v2.json.
+#
+# index.txt is deliberately NOT here, though the server carries a 92KB one from
+# the old app. This export writes an index.txt of its own beside every single
+# index.html — 45 of them, the App Router's prefetch payloads — so a rule on
+# that name would break client-side navigation on every route of the new site
+# to tidy away one stale file that the deploy overwrites anyway. Checked
+# against out/ rather than guessed; the first draft of this block had it and
+# would have shipped the bug.
+<FilesMatch "-check\.txt$|^(verify|cache-selftest|claude-upload-test)\.txt$|^(sentinel-live-urls|rashed-v2)\.json$">
+  Require all denied
+</FilesMatch>
+
+# Internal notes. Markdown in a web root is documentation for an attacker as
+# readily as for a maintainer; wain-db-audit.md describes the database.
+<FilesMatch "\.md$">
+  Require all denied
+</FilesMatch>
+
+# What /api/wain.php keeps in storage/ — the board's password, the deploy key,
+# the voice key, the MySQL settings and the allowed-hosts list — and the rotated
+# log. storage/ is meant to sit OUTSIDE the docroot, but wain.php's storageDir()
+# tries <docroot>/storage first, so one created inside it would be served. None
+# of these names has an extension a rule above knows, and nothing the export
+# ships matches any of them (audit:htaccess holds both).
+<FilesMatch "\.(secret|key)(\.off)?$|^(db\.json|deploy\.hosts)$|\.log\.1$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 404 ^/storage(/|$)
+

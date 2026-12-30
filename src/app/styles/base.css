@@ -1,0 +1,107 @@
+/* Base elements and the app's chrome: html and body, the search clear button, the tab bar and the top bar. */
+
+/* `scroll-behavior: smooth` sat on `html` unconditionally, and the browser
+   applies it to scroll RESTORATION too. Coming back from a place to the list
+   did not put you where you were — it animated you there, a second of the page
+   scrolling itself while you watched, which is the most website-like thing the
+   site did. Measured: leaving the list at 601px and watching it travel
+   14 → 115 → 461 → 760 → 868 over the following second.
+
+   `:focus-within` is the scope that separates the two. An anchor jump moves
+   focus, so in-page links still glide; restoration and programmatic scrolling
+   do not, so they land instantly. Reduced motion is handled further down and
+   turns even this off. */
+html:focus-within {
+  scroll-behavior: smooth;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  /* Rotating the phone must not resize type under the layout. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-sand-50 text-ink-700 antialiased;
+  /* Text with no size class inherits from here, and preflight's 1.5 is a Latin
+     number. Matching --text-base--line-height means an unclassed paragraph
+     reads like a classed one instead of a step tighter. */
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+  /* Both site fonts are variable with full weight ranges — never let the
+     browser smear a synthetic bold over them. */
+  font-synthesis-weight: none;
+}
+
+/* The search boxes draw their own clear button; the native WebKit one
+   doubles it up. */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* The tab bar's height, once (23 December, the one-screen app). The bar is on
+   every page below `lg`, in a browser as much as installed: the four ways into
+   the app are one tap away wherever you are. From `lg` the app's top bar
+   carries them and there is no bar. Everything that leaves room for it reads
+   this number — the body, سالم's chat, the call bar, a place's sheet, the
+   cards on the map — where it used to be written out nine times, once per
+   mode, and three of those nine had drifted at one time or another.
+
+   It is 0 while a text box has a finger's keyboard up. The bar steps aside
+   then: Android shrinks the layout for its keyboard, and the bar rode up on
+   top of it, a sixth of the screen the conversation needed (15 October, UX
+   survey M14). Checkboxes, radios, files and buttons bring up no keyboard.
+   Under a mouse it stays, since no keyboard comes up for one.
+
+   `--foot` is the home-indicator strip where nothing else covers it: the whole
+   inset with no bar, and nothing above a bar, which pads for it itself. */
+:root {
+  --tabbar: calc(4.25rem + env(safe-area-inset-bottom));
+  --foot: max(0px, calc(env(safe-area-inset-bottom) - var(--tabbar)));
+}
+@media (min-width: 1024px) {
+  :root {
+    --tabbar: 0px;
+  }
+}
+@media (pointer: coarse) {
+  html:has(:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="button"], [type="submit"]), textarea):focus) {
+    --tabbar: 0px;
+  }
+  html:has(:is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="button"], [type="submit"]), textarea):focus) nav.app-chrome {
+    visibility: hidden;
+    translate: 0 100%;
+    transition: none;
+  }
+  /* And it comes back a beat late. The tap that leaves the box is the tap on
+     whatever the visitor saw, and a bar that was there at once stood between
+     the finger going down and coming up: a result in the last 68px of the
+     screen did nothing the first time (23 December). */
+  nav.app-chrome {
+    transition:
+      translate 0.18s ease-out 0.15s,
+      visibility 0s 0.15s;
+  }
+}
+/* `nav`, because the back button is `.app-chrome` too and it stays. Its own
+   content measured 64.94px and everything around it left 68, so 3px of page
+   showed between a chat and the bar on every visit (15 October). */
+nav.app-chrome {
+  min-height: var(--tabbar);
+}
+
+/* The app's own top bar (WainApp): the box, and the row of categories under it.
+   3.5rem and 3rem, and the line under them. The full map starts where it ends
+   and the sticky map beside a list stands under it. */
+:root {
+  --app-top: calc(6.5rem + 1px + env(safe-area-inset-top));
+}
+
+/* Room under the last line of a page: the bar's, or the hardware's. */
+body {
+  padding-bottom: calc(var(--tabbar) + var(--foot));
+}
+

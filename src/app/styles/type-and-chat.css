@@ -1,0 +1,82 @@
+/* Reading measure, headings, the typing dots, and a chat line arriving. */
+
+/* ---------------------------------------------------------------------------
+   Reading measure
+
+   Long-form pages were running 121 characters to the line on a desktop —
+   measured, not guessed. A line that long is hard to read for a reason that has
+   nothing to do with the font: the eye has to travel back across the full width
+   and find the start of the next line, and past roughly seventy characters it
+   starts landing on the wrong one. Arabic makes it slightly worse, because the
+   return sweep is right-to-left and the descenders give fewer landmarks.
+
+   The container stays wide — headings, cards and the layout want the room. Only
+   the running text is capped, and in `ch` rather than pixels, so the measure
+   holds if the type size ever changes.
+
+   The number is 46ch, not the 65ch every article on typography recommends,
+   and that is not a mistake. `ch` is the advance width of the "0" glyph — a
+   tabular Latin numeral, and one of the widest things in the font. An average
+   Arabic letter is far narrower, so a ch-based cap fits about half as many
+   again: measured here, 68ch came out at 103 Arabic characters. 46ch lands at
+   roughly 70, which is the number the advice was actually about.
+
+   `text-wrap: pretty` on the same elements stops a paragraph ending in a single
+   orphaned word; `balance` evens out short headings. Both are ignored by
+   browsers that do not have them, which costs nothing.
+   ------------------------------------------------------------------------- */
+.measure p,
+.measure li,
+.measure blockquote {
+  max-width: 46ch;
+  text-wrap: pretty;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+/* /salem's «يكتب…» dots: a wave that rises through the three, the way a
+   phone's chat says someone is typing. It used to be Tailwind's stock
+   `animate-pulse` — one 2s fade at half opacity with a 150ms stagger, which
+   read as three dots dimming together, not as a reply on its way. No fill
+   mode on purpose: under the reduced-motion reset the animation ends at once
+   and the dots fall back to their own style — three still, solid dots. */
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.typing-dot {
+  animation: typing-dot 1.2s ease-in-out infinite;
+}
+
+/* A chat line arriving — her reply where the dots were, or the visitor's own.
+   Short, so a quick exchange never queues behind its own animation; `both`, so
+   a paint that lands after it has finished (or under the reduced-motion reset,
+   which zeroes the duration) shows the line where it settled and not the
+   opacity:0 it started from. Keys are positions in the transcript, so only a
+   line that is new mounts and plays it. */
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-bubble-in {
+  animation: bubble-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
