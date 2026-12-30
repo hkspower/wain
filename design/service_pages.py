@@ -51,7 +51,7 @@ OWN = """
     .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--amber); color: var(--black); }
     .skip:focus { top: 8px; }
     .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 16px; padding: 0; list-style: none; font-size: var(--t-small); color: var(--muted); }
-    .crumbs a { display: inline-block; padding: 4px 0; font-weight: 600; }
+    .crumbs a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
     .crumbs li:not(:last-child)::after { content: "/"; margin-inline-start: 12px; color: var(--hint); }      /* it stays on the line it ends */
     .duo h1 { font-size: clamp(34px, 9.2vw, 52px); }
     /* English hangs no dots under a line: set as far apart as Arabic, its headlines came to pieces */

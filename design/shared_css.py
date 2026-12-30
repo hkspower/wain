@@ -243,7 +243,7 @@ APP = """
     /* ── the bar and the page. --col is the width of the column, set by each screen ── */
     header { display: flex; align-items: center; gap: 8px; min-height: calc(64px + var(--top));
       padding: calc(8px + var(--top)) max(var(--side), calc((100% - var(--col)) / 2)) 8px; background: var(--black); }
-    .brand { display: flex; align-items: center; min-width: 0; color: var(--on-black); text-decoration: none; }
+    .brand { display: flex; align-items: center; min-width: 0; min-height: 44px; color: var(--on-black); text-decoration: none; }
     .brand b, .brand h1 { display: block; margin: 0; font-size: var(--t-name); font-weight: 800; line-height: var(--lh-head); }
     .brand small { display: block; font-size: var(--t-cap); font-weight: 500; }
     nav.site { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin-inline-start: auto; }
@@ -270,6 +270,7 @@ APP = """
     /* a line of about seventy letters: across the whole page it was twice that */
     .note, .sub { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
     .note { font-size: var(--t-small); margin: 8px 0 0; }
+    .note a { display: inline-flex; align-items: center; min-height: 44px; }
     .sub { font-size: var(--t-lead); margin: 0 0 24px; }
     .error, .hint { margin: 0; color: var(--danger); font-size: var(--t-small); font-weight: 600; }
     @media (max-width: 640px) { h2 { margin-top: 40px; } }
