@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IconClose, IconSparkle } from "@/components/icons";
+import { IconClose } from "@/components/icons";
+import { IconCamera } from "@/components/icons-rare";
 import { haptic } from "@/lib/haptics";
 import { toArabicDigits } from "@/lib/place-kit";
 import {
@@ -112,7 +113,7 @@ export default function MediaUploader({
               // eslint-disable-next-line @next/next/no-img-element -- local object URL, never optimised
               <img src={logo.preview} alt="" className="size-full object-cover" />
             ) : (
-              <IconSparkle className="size-7" />
+              <IconCamera className="size-7" />
             )}
           </span>
           <div className="flex flex-wrap items-center gap-2">

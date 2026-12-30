@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AddToCalendar from "@/components/AddToCalendar";
-import { IconCheck, IconOpen, IconSend } from "@/components/icons";
+import { IconCheck, IconSend } from "@/components/icons";
+import { IconRoute } from "@/components/icons-rare";
 import { haptic } from "@/lib/haptics";
 import { getCategory } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
@@ -138,7 +139,7 @@ export default function InviteBanner({ place }: { place: Place }) {
             className="inline-flex min-h-tap items-center gap-1.5 rounded-2xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
           >
             الطريق
-            <IconOpen className="size-4" />
+            <IconRoute className="size-4" />
           </a>
           <AddToCalendar
             place={place}

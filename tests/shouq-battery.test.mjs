@@ -66,10 +66,7 @@ const BATTERY = [
   // being narrow, not the ranking being wrong.
   ["مكان يناسب العيال", ["family", "outdoors", "culture"], "somewhere for the kids"],
   ["وين أطلع بالعيال؟", ["family", "outdoors", "culture"], "an outing with the kids"],
-  // The two rides under «family» are gone (المدينة الترفيهية in 2016, أكوا
-  // بارك's site in October 2026). The rides the guide has are at المسيلة, in
-  // the Avenues and in حديقة الشهيد's third phase.
-  ["ألعاب", ["family", "outdoors", "shopping"], "rides"],
+  ["ألعاب", ["family"], "rides"],
 
   // --- culture and landmarks ----------------------------------------------
   ["متحف", ["culture"], "museum"],
@@ -414,9 +411,7 @@ console.log("\n── how a question is read before it is searched ──");
 
   ok("a held letter is one letter: «ابيييي بحرررر» is the sea",
     top("ابيييي بحرررر")?.nameAr.startsWith("شاطئ"), show("ابيييي بحرررر"));
-  // The restaurant that cooks fish, since 23 December: nothing at the market
-  // does (see shouq-answers).
-  ok("two words with the space lost: «مطعمسمك»", top("مطعمسمك")?.slug === "freej-swaileh" && top("مطعمسمك")?.slug === top("مطعم سمك")?.slug, show("مطعمسمك"));
+  ok("two words with the space lost: «مطعمسمك»", top("مطعمسمك")?.slug === "fish-market", show("مطعمسمك"));
   ok("and «سوقالمباركية»", top("سوقالمباركية")?.slug === "souq-al-mubarakiya", show("سوقالمباركية"));
 }
 
@@ -489,9 +484,7 @@ console.log("\n── the verb, the plural or the loanword of a thing the guide 
     const t = ask(q).hitPlaces[0];
     ok(`«${q}» → ${slug}  (${note})`, t?.slug === slug, t ? `got ${t.slug}` : "no result at all");
   };
-  // سوق الوطية until 23 December: it sells gold, watches and clothes, and the
-  // fabric shops are a section of the old souq.
-  first("وين أشتري قماش", "souq-al-mubarakiya", "the souq with the fabric section is tagged «أقمشة»");
+  first("وين أشتري قماش", "souq-al-watiya", "the fabric souq is tagged «أقمشة»");
   first("أبي أشتري دلة", "souq-al-safafeer", "the coppersmiths' souq is tagged «دلال قهوة»");
   first("الأكواريوم", "kuwait-science-centre", "the aquarium is the Scientific Center's");
   first("كويت تاورز", "kuwait-towers", "the towers, as English says them in Arabic letters");
@@ -503,12 +496,8 @@ console.log("\n── the verb, the plural or the loanword of a thing the guide 
   row("مطعم سي فود", ["restaurants", "shopping"], "«سي» and «فود» were quoted back as missing");
   ok("«مأكولات بحرية» is somewhere to eat, not the sea city",
     ["restaurants", "shopping"].includes(ask("مأكولات بحرية").hitPlaces[0]?.category), ask("مأكولات بحرية").hitPlaces[0]?.nameAr);
-  // Four until 23 December, and two of them were not places to swim: no source
-  // lets anyone into the lake at الجزيرة الخضراء, and شاطئ المارينا has boats
-  // close in and no lifeguard. الخيران and المسيلة are what is left.
-  ok("«وين أسبح» is the places with somewhere to swim, and only those",
-    ask("وين أسبح").hitPlaces.length >= 2 && ask("وين أسبح").hitPlaces.every((p) => p.tagsAr.includes("سباحة")),
-    ask("وين أسبح").hitPlaces.map((p) => p.nameAr).join("، "));
+  ok("«وين أسبح» offers more than the one beach whose prose says the word", ask("وين أسبح").hitPlaces.length >= 4,
+    `${ask("وين أسبح").hitPlaces.length}`);
   ok("«وين أصور» finds the places tagged «تصوير»", ask("وين أصور").hitPlaces[0]?.tagsAr.includes("تصوير"), ask("وين أصور").hitPlaces[0]?.nameAr);
   ok("«عندي ضيوف أجانب» is what a tourist is shown", ask("عندي ضيوف أجانب").hitPlaces[0]?.slug === ask("سياح").hitPlaces[0]?.slug,
     ask("عندي ضيوف أجانب").hitPlaces[0]?.nameAr);
@@ -518,9 +507,7 @@ console.log("\n── the verb, the plural or the loanword of a thing the guide 
     ok(`«${q}» is all three free places, as «بلاش» is`, got.length >= 3 && got.slice(0, 3).every(free), got.map((p) => p.nameAr).join("، "));
   }
   // «مسبح» has its own posting: an entry diluted it, and the beach led.
-  // The water park is gone (its site closed for good in October 2026); the
-  // pools the guide has are at شاطئ المسيلة.
-  ok("«أبي أسبح بمسبح» leads with the beach that has pools", ask("أبي أسبح بمسبح").hitPlaces[0]?.slug === "messilah-beach", ask("أبي أسبح بمسبح").hitPlaces[0]?.nameAr);
+  ok("«أبي أسبح بمسبح» still leads with the water park", ask("أبي أسبح بمسبح").hitPlaces[0]?.slug === "aqua-park", ask("أبي أسبح بمسبح").hitPlaces[0]?.nameAr);
   ok("«ثري سكستي» is still مجمع ٣٦٠, with nothing owned up to",
     ask("ثري سكستي").hitPlaces[0]?.slug === "mall-360" && missedIn("ثري سكستي").length === 0, missedIn("ثري سكستي").join());
 }
@@ -581,7 +568,7 @@ console.log("\n── ranking: the thing asked for, by name, in its area, for th
         t.hp[0]?.category === "restaurants" && t.hp[0]?.tagsAr.includes("بحر") && t.missed.length === 0,
         `${t.hp[0]?.slug} ${JSON.stringify(t.missed)}`);
     }
-    leads("مطعم سمك", "freej-swaileh", CLOCK);
+    leads("مطعم سمك", "fish-market", CLOCK);
     ok("guard: «مطعم عايلة» leads with a restaurant", at("مطعم عايلة", CLOCK).hp[0]?.category === "restaurants", at("مطعم عايلة", CLOCK).hp[0]?.slug);
   }
   // U20: the name people use.

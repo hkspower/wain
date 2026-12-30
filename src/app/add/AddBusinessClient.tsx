@@ -284,7 +284,7 @@ export default function AddBusinessClient() {
                     : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
                 }`}
               >
-                <CategoryIcon name={c.icon} className="icon-pop size-4" />
+                <CategoryIcon name={c.icon} className={`icon-pop size-5 ${v.category === c.id ? "" : "text-ink-900"}`} />
                 {c.ar}
               </button>
             ))}

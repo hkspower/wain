@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Rubik } from "next/font/google";
+import AppFrame from "@/components/app/AppFrame";
 import AppShell from "@/components/AppShell";
 import SiteFooter from "@/components/SiteFooter";
 import AppTabBar from "@/components/AppTabBar";
@@ -39,7 +40,12 @@ const PREVIEW = SHOW_STANDINS && LANDMARKS.some((l) => l.source !== "ai") ? "sta
 const STANDALONE_BEFORE_PAINT =
   'try{var a=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches||' +
   'window.Capacitor?.isNativePlatform?.()===true;' +
-  'document.documentElement.setAttribute("data-standalone",a?"true":"false")}catch(e){}';
+  'document.documentElement.setAttribute("data-standalone",a?"true":"false")}catch(e){}' +
+  // And whether the address asks for something. The HTML of the list is the
+  // same whatever is asked, so 52 places flashed in front of the four a shared
+  // search is for; globals.css hides them until the app has read the address
+  // (WainApp takes the mark off).
+  'if(/[?&](q|category)=./.test(location.search))document.documentElement.setAttribute("data-asking","");';
 
 /**
  * One family for the whole site: Rubik (23 December, «use new font»).
@@ -164,16 +170,10 @@ export default function RootLayout({
         >
           تخطَّ إلى المحتوى
         </a>
-        {/* No top bar. Removed deliberately, and it took the site's only
-            browser-side navigation with it: the home link, the ⌘K search
-            palette (and its keydown listener, which lived in SearchPalette
-            and is now never mounted), and استكشف/عن وين. AppTabBar is
-            `standalone:block`, so it does not stand in for any of that
-            outside the installed app. Two of the losses were real enough to
-            answer: the home page carries the site's one link to /search, and
-            LiveTray below carries the order and ticket pills. */}
         <main id="main-content" className="flex-1">
-          {children}
+          {/* The one-screen app stays on the page behind whatever is opened
+              from it (components/app/AppFrame). */}
+          <AppFrame>{children}</AppFrame>
         </main>
         <SiteFooter />
         {/* Renders nothing at all unless this device has a live order or

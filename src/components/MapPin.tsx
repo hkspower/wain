@@ -7,6 +7,7 @@ import { IconGo, IconStar } from "@/components/icons";
 import { toArabicNumber } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
 import { APPROX_PIN, PRICE_LABEL, SETTING_LABEL, pinLabel } from "@/lib/place-words";
+import { PIN_HEAD, pinTip } from "@/lib/map-marks";
 
 /**
  * One place on a map, on both maps.
@@ -36,14 +37,9 @@ import { APPROX_PIN, PRICE_LABEL, SETTING_LABEL, pinLabel } from "@/lib/place-wo
  */
 
 /** The logo's pin, in the logo's own units (WainLogo.tsx, without the eye): a
- *  head 152 round (152,152), and a tail that ends at TIP, down and to the left. */
+ *  head 152 round (152,152), and a tail that ends at PIN_TIP (map-marks.ts). */
 const SHAPE =
   "M303.63 141.4C310.89 245.29 211.31 355.66 53.6 441.95A12 12 0 0 1 36.35 427.95C60.35 348.72 60.5 279.42 35.56 249.7A152 152 0 1 1 303.63 141.4Z";
-const HEAD = 304;
-const TIP = [44, 442] as const;
-
-/** From the head's top left corner to the tip, for a head `size` px across. */
-export const pinTip = (size: number) => ({ x: (size * TIP[0]) / HEAD, y: (size * TIP[1]) / HEAD });
 
 /** How much taller a pin gets under `hover:scale-110` / `focus-visible`. */
 const HOVER_SCALE = 1.1;
@@ -83,7 +79,7 @@ export const PIN_EDGE_PX = 12;
  * place has one.
  */
 export function PinShape({ slug, size, approx = false }: { slug: string; size: number; approx?: boolean }) {
-  const k = size / HEAD;
+  const k = size / PIN_HEAD;
   const icon = <PlaceIcon slug={slug} className={`relative ${size >= 40 ? "size-6" : size >= 32 ? "size-5" : "size-4"}`} />;
   if (approx)
     // bg-clip-padding: the red ran on under the dashed edge and showed through

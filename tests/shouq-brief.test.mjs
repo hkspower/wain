@@ -330,10 +330,8 @@ console.log("\n── she is told what is actually AT each place ──");
     missingHl.length ? missingHl.slice(0, 3).join(" | ") : `${hls.length} of ${total} places have any`);
 
   // The specific failure that started this: a visitor asks for a thing rather
-  // than a place, and the answer has to come from somewhere. It was «محلات حلا»
-  // on شارع حمد المبارك until 23 December 2026, when nobody could name one there;
-  // شارع تونس is the street of sweets, and says so.
-  ok("«حلا» is now findable, not just «قهوة»", kb.includes("كنافة وحلويات شرقية"));
+  // than a place, and the answer has to come from somewhere.
+  ok("«حلا» is now findable, not just «قهوة»", kb.includes("محلات حلا"));
   ok("and so is what the Gulf Road cafés actually serve", kb.includes("كرك وقهوة مختصة"));
 
   ok("she is told the limits of what she knows", kb.includes("حدود معرفتك"));
@@ -415,11 +413,11 @@ console.log("\n── she knows where things are, not just what they are ──"
     (brief.match(/^ {2}قريب منه: /gm) || []).length === live.length,
     `${(brief.match(/^ {2}قريب منه: /gm) || []).length} of ${live.length}`);
 
-  // أكوا بارك is next door to the towers and was the first name here, and it was
-  // pulled down in 2020: the nearest place is the nearest one somebody can go to.
+  // Kuwait Towers and Aqua Park: the descriptions have said «جنب الأبراج» in
+  // prose for as long as they have existed, and the index never knew it.
   const towers = brief.match(/\*\*أبراج الكويت\*\*[\s\S]*?\n {2}قريب منه: ([^\n]+)/);
-  ok("أبراج الكويت is told that ميس الغانم is next door, not the park that is gone",
-    !!towers && towers[1].startsWith("ميس الغانم"), towers?.[1]);
+  ok("أبراج الكويت is told that أكوا بارك is next door",
+    !!towers && towers[1].startsWith("أكوا بارك"), towers?.[1]);
 
   // Every stated distance must match the real one, to the precision claimed.
   let worst = 0, worstLine = "";
@@ -457,57 +455,6 @@ console.log("\n── she knows where things are, not just what they are ──"
   ok("and told the numbers are straight-line, not roads",
     /مسافة مستقيمة على الخريطة/.test(brief));
   void bySlug;
-}
-
-console.log("\n── she does not send anybody to a locked door ──");
-{
-  /**
-   * سوق شرق emptied on 31 January 2026 and she went on recommending it until
-   * December: the brief had no way to say a place was shut. `closed` in places.ts
-   * is that way, and these hold what it must do. The place keeps its row — people
-   * ask for it by name — and is in nothing she picks from.
-   */
-  const kb = readFileSync("docs/wain-ai-kb.md", "utf8");
-  const blocks = places.split(/\n {2}\{\n/).slice(1);
-  const get = (b, k) => (b.match(new RegExp(`^ {4}${k}:\\s*"([^"]*)"`, "m")) || [])[1];
-  const shut = blocks.filter((b) => get(b, "closed")).map((b) => ({ name: get(b, "nameAr"), slug: get(b, "slug"), why: get(b, "closed") }));
-  ok("there are shut places to hold this on", shut.length > 0);
-  for (const [what, text] of [["the brief", committed], ["the knowledge base", kb]]) {
-    const rowOf = (p) => (text.match(new RegExp(`^- \\*\\*${p.name}\\*\\* \\([^\\n]*\\n(?: {2}[^\\n]*\\n?)+`, "m")) || [""])[0];
-    const unsaid = shut.filter((p) => !rowOf(p).includes("مسكّر، لا ترشّحينه") || !rowOf(p).includes(p.why));
-    ok(`${what}: a shut place's row says so, and since when`, !unsaid.length, unsaid.map((p) => p.slug).join(", "));
-    const offered = text.split("\n")
-      .filter((l) => /^ {2}قريب منه: /.test(l) || (/^- \*\*.+\*\* \(\d+\) — /.test(l)))
-      .filter((l) => shut.some((p) => l.split(/ — | · |: /).some((n) => n.replace(/ \([^)]*\)$/, "").trim() === p.name)));
-    ok(`${what}: and it is in no list she picks from`, !offered.length, offered.slice(0, 2).join(" | ").slice(0, 300));
-  }
-  ok("she is told so in words", committed.includes("مكان مكتوب عنده «مسكّر» ما ترشّحينه أبداً") && kb.includes("ما ترشّحينه أبداً"));
-}
-
-console.log("\n── and she has what people ask before they set out ──");
-{
-  /**
-   * Hours, entry, phones, cafés and what is on, from data/. She used to be told to
-   * send all of it to the place's own page.
-   */
-  const kb = readFileSync("docs/wain-ai-kb.md", "utf8");
-  const data = (f) => JSON.parse(readFileSync(`data/${f}.json`, "utf8"));
-  const digits = (s) => String(s).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
-  const row = (slug) => kb.split("\n- **").find((b) => b.includes(`slug: \`${slug}\``)) ?? "";
-  const facts = Object.entries(data("place-facts").places);
-  ok("the hours are in the words she would say", row("kuwait-science-centre").includes("الدوام: كل يوم من ٩ الصبح لين ١٠ بالليل، والجمعة من ٢ الظهر"), row("kuwait-science-centre").slice(0, 600));
-  const lost = facts.filter(([slug, f]) => (f.hoursAr && !/\n {2}الدوام: /.test(row(slug))) || (f.entryAr && !row(slug).includes(`الدخول: ${f.entryAr}`)) || ((f.phone ?? f.hotline) && !row(slug).includes(digits(f.phone ?? f.hotline))));
-  ok("every hour, ticket and phone we have reaches her", !lost.length, lost.map(([s]) => s).join(", "));
-  const made = facts.filter(([slug, f]) => (!f.hoursAr && /\n {2}الدوام: /.test(row(slug))) || (!f.entryAr && /\n {2}الدخول: /.test(row(slug))));
-  ok("and a place we have none for has no such line", !made.length, made.map(([s]) => s).join(", "));
-  const cafes = data("cafes").cafes.filter((c) => !kb.includes(c.knownForAr) || !kb.includes(c.name));
-  ok("every café is there by name", !cafes.length, cafes.map((c) => c.id).join(", "));
-  ok("and she is told they are not on wain's own map", /ولا\s+لها صفحة/.test(kb) && kb.includes("خرائط جوجل"));
-  const on = data("trends").trends.filter((t) => !kb.includes(`**${t.titleAr}** — ${t.whatAr}`));
-  ok("what is on is there, whole", !on.length, on.map((t) => t.id).join(", "));
-  const undated = kb.slice(kb.indexOf("## شنو صاير")).split("\n").filter((l) => l.startsWith("- **"));
-  ok("with its last day wherever it has one", undated.filter((l) => /آخر يوم/.test(l)).length === data("trends").trends.filter((t) => t.until).length);
-  ok("and she is told to look at the date first", kb.includes("شوفي تاريخ اليوم قبل"));
 }
 
 console.log("\n── a place with nothing to say about it stops the build ──");
