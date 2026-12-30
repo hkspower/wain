@@ -862,8 +862,9 @@ function Dashboard({ email, onSignOut, signOutError }) {
             <Suspense fallback={null}>
               <NewOrder
                 onClose={() => setNewOrder(false)}
-                // The list behind the dialog is read again, so the order just taken is in it.
-                onPlaced={() => setReloadKey((k) => k + 1)}
+                // The list behind the dialog is read again, so the order just taken is in it. Only the two screens that show
+                // orders: a screen being filled in (a new announcement, a price) lost what was typed in it.
+                onPlaced={() => { if (tab === 'orders' || tab === 'overview') setReloadKey((k) => k + 1) }}
                 onOpen={(track) => { setNewOrder(false); goto('orders', 'all', track) }}
               />
             </Suspense>

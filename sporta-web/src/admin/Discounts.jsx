@@ -125,8 +125,9 @@ function Group({ title, note, empty, rows, onEdit, onToggle, onRemove }) {
     d.category && t(`${d.category} only`, `على ${d.category} فقط`),
   ].filter(Boolean).join(' · ') || t('every order', 'كل الطلبات')
   const used = (d) => (d.usage_limit > 0 ? `${d.used_count} / ${d.usage_limit}` : `${d.used_count ?? 0}`)
+  const at = (v) => <bdi className="ax-date">{toInput(v).replace('T', ' ')}</bdi>
   const when = (d) => (d.starts_at || d.ends_at
-    ? [d.starts_at ? `${t('from', 'من')} ${toInput(d.starts_at).replace('T', ' ')}` : '', d.ends_at ? `${t('until', 'حتى')} ${toInput(d.ends_at).replace('T', ' ')}` : t('no end date', 'بلا تاريخ انتهاء')].filter(Boolean).join(' · ')
+    ? <>{d.starts_at && <>{t('from', 'من')} {at(d.starts_at)} · </>}{d.ends_at ? <>{t('until', 'حتى')} {at(d.ends_at)}</> : t('no end date', 'بلا تاريخ انتهاء')}</>
     : t('always', 'دائمًا'))
   // `live` is the SERVER's answer, not a re-derivation here: an expired discount that the admin renders as active is
   // exactly the disagreement that gets support calls.
@@ -172,7 +173,7 @@ function Group({ title, note, empty, rows, onEdit, onToggle, onRemove }) {
                       <td className="ax-num ax-strong">{worth(d)}</td>
                       <td>{terms(d)}</td>
                       <td className="ax-num">{used(d)}</td>
-                      <td className="ax-money" style={{ whiteSpace: 'normal', fontSize: '0.8125rem' }}>{when(d)}</td>
+                      <td style={{ fontSize: '0.8125rem' }}>{when(d)}</td>
                       <td><Mark {...mark(d)}>{mark(d).label}</Mark></td>
                       <td className="ax-fit"><span className="ax-row" style={{ flexWrap: 'nowrap', gap: '0.4rem' }}>{actions(d)}</span></td>
                     </tr>
@@ -191,7 +192,7 @@ function Group({ title, note, empty, rows, onEdit, onToggle, onRemove }) {
                 <div className="m-row__meta">
                   {d.code && <><code className="ax-tag ax-mono">{d.code}</code> · </>}{terms(d)} · {t('used', 'استُخدم')} {used(d)}
                 </div>
-                <div className="m-row__meta"><Mark {...mark(d)}>{mark(d).label}</Mark> <span className="ax-money" style={{ whiteSpace: 'normal' }}>{when(d)}</span></div>
+                <div className="m-row__meta"><Mark {...mark(d)}>{mark(d).label}</Mark> <span>{when(d)}</span></div>
                 <div className="ax-row" style={{ marginTop: '0.35rem' }}>{actions(d, true)}</div>
               </div>
             ))}

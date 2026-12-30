@@ -21,7 +21,6 @@ const LOADERS = {
   slides: () => import('./Slides'),
   promos: () => import('./Promotions'),
   discounts: () => import('./Discounts'),
-  instagram: () => import('./Instagram'),
   stock: () => import('./Inventory'),
   settings: () => import('./Settings'),
 }

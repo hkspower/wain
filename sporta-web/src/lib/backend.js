@@ -101,8 +101,12 @@ async function phpSlidesFetch() {
 // Check a coupon before the customer commits. The server re-prices the cart
 // from the products table rather than trusting a subtotal, so this preview is
 // the number create_order will charge — computed by the same code.
-export async function phpDiscountCheck({ items, code, governorate }) {
-  const res = await fetch(`${phpBase()}/api.php?r=discount`, {
+// `guest` prices the bag for nobody in particular. sporta-features.js adds the browser's customer session to a request whose
+// address is exactly api.php?r=discount; the back office's New order is sent without a session, so a price that knew one
+// (the new-customer offer of whoever is signed in on that computer) would never match it. Naming the route second keeps the
+// add-on out.
+export async function phpDiscountCheck({ items, code, governorate, guest = false }) {
+  const res = await fetch(`${phpBase()}/api.php?${guest ? 'staff=1&' : ''}r=discount`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'omit',

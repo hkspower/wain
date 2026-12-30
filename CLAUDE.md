@@ -2439,3 +2439,11 @@ Read-only, 06:22 UTC: every live file fingerprinted and matched against every co
 
 - 60 suites run one at a time through the gate: 47 passed first time, 11 were out of date and were brought up to the code (none loosened, each new rule has a mutant), one real defect fixed (a money figure ran out of its tile in the back office at 320 and 1024 px, `src/styles/admin.css`). Left: `profiles-split` 176 / 1 (`sw-clones-in-time`, since 2026-12-18); the Sporta AI corpus reads 1,778 of 1,787.
 - The shared rig serves the folder it was started from: point it at the merged tree (`dist` rebuilt there) before a full gate. Vite allows ONE build per folder at a time: never run two building suites in the same folder.
+
+## Session record (2026-12-30: storefront release, head as live) — DEPLOYED 2026-12-30 05:56 UTC
+
+- **DEPLOYED (owner: "1", then "yes"): `deploy-20261230T055647Z-c750034`, DEPLOY_OK** (undo `compose --rollback deploy-20261230T055647Z-c750034`; `--only index.html,assets,sw.js`; plan `PLAN_OK` first, same plan result; 45 added, 2 replaced; health identical before and after, products 32). Source commit `c75003457` (the storefront branch on `claude/sporta-integration-tveo8b`). Live entry now `assets/index-BaxZqvsW.js`.
+- The live head (title, `hreflang`, social links, brand CSS link) is the build's head: the English title and social links are the branch's, `ar-KW` and the server-only `sporta-brand-logo-20261226.css` link are gone. Owner accepted this on 30 December.
+- Independent review: SHIP, no blocker. Suites on the release code: admin-ux-1223 140/0, shop-front-1223 455/0, product-page-1224 77/0, brand-plate-1220 154/0, assistant-reply 590/0 (run on the rig), profiles-split 174/1 (the old service-worker mutant, failing since 18 December).
+- Rendered live check afterwards (Playwright on the VPS, read-only, `ops/live-release-check-1223.mjs` at `c750034`): 449 checks, 0 failures.
+- Not deployed: add to cart, order pages and picture text (`release-b`, merged, not tested or reviewed); SEO head work beyond the release; `sporta-brand-logo-20261226.css` stays a server-only file.

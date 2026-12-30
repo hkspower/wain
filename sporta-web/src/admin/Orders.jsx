@@ -4,8 +4,9 @@ import {
   blockCustomer, fetchBlocked, toCsv, PAYMENT_STATES, FULFILMENT_STATES,
 } from './api'
 import { Notice } from './Notice'
-import { formatServerDateTime, kuwaitDay, parseServerTime } from '../lib/format'
-import { formatAddress, governorate } from '../lib/kuwait'
+import { kuwaitDay, parseServerTime } from '../lib/format'
+import { formatAddress, governorate, toAsciiDigits } from '../lib/kuwait'
+import { fitLabel } from '../lib/options'
 import { useDialog } from './useDialog'
 import {
   Btn, Empty, IconBtn, Mark, Money, PageHead, SkeletonList, SortTh, Tabs, When, nextSort, useT, whenParts, kwd,
@@ -16,7 +17,8 @@ import { QUEUES, announceQueues, fulMark, fulName, methodLong, methodName, moveC
 // Kuwait time, from the server's zone-less UTC string. `new Date(t)` read those digits as the DEVICE's time and
 // printed them unconverted, so an order placed at 11:10 in Kuwait read "08:10" and one placed just after midnight
 // read as the day before. See the SERVER TIME note in lib/format.js.
-const when = (t) => formatServerDateTime(t)
+// In the reader's language: the English form inside an Arabic line came out scrambled ("Dec 2026, 10:06 23").
+const when = (value, lang) => { const w = whenParts(value, lang); return w ? `${w.day} · ${w.time}` : '—' }
 
 const NOT_MIGRATED = 'The database for this is not installed yet. Import the schema in phpMyAdmin, then try again. / قاعدة البيانات لهذه الميزة غير مثبّتة بعد. استورد المخطط في phpMyAdmin ثم أعد المحاولة.'
 const NOT_RECORDED = 'Nothing was recorded. Try again. / لم يُسجَّل شيء. حاول مرة أخرى.'
@@ -120,7 +122,8 @@ export default function Orders({ initialPayment = 'all', initialSearch = '', ini
   const all = state.orders
   const counts = useMemo(() => Object.fromEntries(VIEWS.map((v) => [v, v === 'all' ? all.length : all.filter(QUEUES[v]).length])), [all])
   const rows = useMemo(() => {
-    const needle = search.trim().toLowerCase()
+    // An Arabic keyboard types ٦٩٩٩; the shop keeps 6999.
+    const needle = toAsciiDigits(search.trim()).toLowerCase()
     const digits = needle.replace(/\D/g, '')
     let list = all
     if (!big) {
@@ -560,6 +563,9 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
     if (failure) { setErr(failure); return false }
     setStored(cust)
     setSaved(true)
+    // The open order is the list's copy: without this the address line, and what "Copy address" hands the driver, stayed
+    // the ones from before the correction.
+    onUpdated?.({ id: order.id, ...cust })
     onChanged?.()
     return true
   }
@@ -632,7 +638,7 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
         <header className="ax-sheet__head">
           <div className="ax-grow">
             <p className="ax-h2"><span className="ax-mono" style={{ fontSize: '0.9375rem', fontWeight: 800 }}>{order.track_id}</span></p>
-            <p className="ax-cell-sub">{when(order.created_at)}</p>
+            <p className="ax-cell-sub">{when(order.created_at, t.lang)}</p>
           </div>
           <IconBtn ref={closeRef} onClick={requestClose} label={t('Close', 'إغلاق')} Icon={IcClose} />
         </header>
@@ -698,7 +704,7 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
                           <span className="ax-cell-sub">
                             {it.size && <span>{t('Size', 'المقاس')}: {it.size}</span>}
                             {it.size && it.fit && <span aria-hidden="true"> · </span>}
-                            {it.fit && <span>{t('Fit', 'القَصّة')}: {it.fit}</span>}
+                            {it.fit && <span>{t('Fit', 'القَصّة')}: {fitLabel(it.fit, t.lang)}</span>}
                           </span>
                         )}
                       </span>
@@ -812,7 +818,7 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
             {order.payment_method === 'cod' && order.payment_status === 'paid' && (
               <div className="ax-notice">
                 <p>
-                  {t('Cash recorded as collected', 'سُجّل النقد محصَّلًا')}{order.paid_at ? ` · ${when(order.paid_at)}` : ''}.
+                  {t('Cash recorded as collected', 'سُجّل النقد محصَّلًا')}{order.paid_at ? ` · ${when(order.paid_at, t.lang)}` : ''}.
                 </p>
                 <button type="button" onClick={() => settleCash(false)} disabled={busy} className="ax-link">
                   {t('Undo — cash was not collected', 'تراجع: النقد لم يُحصَّل')}
@@ -821,7 +827,7 @@ function OrderDrawer({ order, onClose, onChanged, onUpdated }) {
             )}
             {(order.cbk_paymentid || order.cbk_reference || order.paid_at) && (
               <dl className="ax-dl" style={{ marginTop: '0.9rem' }}>
-                {order.paid_at && <div><dt>{t('Paid at', 'وقت الدفع')}</dt><dd>{when(order.paid_at)}</dd></div>}
+                {order.paid_at && <div><dt>{t('Paid at', 'وقت الدفع')}</dt><dd>{when(order.paid_at, t.lang)}</dd></div>}
                 {order.cbk_paymentid && <div><dt>{t('KNET payment ID', 'معرّف دفع KNET')}</dt><dd className="ax-mono">{order.cbk_paymentid}</dd></div>}
                 {order.cbk_reference && <div><dt>{t('KNET reference', 'مرجع KNET')}</dt><dd className="ax-mono">{order.cbk_reference}</dd></div>}
               </dl>

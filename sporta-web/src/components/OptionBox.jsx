@@ -18,7 +18,9 @@ export function OptionBox({ label, aside, children, hint }) {
         {aside}
       </div>
       {children}
-      {hint && <p className="mt-2.5 text-xs text-slate-600">{hint}</p>}
+      {/* mt-[0.625rem], not mt-2.5: sporta-product-fix.css (PRODUCT ALIGN 1212) centres every small line that carries that
+          class, and a centred note under a start-aligned label and row of chips read as a mistake. */}
+      {hint && <p className="mt-[0.625rem] text-xs text-slate-600">{hint}</p>}
     </div>
   )
 }

@@ -87,7 +87,7 @@ export default function CartDrawer({ open, onClose }) {
                 then how many, the bin, and what the line comes to. As one row (photograph, words, total) the line needed
                 356px of a 320px phone's 272, and the total stood past the screen's edge, cut to "KW". The total has a row
                 with room for it now, at every width, and a narrow phone's gutter is 16px. */}
-            <ul className="flex-1 divide-y divide-black/5 overflow-y-auto px-4 min-[360px]:px-6">
+            <ul data-drawer-lines className="flex-1 divide-y divide-black/5 overflow-y-auto px-4 min-[360px]:px-6">
               {items.map((i) => (
                 <li key={i.key} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 gap-y-2 py-4" data-drawer-line>
                   {/* Decorative: the name is printed in the row beside the photo. */}

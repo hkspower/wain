@@ -162,6 +162,10 @@ export default function Checkout() {
     />
   )
   const [busy, setBusy] = useState(false)
+  // An order was sent and no answer came back: it may exist, so nothing after that may say "nothing was ordered".
+  const lost = useRef(false)
+  // The reason a press placed no order is brought to where it can be read: the button is far below the top of the form.
+  const showProblem = () => requestAnimationFrame(() => document.getElementById('checkout-problem')?.scrollIntoView({ block: 'center' }))
   // Starts on the method this device last used (KNET when there is none), so a returning cash customer does not
   // have to tap it again. Every choice is remembered; see loadPayMethod in lib/delivery.js.
   const [method, setMethodState] = useState(loadPayMethod)
@@ -236,6 +240,8 @@ export default function Checkout() {
   // 'unavailable_<slug>' names the product, because "an item is unavailable"
   // is useless when there are eight things in the bag.
   function messageFor(token) {
+    // "Or pay online with KNET" is said only while the shop takes KNET.
+    if (!methods?.includes('knet') && t.checkout.err[`${token}_cash`]) return t.checkout.err[`${token}_cash`]
     if (token.startsWith('unavailable_')) {
       const item = items.find((i) => i.slug === token.slice('unavailable_'.length))
       return `${t.checkout.err.unavailable}${item ? ` — ${item.name[lang]}` : ''}`
@@ -318,14 +324,16 @@ export default function Checkout() {
         setFormError(why)
       } else {
         setAnswer({ ask, quote: null, token })
-        setFormError(reasonFor(token, t.checkout.err.total_unknown))
+        setFormError(reasonFor(token, lost.current ? t.checkout.quoteFailed : t.checkout.err.total_unknown))
       }
+      showProblem()
       setBusy(false)
       return
     }
     if (!quote || totalFils(fresh) !== totalFils(quote)) {
       setAnswer({ ask, quote: fresh })
       setFormError(quote ? messageFor('quote_changed') : t.checkout.err.total_shown)
+      showProblem()
       setBusy(false)
       return
     }
@@ -337,7 +345,9 @@ export default function Checkout() {
       // On success the browser is already navigating to the bank.
     } catch (error) {
       const token = error?.token ?? 'failed'
+      if (token === 'failed') lost.current = true
       setFormError(messageFor(token))
+      showProblem()
       // The server found another total while placing the order: the summary asks again, so the figure it names is on
       // the page before the shopper presses a second time.
       if (token === 'quote_changed') askAgain()
@@ -429,6 +439,7 @@ export default function Checkout() {
               where it is actually useful: the first field that needs fixing. */}
           {formError && (
             <p
+              id="checkout-problem"
               role="alert"
               className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700"
             >

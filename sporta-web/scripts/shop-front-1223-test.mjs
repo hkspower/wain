@@ -38,10 +38,14 @@
 //                  and nothing flips them twice; an icon-only control has a name and is 44px to a finger; the bin removes
 //                  a line, the cross closes; the orange icons are the logo orange.
 //
+// THE RELEASE REVIEW  the announcement keeps its words beside the live add-on file; a signed-in new customer can order; a
+//                  refusal says what it is, where the shopper is looking; the drawer on a sideways phone; the shop's bar on
+//                  360px; the bag's size box; the full-screen photograph over everything; an order number in the address.
+//
 // MUTATION: each rule is cut in turn (CSS over the real page, a script before the app, an answer changed on its way, or
 // a rebuilt storefront with one line changed) and its own check must go red.
 //
-// While working on it: SHOPFRONT_ONLY=top,promo,money,still,icons,rebuilt runs some parts, SHOPFRONT_BUILD=<folder> uses
+// While working on it: SHOPFRONT_ONLY=top,promo,money,still,icons,review,rebuilt runs some parts, SHOPFRONT_BUILD=<folder> uses
 // a build that is already made. A run with either is PARTIAL: it says so and exits 2, so it can never pass for the suite.
 import { spawnSync, execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -683,6 +687,8 @@ try {
     inBuild('code', { file: '/src/pages/Checkout.jsx', from: "moved.current = 'off'; setCoupon('')", to: "moved.current = ''; setCoupon('')" }, 'the focus is dropped when Remove brings the box back', async () => { const { s } = await coupon('en', 'WELCOME10'); const back = await removed(s.page); await s.close(); return back.box && back.focus === 'box' })
 
     // a code in a bag that is short of free delivery: the gap is measured on the goods AFTER the discount
+    // adding `add` reaches 20 KWD after the same share of discount, and two fils less does not
+    const enough = (add, q) => { const paid = (q.subtotal - q.discount) / q.subtotal; return (q.subtotal + add) * paid >= 20 - 1e-6 && (q.subtotal + add - 0.002) * paid < 20 }
     const shortWithCode = async () => {
       const s = await open('/checkout', 1280, 'en', { bag: BAGS.two, slow: true })
       await s.page.fill('#f-coupon', 'WELCOME10'); await s.page.locator('[data-coupon="box"] button').first().click(); await s.page.waitForTimeout(1500)
@@ -691,9 +697,10 @@ try {
     }
     {
       const { m, q } = await shortWithCode()
-      is(Number(q.discount) > 0 && m.free === 'left' && near(num(m.freeText), 20 - (q.subtotal - q.discount), 0.001), 'what is left for free delivery is measured on the goods after the discount (the server\'s own rule)', JSON.stringify({ t: m.freeText, q: [q.subtotal, q.discount] }))
+      is(Number(q.discount) > 0 && m.free === 'left' && enough(num(m.freeText), q), 'what is left for free delivery is measured on the goods after the discount, and adding exactly that reaches it (the discount comes off the added goods too)', JSON.stringify({ t: m.freeText, q: [q.subtotal, q.discount] }))
     }
-    inBuild('sums', { file: '/src/lib/useBagQuote.js', from: 'const goodsFils = Math.round((Number(quote.subtotal) - Number(quote.discount || 0)) * 1000)', to: 'const goodsFils = Math.round(Number(quote.subtotal) * 1000)' }, 'the gap to free delivery forgets the discount', async () => { const { m, q } = await shortWithCode(); return m.free === 'left' && near(num(m.freeText), 20 - (q.subtotal - q.discount), 0.001) })
+    inBuild('sums', { file: '/src/lib/useBagQuote.js', from: 'const goodsFils = Math.round((Number(quote.subtotal) - Number(quote.discount || 0)) * 1000)', to: 'const goodsFils = Math.round(Number(quote.subtotal) * 1000)' }, 'the gap to free delivery forgets the discount', async () => { const { m, q } = await shortWithCode(); return m.free === 'left' && enough(num(m.freeText), q) })
+    inBuild('live1', { file: '/src/lib/useBagQuote.js', from: '? Math.ceil(leftFils / sharePaid) : leftFils', to: '? leftFils : leftFils' }, 'the gap forgets that the added goods are discounted too', async () => { const { m, q } = await shortWithCode(); return m.free === 'left' && enough(num(m.freeText), q) })
 
     // the quick checkout (a returning shopper): the same rows as the full form, and 44px to change anything
     const quick = async (lang, w, css = '') => {
@@ -1322,6 +1329,183 @@ try {
       mutant('the delivery icon in the dark orange step', async () => (await colours('main svg[data-icon="truck"]{color:#b34d00!important}')).cols.every((c) => c === '255,123,23'))
       mutant('the size guide link 24px high', async () => (await colours('main button:has(svg[data-icon="ruler"]){min-height:1.5rem!important;height:1.5rem!important;padding-block:0!important}')).guide >= 43.5)
     }
+  })
+
+  // =====================================================================================================
+  // 5b. WHAT THE RELEASE REVIEW FOUND (2026-12-23): the page beside the live add-on file, refusals in words, narrow and
+  //     sideways phones
+  // =====================================================================================================
+  await section('review', async () => {
+    const fillIn = async (page, gov = 'hawalli', area = 'Salmiya') => {
+      await page.fill('#f-name', 'Test Shopper'); await page.fill('#f-phone', rig.freshPhone())
+      await page.selectOption('#f-governorate', gov); await page.fill('#f-area', area)
+      await page.fill('#f-block', '5'); await page.fill('#f-street', 'Salem Street'); await page.fill('#f-building', '12')
+      await page.locator('input[name=paymethod][value=cod]').evaluate((e) => e.click()); await page.waitForTimeout(700)
+    }
+    // ---- the announcement line keeps its words beside public/sporta-features.js (FIXES-1220C, fixTop), which takes out the
+    // second div, span or p that holds exactly the shop's own sentence
+    const LIVE_AR = 'التوصيل خلال ٢٤ ساعة داخل الكويت الدفع عند الاستلام', LIVE_EN = 'Delivery within 24 hours in Kuwait Cash on delivery'
+    const lineWords = async (lang, w) => {
+      const s = await open('/shop', w, lang, { bar: { text_ar: LIVE_AR, text_en: LIVE_EN, href: '/shop', tone: 'silver', show_dot: false }, slow: true })
+      await s.page.waitForTimeout(3000)
+      const first = await s.page.evaluate(() => [document.querySelector('.tb-ann')?.textContent.trim(), document.querySelector('.tb-ann__text')?.getBoundingClientRect().width ?? 0])
+      await s.page.click('.tb-lang'); await s.page.waitForTimeout(2500)
+      const after = await s.page.evaluate(() => document.querySelector('.tb-ann')?.textContent.trim())
+      const file = await s.page.evaluate(() => !!window._sportaFixes1220c)
+      await s.close(); return { first, after, file, ok: file && first[0] === (lang === 'ar' ? LIVE_AR : LIVE_EN) && first[1] > 100 && after === (lang === 'ar' ? LIVE_EN : LIVE_AR) }
+    }
+    for (const [lang, w] of [['ar', 390], ['en', 1280]]) { const r = await lineWords(lang, w); is(r.ok, `${lang} ${w}px: the shop's own announcement still has its words three seconds later, and after the language is switched, with the live add-on file on the page`, JSON.stringify(r)) }
+    inBuild('live1', { file: '/src/components/Navbar.jsx', from: '<b className={`tb-ann__in', to: '<span className={`tb-ann__in' })
+    inBuild('live1', { file: '/src/components/Navbar.jsx', from: 'className="tb-ann__go" />}\n    </b>', to: 'className="tb-ann__go" />}\n    </span>' })
+    inBuild('live1', { file: '/src/components/Navbar.jsx', from: '<b className="tb-ann__text font-bold text-xs">{text}</b>', to: '<span className="tb-ann__text font-bold text-xs">{text}</span>' }, 'the announcement in two spans, one in the other: the add-on takes the words out', async () => (await lineWords('ar', 390)).ok)
+
+    // ---- a signed-in new customer: the price asked and the order sent are for the same account
+    let regs = 0
+    const newCustomer = async () => {
+      const s = await open('/checkout', 1280, 'en', { bag: BAGS.small, slow: true })
+      const reg = await s.page.evaluate(async (n) => (await fetch('/api/customer.php?r=register', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-Sporta-Customer': '1' }, body: JSON.stringify({ name: 'New Customer', email: `new${n}@sporta.test`, password: 'a-long-password-12', phone: '99887711' }) })).status, `${Date.now()}${regs++}`)
+      await s.page.reload({ waitUntil: 'networkidle' }); await fillIn(s.page)
+      const sum = await sums(s.page, 'checkout'), before = await rig.num('select count(*) from orders')
+      await s.page.locator('aside button[type=submit]').click(); await s.page.waitForURL(/payment\/result/, { timeout: 9000 }).catch(() => {})
+      const r = { reg, total: num(sum.total), discount: sum.discounts, url: s.page.url().slice(-40), made: (await rig.num('select count(*) from orders')) - before, amount: Number(await rig.one('select amount from orders order by id desc limit 1')) }
+      await s.close(); return r
+    }
+    const placed = (r) => r.discount.length > 0 && r.made === 1 && near(r.amount, r.total, 0.0005)
+    {
+      const r = await newCustomer()
+      if (!r.discount.length) console.log(`note the new-customer offer is not in this server's answer (register ${r.reg}); the order is checked without it`)
+      is(r.made === 1 && near(r.amount, r.total, 0.0005) && r.discount.length > 0, 'a signed-in new customer orders at the new-customer price on the first press (every press answered "The total has changed")', JSON.stringify(r))
+    }
+    inBuild('live1', { file: '/src/lib/backend.js', from: "    headers: { 'Content-Type': 'application/json', 'X-Sporta-Customer': '1' },\n    credentials: 'same-origin',", to: "    headers: { 'Content-Type': 'application/json' },\n    credentials: 'omit'," }, 'the order is sent without the session the price was asked with', async () => placed(await newCustomer()))
+
+    // ---- a refusal says what it is
+    const refused = async (lang, w, answer, { deliver = null, press = 1, down = false } = {}) => {
+      let n = 0
+      const s = await open('/checkout', w, lang, { bag: BAGS.small, slow: true, deliver, before: (page) => page.route(ORDER, (route) => { n++; return answer === 'lost' ? route.abort() : route.fulfill({ status: answer[0], contentType: 'application/json', body: JSON.stringify({ error: answer[1], retry_after: 40 }) }) }) })
+      if (!deliver) await fillIn(s.page)
+      const go = s.page.locator('form button[type=submit]:visible').first()
+      await go.scrollIntoViewIfNeeded(); await go.click(); await s.page.waitForTimeout(1600)
+      if (down) { await s.page.route(QUOTE, (r) => r.abort()); await go.click(); await s.page.waitForTimeout(1600) }
+      const r = await s.page.evaluate(() => { const a = document.getElementById('checkout-problem'), b = a?.getBoundingClientRect(); return { text: a?.textContent.trim() ?? '', seen: !!b && b.top >= 0 && b.bottom <= innerHeight } })
+      await s.close(); return { ...r, n }
+    }
+    const nameA = (lang) => names[A.slug][lang]
+    const CASES = [
+      ['a piece that ran short is named with how many are left', [409, `out_of_stock_${A.slug}_${A.size}_1`], (t, l) => t.includes(nameA(l)) && t.includes(A.size) && t === TR[l].checkout.err.stockLeft.replace('{item}', `${nameA(l)} (${A.size})`).replace('{n}', l === 'ar' ? '١' : '1')],
+      ['a piece that sold out is named', [409, `out_of_stock_${A.slug}_${A.size}_0`], (t, l) => t.startsWith(TR[l].checkout.err.soldOut) && t.includes(nameA(l))],
+      ['the one-minute wait is said', [429, 'previous_order_pending'], (t, l) => t === TR[l].checkout.err.previous_order_pending],
+      ['a closed governorate is said', [409, 'governorate_unavailable'], (t, l) => t === TR[l].checkout.err.governorate_unavailable],
+      ['too many open cash orders: no KNET is offered while the shop takes cash only', [409, 'too_many_open_cod'], (t, l) => t === TR[l].checkout.err.too_many_open_cod_cash && !/KNET|كي نت/.test(t)],
+    ]
+    const cashOnly = { json: async (route) => { const res = await route.fetch(); const j = await res.json(); await route.fulfill({ response: res, json: { ...j, methods: ['cod'], default_method: 'cod' } }) } }
+    const words = async (lang, answer) => {
+      const s = await open('/checkout', 390, lang, { bag: BAGS.small, slow: true, before: async (page) => { await page.route(/r=checkout_config/, cashOnly.json); await page.route(ORDER, (route) => route.fulfill({ status: answer[0], contentType: 'application/json', body: JSON.stringify({ error: answer[1], retry_after: 40 }) })) } })
+      await fillIn(s.page); await s.page.locator('[data-pay-bar] button').click(); await s.page.waitForTimeout(1500)
+      const r = await s.page.evaluate(() => { const a = document.getElementById('checkout-problem'), b = a?.getBoundingClientRect(); return { text: a?.textContent.trim() ?? '', seen: !!b && b.top >= 0 && b.bottom <= innerHeight } })
+      await s.close(); return r
+    }
+    for (const lang of ['ar', 'en']) for (const [what, answer, test] of CASES) { const r = await words(lang, answer); is(test(r.text, lang) && r.seen, `${lang}: ${what}, where the shopper is looking`, JSON.stringify(r)) }
+    inBuild('live1', { file: '/src/pages/Checkout.jsx', from: "if (token.startsWith('out_of_stock_')) {", to: "if (token.startsWith('zz_out_of_stock_')) {" }, 'a sold-out piece is "We could not start the payment" again', async () => { const [, a, test] = CASES[0]; return test((await words('en', a)).text, 'en') })
+    inBuild('live1', { file: '/src/pages/Checkout.jsx', from: "if (!methods?.includes('knet') && t.checkout.err[`${token}_cash`]) return", to: 'if (false) return' }, 'KNET is offered by a shop that takes cash only', async () => { const [, a, test] = CASES[4]; return test((await words('en', a)).text, 'en') })
+    // the reason a press placed no order is on the screen, on the long form and on the quick one
+    const unseen = async (deliver) => {
+      let down = true
+      const s = await open('/checkout', 390, 'en', { bag: BAGS.small, slow: true, deliver, before: (page) => page.route(QUOTE, (r) => (down ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"failed"}' }) : r.continue())) })
+      if (!deliver) await fillIn(s.page)
+      await s.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await s.page.waitForTimeout(500)
+      down = false
+      await s.page.locator('form button[type=submit]:visible').first().click(); await s.page.waitForTimeout(1700)
+      const r = await s.page.evaluate(() => { const a = document.getElementById('checkout-problem'), b = a?.getBoundingClientRect(), g = [...document.querySelectorAll('form button[type=submit]')].find((x) => x.offsetParent)?.getBoundingClientRect(); return { text: a?.textContent.trim() ?? '', seen: !!b && b.top >= 0 && b.bottom <= innerHeight, button: !!g && g.top >= 0 && g.bottom <= innerHeight } })
+      await s.close(); return { ...r, orders: s.orders.length }
+    }
+    for (const [what, deliver] of [['long form', null], ['quick checkout', SAVED]]) { const r = await unseen(deliver); is(r.orders === 0 && r.text === TR.en.checkout.err.total_shown && r.seen && r.button, `390px, ${what}: a press that places no order says so on the screen, with the button in reach (it was said a screen and a half above)`, JSON.stringify(r)) }
+    inBuild('live1', { file: '/src/pages/Checkout.jsx', from: "document.getElementById('checkout-problem')?.scrollIntoView({ block: 'center' })", to: 'undefined' }, 'the reason stays at the top of the form, out of sight', async () => (await unseen(null)).seen)
+    // an order whose answer was lost may exist: nothing says that nothing was ordered
+    {
+      const r = await refused('en', 1280, 'lost', { down: true })
+      is(r.n === 1 && r.text === TR.en.checkout.quoteFailed, 'after an order whose answer never came, the page does not say "nothing was ordered"', JSON.stringify(r))
+    }
+    inBuild('live1', { file: '/src/pages/Checkout.jsx', from: "if (token === 'failed') lost.current = true", to: 'lost.current = false' }, 'a lost answer is taken for "nothing was ordered"', async () => (await refused('en', 1280, 'lost', { down: true })).text === TR.en.checkout.quoteFailed)
+
+    // ---- a phone held sideways: the drawer's lines can be seen
+    const sideways = async (css = '') => {
+      const s = await open('/shop', 390, 'en', { bag: BAGS.rule })
+      await s.page.setViewportSize({ width: 844, height: 390 }); await s.page.waitForTimeout(500)
+      await s.page.locator('.tb-bag').click({ force: true }); await s.page.waitForTimeout(1500)
+      if (css) { await s.page.addStyleTag({ content: css }); await s.page.waitForTimeout(200) }
+      const r = await s.page.evaluate(async () => {
+        const d = document.querySelector('.cart-drawer'), l = d.querySelector('[data-drawer-line]'), H = innerHeight
+        const on = (e) => { const r = e.getBoundingClientRect(), p = e.closest('[data-drawer-lines]')?.getBoundingClientRect() ?? r; return Math.max(0, Math.min(r.bottom, p.bottom, H) - Math.max(r.top, p.top, 0)) }
+        const line = on(l), close = d.querySelector('header button')
+        d.scrollTo(0, 1e5); await new Promise((r) => setTimeout(r, 200))
+        const go = d.querySelector('a.btn-primary').getBoundingClientRect(), c = close.getBoundingClientRect(), top = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2)
+        return { line: Math.round(line), go: go.top >= 0 && go.bottom <= H, close: close.contains(top) }
+      })
+      await s.close(); return r
+    }
+    { const r = await sideways(); is(r.line >= 90 && r.go && r.close, '844x390: the drawer shows its lines, scrolls to the checkout button and keeps its cross (the list was 0px high)', JSON.stringify(r)) }
+    mutant('the drawer keeps its fixed foot on a sideways phone', async () => (await sideways('.cart-drawer>[data-drawer-lines]{flex:1 1 0%!important;overflow-y:auto!important}')).line >= 90)
+
+    // ---- the shop's bar on a 360px phone, with 32 products and the add-on that pads exactly those words
+    const oneRow = async (lang, w) => {
+      const s = await open('/shop', w, lang, { slow: true, before: (page) => page.route(PRODUCTS, async (route) => { const res = await route.fetch(); const j = await res.json(); await route.fulfill({ response: res, json: j.slice(0, 32) }) }) })
+      await s.page.waitForTimeout(2500)
+      const r = await s.page.evaluate(() => { const a = document.querySelector('[data-layout-switch]').getBoundingClientRect(), b = document.querySelector('main select').getBoundingClientRect(); return { count: document.querySelector('[data-layout-switch]').previousElementSibling.textContent, apart: Math.round(Math.abs(a.top - b.top)) } })
+      await s.close(); return r
+    }
+    for (const [lang, w] of [['ar', 360], ['en', 360], ['en', 375]]) { const r = await oneRow(lang, w); is(/32|٣٢/.test(r.count) && r.apart <= 4, `${lang} ${w}px: the count, the layout switch and the sort box stand on one row`, JSON.stringify(r)) }
+    inBuild('live1', { file: '/src/pages/Shop.jsx', from: '<b className="text-sm font-normal text-slate-600">{t.shop.count(sorted.length)}</b>', to: '<p className="text-sm text-slate-600">{t.shop.count(sorted.length)}</p>' }, 'the count in a paragraph: the add-on pads it and the sort box falls to a second row', async () => (await oneRow('ar', 360)).apart <= 4)
+
+    // ---- the bag page: a size that sold out, and a size the shop no longer lists
+    const bagSize = async (lang, w, how, css = '') => {
+      const s = await open('/cart', w, lang, { bag: BAGS.small, slow: true, css, before: (page) => page.route(STOCK, async (route) => { const res = await route.fetch(); const j = await res.json(); await route.fulfill({ response: res, json: how === 'gone' ? j.filter((r) => r.slug !== A.slug || r.size !== A.size) : j.map((r) => (r.slug === A.slug && r.size === A.size ? { ...r, stock: 0, in_stock: false } : r)) }) }) })
+      const r = await s.page.evaluate(() => { const e = document.querySelector('main li select'); return { value: e?.value, says: e?.selectedOptions[0]?.textContent, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth } })
+      await s.close(); return r
+    }
+    { const r = await bagSize('ar', 320, 'out'); is(r.says.includes(TR.ar.spec.soldOut) && r.wide <= 0, 'ar 320px: a sold-out size does not push the bag page sideways', JSON.stringify(r)) }
+    { const r = await bagSize('en', 390, 'gone'); is(r.value === A.size && r.says.includes(TR.en.spec.soldOut), 'a size the shop no longer lists is still shown as the line\'s size, marked sold out (another size stood in the box)', JSON.stringify(r)) }
+    inBuild('live1', { file: '/src/pages/Cart.jsx', from: 'return [...new Set([...Object.keys(rows), line.size])]', to: 'return [...Object.keys(rows)]' }, 'the box shows a size that is not the line\'s', async () => { const r = await bagSize('en', 390, 'gone'); return r.value === A.size && r.says.includes(TR.en.spec.soldOut) })
+    mutant('the size box may not shrink', async () => (await bagSize('ar', 320, 'out', 'main li select{min-width:max-content!important;max-width:none!important}')).wide <= 0)
+
+    // ---- the full-screen photograph on a laptop: nothing of the page stands over it
+    const viewer = async (w) => {
+      const s = await open(`/product/${A.slug}`, w, 'en', { slow: true })
+      await s.page.locator('main .cursor-zoom-in, main [aria-roledescription="slide"]').filter({ visible: true }).first().click(); await s.page.waitForTimeout(600)
+      const r = await s.page.evaluate((close) => {
+        const d = [...document.querySelectorAll('[role="dialog"]')].find((x) => x.classList.contains('fixed') && x.querySelector('img') && !x.classList.contains('cart-drawer'))
+        if (!d) return { open: false }
+        const b = [...d.querySelectorAll('button')].find((x) => x.getAttribute('aria-label') === close).getBoundingClientRect(), hit = (x, y) => d.contains(document.elementFromPoint(x, y))
+        const pts = []; for (let x = 0.05; x < 1; x += 0.1) for (let y = 0.05; y < 1; y += 0.1) pts.push(hit(innerWidth * x, innerHeight * y))
+        return { open: true, close: hit(b.left + b.width / 2, b.top + b.height / 2), over: pts.filter((p) => !p).length }
+      }, TR.en.a11y.close)
+      if (r.open) { await s.page.keyboard.press('Escape'); await s.page.waitForTimeout(300); r.shut = await s.page.evaluate(() => ![...document.querySelectorAll('[role="dialog"]')].some((x) => x.classList.contains('fixed') && x.classList.contains('inset-0'))) }
+      await s.close(); return r
+    }
+    for (const w of [390, 1280]) { const r = await viewer(w); is(r.open && r.close && r.over === 0 && r.shut, `${w}px: the full-screen photograph covers the page, its Close button can be pressed, Escape closes it`, JSON.stringify(r)) }
+    inBuild('live1', { file: '/src/components/ProductGallery.jsx', from: "    document.body,\n  )", to: "    document.querySelector('main [class*=\"md:sticky\"]'),\n  )" }, 'the photograph opens inside the sticky column again', async () => { const r = await viewer(1280); return r.open && r.close && r.over === 0 })
+
+    // ---- the heading the server writes for a search engine takes no room before the style files arrive
+    const ssr = async (cut) => {
+      const s = await open('/about', 390, 'en', { until: 'commit', before: async (page) => {
+        await page.route(/\.css|\/assets\/.*\.js|sporta-.*\.js/, (r) => r.abort())
+        await page.route(/\/about/, async (route) => { const res = await route.fetch(); let t = await res.text(); t = t.replace(/<div id="root">/, '<div id="root"><h1 class="sporta-ssr-h1">About Sporta, the sportswear shop of Kuwait</h1>'); if (cut) t = t.replace(/\.sporta-ssr-h1 ?\{[^}]*\}/, ''); await route.fulfill({ response: res, body: t }) })
+      } })
+      await s.page.waitForTimeout(300)
+      const r = await s.page.evaluate(() => { const h = document.querySelector('.sporta-ssr-h1'), b = h?.getBoundingClientRect(); return { h: b?.height ?? -1, top: Math.round(document.body.getBoundingClientRect().top), pos: h && getComputedStyle(h).position } })
+      await s.close(); return r
+    }
+    { const r = await ssr(false); is(r.h >= 0 && r.h <= 1 && r.pos === 'absolute' && r.top === 0, 'the server\'s heading takes no room before the style files arrive (it pushed the page down 21px)', JSON.stringify(r)) }
+    mutant('the heading is hidden by the style file only', async () => { const r = await ssr(true); return r.h <= 1 && r.top === 0 })
+
+    // ---- an order number in the address is looked up
+    const track = async () => {
+      const id = await rig.one('select track_id from orders order by id desc limit 1')
+      const s = await open(`/track?id=${id}`, 390, 'en', { slow: true })
+      const r = await s.page.evaluate((id) => ({ box: document.querySelector('main input')?.value, card: document.querySelector('main').innerText.includes(id) }), id)
+      await s.close(); return { id, ...r }
+    }
+    { const r = await track(); is(r.id && r.box === r.id && r.card, '"Open full order" opens the order: the number in the address is in the box and its state is on the page', JSON.stringify(r)) }
+    inBuild('live1', { file: '/src/pages/TrackOrder.jsx', from: 'if (id) submit()', to: 'if (false) submit()' }, 'the number in the address is not looked up', async () => (await track()).card)
   })
 
   // =====================================================================================================

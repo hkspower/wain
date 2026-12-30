@@ -89,6 +89,8 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
   const [round, setRound] = useState(0)          // bumped to ask the shop again (a retry, or after "the total changed")
   const [placing, setPlacing] = useState(false)
   const [err, setErr] = useState('')
+  // A refusal is about the order as it was sent: change a piece or a detail and it is no longer true.
+  useEffect(() => { setErr((was) => (was === 'changed' ? was : '')) }, [itemsKey, form])
 
   // Focus lands on the sheet's heading when it opens, so a keyboard or screen-reader user is in the order, not at the top of the page.
   useEffect(() => { headingRef.current?.focus() }, [])
@@ -201,12 +203,19 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
       } else if (token === 'previous_order_pending') {
         setErr(T.cooldown)
       } else if (token.startsWith('out_of_stock')) {
-        setErr(T.soldOutNow)
+        // out_of_stock_<slug>_<size>_<left>
+        const left = Number(token.match(/_(\d+)$/)?.[1])
+        const line = lines.find((l) => token.startsWith(`out_of_stock_${l.slug}_${l.size || 'ONE'}_`))
+        setErr(left > 0 && line
+          ? T.onlyLeft.replace('{n}', left.toLocaleString(ar ? 'ar-EG' : 'en')).replace('{item}', `${nameOf(line)}${line.size ? ` (${line.size})` : ''}`)
+          : T.soldOutNow)
       } else if (token.startsWith('unavailable_') || token.startsWith('size_required_')) {
         const slug = token.replace(/^(unavailable|size_required)_/, '')
         const line = lines.find((l) => l.slug === slug)
         const base = token.startsWith('unavailable_') ? T.unavailable : T.needSize
         setErr(`${base}${line ? ` — ${nameOf(line)}` : ''}`)
+      } else if (!config?.methods?.includes('knet') && t.checkout.err[`${token}_cash`]) {
+        setErr(t.checkout.err[`${token}_cash`])
       } else if (t.checkout.err[token]) {
         setErr(t.checkout.err[token])
       } else if (token === 'timeout') {
@@ -393,7 +402,8 @@ export default function OrderSheet({ lines, setQty, remove, onBack, onPlaced }) 
                     <button type="button" onClick={loadConfig} className="min-h-11 rounded-xl border border-slate-300 px-3 font-semibold dark:border-slate-600">{T.retry}</button>
                   </div>
                 )}
-                <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{T.sentence}</p>
+                {/* leading-[1.625], not leading-relaxed: a live style file centres every p that carries that class. */}
+                <p className="mt-3 text-sm leading-[1.625] text-slate-600 dark:text-slate-300">{T.sentence}</p>
               </Step>
             </div>
           </div>
