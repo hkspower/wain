@@ -1423,6 +1423,8 @@ export class GameEngine {
    */
   private raceDistanceId = DEFAULT_DISTANCE;
   private raceDistanceM = distanceMetres(DEFAULT_DISTANCE);
+  /** The sample race's fixed rival pace in m/s, or null for every other race. */
+  private sampleRivalSpeed: number | null = null;
   /** Per-battle telemetry, reset at the green light, read at the finish. */
   private bstat = { startAt: 0, dist: 0, topSpeed: 0, contacts: 0, maxLead: 0, driftScore: 0 };
 
@@ -4737,6 +4739,26 @@ export class GameEngine {
     );
   }
 
+  /**
+   * The website's sample race (src/app/(en)/demo): the first rival, at a
+   * pace the caller sets, over a stated length, with no stake and no
+   * challenge first. From the rolling start on it is the game's own race:
+   * the same SP fight, the same finish and the same result screen. Nothing
+   * here decides what the result means for a career; the caller keeps the
+   * career storage out of the way (src/demo/sandbox.ts).
+   */
+  startSampleRace(opts: { distanceId: string; rivalKmh: number }): void {
+    if (this.disposed || this.inBattle || this.cine) return;
+    if (!this.rival) this.spawnRival();
+    const r = this.rival;
+    if (!r || r.state !== "cruise") return;
+    this.wager = 0;
+    this.raceDistanceId = distanceById(opts.distanceId).id;
+    this.raceDistanceM = distanceMetres(this.raceDistanceId);
+    this.sampleRivalSpeed = opts.rivalKmh / KMH;
+    this.startBattle(r, true);
+  }
+
   /** UI callback: the player confirmed a car, a stake and a length. */
   confirmChallenge(wager: number, carId?: string, distanceId?: string): void {
     const r = this.rival;
@@ -6123,7 +6145,7 @@ export class GameEngine {
     const REV_RISE = 2.2;
     const REV_FALL = 1.4;
     const freeRev = IDLE_FRAC + this.throttle * (1 - IDLE_FRAC);
-    const flyTarget = freeRev + (gearRev - freeRev) * clutch;
+    const flyTarget = freeRev + (gearRev - freeRev) * (1 - clutch);
     if (shifting) {
       this.flyRev = gearRev;
     } else {
@@ -7204,7 +7226,11 @@ export class GameEngine {
     const top = r.def.topSpeedKmh / KMH;
     let targetSpeed: number;
 
-    if (r.state === "cruise") {
+    if (r.state === "battle" && this.sampleRivalSpeed !== null) {
+      // The sample race (src/app/(en)/demo): a rival at the pace it was
+      // given, not one matched to the player. Nothing else in the game sets it.
+      targetSpeed = this.sampleRivalSpeed;
+    } else if (r.state === "cruise") {
       // Hang around the player so the chase never gets dull.
       const gap = this.track.deltaAhead(this.player.s, r.s);
       targetSpeed = cruisePace(gap);
