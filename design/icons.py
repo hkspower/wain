@@ -55,6 +55,12 @@ def box(x, y, w, h, r):
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}"/>'
 
 
+def receiver_line(x, y, k):
+    """The same receiver as a line, in the family's stroke: the solid one stood out among the lines."""
+    return receiver(x, y, k).replace('<path fill="currentColor" stroke-width="' + num(1.5 * k) + '" ',
+                                     '<path fill="none" stroke="currentColor" stroke-linejoin="round" ')
+
+
 def corners(points, r):
     """A closed shape whose corners are arcs of radius r."""
     out = []
@@ -94,7 +100,7 @@ ICONS = {
     "whatsapp": path(bubble(12.3, 11.7, 9, (3.3, 20.7), 158, 112)) + receiver(12.3, 11.8, .68),
     "instagram": box(3, 3, 18, 18, 5.5) + ring(12, 12, 4) + dot(17, 7, 1.25),
     "mail": box(3, 5, 18, 14, 3) + path("M4 7.6l6.3 5a2.7 2.7 0 0 0 3.4 0l6.3-5"),
-    "handset": receiver(11.6, 12.4, 1.12),
+    "handset": receiver_line(11.6, 12.4, 1.12),
     # ── what we make ──
     "globe": ring(12, 12, 9) + path("M3 12h18") + path("M12 3c2.7 2.6 4 5.6 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.6-4-9s1.3-6.4 4-9Z"),
     "phone": box(6, 2.5, 12, 19, 3) + path("M10.5 5.6h3") + path("M11 18.2h2"),
