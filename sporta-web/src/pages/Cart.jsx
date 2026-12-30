@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { optionLine } from '../lib/options'
@@ -34,6 +34,18 @@ export default function Cart() {
   const held = useHeldRows(items, quote, saved, free)
   usePageMeta({ title: t.nav.cart, path: '/cart', robots: 'noindex, follow' })
 
+  // A removed line's button leaves the page, and focus would fall to the page body (a keyboard user loses their place).
+  // Move it to the page heading, which exists whether the bag still has lines or is now empty.
+  const headingRef = useRef(null)
+  const focusHeading = useRef(false)
+  const removeLine = (key) => { focusHeading.current = true; remove(key) }
+  useEffect(() => {
+    if (focusHeading.current) {
+      focusHeading.current = false
+      headingRef.current?.focus()
+    }
+  }, [items])
+
   // The stock table, so a size change offers only sizes that can be bought. undefined = still loading, null = unavailable.
   const [table, setTable] = useState(undefined)
   useEffect(() => {
@@ -63,7 +75,7 @@ export default function Cart() {
   if (!items.length) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-20 text-center">
-        <h1 className="mb-3 text-3xl font-extrabold text-brand-dark">{t.cart.title}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="mb-3 text-3xl font-extrabold text-brand-dark focus:outline-none">{t.cart.title}</h1>
         <p className="text-lg text-slate-600">{t.cart.empty}</p>
         <Link to="/shop" className="mt-4 inline-block rounded-full bg-brand-bright px-6 py-2.5 font-semibold text-ink">
           {t.shop.backToShop}
@@ -81,7 +93,7 @@ export default function Cart() {
           before committing to it rather than discovering it midway. */}
       <CheckoutSteps current="bag" />
 
-      <h1 className="mt-5 mb-6 text-3xl font-extrabold text-slate-900">{t.cart.title}</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="mt-5 mb-6 text-3xl font-extrabold text-slate-900 focus:outline-none">{t.cart.title}</h1>
 
       {/* Two columns from 1024px: the lines on one side, a summary that stays in
           view on the other, so the total and the checkout button are never a
@@ -174,7 +186,7 @@ export default function Cart() {
                 <div className="text-accent whitespace-nowrap font-bold tabular-nums" data-line-total>{formatKWD(i.price * i.qty, lang)}</div>
                 <button
                   type="button"
-                  onClick={() => remove(i.key)}
+                  onClick={() => removeLine(i.key)}
                   className="tap absolute end-1 top-1 flex h-11 w-11 items-center justify-center text-slate-500 hover:text-brand-bright sm:static"
                   aria-label={`${t.a11y.remove} — ${i.name[lang]}`}
                 >
