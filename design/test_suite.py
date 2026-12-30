@@ -1008,6 +1008,12 @@ def home_checks(pg):
           and hero["ink"] == "rgb(17, 19, 23)", str(hero))
     # reduced by about a fifth (owner, 2026-12-30, «reduce large text and icons»): still the largest words on the page
     check(S, "and it is set large", hero["size"] >= 44, f'{hero["size"]}px')
+    # the company page had no way past its header: the first Tab must reach a skip link, and Enter must move on into the content
+    pg.goto(f"{BASE}/index.html", wait_until="networkidle")
+    pg.keyboard.press("Tab"); first = pg.evaluate("document.activeElement.classList.contains('skip')")
+    pg.keyboard.press("Enter"); pg.keyboard.press("Tab")
+    inside = pg.evaluate("!!document.activeElement.closest('main')")
+    check(S, "the company page's first Tab is a skip link, and the next Tab is inside the content", first and inside, f"first={first} inside={inside}")
     for heading in ("خدماتنا", "أعمالنا", "لماذا المهلب كود", "أسئلة قبل أن تطلب", "عندك فكرة؟"):
         check(S, f"the page carries: {heading}", heading in " ".join(pg.eval_on_selector_all("main h2, footer h2", "n=>n.map(e=>e.innerText)")))
     # المهلب is the company; النوخذة is the unified system it built and runs

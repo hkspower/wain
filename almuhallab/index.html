@@ -338,6 +338,8 @@
        the two ran together */
     html.scrolled header { padding-top: calc(8px + var(--top)); padding-bottom: 8px; box-shadow: 0 1px var(--ord-4); }
     html.scrolled .brand .logo { width: 192px; }
+    .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--amber); color: var(--black); }
+    .skip:focus { top: 8px; }
     .mast-space { height: calc(96px + var(--top)); }
     nav.site { display: flex; align-items: center; justify-content: center; gap: 12px; }
     .bar-actions { display: flex; align-items: center; gap: 8px; justify-self: end; }
@@ -831,6 +833,7 @@
 </script>
 </head>
 <body id="top">
+  <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
   <!-- the icons this page uses, and no others: drawn by design/icons.py, never fetched -->
   <!-- icons:start (design/icons.py) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -876,7 +879,7 @@
   </header>
   <div class="mast-space" aria-hidden="true"></div>
 
-  <main>
+  <main id="main">
   <section class="hero" aria-labelledby="claim">
     <div class="inner duo">
       <div>
@@ -1080,7 +1083,7 @@
       <h2 class="section">لماذا المهلب كود</h2>
       <p class="sub">هذا الموقع من عملنا، وهذه أرقامه.</p>
       <div class="stats">
-        <div class="card stat"><b class="num" data-count="943">943</b><span>فحصاً آلياً قبل كل إصدار</span></div>
+        <div class="card stat"><b class="num" data-count="944">944</b><span>فحصاً آلياً قبل كل إصدار</span></div>
         <div class="card stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>يعمل دون إنترنت بعد أول زيارة</span></div>
         <div class="card stat"><b class="num" data-count="0">0</b><span>برامج تتبّع وملفات من مواقع أخرى</span></div>
         <div class="card stat"><b><i>عربي</i></b><span>من أول سطر، وليس ترجمة لموقع أجنبي</span></div>

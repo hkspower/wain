@@ -300,6 +300,8 @@
     .brand .logo { display: block; width: 256px; height: auto; transition: width var(--fast) var(--ease); }
     html.scrolled header { padding-top: calc(8px + var(--top)); padding-bottom: 8px; box-shadow: 0 1px var(--ord-4); }
     html.scrolled .brand .logo { width: 192px; }
+    .skip { position: absolute; inset-inline-start: 16px; top: -60px; z-index: 70; padding: 12px 16px; background: var(--amber); color: var(--black); }
+    .skip:focus { top: 8px; }
     .mast-space { height: calc(96px + var(--top)); }
     nav.site { display: flex; align-items: center; justify-content: center; gap: 12px; }
     .bar-actions { display: flex; align-items: center; gap: 8px; justify-self: end; }
@@ -648,6 +650,7 @@
 </script>
 </head>
 <body id="top">
+  <a class="skip" href="#main">Skip to content</a>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="i-prompt" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" d="M4 6l6 6-6 6M13 18h7"/></symbol>
     <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M3.96 15.07A9 9 0 1 1 8.93 20.04L3.3 20.7Z"/><path fill="currentColor" stroke-width="1.02" d="M17.49 13.92L16.34 15.07C13.74 16.51 7.59 10.36 9.03 7.76L10.18 6.61L12.11 8.53L11.15 9.68C11.58 10.98 13.12 12.52 14.42 12.95L15.57 11.99Z"/></symbol>
@@ -687,7 +690,7 @@
   </header>
   <div class="mast-space" aria-hidden="true"></div>
 
-  <main>
+  <main id="main">
   <section class="hero" aria-labelledby="claim">
     <div class="inner duo">
       <div>
@@ -887,7 +890,7 @@
       <h2 class="section">Why Almuhallab Code</h2>
       <p class="sub">This site is our own work, and these are its numbers.</p>
       <div class="stats">
-        <div class="card stat"><b class="num" data-count="943">943</b><span>automated checks before every release</span></div>
+        <div class="card stat"><b class="num" data-count="944">944</b><span>automated checks before every release</span></div>
         <div class="card stat"><b class="num" data-count="100" data-suffix="%">100%</b><span>works offline after the first visit</span></div>
         <div class="card stat"><b class="num" data-count="0">0</b><span>trackers, and files from other sites</span></div>
         <div class="card stat"><b><i>Arabic</i></b><span>first, from the first line, and in English too</span></div>
