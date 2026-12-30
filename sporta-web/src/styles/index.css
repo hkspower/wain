@@ -536,6 +536,8 @@ article p.card-desc { display: none; }
 }
 /* Words on a light tile: ink, with the kicker in the dark orange step (5.28:1 on white). The soft white wash keeps the words readable
    where a narrow tile puts them over a dark garment. */
+/* The category image's border: a light black (#2c3035), the same line the home features use. */
+.cat-tile { border-color: #2c3035; }
 .cat-tile--light { color: #171a1e; }
 .cat-tile--light h3 { color: #171a1e; }
 .cat-tile--light .cat-kicker { color: #b34d00; }

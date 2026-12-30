@@ -86,7 +86,7 @@ export default function CategoryTile({ id, to, kicker, title, brief, badge, tone
   return (
     <Link
       to={to}
-      className={`${tone} ${light ? 'cat-tile--light' : 'text-white'} group relative isolate flex flex-col justify-center overflow-hidden rounded-3xl p-6 md:p-8 ${
+      className={`cat-tile ${tone} ${light ? 'cat-tile--light' : 'text-white'} group relative isolate flex flex-col justify-center overflow-hidden rounded-3xl border border-[#2c3035] p-6 md:p-8 ${
         // from 768 px the banner has the artwork's own shape, so nothing of the picture is cropped away at any width
         tall ? 'h-60 md:h-auto md:aspect-[1216/706]' : 'h-48 md:h-auto md:aspect-[1216/418]'
       }`}
