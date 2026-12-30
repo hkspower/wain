@@ -927,7 +927,7 @@ function knet_settle_order_once(
                     store_loyalty_earn($pdo, (int) $order['id']);
                 }
                 // The invoice number, in this same transaction: no gaps, no shared numbers (invoice-number.php).
-                if ($after === 'paid') store_invoice_number_issue($pdo, (int) $order['id']);
+                if ($after === 'paid') store_invoice_number_try($pdo, (int) $order['id']);
             }
         }
 

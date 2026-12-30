@@ -32,6 +32,18 @@ function store_invoice_number_for(PDO $db, int $orderId): ?int
     return $n === false ? null : (int) $n;
 }
 
+// The same read for a page that must still answer when the invoice tables are missing (a database that has not had
+// invoice.mysql.sql yet): null, logged, never an error for the shopper.
+function store_invoice_number_read(PDO $db, int $orderId): ?int
+{
+    try {
+        return store_invoice_number_for($db, $orderId);
+    } catch (Throwable $e) {
+        error_log('invoice number could not be read for order ' . $orderId . ': ' . get_class($e));
+        return null;
+    }
+}
+
 // Issue the next number to an order that does not have one. Must run inside the caller's transaction, after the
 // order has been marked paid. Throws if there is no transaction: a number issued outside the payment's transaction
 // could survive a rolled-back payment, which is exactly the gap this rule exists to prevent.
@@ -55,17 +67,53 @@ function store_invoice_number_issue(PDO $db, int $orderId): int
     return $n;
 }
 
+// THE PAYMENT PATHS CALL THIS, NOT store_invoice_number_issue. A payment is money the bank already holds: a missing
+// invoice table, or any failure of the counter, must never leave the order unpaid. The number is taken inside a
+// savepoint, so a failure rolls back only the numbering and the payment carries on; the order is then unnumbered
+// and store_invoice_backfill numbers it later. Logged, never shown to the shopper. Returns null when no number was
+// issued.
+function store_invoice_number_try(PDO $db, int $orderId): ?int
+{
+    if (!$db->inTransaction()) {
+        error_log('invoice number not issued for order ' . $orderId . ': no transaction');
+        return null;
+    }
+    $db->exec('SAVEPOINT invoice_no');
+    try {
+        $n = store_invoice_number_issue($db, $orderId);
+        $db->exec('RELEASE SAVEPOINT invoice_no');
+        return $n;
+    } catch (Throwable $e) {
+        try {
+            $db->exec('ROLLBACK TO SAVEPOINT invoice_no');
+            $db->exec('RELEASE SAVEPOINT invoice_no');
+        } catch (Throwable $again) {
+            error_log('invoice number savepoint could not be restored for order ' . $orderId);
+        }
+        error_log('invoice number not issued for order ' . $orderId . ': ' . get_class($e));
+        return null;
+    }
+}
+
 // NUMBER THE PAID ORDERS THAT PREDATE THE RULE. Run once, after the migration, by an owner-approved job; never by a
 // request. Orders are numbered in the order they were paid (paid_at, then id), one transaction per order, so an
 // interrupted run leaves a clean prefix and a second run continues where the first stopped. A dry run (the default)
 // only counts. An order that already holds a number is never renumbered.
 function store_invoice_backfill(PDO $db, bool $apply): array
 {
+    // Only orders whose money was received (paid, refunded or voided: all were paid once), with a payment date that is
+    // not in the future. Anything else is reported, never numbered: a pending order with a stray date, a paid order
+    // with no date (the owner must look at it), and a date ahead of the clock.
+    $paidStates = "payment_status in ('paid','refunded','voided')";
     $pending = $db->query(
-        'select id from orders where paid_at is not null and id not in (select order_id from invoice_numbers)
-          order by paid_at, id'
+        "select id from orders where $paidStates and paid_at is not null and paid_at <= utc_timestamp()
+          and id not in (select order_id from invoice_numbers) order by paid_at, id"
     )->fetchAll(PDO::FETCH_COLUMN);
-    if (!$apply) return ['dry_run' => true, 'would_number' => count($pending)];
+    $noDate = (int) $db->query("select count(*) from orders where $paidStates and paid_at is null
+          and id not in (select order_id from invoice_numbers)")->fetchColumn();
+    $future = (int) $db->query("select count(*) from orders where $paidStates and paid_at > utc_timestamp()
+          and id not in (select order_id from invoice_numbers)")->fetchColumn();
+    if (!$apply) return ['dry_run' => true, 'would_number' => count($pending), 'paid_without_date' => $noDate, 'paid_in_future' => $future];
     $numbered = 0;
     foreach ($pending as $orderId) {
         $db->beginTransaction();
@@ -78,5 +126,5 @@ function store_invoice_backfill(PDO $db, bool $apply): array
             throw $e;
         }
     }
-    return ['dry_run' => false, 'numbered' => $numbered];
+    return ['dry_run' => false, 'numbered' => $numbered, 'paid_without_date' => $noDate, 'paid_in_future' => $future];
 }

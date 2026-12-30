@@ -879,7 +879,7 @@ if ($r === 'invoice') {
         'payment_method' => $o['payment_method'],
         'payment_status' => $o['payment_status'],
         // The invoice number, once the payment was recorded (invoice-number.php); null before that.
-        'invoice_no'     => ($invNo = store_invoice_number_for($db, (int)$o['id'])) === null ? null : store_invoice_label($invNo),
+        'invoice_no'     => ($invNo = store_invoice_number_read($db, (int)$o['id'])) === null ? null : store_invoice_label($invNo),
         'customer_name'  => $full ? $o['customer_name'] : store_invoice_limited_name((string)$o['customer_name']),
         'address'        => [
             'governorate' => $o['customer_governorate'],

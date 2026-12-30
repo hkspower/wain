@@ -524,7 +524,7 @@ function cbk_update_order_once(array $cfg, string $trackid, bool $paid, array $r
                         store_loyalty_earn($pdo, (int) $orderId);
                     }
                     // The invoice number, in this same transaction (invoice-number.php).
-                    if ($status === 'paid') store_invoice_number_issue($pdo, (int) $orderId);
+                    if ($status === 'paid') store_invoice_number_try($pdo, (int) $orderId);
                 }
             }
         }

@@ -114,6 +114,60 @@ echo json_encode($out);
   ok(bf.apply.numbered === 2 && Number(bf.F) === 3 && Number(bf.E) === 4, `backfill numbers them in the order they were paid: the earlier payment (INVF) gets 3, the later (INVE) 4 (got F=${bf.F}, E=${bf.E})`)
   ok(bf.G === null || bf.G === false, `an unpaid order is not numbered (got ${JSON.stringify(bf.G)})`)
   ok(bf.again.numbered === 0, `a second backfill numbers nothing (got ${bf.again.numbered})`)
+  // BACKFILL FILTERS (review of 2026-12-30): a pending order with a stray date, a paid order with no date and a date in
+  // the future are never numbered; the paid-without-date and future counts are reported.
+  for (const [t, status, paid] of [
+    ['INVJ0001', 'pending', "'2026-12-29 11:00:00'"],
+    ['INVK0001', 'paid', 'null'],
+    ['INVL0001', 'paid', 'utc_timestamp() + interval 2 day'],
+  ]) {
+    await rig.sql(`insert into orders (track_id, amount, subtotal, payment_status, payment_method, fulfilment_status, customer_name, customer_phone, customer_governorate, customer_area, created_at, paid_at) values ('${t}', 1.000, 1.000, '${status}', 'cod', 'unfulfilled', 'Test', '99001122', 'capital', 'Kaifan', '2026-12-29 08:00:00', ${paid})`)
+  }
+  const fltFile = join(dir, 'filters.php')
+  writeFileSync(fltFile, `<?php
+declare(strict_types=1);
+require ${JSON.stringify(LIB)};
+$db = new PDO('mysql:unix_socket=${rig.SOCK};dbname=race;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$out = [];
+$out['dry'] = store_invoice_backfill($db, false);
+$out['J'] = (int) $db->query("select count(*) from invoice_numbers n join orders o on o.id = n.order_id where o.track_id = 'INVJ0001'")->fetchColumn();
+$out['L'] = (int) $db->query("select count(*) from invoice_numbers n join orders o on o.id = n.order_id where o.track_id = 'INVL0001'")->fetchColumn();
+$out['K'] = (int) $db->query("select count(*) from invoice_numbers n join orders o on o.id = n.order_id where o.track_id = 'INVK0001'")->fetchColumn();
+echo json_encode($out);
+`)
+  const flt = JSON.parse(execFileSync('php', [fltFile], { encoding: 'utf8' }).trim())
+  ok(flt.dry.would_number === 0, `backfill: no pending order with a stray date, a future date or a missing date is numbered (would number ${flt.dry.would_number})`)
+  // Paid with no date: B and D from the first fixture (they were paid, but the fixture never set a date) and K here.
+  ok(flt.dry.paid_without_date === 3 && flt.dry.paid_in_future === 1, `backfill: paid orders with no date (B, D, K: ${flt.dry.paid_without_date}) and one dated in the future (L: ${flt.dry.paid_in_future}) are reported`)
+  ok(flt.J === 0 && flt.L === 0 && flt.K === 0, `backfill: none of those three holds a number (J ${flt.J}, K ${flt.K}, L ${flt.L})`)
+
+  // FAIL-SOFT (review of 2026-12-30): a missing invoice table must not leave a paid order unpaid. The payment transaction
+  // still commits, the number is simply not issued, and the public read returns null instead of an error.
+  await rig.sql("insert into orders (track_id, amount, subtotal, payment_status, payment_method, fulfilment_status, customer_name, customer_phone, customer_governorate, customer_area, created_at) values ('INVM0001', 1.000, 1.000, 'pending', 'knet', 'unfulfilled', 'Test', '99001122', 'capital', 'Kaifan', '2026-12-29 08:00:00')")
+  const sfFile = join(dir, 'softfail.php')
+  writeFileSync(sfFile, `<?php
+declare(strict_types=1);
+require ${JSON.stringify(LIB)};
+$db = new PDO('mysql:unix_socket=${rig.SOCK};dbname=race;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$m = (int) $db->query("select id from orders where track_id = 'INVM0001'")->fetchColumn();
+$db->exec('rename table invoice_numbers to invoice_numbers_away');
+$out = [];
+$before = (int) $db->query('select last_no from invoice_counter where id = 1')->fetchColumn();
+$db->beginTransaction();
+$db->exec("update orders set payment_status = 'paid', paid_at = utc_timestamp() where id = $m");
+$out['number'] = store_invoice_number_try($db, $m);
+$db->commit();
+$out['status'] = $db->query("select payment_status from orders where id = $m")->fetchColumn();
+$out['read'] = store_invoice_number_read($db, $m);
+$db->exec('rename table invoice_numbers_away to invoice_numbers');
+$out['counter_delta'] = (int) $db->query('select last_no from invoice_counter where id = 1')->fetchColumn() - $before;
+echo json_encode($out);
+`)
+  const sf = JSON.parse(execFileSync('php', [sfFile], { encoding: 'utf8' }).trim())
+  ok(sf.status === 'paid', `fail-soft: the payment commits when the invoice table is missing (status ${sf.status})`)
+  ok(sf.number === null && sf.read === null, `fail-soft: no number is issued and the read answers null (number ${JSON.stringify(sf.number)}, read ${JSON.stringify(sf.read)})`)
+  ok(sf.counter_delta === 0, `fail-soft: the counter does not move on the failed attempt (moved by ${sf.counter_delta})`)
+
   // A mutant: the transaction refusal removed. The same driver must then report "issued" outside a transaction.
   const mut = readFileSync(LIB, 'utf8').replace("if (!$db->inTransaction()) {", 'if (false) {')
   const mutFile = join(dir, 'mutant.php')
