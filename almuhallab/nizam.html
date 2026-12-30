@@ -139,7 +139,7 @@
     }
     html { interpolate-size: allow-keywords; }
     .drop summary { display: flex; align-items: center; gap: 12px; }
-    .drop summary:focus-visible { outline-offset: 0; border-radius: 8px; }
+    .drop summary:focus-visible { outline-offset: 0; border-radius: 14px; }
     .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
     .drop[open]::details-content { height: auto; overflow-clip-margin: 6px; transition: height var(--slow) var(--ease); }
     .drop .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
@@ -279,7 +279,7 @@
       header:has(.menu) { position: relative; z-index: 40; }
       header:has(.menu) nav.site { display: none; }
       .menu { display: block; margin-inline-start: auto; }
-      .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--on-black); border-radius: 8px; }
+      .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--on-black); border-radius: 50%; }
       .menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }
       .menu .shut, .menu[open] .open { display: none; }
       .menu[open] .shut { display: block; }

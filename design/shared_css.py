@@ -213,7 +213,7 @@ DROP = """
        field in a part the script had just opened was still hidden, and could not be led to */
     html { interpolate-size: allow-keywords; }
     .drop summary { display: flex; align-items: center; gap: 12px; }
-    .drop summary:focus-visible { outline-offset: 0; border-radius: 8px; }
+    .drop summary:focus-visible { outline-offset: 0; border-radius: 14px; }
     .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
     .drop[open]::details-content { height: auto; overflow-clip-margin: 6px; transition: height var(--slow) var(--ease); }     /* the margin is the keyboard's ring */
     .drop .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
@@ -361,7 +361,7 @@ APP = """
     .check, .demo-banner { padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
     .check.ok { --edge: var(--good); color: var(--good); }
     .check.bad { --edge: var(--danger); color: var(--danger); }
-    .demo-banner { display: flex; gap: 12px; align-items: flex-start; --line: 2px; --edge: var(--amber); }
+    .demo-banner { display: flex; gap: 12px; align-items: flex-start; --line: 1.5px; --edge: var(--amber); }
     .demo-banner .ic, .offline-banner .ic { --s: 18; margin-top: 4px; }
     .status, .pill, .plan-badge { padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
     /* its edge is for the page's end: black on black, «تراجع» read as one more link there */
@@ -422,7 +422,7 @@ APP = """
       header:has(.menu) { position: relative; z-index: 40; }
       header:has(.menu) nav.site { display: none; }
       .menu { display: block; margin-inline-start: auto; }
-      .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--on-black); border-radius: 8px; }
+      .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--on-black); border-radius: 50%; }
       .menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }
       .menu .shut, .menu[open] .open { display: none; }
       .menu[open] .shut { display: block; }

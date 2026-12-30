@@ -292,7 +292,7 @@
     }
     html { interpolate-size: allow-keywords; }
     .drop summary { display: flex; align-items: center; gap: 12px; }
-    .drop summary:focus-visible { outline-offset: 0; border-radius: 8px; }
+    .drop summary:focus-visible { outline-offset: 0; border-radius: 14px; }
     .drop::details-content { height: 0; overflow: clip; transition: height var(--slow) var(--ease), content-visibility var(--slow) allow-discrete; }
     .drop[open]::details-content { height: auto; overflow-clip-margin: 6px; transition: height var(--slow) var(--ease); }
     .drop .chev { --s: 18; color: var(--muted); transform: rotate(-90deg); transition: transform var(--fast) var(--ease); }
@@ -349,7 +349,7 @@
        section, the one being read in amber, and the button that opens WhatsApp */
     .menu { display: none; }
     /* the icon ends where the page's content does, not where its 44px target does */
-    .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--amber); border-radius: 8px; }
+    .menu summary { display: flex; align-items: center; justify-content: flex-end; width: 44px; height: 44px; color: var(--amber); border-radius: 50%; }
     .menu .shut, .menu[open] .open { display: none; }
     .menu[open] .shut { display: block; }
     .menu summary .ic { --s: 28; stroke-width: 2px; margin-inline-end: -4px; }   /* its lines, not its box, end on the edge */
@@ -643,7 +643,7 @@
        it: its second line goes when the margin is narrow */
     @media (max-width: 1519px) { .callfab .fabtext > span { display: none; } }
     /* a live ring: the assistant is answering now, not a form that waits */
-    .callfab .halo { position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--amber); opacity: 0; pointer-events: none; }
+    .callfab .halo { position: absolute; inset: 0; border-radius: inherit; border: 1.5px solid var(--amber); opacity: 0; pointer-events: none; }
     html.motion .callfab .halo { animation: halo 2.6s ease-out infinite; }
     /* a ring that leaves the pill, never a wash over it: amber laid thin on black is
        brown and on white it is cream, the two colours this site does not have */
