@@ -43,13 +43,17 @@ const EDITS = {
       "        $db->prepare('update orders set payment_status = ?, paid_at = ? where id = ?')\n           ->execute([$paid ? 'paid' : 'pending', $paid ? date('Y-m-d H:i:s') : null, $id]);\n        // The invoice number for a cash order collected now, in this transaction (invoice-number.php).\n        if ($paid) store_invoice_number_try($db, $id);\n",
     ],
     [
-      "        // The bank's money is still recorded above.\n        store_payment_settled($db, $id, 'paid', (string)$o['fulfilment_status']);\n",
-      "        // The bank's money is still recorded above.\n        // The invoice number, in this transaction: a bank-confirmed payment settled by hand (invoice-number.php).\n        store_invoice_number_try($db, $id);\n        store_payment_settled($db, $id, 'paid', (string)$o['fulfilment_status']);\n",
+      // The card_settled block: the call is the line that reads the order's fulfilment status. The 8-space prefix keeps it
+      // apart from cod_paid's "if ($paid) store_payment_settled(...)" line.
+      "        store_payment_settled($db, $id, 'paid', (string)$o['fulfilment_status']);\n",
+      "        // The invoice number, in this transaction: a bank-confirmed payment settled by hand (invoice-number.php).\n        store_invoice_number_try($db, $id);\n        store_payment_settled($db, $id, 'paid', (string)$o['fulfilment_status']);\n",
     ],
   ],
+  // The live KNET file has no loyalty call (it predates it): the anchor is its own settlement line, inside the store-library
+  // block that runs before the commit, so store_invoice_number_try() is defined where it is called.
   'knet/knet.php': [[
-    "                if ($after === 'paid' && function_exists('store_loyalty_earn')) {\n                    store_loyalty_earn($pdo, (int) $order['id']);\n                }\n",
-    "                if ($after === 'paid' && function_exists('store_loyalty_earn')) {\n                    store_loyalty_earn($pdo, (int) $order['id']);\n                }\n                // The invoice number, in this same transaction: no gaps, no shared numbers (invoice-number.php).\n                if ($after === 'paid') store_invoice_number_try($pdo, (int) $order['id']);\n",
+    "store_payment_settled($pdo, (int) $order['id'], $after, (string) ($order['fulfilment_status'] ?? 'unfulfilled'));\n",
+    "store_payment_settled($pdo, (int) $order['id'], $after, (string) ($order['fulfilment_status'] ?? 'unfulfilled'));\n    // The invoice number, in this same transaction: no gaps, no shared numbers (invoice-number.php).\n    if ($after === 'paid') store_invoice_number_try($pdo, (int) $order['id']);\n",
   ]],
   'pay/callback.php': [[
     "                    if ($status === 'paid' && function_exists('store_loyalty_earn')) {\n                        store_loyalty_earn($pdo, (int) $orderId);\n                    }\n",
