@@ -32,6 +32,23 @@ function store_invoice_number_for(PDO $db, int $orderId): ?int
     return $n === false ? null : (int) $n;
 }
 
+// Error classes for the numbering. A RETRYABLE error (a deadlock, a lock wait timeout, a snapshot conflict) rolls back the
+// WHOLE payment transaction, not just this statement: the caller must retry the payment, so it is rethrown, never
+// swallowed. The same codes knet_tx_retryable() and cbk_tx_retryable() use. A MISSING TABLE is the one error the
+// payment carries on past (a database that has not had invoice.mysql.sql yet).
+function store_invoice_is_retryable(Throwable $e): bool
+{
+    if (!($e instanceof PDOException)) return false;
+    $code = (int) ($e->errorInfo[1] ?? 0);
+    return $code === 1213 || $code === 1205 || $code === 1020 || (string) $e->getCode() === '40001';
+}
+
+function store_invoice_is_missing_table(Throwable $e): bool
+{
+    if (!($e instanceof PDOException)) return false;
+    return (int) ($e->errorInfo[1] ?? 0) === 1146 || (string) $e->getCode() === '42S02';
+}
+
 // The same read for a page that must still answer when the invoice tables are missing (a database that has not had
 // invoice.mysql.sql yet): null, logged, never an error for the shopper.
 function store_invoice_number_read(PDO $db, int $orderId): ?int
@@ -39,7 +56,8 @@ function store_invoice_number_read(PDO $db, int $orderId): ?int
     try {
         return store_invoice_number_for($db, $orderId);
     } catch (Throwable $e) {
-        error_log('invoice number could not be read for order ' . $orderId . ': ' . get_class($e));
+        if (!store_invoice_is_missing_table($e)) throw $e;
+        error_log('invoice number could not be read for order ' . $orderId . ': table missing');
         return null;
     }
 }
@@ -84,13 +102,18 @@ function store_invoice_number_try(PDO $db, int $orderId): ?int
         $db->exec('RELEASE SAVEPOINT invoice_no');
         return $n;
     } catch (Throwable $e) {
+        // A deadlock or lock timeout has already rolled back the whole transaction: the savepoint is gone and the
+        // payment must be retried by its caller, as the settlement does for any retryable error.
+        if (store_invoice_is_retryable($e)) throw $e;
         try {
             $db->exec('ROLLBACK TO SAVEPOINT invoice_no');
             $db->exec('RELEASE SAVEPOINT invoice_no');
         } catch (Throwable $again) {
             error_log('invoice number savepoint could not be restored for order ' . $orderId);
         }
-        error_log('invoice number not issued for order ' . $orderId . ': ' . get_class($e));
+        // Logged, not alerted: a failure of numbering is never allowed to unpay a payment the bank has taken. The backfill
+        // numbers the order later, and an integrity error (a duplicate number) stays visible in the server log.
+        error_log('invoice number not issued for order ' . $orderId . ': ' . get_class($e) . ' ' . (string) ($e->errorInfo[1] ?? ''));
         return null;
     }
 }
@@ -106,12 +129,12 @@ function store_invoice_backfill(PDO $db, bool $apply): array
     // with no date (the owner must look at it), and a date ahead of the clock.
     $paidStates = "payment_status in ('paid','refunded','voided')";
     $pending = $db->query(
-        "select id from orders where $paidStates and paid_at is not null and paid_at <= utc_timestamp()
+        "select id from orders where $paidStates and paid_at is not null and unix_timestamp(paid_at) <= unix_timestamp()
           and id not in (select order_id from invoice_numbers) order by paid_at, id"
     )->fetchAll(PDO::FETCH_COLUMN);
     $noDate = (int) $db->query("select count(*) from orders where $paidStates and paid_at is null
           and id not in (select order_id from invoice_numbers)")->fetchColumn();
-    $future = (int) $db->query("select count(*) from orders where $paidStates and paid_at > utc_timestamp()
+    $future = (int) $db->query("select count(*) from orders where $paidStates and paid_at is not null and unix_timestamp(paid_at) > unix_timestamp()
           and id not in (select order_id from invoice_numbers)")->fetchColumn();
     if (!$apply) return ['dry_run' => true, 'would_number' => count($pending), 'paid_without_date' => $noDate, 'paid_in_future' => $future];
     $numbered = 0;

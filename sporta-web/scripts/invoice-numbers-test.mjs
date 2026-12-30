@@ -168,6 +168,38 @@ echo json_encode($out);
   ok(sf.number === null && sf.read === null, `fail-soft: no number is issued and the read answers null (number ${JSON.stringify(sf.number)}, read ${JSON.stringify(sf.read)})`)
   ok(sf.counter_delta === 0, `fail-soft: the counter does not move on the failed attempt (moved by ${sf.counter_delta})`)
 
+  // RETRY AND ERROR CLASSES (review of 322dd502): a deadlock or a lock timeout rolls back the whole payment, so the
+  // numbering must rethrow it for the caller to retry; a missing table is the only error the payment carries on past.
+  await rig.sql('drop trigger if exists invoice_numbers_deadlock')
+  await rig.sql("insert into orders (track_id, amount, subtotal, payment_status, payment_method, fulfilment_status, customer_name, customer_phone, customer_governorate, customer_area, created_at) values ('INVM0002', 1.000, 1.000, 'pending', 'knet', 'unfulfilled', 'Test', '99001122', 'capital', 'Kaifan', '2026-12-29 08:00:00')")
+  const rtFile = join(dir, 'retry.php')
+  writeFileSync(rtFile, `<?php
+declare(strict_types=1);
+require ${JSON.stringify(LIB)};
+$db = new PDO('mysql:unix_socket=${rig.SOCK};dbname=race;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$out = [];
+$mk = function (string $state, int $code): PDOException { $e = new PDOException('x'); $e->errorInfo = [$state, $code, 'x']; return $e; };
+$out['c_deadlock'] = store_invoice_is_retryable($mk('40001', 1213));
+$out['c_lockwait'] = store_invoice_is_retryable($mk('HY000', 1205));
+$out['c_dup'] = store_invoice_is_retryable($mk('23000', 1062));
+$out['m_missing'] = store_invoice_is_missing_table($mk('42S02', 1146));
+$out['m_dup'] = store_invoice_is_missing_table($mk('23000', 1062));
+$m = (int) $db->query("select id from orders where track_id = 'INVM0002'")->fetchColumn();
+$db->exec("create trigger invoice_numbers_deadlock before insert on invoice_numbers for each row signal sqlstate '40001' set message_text = 'simulated deadlock'");
+$db->beginTransaction();
+$db->exec("update orders set payment_status = 'paid', paid_at = utc_timestamp() where id = $m");
+try { store_invoice_number_try($db, $m); $out['rethrown'] = false; }
+catch (PDOException $e) { $out['rethrown'] = store_invoice_is_retryable($e); }
+if ($db->inTransaction()) $db->rollBack();
+$db->exec('drop trigger invoice_numbers_deadlock');
+echo json_encode($out);
+`)
+  const rt = JSON.parse(execFileSync('php', [rtFile], { encoding: 'utf8' }).trim())
+  ok(rt.c_deadlock === true && rt.c_lockwait === true, `retry: a deadlock (1213) and a lock wait timeout (1205) are retryable (${rt.c_deadlock}, ${rt.c_lockwait})`)
+  ok(rt.c_dup === false && rt.m_dup === false && rt.m_missing === true, `retry: a duplicate key is not retryable and not a missing table; a missing table is (dup ${rt.c_dup}, missing ${rt.m_missing})`)
+  ok(rt.rethrown === true, `retry: a deadlock during numbering is rethrown so the payment is retried, not carried on (${rt.rethrown})`)
+  await rig.sql('drop trigger if exists invoice_numbers_deadlock')
+
   // A mutant: the transaction refusal removed. The same driver must then report "issued" outside a transaction.
   const mut = readFileSync(LIB, 'utf8').replace("if (!$db->inTransaction()) {", 'if (false) {')
   const mutFile = join(dir, 'mutant.php')
