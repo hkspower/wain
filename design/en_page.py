@@ -26,6 +26,11 @@ ARABIC = re.compile("[\u0600-\u06ff]")
 
 # what is written for a page read from the right, and what this one says instead. Changed where
 # it stands, so no rule is written only for a later one to undo
+# the English links are longer than the Arabic ones: between a phone and a desk the bar's links and
+# its two actions take less room each, or «How we work» ran under the AR button (2026-12-30)
+ENGLISH_BAR = """
+    @media (min-width: 641px) and (max-width: 1000px) { nav.site a:where(:not(.btn)) { padding-inline: 4px; font-size: var(--t-small); } header .bar-actions { gap: 4px; } header .bar-actions .btn { padding-inline: 8px; } }
+"""
 TURNED = (
     (".work .dom { margin-left: var(--in); }", ".work .dom { margin-right: var(--in); }"),
     ("transform-origin: right center;", "transform-origin: left center;"),
@@ -80,7 +85,7 @@ def page():
         js = re.sub(r'"([^"\n]*[\u0600-\u06ff][^"\n]*)"', lambda q: json.dumps(html.unescape(say(q[1], "js:"))), js)
         return f"<script{m[1]}>{js}</script>"
 
-    css = bare(style)
+    css = bare(style) + ENGLISH_BAR
     for old, new in TURNED:
         assert css.count(old) == 1, f"index.html says this another way now: {old}"
         css = css.replace(old, new)

@@ -3478,14 +3478,14 @@ def topbar_checks(br):
       return out; }"""
     c = br.new_context(viewport={"width": 1280, "height": 700}, locale="ar-KW", reduced_motion="reduce")
     p, bad, seen = c.new_page(), [], 0
-    for url, lang in [("index.html", "ar"), ("nokhatha.html", "ar"), ("nizam.html", "ar")] + [(quote(s) + "/", l) for s in SERVICES for l in ("ar", "en")]:
+    for url, lang in [("index.html", "ar"), ("en/index.html", "en"), ("nokhatha.html", "ar"), ("nizam.html", "ar")] + [(quote(s) + "/", l) for s in SERVICES for l in ("ar", "en")]:
         p.goto(f"{BASE}/{url}", wait_until="load"); p.evaluate("l => localStorage.setItem('alm-lang', l)", lang); p.reload(wait_until="load")
         for w in (320, 360, 390, 640, 641, 680, 740, 761, 900, 1000, 1001, 1280):
             p.set_viewport_size({"width": w, "height": 700})
             for y in (0, 900):          # full at the top, compact once the page has scrolled
                 p.evaluate("y => scrollTo({top: y, behavior: 'instant'})", y); p.wait_for_timeout(30); seen += 1
                 bad += [f"{unquote(url)} {lang} {w}px at {y}: {x}" for x in p.evaluate(FIT)]
-    check(S, "the bar is one line at every width, in both languages", seen == 264 and not bad, " | ".join(bad[:4]))
+    check(S, "the bar is one line at every width, in both languages", seen == 288 and not bad, " | ".join(bad[:4]))
     p.evaluate("localStorage.removeItem('alm-lang')")
 
     p.set_viewport_size({"width": 1280, "height": 800}); p.goto(f"{BASE}/index.html", wait_until="networkidle")
