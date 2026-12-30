@@ -315,7 +315,7 @@ APP = """
     /* a date is drawn in a part of its own. Two rules, for a browser that knows one of them */
     input[type="date"]::-webkit-datetime-edit { text-align: right; }
     input[type="date"]::-webkit-date-and-time-value { text-align: right; }
-    input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--black); }
+    input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--black); }      /* a target clears 24px */
 
     /* ═══════ a card: what belongs together, held by one clear edge ═══════
        The form, a record, a table, the figures of a screen. The same corner, the same
