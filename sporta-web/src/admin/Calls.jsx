@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchCalls, saveCall, markCallDone } from './api'
 import { Notice } from './Notice'
 import { Btn, Empty, Field, PageHead, SkeletonList, useT } from './ui'
@@ -55,6 +55,25 @@ export default function Calls() {
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  // Quiet refresh: every 30 s and when the tab comes back, the lists are read again in the background.
+  // It never clears the form, never shows the loading state again, and keeps the last good lists if a read fails.
+  // It waits while the tab is hidden or while a save or a Done click is in progress.
+  const busyRef = useRef(false)
+  busyRef.current = saving || busyId !== 0
+  useEffect(() => {
+    let alive = true
+    const quiet = async () => {
+      if (!alive || document.hidden || busyRef.current) return
+      const r = await fetchCalls()
+      if (!alive || r.error || r.needsMigration || r.signedOut) return
+      setState((s) => ({ ...s, loading: false, owed: r.owed, recent: r.recent }))
+    }
+    const timer = setInterval(quiet, 30000)
+    const onShow = () => { if (!document.hidden) quiet() }
+    document.addEventListener('visibilitychange', onShow)
+    return () => { alive = false; clearInterval(timer); document.removeEventListener('visibilitychange', onShow) }
+  }, [])
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
