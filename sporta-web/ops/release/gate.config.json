@@ -167,6 +167,7 @@
       "site-icon",
       "crm-phones",
       "crm-interests",
+      "calls",
       "ahed-cost",
       "admin-passcode",
       "admin-passcode-race",
@@ -1397,6 +1398,19 @@
         "@php-all",
         "@rig",
         "@storefront-js"
+      ]
+    },
+    {
+      "name": "calls",
+      "needs": "rig",
+      "parallelSafe": false,
+      "timeoutSec": 300,
+      "minOk": 30,
+      "parse": "auto",
+      "quick": false,
+      "triggers": [
+        "@php-all",
+        "@rig"
       ]
     },
     {

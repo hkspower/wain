@@ -2,7 +2,7 @@ import { Fragment, Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { useAdminMeta } from './useAdminMeta'
 import ScreenHost from './ScreenHost'
 import { loadScreen, warmAllScreens, warmProps } from './screens'
-import { IconGrid, IconHome, IconMegaphone, IconPercent, IconSliders, IconTag, IconUsers } from './icons'
+import { IconGrid, IconHome, IconMegaphone, IconPercent, IconPhone, IconSliders, IconTag, IconUsers } from './icons'
 import { IconBag, IconBox, IconImage, IconPlus, IconSearch } from '../components/icons'
 import { useSearchParams } from 'react-router-dom'
 import { phpAdmin, phpBase } from '../lib/backend'
@@ -574,6 +574,7 @@ const ADMIN_TABS = [
   { id: 'overview', group: 'sales', label: { ar: 'نظرة عامة', en: 'Overview' }, Icon: IconHome },
   { id: 'orders', group: 'sales', label: { ar: 'الطلبات', en: 'Orders' }, Icon: IconBag },
   { id: 'profiles', group: 'sales', label: { ar: 'العملاء', en: 'Profiles' }, Icon: IconUsers },
+  { id: 'calls', group: 'sales', label: { ar: 'المكالمات', en: 'Calls' }, Icon: IconPhone },
   { id: 'catalog', group: 'products', label: { ar: 'الكتالوج', en: 'Catalogue' }, Icon: IconGrid },
   { id: 'stock', group: 'products', label: { ar: 'المخزون', en: 'Inventory' }, Icon: IconBox },
   { id: 'brands', group: 'products', label: { ar: 'العلامات التجارية', en: 'Brands' }, Icon: IconTag },

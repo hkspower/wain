@@ -93,6 +93,7 @@
     "test:site-icon-storefront": "node scripts/site-icon-storefront-test.mjs",
     "test:crm-phones": "node scripts/crm-phones-test.mjs",
     "test:crm-interests": "node scripts/crm-interests-test.mjs",
+    "test:calls": "node scripts/calls-test.mjs",
     "test:crm-email-contacts": "node scripts/crm-email-contacts-test.mjs",
     "test:accounts-report": "node scripts/accounts-report-test.mjs",
     "test:admin-crm-phones": "node scripts/admin-crm-phones-test.mjs",

@@ -56,6 +56,7 @@ const PARTS = [
   ['fit.mysql.sql', 'the cut a product is made in (normal, slim, loose, oversize, boxy, tank), or automatic'],
   ['instagram.mysql.sql', 'Instagram auto-post: the posts prepared in /backends and their pictures'],
   ['live-drift.mysql.sql', 'columns the live database already had but the repository did not define (nothing reads them yet)'],
+  ['calls.mysql.sql', 'the call log of the shop phone line: calls, reasons, orders and callbacks'],
 ]
 
 const FORBIDDEN = [

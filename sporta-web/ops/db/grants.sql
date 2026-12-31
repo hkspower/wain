@@ -66,6 +66,9 @@ GRANT UPDATE (blocked_by, phone, reason, scope) ON `@@DB@@`.`blocked_customers` 
 -- brands: written by admin#(top)
 GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`brands` TO 'sporta_web'@'@@APP_HOST@@';
 GRANT UPDATE (active, name_ar, name_en, slug, sort) ON `@@DB@@`.`brands` TO 'sporta_web'@'@@APP_HOST@@';
+-- call_logs: written by calls#call_done, calls#call_save
+GRANT SELECT, INSERT ON `@@DB@@`.`call_logs` TO 'sporta_web'@'@@APP_HOST@@';
+GRANT UPDATE (callback_done) ON `@@DB@@`.`call_logs` TO 'sporta_web'@'@@APP_HOST@@';
 -- crm_contacts: written by crm#crm_save
 GRANT SELECT, INSERT ON `@@DB@@`.`crm_contacts` TO 'sporta_web'@'@@APP_HOST@@';
 GRANT UPDATE (contact_key, created_by, display_name, follow_up_at, status, tags_json, updated_at, updated_by) ON `@@DB@@`.`crm_contacts` TO 'sporta_web'@'@@APP_HOST@@';
@@ -231,6 +234,9 @@ GRANT UPDATE (blocked_by, phone, reason, scope) ON `@@DB@@`.`blocked_customers` 
 -- brands: written by admin#(top)
 GRANT SELECT, INSERT, DELETE ON `@@DB@@`.`brands` TO 'sporta_admin'@'@@APP_HOST@@';
 GRANT UPDATE (active, name_ar, name_en, slug, sort) ON `@@DB@@`.`brands` TO 'sporta_admin'@'@@APP_HOST@@';
+-- call_logs: written by calls#call_done, calls#call_save
+GRANT SELECT, INSERT ON `@@DB@@`.`call_logs` TO 'sporta_admin'@'@@APP_HOST@@';
+GRANT UPDATE (callback_done) ON `@@DB@@`.`call_logs` TO 'sporta_admin'@'@@APP_HOST@@';
 -- crm_contacts: written by crm#crm_save
 GRANT SELECT, INSERT ON `@@DB@@`.`crm_contacts` TO 'sporta_admin'@'@@APP_HOST@@';
 GRANT UPDATE (contact_key, created_by, display_name, follow_up_at, status, tags_json, updated_at, updated_by) ON `@@DB@@`.`crm_contacts` TO 'sporta_admin'@'@@APP_HOST@@';
@@ -421,6 +427,7 @@ GRANT SELECT ON `@@DB@@`.`admin_recovery_codes` TO 'sporta_migrate'@'@@JOB_HOST@
 GRANT SELECT, INSERT ON `@@DB@@`.`admin_users` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`blocked_customers` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT, INSERT, UPDATE ON `@@DB@@`.`brands` TO 'sporta_migrate'@'@@JOB_HOST@@';
+GRANT SELECT ON `@@DB@@`.`call_logs` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`crm_contacts` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`crm_notes` TO 'sporta_migrate'@'@@JOB_HOST@@';
 GRANT SELECT ON `@@DB@@`.`customer_accounts` TO 'sporta_migrate'@'@@JOB_HOST@@';

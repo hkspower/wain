@@ -413,7 +413,7 @@ $activityActions = [
     // mfa_confirm turns the second factor on and issues the recovery codes, so
     // it is the one MFA step that must leave a row (PHP-05). crm_note edits a
     // customer record like crm_save does (PHP-12).
-    'google_unlink', 'mfa_cancel', 'mfa_start', 'mfa_confirm', 'crm_save', 'crm_create', 'crm_note',
+    'google_unlink', 'mfa_cancel', 'mfa_start', 'mfa_confirm', 'crm_save', 'crm_create', 'crm_note', 'call_save', 'call_done',
     'support_update', 'support_reply', 'return_status', 'clear_cache',
     'payment_config', 'fulfilment', 'cod_paid', 'card_settled',
     'product_image_upload', 'product_save', 'product_active', 'product_delete', 'brand_save',
@@ -712,6 +712,36 @@ if (in_array($r, ['crm_list', 'crm_detail', 'crm_save', 'crm_create', 'crm_note'
     } catch (InvalidArgumentException $e) {
         if ($e->getMessage() === 'contact_exists') store_fail('contact_exists', 409);
         store_fail($e->getMessage() === 'not_found' ? 'not_found' : 'invalid_contact', 404);
+    }
+}
+
+// ------------------------------------------------------- call log
+// The shop's phone line, as a record: who rang, why, the order, and a callback owed. Internal only; nothing dials.
+if (in_array($r, ['call_list', 'call_save', 'call_done'], true)) {
+    require_once __DIR__ . '/calls.php';
+    $isWrite = $r !== 'call_list';
+    if ($method !== ($isWrite ? 'POST' : 'GET')) store_fail('method_not_allowed', 405);
+    store_throttle($db, $isWrite ? 'call_write' : 'call_read', $isWrite ? 30 : 60, 60);
+    if ($isWrite) {
+        if (($_SERVER['HTTP_X_SPORTA_ADMIN'] ?? '') !== '1' ||
+            strtolower(trim(explode(';', (string)($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/json' ||
+            ($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') store_fail('bad_request', 403);
+        if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 4096) store_fail('request_too_large', 413);
+    }
+    if ($r === 'call_list') store_out(call_list($db));
+    $body = store_body(4096);
+    try {
+        if ($r === 'call_save') {
+            $input = call_input($body);
+            if (isset($input['error'])) store_fail($input['error']);
+            store_out(['call' => call_save($db, $input, (string)$admin['email'])], 201);
+        }
+        $id = $body['id'] ?? null;
+        if (!is_int($id) && !(is_string($id) && ctype_digit($id) && strlen($id) <= 18)) store_fail('invalid_id');
+        store_out(['call' => call_done($db, (int)$id, (string)$admin['email'])]);
+    } catch (InvalidArgumentException $e) {
+        if ($e->getMessage() === 'not_found') store_fail('not_found', 404);
+        store_fail('not_a_callback', 409);
     }
 }
 

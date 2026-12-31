@@ -801,3 +801,20 @@ export const blockCustomer = (phone, reason, scope = 'cod') =>
 
 export const unblockCustomer = (phone) =>
   php('unblock_customer', { method: 'POST', body: { phone } })
+
+// ---- Call log (/backends -> Calls): the shop's phone line as a record. Nothing here dials a number.
+export async function fetchCalls() {
+  const r = await php('call_list')
+  if (r.data) return { owed: r.data.owed ?? [], recent: r.data.recent ?? [] }
+  return { error: r.error ?? null, token: r.token ?? null, needsMigration: !!r.needsMigration, signedOut: !!r.signedOut }
+}
+export async function saveCall(call) {
+  const r = await php('call_save', { method: 'POST', body: call })
+  if (r.data?.call) return { call: r.data.call }
+  return { error: r.error ?? null, token: r.token ?? null }
+}
+export async function markCallDone(id) {
+  const r = await php('call_done', { method: 'POST', body: { id } })
+  if (r.data?.call) return { call: r.data.call }
+  return { error: r.error ?? null, token: r.token ?? null }
+}
