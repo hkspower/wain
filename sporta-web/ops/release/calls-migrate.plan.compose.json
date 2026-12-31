@@ -1,0 +1,30 @@
+{
+ "services": {
+  "migrate": {
+   "image": "node:24-alpine",
+   "restart": "no",
+   "networks": {
+    "sporta-db": {}
+   },
+   "volumes": [
+    "/docker/sporta/private/api-config.php:/run/sporta-api-config.php:ro",
+    "/docker/sporta/private/db_name:/run/secrets/sporta_db_name:ro",
+    "/docker/sporta/private/db_user:/run/secrets/sporta_db_user:ro",
+    "/docker/sporta/private/db_pass:/run/secrets/sporta_db_pass:ro"
+   ],
+   "entrypoint": [
+    "/bin/sh",
+    "-c"
+   ],
+   "command": [
+    "mkdir -p /work && cd /work\nnode --input-type=module -e \"import { writeFileSync } from 'node:fs'; const r = await fetch('https://codeload.github.com/hkspower/wain/tar.gz/9fd7e580255f8f1e9656d5e9fd18fe755332ed5b'); if (!r.ok) { console.error('MIGRATE_FAIL download ' + r.status); process.exit(1) } writeFileSync('src.tgz', Buffer.from(await r.arrayBuffer()))\"\ntar xzf src.tgz --strip-components=1\ncd sporta-web && node scripts/db-apply-migrations.mjs --config /run/sporta-api-config.php --set calls"
+   ]
+  }
+ },
+ "networks": {
+  "sporta-db": {
+   "external": true,
+   "name": "sporta-db_default"
+  }
+ }
+}
