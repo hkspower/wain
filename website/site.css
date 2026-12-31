@@ -148,7 +148,6 @@
 
   /* حلقة التركيز: هالةٌ بلون الهوية تحيط بالسطح كلّه */
   --halo:      0 0 0 4px rgba(21, 129, 142, .18);
-  --halo-warm: 0 0 0 4px rgba(246, 150, 37, .22);
 
   --font: "Alexandria", "Noto Kufi Arabic", "Segoe UI", system-ui, sans-serif;
 
@@ -359,10 +358,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 @media (max-width: 620px) {
   body { font-size: 1rem; line-height: var(--lh-body); }
-
-  /* المقاسان يُضبطان على الجذر لا على الزرّ: الفوتر يقرأ المتغيّرين نفسيهما
-       ليحجز المكان، فلو ضُبطا على الزرّ وحده لاختلّ الحجز عن الواقع. */
-  :root { --float-size: 50px; --float-inset: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

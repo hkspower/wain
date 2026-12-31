@@ -23,7 +23,7 @@
 :root {
   --teal-950: #06282e; --teal-900: #0a3f47; --teal-800: #0f6b76;
   --teal-700: #127683; --teal-cta: #15818e; --teal-600: #1A8E9B;
-  --teal-100: #d8f0f3; --teal-50: #f0fafb;
+  --teal-100: #d8f0f3;
   /* ── لون تنبيه واحد ────────────────────────────────────────────
      كان في النظام سبع درجات لونية: أزرق مخضرّ وبرتقالي ذهبيّ وبرونز
      وأخضر وأحمر وأزرق ورماديّ. والألوان الكثيرة تفقد معناها: حين يكون
@@ -78,9 +78,8 @@
   /* **٧٠٠ سقفُ الوزن**. كان ‎--w-heavy: 800 على أرقام الإحصاءات ورمز الطلب
      وشارتين وبادئة السؤال — وهو صياحٌ في لوحة عمل تُقرأ طول اليوم. أُزيل
      الرمز نفسه لا قيمته وحدها، فلا يعود أحدٌ يكتبه. */
-  --w-normal: 400; --w-medium: 600; --w-bold: 700;
+  --w-medium: 600; --w-bold: 700;
   --shadow-xs: 0 1px 0 rgba(10,63,71,.04);
-  --shadow: 0 2px 4px rgba(10,63,71,.07), 0 6px 12px rgba(10,63,71,.07);
   --shadow-lg: 0 3px 6px rgba(10,63,71,.09), 0 12px 24px rgba(10,63,71,.11);
   --ring: 0 0 0 4px rgba(26,142,155,.16);
 
@@ -644,8 +643,7 @@ tbody tr:hover { background: var(--bg); }   /* أفتح لمسة من الخلف
 .form-grid .field--full { grid-column: 1 / -1; }
 
 .form-msg { margin: var(--s-2) 0 0; font-size: var(--t-sm); font-weight: var(--w-medium); min-height: 1.2em; }
-.form-msg.is-bad { color: #a3311f; }
-.form-msg.is-ok { color: var(--teal-700); }
+.form-msg.is-bad, .form-msg.is-error { color: #a3311f; }
 
 /* حالات فارغة وتحميل */
 .empty { text-align: center; padding: var(--s-7) var(--s-4); color: var(--ink-soft); }
@@ -726,7 +724,7 @@ body.is-modal .modal { background: rgba(6,40,46,.62); }
   border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); font-size: var(--t-sm); font-weight: var(--w-medium);
   animation: slide .25s var(--ease); max-width: 340px;
 }
-.toast--bad { background: #7a2418; }
+.toast--bad, .toast--error { background: #7a2418; }
 .toast--ok { background: var(--teal-800); }
 @keyframes slide { from { opacity: 0; transform: translateY(10px); } }
 
