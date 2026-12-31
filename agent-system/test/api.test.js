@@ -946,6 +946,23 @@ test('جوابٌ حشوٌ على سؤال الوكيل لا يُسجَّل اس�
   assert.equal(ok.data.fields.customer_name, 'نورة');
 });
 
+test('الاسم الرباعيّ يُقرأ كاملًا ويبقى، وجملةُ الكلام لا تصير اسمًا', async () => {
+  const parse = (latest, pending, utterances = ['ابغى توصيل من حولي الى السالمية']) =>
+    call(null, 'POST', '/api/public/order/parse', { utterances, latest, pending });
+  for (const name of ['محمد عبدالله أحمد الصباح', 'Abdullah Mohammed Al Sabah']) {
+    const r = await parse(name, 'customer_name');
+    assert.equal(r.data.fields.customer_name, name);
+    /* والحديث يُقرأ ثانيةً مع الرسالة التالية فلا يُقطع الاسم */
+    const next = await parse('99001122', 'customer_phone', ['ابغى توصيل من حولي الى السالمية', r.data.accepted]);
+    assert.equal(next.data.fields.customer_name, name);
+    assert.equal(next.data.fields.customer_phone, '+96599001122');
+  }
+  for (const said of ['خليها بعدين إذا سمحت', 'مو لازم تعرفونه الحين']) {
+    const r = await parse(said, 'customer_name');
+    assert.equal(r.data.fields.customer_name, undefined, `«${said}» سُجّل اسمًا`);
+  }
+});
+
 test('بوّابة الزبون: «هل تقصد…؟» لا تُسأل عن كلمةٍ لم تُقَل مكانًا', () => {
   /* المسافة لا تخطئ: «الغي» و«الري» حرفٌ واحد. لكنّ من كتب «ابغى الغي
      الطلب» لم يقصد مكانًا، فكان يُعرض عليه «هل تقصد الري؟» — ولو ضغط

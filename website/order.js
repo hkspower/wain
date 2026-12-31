@@ -208,15 +208,16 @@
   /* النصّ النائب يتبع السؤال، والتركيز معه على جهازٍ له لوحة مفاتيح. وعلى
      اللمس لا يُركَّز: لوحةٌ تقفز في وجه الزبون تغطّي ما سُئل عنه. */
   const desk = matchMedia('(hover: hover) and (pointer: fine)');
-  /* **سؤال الرقم بلوحة الهاتف.** المساحة لا تعرض على صاحبها رقمه المحفوظ
-     ولا تفتح له لوحة الأرقام، فيحلّ محلّها عند هذا السؤال وحده حقلُ هاتف.
-     وما يُكتب يبقى في أيّهما ظهر. */
-  const telBox = $('voTel');
-  const box = () => (telBox.hidden ? input : telBox);
+  /* **الاسم والرقم بحقليهما.** المساحة لا تعرض على صاحبها اسمه ولا رقمه
+     المحفوظين، ولا تفتح له لوحة الأرقام، فيحلّ محلّها عند كلٍّ من السؤالين
+     حقلُه. وما يُكتب يبقى في أيّها ظهر. */
+  const telBox = $('voTel'), nameBox = $('voName');
+  const OWN = { customer_name: nameBox, customer_phone: telBox };
+  const box = () => Object.values(OWN).find((b) => !b.hidden) || input;
   function keyboard(field) {
-    const from = box(), to = field === 'customer_phone' ? telBox : input;
+    const from = box(), to = OWN[field] || input;
     /* من في منتصف جملةٍ لا تُبدَّل لوحتُه تحت أصابعه */
-    if (to === from || (to === telBox && input.value.trim())) return;
+    if (to === from || (to !== input && from.value.trim())) return;
     to.hidden = false;
     to.value = from.value; from.value = '';
     /* التركيز ينتقل قبل الإخفاء، وإلّا انطوت لوحة المفاتيح */
@@ -225,7 +226,7 @@
   }
   function expect(field, focus = false) {
     keyboard(field);
-    input.placeholder = telBox.placeholder = PLACEHOLDER[field] || '';
+    input.placeholder = nameBox.placeholder = telBox.placeholder = PLACEHOLDER[field] || '';
     if (focus && desk.matches) box().focus({ preventScroll: true });
   }
 
@@ -1221,7 +1222,7 @@
     missingEl.textContent = ''; missingEl.hidden = true;
     noteEl.textContent = NOTE; noteEl.hidden = true;
     submitBtn.hidden = true; submitBtn.disabled = false; sendLabel.textContent = SEND;
-    composer.hidden = false; input.value = telBox.value = ''; keyboard(null); baseH();
+    composer.hidden = false; input.value = nameBox.value = telBox.value = ''; keyboard(null); baseH();
     if (!mic.hidden) hint.textContent = IDLE_HINT;
     hero.hidden = false;
     if (!GOVS) areasReady = loadAreas();     // تعذّر تحميلها أوّلًا: تُعاد
@@ -1489,7 +1490,11 @@
   const baseH = () => { input.style.height = ''; publishHeight(); markReady(); };
 
   input.addEventListener('input', () => { grow(); narrow(); });
-  telBox.addEventListener('input', markReady);   // و«أدخل» يُرسل من نفسه: حقلُ سطرٍ
+  /* و«أدخل» في حقلَي السطر يُرسل من نفسه */
+  for (const b of Object.values(OWN)) b.addEventListener('input', markReady);
+  /* **زرّ الإرسال لا يأخذ التركيز.** كان يأخذه فتنطوي لوحة المفاتيح بعد كلّ
+     جواب، ويضغط الزبون المساحة من جديد ليكتب التالي. */
+  sendBtn.addEventListener('mousedown', (e) => e.preventDefault());
 
   /* **المساحة لا تُرسل بـEnter من نفسها**، بخلاف حقل السطر الواحد. فلو
      تُرك الأمر لها لكتب الزبون طلبه وضغط Enter فنزل سطرٌ ولم يُرسل شيء،

@@ -108,6 +108,7 @@ async function sample(page) {
       out.push({ name, fg: getComputedStyle(el, pseudo)[prop], bg: bgOf(on), min });
     };
     part('النصّ النائب', '#voInput:not([placeholder=""])[placeholder]', '::placeholder', 'color', '.vo-typebar', 4.5);
+    part('نائبُ حقلَي الاسم والرقم', '#voForm > input:not([hidden])[placeholder]', '::placeholder', 'color', '.vo-typebar', 4.5);
     part('نقطة الرحلة', '.is-stop:not(.is-empty)', '::before', 'borderTopColor', '.vo-card', 3);
     part('نقطةٌ لم تُحدَّد', '.is-stop.is-empty', '::before', 'borderTopColor', '.vo-card', 3);
     text('الإقرار تحت البطاقة', '.vo-card__note', '.vo-card');
@@ -153,8 +154,10 @@ for (const scheme of ['light', 'dark']) {
     else if (line.pick) {
       await page.click(`.vo-choice:text-is("${line.pick}")`);
     } else {
-      await page.fill('#voInput', line);
-      await page.press('#voInput', 'Enter');
+      /* في الحقل الظاهر: المساحة، أو حقلُ الاسم أو الرقم عند سؤاله */
+      const box = '#voForm > :is(textarea, input):not([hidden])';
+      await page.fill(box, line);
+      await page.press(box, 'Enter');
     }
     await page.waitForTimeout(line.pick || line.click ? 500 : 1500);
     rows.push(...await sample(page));

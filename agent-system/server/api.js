@@ -462,7 +462,8 @@ function describeFields(f) {
    من لا، اسمي فهد»، ويُقرأ «الاستلام» نفسه اسمَ منطقةٍ لم تُفهم. */
 const CARRIES_LABEL = /اسمي|رقمي|هاتفي|الاستلام|الإستلام|التسليم|إلى|الى|(^|\s)من(\s|$)|المبلغ|الرسوم|ملاحظ/;
 const WRAP = {
-  customer_name: (t) => `اسمي ${t}`,
+  /* أكثرُ من ثلاثٍ تُقال «الكامل»، وإلّا قُطع الاسمُ عند الثالثة */
+  customer_name: (t) => `اسمي ${t.split(/\s+/).length > 3 ? 'الكامل ' : ''}${t}`,
   customer_phone: (t) => `رقمي ${t}`,
   pickup_area: (t) => `الاستلام من ${t}`,
   dropoff_area: (t) => `التسليم إلى ${t}`,
@@ -481,6 +482,8 @@ const WRAP = {
  * وسؤالٌ يُعاد خيرٌ من حقلٍ يُملأ بما ليس فيه.
  */
 const ORDER_VERB = /ابغى|أبغى|ابي|أبي|اريد|أريد|ودي|اطرش|أطرش|وصل|رسل|طلب|توصيل/;
+/* كلماتُ كلامٍ لا تقع في اسم: بها يُفرَّق الاسمُ الطويل عن الجملة */
+const TALK = /(^|\s)(ما|مو|مب|مش|لا|ليش|وين|كم|شنو|شلون|متى|اذا|إذا|لو|ممكن|خلاص|بعدين|بس|عندي|عندكم|هل|يعني|سمحت|خليها|خلها|later|please|why|what|how|not)(\s|$)/i;
 function fitsField(field, t) {
   const s = String(t).trim();
   if (field === 'customer_name') {
@@ -489,8 +492,9 @@ function fitsField(field, t) {
        ذلك اسمَ صاحب الطلب ومضى إلى الكابتن. وكذلك «هلا» و«شكرًا» و«لا
        أدري». وقياسُ ذلك في `isFiller` لأن التطبيع هناك. */
     if (V.isFiller(s)) return false;
+    /* الأسماء الرباعيّة كثيرة، والمحفوظةُ في الهاتف تأتي كاملة */
     const n = s.split(/\s+/).length;
-    return n >= 1 && n <= 3;
+    return n >= 1 && (n <= 3 || (n <= 6 && !TALK.test(s)));
   }
   if (field === 'customer_phone') return /[٠-٩0-9]/.test(s);
   /* `findAreas` تطبّع مدخلها بنفسها، فلا حاجة إلى `arabic-kit` هنا —
@@ -502,7 +506,8 @@ function fitsField(field, t) {
 }
 
 const wrapAnswer = (field, t) =>
-  (field && WRAP[field] && t.length <= 40 && !CARRIES_LABEL.test(t) && fitsField(field, t))
+  (field && WRAP[field] && t.length <= (field === 'customer_name' ? 60 : 40)
+    && !CARRIES_LABEL.test(t) && fitsField(field, t))
     ? WRAP[field](t) : t;
 
 /* المحافظات ومناطقها لأزرار الاختيار في صفحة الطلب. أسماءٌ عامّة تُعرض على

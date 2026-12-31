@@ -534,7 +534,9 @@ function findName(text) {
   let found = null;
   for (let i = 0; i < norm.length; i++) {
     if (!NAME_MARKERS.includes(norm[i])) continue;
-    const rest = words.slice(i + 1, i + 4);
+    /* ثلاثُ كلماتٍ، إلّا من قال «اسمي الكامل»: فحتى ستّ */
+    const full = norm[i + 1] === 'الكامل';
+    const rest = full ? words.slice(i + 2, i + 8) : words.slice(i + 1, i + 4);
     /* يقف الاسم عند أول كلمة وظيفية — «اسمي منى من السالمية» ليس اسمًا كلّه.
        وتُجرَّب الكلمة بواوها وبلا واوها: «ورقمي» تُوقف الاسم كما توقفه
        «رقمي»، ولا يضرّ ذلك اسمًا يبدأ بواو لأن «وليد» بلا واوها ليست وقفًا. */

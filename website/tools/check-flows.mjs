@@ -716,7 +716,9 @@ const toName = async (t) => { await toTime(t); await t.pick('الآن'); await t
 
 flow('phone-keypad', async (t) => {
   await toName(t);
-  t.ok('قبل سؤاله المساحةُ', (await box(t)).id === 'voInput');
+  let n = await box(t);
+  t.ok('وعند الاسم حقلُه وحده', n.id === 'voName' && n.auto === 'name' && n.alone, JSON.stringify(n));
+  await t.page.focus('#voName');
   await t.say('اسمي نورة'); await t.asks('هاتفك');
   let b = await box(t);
   t.ok('وعنده حقلُ هاتفٍ وحده', b.id === 'voTel' && b.type === 'tel' && b.auto === 'tel' && b.alone, JSON.stringify(b));
@@ -741,9 +743,26 @@ flow('phone-keypad', async (t) => {
 
 flow('phone-keypad-mid-sentence', async (t) => {
   await toName(t);
-  await slow(t.page, 800); await t.say('اسمي نورة'); await t.page.fill('#voInput', 'وعندي سؤال'); await t.asks('هاتفك');
+  await slow(t.page, 800); await t.say('اسمي نورة'); await t.page.fill(BOX, 'وعندي سؤال'); await t.asks('هاتفك');
   const b = await box(t);
-  t.ok('من يكتب لا تُبدَّل لوحتُه', b.id === 'voInput' && b.value === 'وعندي سؤال', JSON.stringify(b));
+  t.ok('من يكتب لا تُبدَّل لوحتُه', b.id === 'voName' && b.value === 'وعندي سؤال', JSON.stringify(b));
+});
+
+/* بالإبهام: الضغط على «أرسل» كان يطوي لوحة المفاتيح */
+flow('send-button-keeps-keyboard', async (t) => {
+  const send = async (x) => { await t.page.fill(BOX, x); await t.page.tap('.vo-typebar__send'); };
+  await t.pick('توصيل'); await t.asks('من أين');
+  await t.page.tap('#voInput'); await send('من السالمية'); await t.asks('إلى أين');
+  let b = await box(t);
+  t.ok('بعد «أرسل» يبقى التركيز في المساحة', b.id === 'voInput' && b.focus, JSON.stringify(b));
+  await send('الجابرية'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.page.tap('#voName'); await send('محمد عبدالله أحمد الصباح'); await t.asks('هاتفك');
+  b = await box(t);
+  t.ok('ومن الاسم إلى الرقم لا تنطوي', b.id === 'voTel' && b.focus, JSON.stringify(b));
+  await send('99001122'); await t.ready();
+  t.ok('والاسم الرباعيّ كاملٌ في الملخّص', (await t.card())['الاسم'] === 'محمد عبدالله أحمد الصباح', JSON.stringify(await t.card()));
+  b = await box(t);
+  t.ok('وعند الاكتمال المساحةُ والتركيز باقٍ', b.id === 'voInput' && b.focus, JSON.stringify(b));
 });
 
 /* ---- تزاحم الرسائل ---- */
@@ -830,7 +849,7 @@ flow('keyboard-desktop', { w: 1280, h: 860, touch: false }, async (t) => {
   await t.page.keyboard.press('Enter'); await t.page.waitForSelector('.vo-ask__back');
   await t.page.keyboard.press('Enter'); await t.asks('متى');
   await t.page.keyboard.press('Enter'); await t.asks('اسمك');
-  t.ok('والاسم في المساحة', await t.page.evaluate(() => document.activeElement.id === 'voInput'), await act());
+  t.ok('والاسم في حقله', await t.page.evaluate(() => document.activeElement.id === 'voName'), await act());
 });
 
 for (const [w, touch] of [[320, true], [360, true], [390, true], [1280, false]]) flow(`fits-${w}`, { w, touch }, async (t) => {
