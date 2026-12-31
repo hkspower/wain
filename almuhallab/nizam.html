@@ -231,7 +231,6 @@
       .cards td::before { content: attr(data-label); display: block; font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
       .cards td:not([data-label])::before { content: none; }
       .cards td:has(> .acts) { grid-column: 1 / -1; }
-      .cards .acts .danger { margin-inline-start: auto; }
       .cards .empty { border: 1.5px dashed var(--border); border-radius: 24px; }
     }
     .check, pre, .status { --edge: var(--border); }
@@ -409,6 +408,7 @@
     .check .ic { --s: 16; margin-inline-end: 8px; }
     .who a { color: inherit; }
     .acts { display: flex; gap: 8px; }
+    @media screen and (max-width: 1000px) { .cards .acts .danger { margin-inline-start: auto; } }      /* a share's card, as an order's */
     /* it gives way to its card: a list is as wide as its longest name, and a courier's full name
        pushed it over the edge */
     .assign { flex-direction: row; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
