@@ -278,7 +278,11 @@
       e.status = res.status;
       throw e;
     }
-    state.parsed = await res.json();
+    /* ردّ ليس JSON مع رمز نجاح (بوّابة أو صفحة صيانة تردّ HTML) لا يُعرض
+       للزبون بحرفه: «Unexpected token '<'…». يُقال ما يُقال للعطب العابر. */
+    let parsed;
+    try { parsed = await res.json(); } catch { throw new Error('تعذّر الاتصال'); }
+    state.parsed = parsed;
   }
 
   /* **فقاعةُ انتظار.**
@@ -499,7 +503,7 @@
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'تعذّر إرسال الطلب');
+      if (!res.ok || !data.order) throw new Error(data.error || 'تعذّر إرسال الطلب');
       showDone(data.order);
     } catch (err) {
       bubble('agent', `${esc(err.message)} — لم يُرسل الطلب. صحّح ثم أعد المحاولة، أو اتصل بنا.`);
