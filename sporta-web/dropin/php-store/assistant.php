@@ -3434,7 +3434,12 @@ function assistant_query(string $text): array
 // and makes no 24-hour promise to someone who says that hour has passed. With a
 // DELIVERED order: it is a dispute — the courier says delivered and the customer
 // says nothing came — not "delivered, you have 14 days to return it".
-function assistant_order(PDO $db, array $cfg, ?string $track, bool $ar, bool $eta = false, bool $complaint = false): array
+// The status of an order (stage, payment, delivery, late), for the shopper who holds BOTH its number and the phone
+// recorded at checkout (owner decision 2026-12-31: "yes", after the review found the number alone was enough to read an
+// order's amount, payment method and time). Without the phone, or with one that does not match, nothing of the order is
+// said: the same fixed sentences as before, so no caller can tell a wrong phone from an unknown number. Callers that compare
+// the reply with a stage sentence (refund, cancelled) simply get the phone sentence and fall through.
+function assistant_order(PDO $db, array $cfg, ?string $track, bool $ar, bool $eta = false, bool $complaint = false, ?string $phone = null): array
 {
     if ($track === null) {
         // "When will my order arrive?" with no number used to get only "send
@@ -3444,13 +3449,26 @@ function assistant_order(PDO $db, array $cfg, ?string $track, bool $ar, bool $et
         $key = $complaint ? 'ask_track_missing' : ($eta ? 'ask_track_eta' : 'ask_track');
         return [assistant_canned($cfg, $key, $ar), null, null];
     }
-    $q = $db->prepare('select track_id, amount, payment_status, payment_method,
+    if ($phone === null) {
+        return [$ar
+            ? 'ابعت رقم الهاتف اللي عطيتنا إياه وقت الطلب مع رقم الطلب، وأقولك وين وصل طلبك.'
+            : 'Send the phone number you gave at checkout with the order number, and I will tell you where the order stands.', null, null];
+    }
+    // A wrong pair is tried against the same counter as the returns check (12 a minute a client), so the number cannot be
+    // walked through faster than the Returns page allows.
+    if (!store_rate_limit_hit($db, 'order_lookup', store_client_identity(), 12, 60)['allowed']) {
+        return [$ar
+            ? 'طلبات كثيرة في دقيقة واحدة. جرّب بعد دقيقة، أو افتح صفحة الإرجاع.'
+            : 'Too many checks in one minute. Try again in a minute, or open the Returns page.', null, null];
+    }
+    $q = $db->prepare('select track_id, customer_phone, amount, payment_status, payment_method,
                               fulfilment_status, created_at, timestampdiff(HOUR, created_at, now()) as age_hours,
                               timestampdiff(HOUR, fulfilled_at, now()) as delivered_hours
                        from orders where track_id = ?');
     $q->execute([$track]);
     $o = $q->fetch();
-    if (!$o) {
+    // A phone that does not match gets the same sentence as an unknown number: it does not say the order exists.
+    if (!$o || store_phone((string) $o['customer_phone']) !== $phone) {
         // NOT "your order is on its way". An order number that does not exist
         // is usually a typo, and saying so is the useful answer.
         //
@@ -6156,7 +6174,7 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
                 // order it is a dispute (assistant_order).
                 $complaint = assistant_has($tn, assistant_not_received_words()) || assistant_is_late_talk($tn);
                 $eta = !$complaint && assistant_has($tn, assistant_delivery_words());
-                [$reply, $data, $escalate] = assistant_order($db, $cfg, assistant_find_track($message), $ar, $eta, $complaint);
+                [$reply, $data, $escalate] = assistant_order($db, $cfg, assistant_find_track($message), $ar, $eta, $complaint, assistant_find_phone($message));
                 break;
             case 'search':
                 [$reply, $data, $missed] = assistant_search($db, $cfg, $message, $ar, $skip);
