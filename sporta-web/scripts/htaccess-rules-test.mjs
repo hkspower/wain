@@ -745,7 +745,7 @@ async function runChecks({ www, hashes, indexHtml }) {
   }
   for (const p of MEDIA_OWNER) {
     const r = await req(p)
-    check(!/PHP-EXECUTED-42/.test(r.text), `${p}: a .php in an owner-placed media folder is not executed`, `${r.status} ${short(r.text.replace(/\s+/g, ' '), 30)}`, 'htaccess-9')
+    check(!/PHP-EXECUTED-42/.test(r.text), `${p}: a .php in an owner-placed media folder is not executed`, `${r.status} ${short(r.text.replace(/\s+/g, ' '), 30)}`)
   }
   for (const p of ['/images/products/x.svg', '/images/products/x.html', '/images/products/poly.jpg']) {
     const r = await req(p)
