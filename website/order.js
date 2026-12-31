@@ -29,7 +29,8 @@
   const $ = (id) => document.getElementById(id);
   const hero = $('voHero'), chat = $('voChat'), card = $('voCard');
   const heardEl = $('voHeard'), missingEl = $('voMissing'), submitBtn = $('voSubmit');
-  const noteEl = $('voNote');
+  const noteEl = $('voNote'), barBtn = $('voBar');
+  const wide = matchMedia('(min-width: 1020px)');   // البطاقة فيها عمودٌ جانبيّ
   const done = $('voDone'), composer = $('voComposer');
   const mic = $('voMic'), form = $('voForm'), input = $('voInput'), hint = $('voHint');
   const sendLabel = submitBtn.querySelector('span');
@@ -196,7 +197,7 @@
   function reveal(el) {
     requestAnimationFrame(() => {
       if (!el.isConnected) return;
-      const room = innerHeight - composer.offsetHeight - 24;
+      const room = innerHeight - composer.offsetHeight - barHeight() - 24;
       el.scrollIntoView({
         block: el.offsetHeight > room ? 'start' : 'nearest',
         behavior: calm.matches ? 'auto' : 'smooth',
@@ -280,7 +281,7 @@
   function renderCard() {
     const p = state.parsed, f = facts();
     /* لا بطاقة حتى يُعرف شيءٌ من الطلب: قبلها ليس فيها إلّا ما ينقصها */
-    if (!STEPS.some((k) => f[k])) { card.hidden = true; return; }
+    if (!STEPS.some((k) => f[k])) { card.hidden = true; syncCard(); return; }
     card.hidden = false;
     /* وما فهمه الخادم ممّا لا سطر له (مبلغ، ملاحظة، شارع…) يُعرض كما قاله */
     /* والشارع في سطر مكانه — إلّا أن يُسمع بلا منطقة، فيبقى سطرًا وحده */
@@ -300,7 +301,42 @@
       noteEl.innerHTML = 'ويصل المكتب كما كتبته:' + state.extra.map((x) => `<q>${esc(x)}</q>`).join('');
     } else noteEl.textContent = NOTE;
     noteEl.hidden = submitBtn.hidden && !state.extra.length;
+    paintBar(f);
+    syncCard();
   }
+
+  /* **على الهاتف يصير الملخّص سطرَ رحلةٍ في أعلى الشاشة ما دام الطلب ناقصًا.**
+     كان تحت السؤال فيختفي خلف الملتقط: ظهر منه ٧٨ من ٢٢٩px عند سؤال الوقت،
+     وصفرٌ عند الساعات. ومتى اكتمل عاد بطاقةً كاملة في آخر الحديث وبقي كذلك،
+     ولو فُتح «تغيير»: طيُّها يُخفي زرَّ الإرسال عمّن عدل عن التغيير. */
+  function paintBar(f) {
+    /* اسمُ المنطقة وحده: القطعةُ والشارع في المفتوح، وبهما كان الاسم ينكسر */
+    const stop = (k) => `<span class="vo-card__stop${f[k] ? '' : ' is-empty'}"><span class="sr-only">${
+      LABEL[k]}: </span><span>${esc(f[k] || 'لم يُحدَّد بعد')}</span></span>`;
+    barBtn.innerHTML = `<span class="sr-only">طلبك </span><span class="vo-card__route">${
+      stop('pickup_area')}${stop('dropoff_area')}</span>${
+      f.time ? `<span class="vo-card__when">${esc(VALUE.time(f))}</span>` : ''}`;
+  }
+  const barHeight = () => (card.classList.contains('is-bar') ? barBtn.offsetHeight : 0);
+  function openBar(on) {
+    card.classList.toggle('is-open', on);
+    barBtn.setAttribute('aria-expanded', String(on));
+  }
+  function syncCard() {
+    const bar = !card.hidden && !wide.matches && gaps().length > 0;
+    card.classList.toggle('is-bar', bar);
+    if (!bar) openBar(false);
+    /* عليه تُحسب هوامش التمرير: ما يُؤتى به لا يقع تحت السطر */
+    document.documentElement.style.setProperty('--bar-h', `${barHeight()}px`);
+  }
+  wide.addEventListener('change', syncCard);
+  barBtn.addEventListener('click', () => openBar(!card.classList.contains('is-open')));
+  addEventListener('click', (e) => { if (!card.contains(e.target)) openBar(false); });
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !card.classList.contains('is-open')) return;
+    openBar(false);
+    barBtn.focus();
+  });
   const NOTE = noteEl.textContent.replace(/\s+/g, ' ').trim();
 
   /**
@@ -1111,6 +1147,7 @@
   function showDone(order) {
     stopMic();
     chat.hidden = true; card.hidden = true; composer.hidden = true;
+    syncCard();
     done.hidden = false;
     /* **إيصالٌ يُحفظ لا رسالةُ شكر.** كان يقول «احفظ رمز الطلب» ولا يعين على
        حفظه، ويقول «يتّصل بك على رقمك» ولا يقول أيّ رقم — ورقمٌ أخطأ فيه
@@ -1159,7 +1196,8 @@
     open = null; waitingBubble = null;
     done.hidden = true; done.innerHTML = '';
     chat.innerHTML = '';
-    card.hidden = true; heardEl.innerHTML = '';
+    card.hidden = true; heardEl.innerHTML = ''; barBtn.innerHTML = '';
+    syncCard();
     missingEl.textContent = ''; missingEl.hidden = true;
     noteEl.textContent = NOTE; noteEl.hidden = true;
     submitBtn.hidden = true; submitBtn.disabled = false; sendLabel.textContent = SEND;
@@ -1451,7 +1489,13 @@
 
   heardEl.addEventListener('click', (e) => {
     const b = e.target.closest('[data-edit]');
-    if (b) edit(b.dataset.edit);
+    if (!b) return;
+    if (card.classList.contains('is-open')) {
+      openBar(false);
+      /* زرٌّ طُوي تحت من ضغطه بلوحة المفاتيح: يُحمل تركيزه إلى السؤال */
+      if (keys) { b.blur(); lostFocus = true; }
+    }
+    edit(b.dataset.edit);
   });
 
   /* تُطلب عند فتح الصفحة لا عند الحاجة: تكون حاضرةً قبل أن يُسأل عنها */

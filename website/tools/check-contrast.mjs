@@ -95,6 +95,8 @@ async function sample(page) {
     text('سطرٌ لم يُحدَّد', '.is-empty .vo-card__value', '.vo-card');
     text('زرّ «تغيير»', '.vo-card__edit', '.vo-card');
     text('ما بقي', '.vo-card__missing:not([hidden])', '.vo-card');
+    text('محطّة سطر الرحلة', '.vo-card__stop', '.vo-card');
+    text('وقت سطر الرحلة', '.vo-card__when', '.vo-card');
     text('زرّ الاختيار', '.vo-choice');
     edge('حدّ زرّ الاختيار', '.vo-choice', '.vo-msg--ask');
     text('رجوع الاختيار', '.vo-ask__back', '.vo-msg--ask');

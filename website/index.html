@@ -182,12 +182,17 @@
   <!-- بطاقة الطلب الحيّة -->
   <aside class="vo-card" id="voCard" aria-label="ملخّص الطلب" hidden>
     <h2 class="vo-card__title">طلبك</h2>
+    <!-- على الهاتف يُطوى الملخّص إلى سطر رحلةٍ ما دام الطلب ناقصًا، وهذا زرُّ
+         فتحه. نصُّه يكتبه order.js من الحقول. -->
+    <button class="vo-card__bar" id="voBar" type="button" aria-expanded="false" aria-controls="voPanel"></button>
+    <div class="vo-card__panel" id="voPanel">
     <ul class="vo-card__list" id="voHeard"></ul>
     <p class="vo-card__missing" id="voMissing" hidden></p>
     <!-- البطاقة تعرض ما وجد له الوكيل حقلًا. وما لا حقل له — موعدٌ، رقم
          منزل، تنبيهٌ على الشحنة — يُرسل مع الطلب بنصّه، فيُقال ذلك صراحةً
          لئلّا يظنّ الزبون أنّ ما غاب عن البطاقة ضاع. -->
     <p class="vo-card__note" id="voNote" hidden>أيّ تنبيهٍ تكتبه يصل إلى المكتب بحروفه.</p>
+    </div>
     <button class="btn btn--primary btn--lg vo-card__send" id="voSubmit" type="button" hidden>
       <svg class="ic" aria-hidden="true"><use href="#i-send"></use></svg>
       <span>أرسل الطلب إلى موصول</span>

@@ -287,6 +287,63 @@ flow('cards-reduced-motion', async (t) => {
   t.ok('يمضي في الضغطة نفسها', gone);
 });
 
+/* ---- سطرُ الرحلة على الضيّقة ---- */
+
+/* كان الملخّص تحت السؤال فيختفي خلف الملتقط: نصفُ بطاقةٍ أو لا شيء */
+for (const [w, h] of [[320, 640], [390, 844], [768, 1024]]) flow(`summary-bar-${w}`, { w, h }, async (t) => {
+  await toTime(t); await t.page.waitForTimeout(700);
+  const m = () => t.page.evaluate(() => {
+    const bar = document.querySelector('#voBar'), r = bar.getBoundingClientRect();
+    const comp = document.querySelector('.vo-composer').getBoundingClientRect().top;
+    const q = [...document.querySelectorAll('.vo-ask .vo-choice')].map((x) => x.getBoundingClientRect());
+    const ask = document.querySelector('.vo-msg--ask')?.getBoundingClientRect();
+    return {
+      is: document.querySelector('#voCard').classList.contains('is-bar'), top: r.top, h: r.height, bottom: r.bottom, comp,
+      clear: q.every((c) => c.top >= r.bottom && c.bottom <= comp), gap: ask ? Math.round(comp - ask.bottom) : null,
+      text: bar.innerText, wide: document.documentElement.scrollWidth > innerWidth,
+    };
+  });
+  const a = await m();
+  t.ok('الملخّص سطرٌ ظاهر كلّه', a.is && a.h >= 44 && a.h <= 90 && a.top >= 0 && a.bottom < a.comp, JSON.stringify(a));
+  t.ok('فيه المكانان', a.text.includes('السالمية') && a.text.includes('الجابرية') && !a.wide, a.text);
+  t.ok('ولا يغطّي أزرار السؤال', a.clear, JSON.stringify(a));
+  t.ok('والسؤال عند الإبهام', a.gap !== null && a.gap >= 0 && a.gap <= 40, String(a.gap));
+  t.ok('والقائمة مطويّة', !(await t.page.isVisible('#voPanel')));
+  await t.page.click('#voBar');
+  const open = () => t.page.evaluate(() => document.querySelector('#voBar').getAttribute('aria-expanded') === 'true');
+  t.ok('ضغطةٌ تفتحها بأزرار «تغيير»', await open() && await t.page.isVisible('[data-edit="pickup_area"]'));
+  await t.page.keyboard.press('Escape');
+  t.ok('وEscape يطويها', !(await open()) && !(await t.page.isVisible('#voPanel')));
+  await t.page.click('#voBar'); await t.page.click('.vo-composer', { position: { x: 4, y: 4 } });
+  t.ok('وضغطةٌ خارجها تطويها', !(await open()));
+  await t.edit('pickup_area'); await t.asks('من أين');
+  t.ok('و«تغيير» يطويها ويسأل', !(await open()));
+  /* القائمة الطويلة تبدأ تحت السطر مباشرةً: لا تحته ولا بعيدًا عنه */
+  await t.pick('العاصمة'); await t.page.waitForSelector('.vo-ask__back'); await t.page.waitForTimeout(1200);
+  const l = await t.page.evaluate(() => {
+    const q = document.querySelector('.vo-msg--ask').getBoundingClientRect(), b = document.querySelector('#voBar').getBoundingClientRect();
+    const room = document.querySelector('.vo-composer').getBoundingClientRect().top - b.bottom;
+    return { q: Math.round(q.top), b: Math.round(b.bottom), long: q.height > room };
+  });
+  t.ok('والقائمة الطويلة تحته لا خلفه', l.q >= l.b && (!l.long || l.q - l.b <= 24), JSON.stringify(l));
+  await t.page.click('.vo-ask__back');
+  await t.pick('حولي'); await t.pick('بيان'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.say('نورة'); await t.asks('هاتفك'); await t.say('99001122'); await t.ready();
+  const done = () => t.page.evaluate(() => ({ bar: document.querySelector('#voCard').classList.contains('is-bar'), title: document.querySelector('.vo-card__title').offsetHeight > 0 }));
+  const d = await done();
+  t.ok('وحين يكتمل تعود بطاقةً كاملة بزرّها', !d.bar && d.title && await t.page.isVisible('#voSubmit'), JSON.stringify(d));
+  /* من ضغط «تغيير» ثم عدل عنه لا يُحبس: زرُّ الإرسال باقٍ */
+  await t.edit('time'); await t.asks('متى');
+  t.ok('ومن غيّر بعد الاكتمال بقيت البطاقة وزرُّها', !(await done()).bar && await t.page.isVisible('#voSubmit'));
+});
+
+/* وعلى الواسعة هي عمودٌ جانبيّ كما كانت */
+flow('summary-wide', { w: 1280, h: 800, touch: false }, async (t) => {
+  await toTime(t);
+  const s = await t.page.evaluate(() => ({ bar: document.querySelector('#voCard').classList.contains('is-bar'), btn: document.querySelector('#voBar').offsetHeight, list: document.querySelector('#voHeard').offsetHeight }));
+  t.ok('بطاقةٌ كاملة بلا سطر', !s.bar && s.btn === 0 && s.list > 0, JSON.stringify(s));
+});
+
 /* ---- الأماكن ---- */
 
 flow('similar-areas', async (t) => {
@@ -852,7 +909,11 @@ async function run(browser, url, { name, opts, fn }, n) {
         li.querySelector('.vo-card__label').innerText,
         li.querySelector('.vo-card__value').innerText.replace(/[\u2066\u2069]/g, '').replace(/\u00A0/g, ' '),
       ]))),
-      edit: (k) => page.click(`[data-edit="${k}"]`),
+      /* على الضيّقة تُطوى البطاقة إلى سطرٍ ما دام سؤالٌ معلّقًا: يُفتح أوّلًا */
+      edit: async (k) => {
+        if (await page.locator('.vo-card.is-bar:not(.is-open)').count()) await page.click('#voBar');
+        await page.click(`[data-edit="${k}"]`);
+      },
       ready: () => page.waitForSelector('#voSubmit:not([hidden])'),
     };
     if (setup) await setup(page, ctx);

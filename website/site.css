@@ -210,7 +210,6 @@ html {
      فاتحةً على صفحةٍ داكنة. */
   color-scheme: light dark;
   scroll-behavior: smooth;
-  scroll-padding-top: 104px;
   -webkit-text-size-adjust: 100%;
   /* يمنع أيّ عنصرٍ خارج الحدّ من توليد تمرير أفقي في الاتجاه RTL.
      و`clip` لا `hidden` عمدًا: `hidden` يصنع حاوية تمرير. */
@@ -346,10 +345,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 /* الشريط يمتدّ من الحافة اليمنى نحو اليسار، فتحريكه يمينًا بنصف عرضه
    يُدخل النسخة الثانية مكان الأولى تمامًا فيبدو الدوران بلا انقطاع */
 
-
-@media (max-width: 860px) {
-  html { scroll-padding-top: 84px; }
-}
 
 @media (max-width: 620px) {
   body { font-size: 1rem; line-height: var(--lh-body); }
@@ -503,7 +498,7 @@ body.vo {
    قِيس ذلك على ٣٢٠px: زرّ «أرسل الطلب» صار غير قابلٍ للضغط لأنّ المساحة
    فوقه. وارتفاع الملتقط يتغيّر مع نموّ المساحة، فيكتبه JS في ‎--composer-h. */
 .vo-chat, .vo-card, .vo-done, .vo-card__send, .vo-msg {
-  scroll-margin-block: .75rem calc(var(--composer-h, 10rem) + .75rem);
+  scroll-margin-block: calc(var(--bar-h, 0px) + .75rem) calc(var(--composer-h, 10rem) + .75rem);
 }
 
 .vo-chat { display: flex; flex-direction: column; gap: .6rem; }
@@ -1012,6 +1007,66 @@ a.vo-choice { text-decoration: none; }
   .vo-choice[data-more]::after { inset-inline-end: .5rem; }
   /* ستٌّ في ٣٢٠px تُنزل هدف اللمس دون ٤٤، فثلاثٌ */
   .vo-ask__grid[data-cols="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ------------------------- دون الشاشة الواسعة ------------------------- */
+.vo-card__bar { display: none; }
+
+@media (max-width: 1019px) {
+  /* **الحديث من الأسفل** كتطبيقات المحادثة: السؤال وأزراره عند الإبهام، لا في
+     أعلى شاشةٍ نصفُها فارغ. */
+  .vo:has(.vo-hero[hidden]) .vo-main { padding-block-start: .75rem; }
+  .vo:has(.vo-hero[hidden]) .vo-chat { margin-block-start: auto; }
+
+  /* سطرُ الرحلة ما دام الطلب ناقصًا (`syncCard`): أوّلَ المتن، ويثبت في أعلى
+     الشاشة عند التمرير */
+  .vo-card.is-bar { order: -1; position: sticky; top: 0; z-index: 5; padding: 0; }
+  .vo-card.is-bar .vo-card__title,
+  .vo-card.is-bar .vo-card__panel { display: none; }
+  .vo-card.is-bar .vo-card__bar {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem;
+    position: relative; width: 100%; min-height: 52px; padding: .45rem 1rem;
+    padding-inline-end: 2.6rem; border: 0; border-radius: inherit; background: none;
+    font-family: var(--font); color: var(--ink); text-align: start; cursor: pointer;
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  .vo-card__route { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+  .vo-card__stop {
+    display: flex; align-items: center; gap: .35rem; min-width: 0;
+    font-size: var(--fs-md); font-weight: 600; line-height: var(--lh-snug);
+  }
+  .vo-card__stop > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .vo-card__stop.is-empty { font-weight: 400; color: var(--ink-soft); }
+  /* العلامتان من خطّ الرحلة في البطاقة: حلقةٌ للاستلام ومصمتةٌ للتسليم */
+  .vo-card__stop::before {
+    content: ""; flex: none; width: .65rem; height: .65rem; border-radius: 50%;
+    border: 2px solid var(--ink);
+  }
+  .vo-card__stop + .vo-card__stop::before { background: var(--ink); margin-inline-start: 1.5rem; }
+  .vo-card__stop.is-empty::before { border-style: dashed; border-color: var(--ink-soft); background: none; }
+  .vo-card__stop + .vo-card__stop { position: relative; }
+  .vo-card__stop + .vo-card__stop::after {
+    content: ""; position: absolute; inset-inline-start: 0; width: 1.15rem; height: 2px; background: var(--ink);
+  }
+  .vo-card__when {
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    font-size: var(--fs-sm); line-height: var(--lh-snug); color: var(--ink-soft);
+  }
+  .vo-card.is-bar .vo-card__bar::after {
+    content: ""; position: absolute; inset-inline-end: 1.1rem; top: calc(50% - .4rem);
+    width: .5rem; height: .5rem; transform: rotate(45deg);
+    /* حافّتان ماديّتان لا منطقيّتان: سهمٌ إلى أسفل «يُفتح»، لا إلى الجنب «ينتقل» */
+    border-bottom: 2px solid var(--ink-soft); border-right: 2px solid var(--ink-soft);
+  }
+  .vo-card.is-bar.is-open .vo-card__bar::after { top: calc(50% - .15rem); transform: rotate(225deg); }
+  /* المفتوح يطفو فوق الحديث فلا يدفعه من تحت الإصبع */
+  .vo-card.is-bar.is-open .vo-card__panel {
+    display: block; position: absolute; inset-inline: -1px; top: calc(100% + .35rem);
+    max-height: calc(100dvh - var(--composer-h, 10rem) - var(--bar-h, 4rem) - 1rem);
+    overflow-y: auto; overscroll-behavior: contain; padding: .35rem 1.25rem .8rem;
+    background: var(--surf-1); border: 1px solid var(--line-ctl); border-radius: var(--radius);
+    box-shadow: 0 12px 28px rgb(0 0 0 / .18);
+  }
 }
 
 /* ------------------------------ الشاشة الواسعة ------------------------------ */
