@@ -29,6 +29,8 @@ services:
         ! grep -l 'mawsool\.com\.kw' index.html robots.txt order.js sitemap.xml llms.txt
         magick "$$S/assets/mawsool-mark-512.png" -trim +repage -resize 470x470 -gravity center -background none -extent 512x512 -define icon:auto-resize=256,128,64,48,32,24,16 /out/favicon.ico || cp "$$S/assets/favicon.ico" /out/favicon.ico
         cp /out/favicon.ico /out/assets/favicon.ico
+        magick "$$S/assets/mawsool-mark-512.png" -trim +repage -resize 176x176 -gravity center -background none -extent 192x192 /out/assets/favicon-192.png
+        sed -i '/assets\/favicon.ico/a <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png">' /out/index.html
         sed -i 's/يرسله للمكتب/يرسله إلى المكتب/g' index.html llms.txt
         sed -i 's/"inLanguage": "ar-KW"/"inLanguage": ["ar-KW", "en-KW"]/' index.html
         if ! grep -q GPTBot robots.txt; then
