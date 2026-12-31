@@ -42,9 +42,10 @@ const flatten = (fg, bg) => {
    البطاقة، واقتراح «هل تقصد؟»، وأزرار الاختيار ورجوعها، والبطاقة المكتملة،
    وشاشة التأكيد. وما كان `{ pick }` يُضغط زرًّا لا يُكتب. */
 const SCRIPT = [
-  'كم سعر التوصيل؟',                 // جوابٌ من المعرفة، ومعه «ما جاوبني»
+  'كم سعر التوصيل؟',                 // جوابٌ من المعرفة، وتحته فعلاه
+  { click: '.vo-nothelp' },          // وسطرُ الشكوى بعد أن تُرسل
   'ابغى توصيل من السالمي',
-  'الاستلام من السالمية قطعة ٤',
+  'الاستلام من السالمية قطعة ٤ شارع ١٢',   // والشارع يُعرض بلفظه
   'التسليم في الجابرية',
   { pick: 'غدًا' },                  // تُفتح ساعاته، ومعها الرجوع والعنوان
   { pick: '٥ عصرًا' },
@@ -106,7 +107,10 @@ async function sample(page) {
     part('نقطةٌ لم تُحدَّد', '.is-stop.is-empty', '::before', 'borderTopColor', '.vo-card', 3);
     text('الإقرار تحت البطاقة', '.vo-card__note', '.vo-card');
     text('زرّ الإرسال الأساسيّ', '.vo-card__send');
-    text('زرّ الاقتراح', '.vo-hintbtn');
+    text('محافظةُ الاقتراح', '.vo-choice small', '.vo-choice');
+    text('واتساب تحت الجواب', '.vo-msg__act', '.vo-msg--agent');
+    text('سطرُ الشكوى', '.vo-msg__foot > span', '.vo-msg--agent');
+    text('كلامُه بلفظه', '.vo-card__note q', '.vo-card');
     text('«ما جاوبني»', '.vo-nothelp', '.vo-msg--agent');
     text('رمز الطلب', '.vo-done__code', '.vo-done');
     text('نصّ التأكيد', '.vo-done p', '.vo-done');
@@ -118,7 +122,6 @@ async function sample(page) {
     text('الميكروفون', '.vo-mic');
     text('زرّ الإرسال في الملتقط', '.vo-typebar__send');
     edge('حدّ مساحة الكتابة', '.vo-typebar', '.vo-composer');
-    edge('حدّ زرّ الاقتراح', '.vo-hintbtn', '.vo-msg--agent');
     return out;
   });
 }
@@ -138,13 +141,14 @@ for (const scheme of ['light', 'dark']) {
   /* تُلتقط الحالة بعد كلّ جملة: بعضُ الألوان لا يظهر إلّا في حالةٍ واحدة
      (النواقص تختفي حين يكتمل الطلب، والتأكيد لا يظهر قبل الإرسال). */
   for (const line of SCRIPT) {
-    if (line.pick) {
+    if (line.click) await page.click(line.click);
+    else if (line.pick) {
       await page.click(`.vo-choice:text-is("${line.pick}")`);
     } else {
       await page.fill('#voInput', line);
       await page.press('#voInput', 'Enter');
     }
-    await page.waitForTimeout(line.pick ? 500 : 1500);
+    await page.waitForTimeout(line.pick || line.click ? 500 : 1500);
     rows.push(...await sample(page));
   }
   const send = await page.$('#voSubmit:not([hidden])');

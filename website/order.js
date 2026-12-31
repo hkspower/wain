@@ -59,6 +59,13 @@
     dropoff_area: 'إلى أين نوصّل؟ <b>قل مثلًا: التسليم في الجابرية قطعة ٧</b>',
     time: 'متى تريد التوصيل؟',
   };
+  /* الهاتف يُعرض كما يقوله صاحبه: ثمانيةُ أرقامٍ في مجموعتين. و«+٩٦٥٩٩٠٠٠٠٠٠»
+     سلسلةٌ من أحد عشر رقمًا لا تُراجَع بنظرة. ومعزولٌ يسارَ الاتجاه، وإلّا
+     انقلبت المجموعتان في سطرٍ عربيّ. وغيرُ الكويتيّ يبقى كاملًا. */
+  const phone = (v) => {
+    const m = /^\+965(\d{4})(\d{4})$/.exec(v || '');
+    return `\u2066${arDigits(m ? `${m[1]}\u00A0${m[2]}` : v)}\u2069`;
+  };
   /* ما يُقال إقرارًا بما فُهم — تسميةٌ قصيرة لكل حقل */
   const GOT = {
     customer_name: (f) => `الاسم ${f.customer_name}`,
@@ -68,7 +75,7 @@
        فقُرئ «٩٦٥…+». وعلامةُ الاتجاه وحدها (U+200E) لا تكفي — قِيس ذلك
        بالبكسل فلم تُغيّر شيئًا. والخطأ ظهر في الصورة لا في النصّ
        المستخرَج، فالنصّ يحمل العلامة والعين ترى الرقم مقلوبًا. */
-    customer_phone: (f) => `رقمك ⁦${arDigits(f.customer_phone)}⁩`,
+    customer_phone: (f) => `رقمك ${phone(f.customer_phone)}`,
     pickup_area: (f) => `الاستلام من ${f.pickup_area}${f.pickup_block ? ' قطعة ' + arDigits(f.pickup_block) : ''}`,
     dropoff_area: (f) => `التسليم في ${f.dropoff_area}${f.dropoff_block ? ' قطعة ' + arDigits(f.dropoff_block) : ''}`,
     time: (f) => `الوقت ${f.time}`,
@@ -149,6 +156,9 @@
     service: '',        // نوع الخدمة كما اختاره الزبون بالزرّ
     time: '',           // وقت التوصيل: اختاره بالزرّ أو كتبه
     typeIt: {},         // مكانٌ اختير بالزرّ فلم يُفهم: يُسأل عنه نصًّا
+    extra: [],          // ما كُتب ولا سطر له في البطاقة: يُعرض فيها بلفظه
+    added: false,       // ضُمّ إليها شيءٌ في هذه الجولة: يُقال مرّةً ثمّ يُطفأ
+    complete: false,    // قيل «اكتمل الطلب» مرّةً، فلا يُعاد بنصّه
   };
 
   /* ------------------------------ العرض ------------------------------ */
@@ -227,15 +237,17 @@
     pickup_area: 'الاستلام', dropoff_area: 'التسليم', time: 'الوقت',
     service: 'الخدمة', customer_name: 'الاسم', customer_phone: 'الهاتف',
   };
+  const place = (f, side) => [f[`${side}_area`],
+    f[`${side}_block`] && `قطعة ${arDigits(f[`${side}_block`])}`, f[`${side}_street`]].filter(Boolean).join('، ');
   const VALUE = {
-    pickup_area: (f) => f.pickup_area + (f.pickup_block ? `، قطعة ${arDigits(f.pickup_block)}` : ''),
-    dropoff_area: (f) => f.dropoff_area + (f.dropoff_block ? `، قطعة ${arDigits(f.dropoff_block)}` : ''),
+    pickup_area: (f) => place(f, 'pickup'),
+    dropoff_area: (f) => place(f, 'dropoff'),
     /* الساعة وفترتها لا يفترقان عند طيّ السطر: «٥» وحدها في آخره لا تُقرأ */
     time: (f) => f.time.replace(/([0-9٠-٩]) (?=\S+$)/, '$1\u00A0'),
     service: () => state.service,
     customer_name: (f) => f.customer_name,
     /* معزولٌ كما في `GOT`، وإلّا وقعت «+» في غير طرفها */
-    customer_phone: (f) => `\u2066${arDigits(f.customer_phone)}\u2069`,
+    customer_phone: (f) => phone(f.customer_phone),
   };
 
   function row(key, f) {
@@ -258,7 +270,9 @@
     if (!STEPS.some((k) => f[k])) { card.hidden = true; return; }
     card.hidden = false;
     /* وما فهمه الخادم ممّا لا سطر له (مبلغ، ملاحظة، شارع…) يُعرض كما قاله */
-    const known = Object.values(LABEL);
+    /* والشارع في سطر مكانه — إلّا أن يُسمع بلا منطقة، فيبقى سطرًا وحده */
+    const known = [...Object.values(LABEL),
+      f.pickup_area && 'شارع الاستلام', f.dropoff_area && 'شارع التسليم'];
     const more = ((p && p.heard) || []).map((h) => h.split(/:\s*(.*)/s))
       .filter(([label]) => !known.includes(label))
       .map(([label, value]) => `<li><span class="vo-card__label">${esc(label)}</span>
@@ -269,7 +283,34 @@
     missingEl.textContent = left.length ? `بقي: ${left.join('، ')}` : '';
     missingEl.hidden = !left.length;
     submitBtn.hidden = left.length !== 0;
-    noteEl.hidden = submitBtn.hidden;
+    if (state.extra.length) {
+      noteEl.innerHTML = 'ويصل المكتب كما كتبته:' + state.extra.map((x) => `<q>${esc(x)}</q>`).join('');
+    } else noteEl.textContent = NOTE;
+    noteEl.hidden = submitBtn.hidden && !state.extra.length;
+  }
+  const NOTE = noteEl.textContent.replace(/\s+/g, ' ').trim();
+
+  /**
+   * **ما كُتب ولا سطر له يُعرض بلفظه.**
+   *
+   * قِيس: «من السالمية قطعة ٤ شارع ١٢ منزل ٨» تُظهر البطاقة منها القطعة
+   * وحدها. والشارع والمنزل يصلان المكتب في نصّ الحديث (لا يُخمَّن لهما
+   * حقل)، لكنّ الزبون لا يرى ذلك فيعيد كتابتهما أو يظنّهما ضاعا. وكانت تحت
+   * البطاقة جملةٌ تَعِد بأنّ كلّ ما قاله يصل؛ فصار الوعد كلامَه نفسه.
+   */
+  const DETAIL = new Set(['شارع', 'جاده', 'منزل', 'بيت', 'قسيمه', 'عماره', 'بنايه', 'برج',
+    'مبني', 'دور', 'طابق', 'شقه']);
+  const words = (s) => plain(s).split(/[\s،,.]+/).filter(Boolean);
+  function keepWords(raw, before, same, clock) {
+    const f = state.parsed.fields, was = (before && before.fields) || {};
+    /* من بدّل المنطقة ذهب عنوانها القديم معها: لا يُعرض شارعُ مكانٍ تُرك */
+    for (const k of ['pickup_area', 'dropoff_area']) {
+      if (was[k] && f[k] !== was[k]) state.extra = state.extra.filter((x) => !x.includes(was[k]));
+    }
+    const shown = words(`${f.pickup_street || ''} ${f.dropoff_street || ''}`);
+    const address = words(raw).some((w) => DETAIL.has(w.replace(/^و?(?:ال)?/, '')) && !shown.includes(w));
+    const remark = same && !clock && !gaps().length && words(raw).length > 1;
+    if ((address || remark) && !state.extra.includes(raw)) { state.extra.push(raw); state.added = true; }
   }
 
   /**
@@ -309,7 +350,12 @@
     const missingReq = gaps();
     if (!missingReq.length) {
       state.pendingField = null;
-      bubble('agent', 'اكتمل الطلب. راجع الملخّص ثم اضغط <b>«أرسل الطلب إلى موصول»</b>.');
+      /* مرّةً بتمامها، وبعدها بما وقع: من أضاف تنبيهًا بعد الاكتمال كان يُجاب
+         بالجملة نفسها حرفيًّا، ولا يُقال له إنّ ما أضافه وصل. */
+      bubble('agent', !state.complete
+        ? 'اكتمل الطلب. راجع الملخّص ثم اضغط <b>«أرسل الطلب إلى موصول»</b>.'
+        : state.added ? 'أضفته إلى طلبك، وهو جاهز للإرسال.' : 'طلبك جاهز للإرسال.');
+      state.complete = true; state.added = false;
       expect('done');
       /* ويُؤتى بالزرّ إلى العين. الملتقط ملتصقٌ بأسفل الشاشة، وقياسٌ على
          ٣٢٠px وجد الزرّ خلفه تمامًا (٩١٧–٩٧٢ تحت ملتقطٍ يبدأ عند ٨٨٧):
@@ -359,32 +405,39 @@
     }
     if (byButtons) { (m.field === 'time' ? askTime : askPlace)(html, m.field); return; }
 
-    /* «هل تقصد…؟» يأتي من الخادم اقتراحًا لا قيمةً — زرٌّ يقبله الزبون */
-    if (m.hint) {
-      html = `${esc(m.why)}<br><button type="button" class="vo-hintbtn"
-        data-hint="${esc(m.hint)}" data-from="${esc(m.hintFrom || '')}">نعم، أقصد ${esc(m.hint)}</button>`;
-    } else if (m.choices) {
-      /* اسمٌ يحتمل موضعين («السالمي»: منطقةٌ في الجهراء واسمٌ دارج
-         للسالمية). الخادم لا يملأ أحدهما ويسأل — والسؤال بلا زرٍّ يُجيبه
-         أسوأ من ألّا يُسأل: يرى الزبون سؤالًا لا يعرف كيف يردّ عليه. */
-      html = `${esc(m.why)}<br>` + m.choices.map((c, i) =>
-        /* المعروض الاسم، والمُرسل ما يفهمه الخادم بلا التباس — وإلّا عاد
-           السؤال على نفسه بلا نهاية. */
-        `<button type="button" class="vo-hintbtn"
-          data-hint="${esc((m.choiceValues && m.choiceValues[i]) || c)}"
-          data-from="${esc(m.choiceFrom || '')}">${esc(c)}</button>`).join(' ');
-    }
-    const b = bubble('agent', html);
-    const hints = b.querySelectorAll('.vo-hintbtn');
-    for (const btn of hints) {
-      btn.addEventListener('click', () => {
+    if (m.hint || m.choices) { askMeant(m); return; }
+    bubble('agent', html);
+    expect(m.field, true);
+  }
+
+  /**
+   * «هل تقصد…؟» يأتي من الخادم اقتراحًا لا قيمةً، ويُسأل بأزرارٍ كغيره.
+   *
+   * و**المحافظة تحت الاسم**: «السالمية» و«السالمي» حرفٌ بينهما، وكانا زرّين
+   * متجاورين لا يفرّقهما إلّا السطر الذي فوقهما. والمعروض الاسم، والمُرسل
+   * ما يفهمه الخادم بلا التباس — وإلّا عاد السؤال على نفسه بلا نهاية.
+   */
+  function askMeant(m) {
+    const from = m.choiceFrom || m.hintFrom || '';
+    const names = m.choices || [m.hint];
+    const govOf = (n) => ((GOVS || []).find((g) => g.areas.includes(n)) || {}).name || '';
+    const html = m.choices && from ? `أيّ «${esc(from)}» تقصد؟`
+      : from ? `«${esc(from)}» ليست من مناطق الكويت. هل تقصد:` : esc(m.why);
+    openAsk(html, { kind: 'meant', field: m.field }, () => fill({
+      cols: 2,
+      options: names.map((n, i) => ({
+        label: n, gov: govOf(n), say: (m.choiceValues && m.choiceValues[i]) || n,
+      })).concat(GOVS ? [{ label: 'منطقة أخرى' }] : []),
+      pick: (o) => {
         if (state.busy) return;
-        for (const h of hints) h.remove();   // الاختيار مرّةٌ واحدة
-        bubble('user', `نعم، أقصد ${esc(btn.dataset.hint)}`);
-        applyHint(btn.dataset.from, btn.dataset.hint);
-      });
-    }
-    expect(m.field, !hints.length);
+        settle();
+        if (o.say) { bubble('user', `أقصد ${esc(o.label)}`); applyHint(from, o.say); return; }
+        bubble('user', 'منطقة أخرى');
+        /* والكلمة التي لم تُفهم تخرج من الحديث، وإلّا قُرئت مع التي ستُختار */
+        if (from) state.utterances = state.utterances.map((u) => u.split(from).join(' '));
+        askPlace(PLACE[m.field].ask, m.field);
+      },
+    }));
   }
 
   /* --------------------------- الاختيار بالأزرار --------------------------- */
@@ -458,7 +511,17 @@
     const grid = document.createElement('div');
     grid.className = 'vo-ask__grid';
     grid.dataset.cols = cols;
-    for (const o of options) grid.append(make('vo-choice', o, () => { if (!state.sending) pick(o); }));
+    for (const o of options) {
+      const b = make('vo-choice', o.label || o, () => { if (!state.sending) pick(o); });
+      /* `gov` لا `sub`: الخيارات أغلبها نصوص، و`sub` دالّةٌ قديمة في كلّ نصّ،
+         فكان مصدرُها يُطبع تحت كلّ زرّ. */
+      if (o.gov) {
+        const s = document.createElement('small');
+        s.textContent = o.gov;
+        b.append(s);
+      }
+      grid.append(b);
+    }
     parts.push(grid);
     const held = open.wrap.contains(document.activeElement);
     open.wrap.replaceChildren(...parts);
@@ -735,6 +798,9 @@
     const clock = talk && raw.match(CLOCK);
     if (clock && (!state.time || RETIME.test(raw.replace(CLOCK, '').trim()))) setTime(clock[0].trim());
 
+    /* وما ضُمّ مع سؤالٍ أُجيب عنه («كم السعر؟ وأبغى من … شارع ١٢») يُعرض كذلك */
+    if (p.accepted) keepWords(picked ? '' : raw, before, same && talk, clock);
+
     const got = !!picked && p.fields[picked.field] === picked.area;
     if (picked) state.typeIt[picked.field] = !got;
 
@@ -793,7 +859,7 @@
     const { why, permanent } = reason(err);
     const action = permanent
       ? `اطلب على ${human()} ونكمل معك.`
-      : 'كلامك محفوظ — <button type="button" class="vo-hintbtn" data-retry>أعد المحاولة</button>';
+      : 'كلامك محفوظ.<br><button type="button" class="vo-choice vo-choice--inline" data-retry>أعد المحاولة</button>';
 
     const b = bubble('agent', `${why} ${action}`);
     if (!input.value.trim()) { input.value = raw; grow(); }
@@ -806,7 +872,8 @@
     });
   }
 
-  const WA_LINK = '<a href="https://wa.me/96550599904" target="_blank" rel="noopener">واتساب</a>';
+  const WA = 'https://wa.me/96550599904';
+  const WA_LINK = `<a href="${WA}" target="_blank" rel="noopener">واتساب</a>`;
 
   /**
    * جواب من معرفة موصول. ما وُسم بالإحالة يُذيَّل بطريق الإنسان.
@@ -820,21 +887,22 @@
    * فقط: شكوى لا يُنتفع بها في حينها لا يضغطها أحد مرّتين.
    */
   function answerBubble(a, asked) {
-    const b = bubble('agent', esc(a.answer) + (a.handoff
-      ? `<br><span class="vo-msg__aside">للتفصيل الدقيق: ${WA_LINK}</span>` : ''));
-    if (!a.id || !asked) return;
-
-    const aside = document.createElement('span');
-    aside.className = 'vo-msg__aside';
-    aside.innerHTML = '<button type="button" class="vo-nothelp">ما جاوبني</button>';
-    b.append(aside);
+    /* فعلا الجواب في سطرٍ واحد تحته. كانا سطرين متراكبين بينهما فراغ، وبعد
+       الشكوى يُذكر واتساب مرّتين في الفقاعة نفسها. */
+    const complain = a.id && asked;
+    const foot = document.createElement('div');
+    foot.className = 'vo-msg__foot';
+    foot.innerHTML = (a.handoff ? `<a class="vo-msg__act" href="${WA}" target="_blank" rel="noopener">اسأل على واتساب</a>` : '')
+      + (complain ? '<button type="button" class="vo-nothelp">ما جاوبني</button>' : '');
+    bubble('agent', esc(a.answer), foot.childNodes.length ? foot : null);
+    if (!complain) return;
 
     /* «وصلت» لا تُقال إلّا بردٍّ ناجح من الخادم. فإن تعذّر الإرسال — شبكة
        أو ردّ خطأ كحدّ الطلبات — يُقال ذلك، ويبقى الطريق إلى واتساب، وتُعرض
        الإعادة. وقبل هذا كانت «وصلت» تُقال حتى حين لم تصل، فيظنّ الزبون أنّ
        شكواه عند المكتب وهي ليست عنده. */
     const send = async () => {
-      aside.textContent = 'أرسلها…';
+      foot.textContent = 'أرسلها…';
       try {
         const res = await fetch(`${API}/api/public/faq/feedback`, {
           method: 'POST',
@@ -843,14 +911,14 @@
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          aside.innerHTML = `${esc(data.say || 'وصلت. ولسؤالك الآن:')} ${WA_LINK}`;
+          foot.innerHTML = `<span>${esc(data.say || 'وصلت. ولسؤالك الآن:')} ${WA_LINK}</span>`;
           return;
         }
       } catch { /* الشبكة سقطت: يُعرض الطريق والإعادة أدناه */ }
-      aside.innerHTML = 'تعذّر الاتصال — <button type="button" class="vo-nothelp" data-feedback-retry>أعد المحاولة</button> · ' + WA_LINK;
-      aside.querySelector('[data-feedback-retry]').addEventListener('click', send);
+      foot.innerHTML = `<span>لم تصل شكواك. راسلنا على ${WA_LINK} أو</span><button type="button" class="vo-nothelp">أعد المحاولة</button>`;
+      foot.querySelector('button').addEventListener('click', send);
     };
-    aside.querySelector('button').addEventListener('click', send);
+    foot.querySelector('button').addEventListener('click', send);
   }
 
   /* تصحيح «هل تقصد…؟»: الكلمة الخاطئة تُستبدل في الحديث نفسه ثم يُعاد
@@ -876,7 +944,7 @@
       hideWaiting();
       const { why, permanent } = reason(err);
       const b = bubble('agent', permanent ? `${why} اطلب على ${human()} ونكمل معك.`
-        : `${why} <button type="button" class="vo-hintbtn">أعد المحاولة</button>`);
+        : `${why}<br><button type="button" class="vo-choice vo-choice--inline">أعد المحاولة</button>`);
       const again = b.querySelector('button');
       if (again) again.addEventListener('click', () => { b.remove(); applyHint(from, hintName); });
       return;
@@ -939,18 +1007,40 @@
   function showDone(order) {
     chat.hidden = true; card.hidden = true; composer.hidden = true;
     done.hidden = false;
+    /* **إيصالٌ يُحفظ لا رسالةُ شكر.** كان يقول «احفظ رمز الطلب» ولا يعين على
+       حفظه، ويقول «يتّصل بك على رقمك» ولا يقول أيّ رقم — ورقمٌ أخطأ فيه
+       صاحبُه لا يُكتشف إلّا حين لا يتّصل أحد. */
+    const line = (label, value, stop) => `<li${stop ? ' class="is-stop"' : ''}>
+        <span class="vo-card__label">${label}</span><span class="vo-card__value">${esc(value)}</span></li>`;
+    const about = `${WA}?text=${encodeURIComponent(`بخصوص طلبي ${order.code}`)}`;
     done.innerHTML = `
       <div class="vo-done__mark"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg></div>
       <h2>وصل طلبك إلى موصول</h2>
-      <div class="vo-done__code" dir="ltr">${esc(order.code)}</div>
-      <p>من ${esc(order.pickup_address)}<br>إلى ${esc(order.dropoff_address)}${
-        state.time ? `<br>الوقت: ${esc(state.time)}` : ''}</p>
-      <p>سيتّصل بك المكتب على رقمك للتأكيد والتسعير، ثم يتحرّك الكابتن.
-         احفظ رمز الطلب لأيّ متابعة.</p>
+      <div class="vo-done__ref">
+        <span class="vo-done__code" id="voCode" dir="ltr">${esc(order.code)}</span>
+        <button class="vo-card__edit" type="button" id="voCopy" aria-label="نسخ رمز الطلب">نسخ</button>
+      </div>
+      <ul class="vo-card__list">${line('الاستلام', order.pickup_address, true)}${
+        line('التسليم', order.dropoff_address, true)}${state.time ? line('الوقت', VALUE.time(state)) : ''}</ul>
+      <p>سيتّصل بك المكتب على <b>${esc(phone(state.parsed.fields.customer_phone))}</b>
+         للتأكيد والتسعير، ثم يتحرّك الكابتن.</p>
       <p class="vo-done__kept">وحديثك كلّه وصل مع الطلب كما قلته — لا تحتاج
          إلى إعادته على الهاتف.</p>
-      <button class="btn btn--primary" type="button" id="voAgain">اطلب توصيلًا آخر</button>`;
+      <div class="vo-ask__grid" data-cols="2">
+        <a class="vo-choice" href="${about}" target="_blank" rel="noopener">راسلنا عن الطلب</a>
+        <button class="vo-choice" type="button" id="voAgain">اطلب توصيلًا آخر</button>
+      </div>`;
     $('voAgain').addEventListener('click', () => location.reload());
+    $('voCopy').addEventListener('click', async (e) => {
+      try {
+        await navigator.clipboard.writeText(order.code);
+        e.target.textContent = 'نُسخ';
+      } catch {
+        /* متصفّحٌ يمنع النسخ: يُحدَّد الرمز فينسخه بيده، ولا يُقال «نُسخ» كذبًا */
+        getSelection().selectAllChildren($('voCode'));
+        e.target.textContent = 'انسخه من التحديد';
+      }
+    });
     done.scrollIntoView({ block: 'center' });
   }
 
