@@ -743,6 +743,11 @@ function assistant_know_answer(PDO $db, array $cfg, string $message, string $int
 
 function assistant_know_read(PDO $db, array $cfg, string $message, string $intent, ?string $topic, bool $ar, int $skip): ?array
 {
+    // A brand the shop has listed before (Gymshark), named with no garment: the live router marks it search/brand_other
+    // (2026-12-28) and this layer knows the same brand by name. This layer's answer is the fuller one (the brand named, the
+    // brands on sale with their counts and cards), so it reads the message as it did before that mark existed. A brand this
+    // layer does not know (Nike, Adidas) keeps the router's own brand_other answer.
+    if ($intent === 'search' && $topic === 'brand_other' && assistant_know_names_brand($message)) $topic = null;
     // Only what is about the things on sale. An order, a return, money, a complaint and a person's job were settled before this.
     $open = ($intent === 'info' && in_array($topic, [null, 'brands', 'fabric', 'fabric_feel', 'care', 'sport_use', 'compare'], true))
         || ($intent === 'search' && $topic === null) || ($intent === 'recommend' && $topic === null) || ($intent === 'chat' && $topic === 'off_topic');

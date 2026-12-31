@@ -6181,7 +6181,10 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
                 // Everything else is a fixed sentence — see assistant_canned().
                 // A `contact` with a topic (money, a complaint, a code) has a
                 // sentence of its own.
-                $greetKind = ($intent === 'greeting' && $topic === null) ? assistant_greeting_kind($message) : null;
+                // The live engine's greeting in kind (2026-12-27) stands only where the manners layer is not loaded: with it,
+                // assistant_manners_finish() returns the greeting itself, and both together said "Good morning. Good morning."
+                $greetKind = ($intent === 'greeting' && $topic === null && !function_exists('assistant_manners_finish'))
+                    ? assistant_greeting_kind($message) : null;
                 $reply = ($topic !== null ? assistant_canned($cfg, $topic, $ar) : null)
                     ?? ($greetKind !== null ? assistant_canned($cfg, $greetKind, $ar) : null)
                     ?? assistant_canned($cfg, $intent, $ar)
