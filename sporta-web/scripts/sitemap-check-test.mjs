@@ -369,7 +369,7 @@ const appRoutes = new Set([...appJsx.matchAll(/<Route path="([^"*]+)"/g)].map((m
 const seoPage = read(join(STORE, 'seo-page.php'))
 const seoCfg = read(join(STORE, 'seo-config.php'))
 const gen = read(join(WEB, 'scripts/generate-seo.mjs'))
-const inList = (s) => [...s.matchAll(/'(\/[a-z/]*)'/g)].map((m) => m[1])
+const inList = (s) => [...s.matchAll(/'(\/[a-z/-]*)'/g)].map((m) => m[1])
 const seoPagePaths = inList(/in_array\(\$path, \[([^\]]+)\], true\)/.exec(seoPage)?.[1] ?? '')
 const seoCfgPaths = inList(/STORE_SEO_PAGE_PATHS = \[([^\]]+)\]/.exec(seoCfg)?.[1] ?? '')
 const genPaths = [...(/const reactPages = \[([\s\S]*?)\n\]/.exec(gen)?.[1] ?? '').matchAll(/\['(\/[a-z]*)'/g)].map((m) => m[1])
@@ -378,9 +378,17 @@ const sortj = (a) => JSON.stringify([...a].sort())
 // one of the pages the admin can override (STORE_SEO_PAGE_PATHS). Any other difference between the two lists is a defect.
 // The six category landing pages (SEO brief, 2026-12-18) are code-only too: their titles and descriptions are the copy in src/lib/categoryPages.js,
 // mirrored in seo-page.php defaults. The admin cannot override them (no STORE_SEO_PAGE_PATHS entry).
-const CODE_ONLY_PAGES = ['/catalogue', '/shop/women', '/shop/men', '/shop/leggings', '/shop/tops', '/shop/jackets', '/shop/accessories']
+// /size-guide: seo-page.php answers it with a head written in code (its defaults), and the live site serves it from the foreign
+// build; this repo has no screen for it (a gap like /support). It is code-only in the same sense, so it is listed here.
+const CODE_ONLY_PAGES = ['/catalogue', '/size-guide']
+// The six category landings are routed by a pattern, not by the in_array list above, and their heads come from sporta_seo_landings().
+const CATEGORY_SLUGS = ['women', 'men', 'leggings', 'tops', 'jackets', 'accessories']
+const landingsBody = /function sporta_seo_landings\(\): array \{([\s\S]*?)\n\}/.exec(seoPage)?.[1] ?? ''
+const landingSlugs = [...landingsBody.matchAll(/'([a-z]+)' => \[/g)].map((m) => m[1])
 is(sortj(seoPagePaths.filter((p) => !CODE_ONLY_PAGES.includes(p))) === sortj(seoCfgPaths) && CODE_ONLY_PAGES.every((p) => seoPagePaths.includes(p) && !seoCfgPaths.includes(p)),
-  'seo-page.php indexable pages == STORE_SEO_PAGE_PATHS + the code-only pages (/catalogue and the six category pages)', seoPagePaths.join(' '))
+  'seo-page.php indexable pages == STORE_SEO_PAGE_PATHS + the code-only pages (/catalogue and /size-guide)', seoPagePaths.join(' '))
+is(sortj(landingSlugs) === sortj(CATEGORY_SLUGS) && seoPage.includes("'~^/shop/([a-z]+)$~D'"),
+  'seo-page.php serves exactly the six category landings, by the /shop/<slug> pattern')
 is(sortj(genPaths) === sortj(pagePaths), 'generator pages == committed sitemap-pages.xml', genPaths.join(' '))
 // SEO-1202: /catalogue is in the static pages file since 2026-11-19; the PHP products sitemap lists it (first, dated by the newest product) ONLY while
 // that file does not, so the index never names it twice (the live scan of 2026-12-02 found it in both children)
