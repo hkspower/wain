@@ -73,7 +73,32 @@ try {
         mainHeight: box(main),
       }
     })
-    console.log(JSON.stringify({ view: v.name, ...facts }))
+    // Typing step: text goes into the question box and is NEVER sent (no Enter, no Send), so no request reaches the assistant.
+    const typed = await page.evaluate(async () => {
+      const ta = Array.from(document.querySelectorAll('textarea')).find((t) => t.getClientRects().length > 0)
+      if (!ta) return null
+      const before = ta.getBoundingClientRect()
+      ta.focus()
+      const text = 'I want a black gym set in size L, and can you tell me the delivery cost to Jleeb and when it arrives if I order today'
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
+      setter.call(ta, text)
+      ta.dispatchEvent(new Event('input', { bubbles: true }))
+      await new Promise((r) => setTimeout(r, 400))
+      const after = ta.getBoundingClientRect()
+      const form = ta.closest('form') ?? ta.parentElement.parentElement
+      const drawn = Array.from(form.querySelectorAll('button')).filter((b) => b.getClientRects().length > 0)
+      return {
+        boxWidth: Math.round(after.width),
+        boxHeightBefore: Math.round(before.height),
+        boxHeightAfter: Math.round(after.height),
+        scrollHeight: ta.scrollHeight,
+        clientHeight: ta.clientHeight,
+        buttonsDrawn: drawn.length,
+        buttonLabels: drawn.map((b) => (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 24)),
+        dir: getComputedStyle(ta).direction,
+      }
+    })
+    console.log(JSON.stringify({ view: v.name, ...facts, typed }))
     await ctx.close()
   }
 } finally {
