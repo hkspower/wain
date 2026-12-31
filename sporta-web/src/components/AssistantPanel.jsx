@@ -654,7 +654,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
         className="relative flex-1 overflow-y-auto overscroll-contain py-5 [overflow-anchor:none]">
         {/* The rows have a box of their own: it is what the glide moves (the scroller itself is never transformed), and it is
             the column. The scroller is as wide as the window, so a wheel works wherever the pointer is. */}
-        <div ref={rowsRef} data-ai-rows className={`relative ${COLUMN} ${fresh ? 'flex min-h-full flex-col justify-center' : 'space-y-4'}`}>
+        <div ref={rowsRef} data-ai-rows className={`relative ${COLUMN} ${fresh ? 'flex min-h-full flex-col justify-end pb-3' : 'space-y-4'}`}>
         {log.map((m, i) => {
           const typing = m.id === revealing
           if (m.from === 'me') {
