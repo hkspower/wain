@@ -45,7 +45,17 @@ PAGES = [
 
 
 def token(name):
-    return re.search(rf"--{name}:\s*([^;]+);", HOME)[1].strip()
+    """The page names the token; its value is set once, on :root, below."""
+    return f"var(--{name})"
+
+
+TOKENS = ("black", "bg", "text", "t-body", "t-name", "lh-text", "sans", "amber")
+
+
+def root():
+    """The values of the tokens this page uses, copied from the company page's own :root."""
+    values = " ".join(f"--{n}: {re.search(rf'--{n}:\s*([^;]+);', HOME)[1].strip()};" for n in TOKENS)
+    return f"    :root {{ {values} }}\n"
 
 
 def faces():
@@ -57,7 +67,7 @@ def faces():
 
 def style(icon, mark):
     return f"""  <style>
-{faces()}    html {{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%; color-scheme: light only; }}
+{faces()}{root()}    html {{ -webkit-text-size-adjust: 100%; text-size-adjust: 100%; color-scheme: light only; }}
     /* the masthead's black, so the page it leads to opens under the same bar. Most
        redirects are done before they are read: the words wait half a second, and a
        visitor who is moved on at once sees nothing flash */
