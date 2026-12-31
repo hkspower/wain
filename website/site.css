@@ -900,6 +900,9 @@ a.vo-choice { text-decoration: none; }
 /* حقل الهاتف يرث شكل المساحة: يحلّ محلّها ولا يُرى أنّه غيرها. والرقم
    يُكتب يسارًا إلى يمين وهو لاصقٌ ببداية السطر العربيّ. */
 .vo-typebar input { text-align: right; }
+/* اتّجاهُ كلّ فقرةٍ من نصّها: الإنجليزيّة كانت تُصفّ من اليمين. **وفيها نصٌّ
+   وحده** (`data-ready`): على الفارغة كان المؤشّر يقفز إلى اليسار */
+.vo-typebar:has([data-ready="yes"]) :is(textarea, input) { unicode-bidi: -webkit-plaintext; unicode-bidi: plaintext; }
 .vo-typebar textarea, .vo-typebar input {
   flex: 1; min-width: 0; border: 0; background: none; outline: none;
   resize: none; overflow-y: auto;

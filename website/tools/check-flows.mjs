@@ -410,6 +410,68 @@ for (const [w, h] of [[320, 640], [390, 844], [768, 1024]]) flow(`summary-bar-${
   t.ok('ومن غيّر بعد الاكتمال بقيت البطاقة وزرُّها', !(await done()).bar && await t.page.isVisible('#voSubmit'));
 });
 
+/* ---- مساحة الكتابة ---- */
+
+/* من كتب ثم محا ثم ضغط زرًّا بقي الحديث بمربّعٍ من ثلاثة أسطر */
+flow('input-collapses', async (t) => {
+  await t.ask.waitFor(); await t.page.fill('#voInput', 'سلام'); await t.page.fill('#voInput', '');
+  await t.pick('توصيل'); await t.asks('من أين'); await sleep(600);
+  const h = await t.page.$eval('#voInput', (e) => e.offsetHeight);
+  t.ok('يعود سطرًا واحدًا حين يبدأ الحديث', h <= 60, String(h));
+});
+
+/* الإنجليزيّة تبدأ من يسارها، والفارغةُ على اتّجاه الصفحة: مؤشّرُها من اليمين */
+flow('input-direction', async (t) => {
+  await t.ask.waitFor();
+  const own = () => t.page.$eval('#voInput', (e) => getComputedStyle(e).unicodeBidi.includes('plaintext'));
+  t.ok('الفارغةُ على اتّجاه الصفحة', !(await own()));
+  await t.page.fill('#voInput', 'Salmiya to Jabriya');
+  t.ok('وما كُتب على اتّجاه نصّه', await own());
+  await t.page.fill('#voInput', '');
+  t.ok('ويعود بالمحو', !(await own()));
+});
+
+/* على القصير كان زرّ الإرسال ينزل تحت الشاشة مع طول الكلام */
+for (const [w, h] of [[320, 568], [375, 548]]) flow(`input-send-visible-${w}`, { w, h }, async (t) => {
+  await t.ask.waitFor(); await t.page.focus('#voInput');
+  await t.page.fill('#voInput', 'أبغى توصيل من السالمية قطعة ١٠ شارع سالم المبارك بناية ٥ الدور الثالث إلى الجابرية قطعة ٣ شارع ١ منزل ٨ الساعة ٥ العصر ولا تنسون الكيس الثاني'); await sleep(500);
+  const at = await t.page.evaluate(() => ({ send: document.querySelector('.vo-typebar__send').getBoundingClientRect().bottom, h: innerHeight }));
+  t.ok('زرّ الإرسال على الشاشة', at.send <= at.h, JSON.stringify(at));
+});
+
+/* الخادم يردّ الرسالة فوق ١٠٠٠ محرف: كان إملاءٌ طويل يعلق فلا تنجح إعادة */
+flow('input-long-message', async (t) => {
+  let posted = null;
+  t.page.on('request', (r) => { if (r.url().endsWith('/api/public/order') && r.method() === 'POST') posted = r.postDataJSON(); });
+  await t.pick('توصيل'); await t.asks('من أين');
+  await t.say(`من السالمية ${'وعندي ملاحظه طويله '.repeat(70)} ثم آخر كلمة هنا`); await t.idle(); await sleep(900);
+  const said = await t.chat();
+  t.ok('لا خطأ يعلق', !said.includes('أطول من الحدّ') && !(await t.page.locator('[data-retry]').count()), said.slice(-200));
+  t.ok('وردٌّ واحد على رسالةٍ واحدة', !said.includes('ما عرفت هذه المنطقة') && said.split('إلى أين').length === 2, said.slice(-200));
+  await t.pick('حولي'); await t.pick('بيان'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.say('نورة'); await t.asks('هاتفك'); await t.say('99001122'); await t.ready();
+  await t.page.click('#voSubmit'); await t.page.waitForSelector('#voDone:not([hidden])');
+  t.ok('وصل الطلب ولم يضِع آخرُ الكلام', !!posted && posted.transcript.join(' ').includes('آخر كلمة هنا'));
+  t.ok('ولا سطرَ فوق حدّ الخادم', !!posted && posted.transcript.every((s) => s.length <= 1000));
+});
+
+/* وسطرُ «ملاحظات:» الطويل حدُّه في الخادم ٦٠٠: كان يردّ الطلب كلّه عند الإرسال */
+flow('input-long-note', async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('السالمية'); await t.asks('إلى أين');
+  await t.pick('حولي'); await t.pick('بيان'); await t.asks('متى'); await t.say(`ملاحظات: ${'الباب الخلفي '.repeat(60)}`); await t.idle();
+  await t.pick('الآن'); await t.asks('اسمك'); await t.say('نورة'); await t.asks('هاتفك'); await t.say('99001122'); await t.ready();
+  await t.page.click('#voSubmit');
+  const sent = await t.page.waitForSelector('#voDone:not([hidden])', { timeout: 6000 }).then(() => true, () => false);
+  t.ok('يصل الطلب', sent, sent ? '' : await t.chat());
+});
+
+/* وشكوى الجواب حدُّ سؤالها ٣٠٠: كانت «لم تصل» ولا تنجح إعادتها */
+flow('input-long-question', async (t) => {
+  await t.ask.waitFor(); await t.say(`كم السعر؟ ${'والله حبيت أسأل قبل لا أطلب '.repeat(14)}`); await t.idle();
+  await t.page.locator('.vo-nothelp').click(); await sleep(1500);
+  t.ok('تصل الشكوى', !(await t.chat()).includes('لم تصل شكواك'), await t.chat());
+});
+
 /* **إطارٌ ثابت**: لا فُرجة حول السطر تظهر منها الفقاعات، والترويسة لا تذهب وتعود */
 for (const [w, h] of [[390, 844], [320, 568], [820, 1180], [360, 420]]) flow(`frame-${w}`, { w, h }, async (t) => {
   const stays = h >= 600, seen = [];

@@ -705,6 +705,9 @@
     hold();
     hero.hidden = true;
     settle();
+    /* ارتفاعُ الافتتاح لا يصحب المربّعَ إلى الحديث: كان من كتب ثم محا يبقى
+       بمربّعٍ من ثلاثة أسطر */
+    if (input.value) grow(); else baseH();
     bubble('user', esc(label));
     renderCard();
     if (state.busy) return;             // جولةٌ قائمة: هي تسأل عمّا بقي
@@ -864,15 +867,23 @@
   /* يُرسَل ما ثبت من الحديث، وآخر ما قيل خامًا، والحقل المنتظَر. الخادم
      يقرأ المناطق بمواضعها من الحديث كلّه، ويجعل الأخيرة تعلو على ما سبقها،
      ويقرّر أهي سؤالٌ يُجاب أم كلامُ طلبٍ يُضمّ. */
+  /* **الخادم يردّ ما فوق ١٠٠٠ محرف في الجملة** (`api.js`)، فكان إملاءٌ طويل
+     يعلق و«أعد المحاولة» لا تنجح أبدًا. تُقسم عند المسافات: أوائلُها حديثٌ سابق
+     وآخرُها «آخرُ ما قيل»، فتبقى رسالةً واحدة بردٍّ واحد. */
+  const pieces = (s) => (s.match(/[\s\S]{1,1000}(?=\s|$)|[\s\S]{1,1000}/g) || [])
+    .map((x) => x.trim()).filter(Boolean);
+
   async function parseAll(latest = '') {
+    const head = pieces(latest), tail = head.pop() || '';
     const res = await fetch(`${API}/api/public/order/parse`, {
       method: 'POST',
       signal: limit(),
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        utterances: state.utterances,
-        latest,
-        pending: state.pendingField && state.pendingField !== 'time' ? state.pendingField : '',
+        utterances: state.utterances.concat(head),
+        latest: tail,
+        /* المقسومةُ وصفٌ حرٌّ لا جوابُ السؤال المعلّق */
+        pending: !head.length && state.pendingField && state.pendingField !== 'time' ? state.pendingField : '',
       }),
     });
     if (!res.ok) {
@@ -987,10 +998,12 @@
 
     /* ما قاله الزبون يُحفظ كما قاله — بعد أن تنجح الجولة لا قبلها، فسطرٌ
        سقطت شبكتُه يُعاد إرساله فلا يُسجَّل مرّتين. */
-    state.said.push(raw);
+    const lines = pieces(raw);
+    state.said.push(...lines);
 
     /* ما ضمّه الخادم إلى الطلب يُحفظ كما ضمّه. والسؤال لا يُحفظ أصلًا —
        وهذا هو الفرق بين وكيلٍ يجيب وآخر يبتلع كلَّ ما يُقال طلبًا. */
+    state.utterances.push(...lines.slice(0, -1));
     if (p.accepted) state.utterances.push(p.accepted);
 
     /* وبعد أن عُرف الوقت لا يُبدّله إلّا كلامٌ عن الوقت: «المحل يسكّر الساعة
@@ -1116,7 +1129,7 @@
           method: 'POST',
           signal: limit(),
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ question: asked, faq_id: a.id }),
+          body: JSON.stringify({ question: asked.slice(0, 300), faq_id: a.id }),
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
@@ -1197,7 +1210,7 @@
       dropoff_street: f.dropoff_street || '',
       cod_amount: f.cod_amount || 0,
       vehicle: f.vehicle || 'sedan', priority: f.priority || 'normal',
-      notes: f.notes || '',
+      notes: (f.notes || '').slice(0, 600),      // حدُّ الخادم، ونصُّها كاملٌ في الحديث
     };
     const what = JSON.stringify(fields);
     if (!attempt || attempt.what !== what) attempt = { what, key: newKey() };
@@ -1216,7 +1229,7 @@
              الموظّف قبل أن يتّصل، فلا يُسأل الزبون عمّا قاله.
              و`said` لا `utterances`: الثاني ما دخل الطلب، والأوّل ما قيل. */
           /* وما لم يُقرأ لانقطاعٍ قيل أيضًا: يصل بلفظه */
-          transcript: state.said.concat(state.unsent.map(([r]) => r)),
+          transcript: state.said.concat(state.unsent.flatMap(([r]) => pieces(r))),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -1556,6 +1569,10 @@
     input.style.height = Math.min(input.scrollHeight, cap) + 'px';
     publishHeight();
     markReady();
+    /* في الافتتاح الملتقطُ غيرُ ملتصق: إن طال حتى خرج زرُّ الإرسال مُرّر إليه */
+    if (document.activeElement === input && form.getBoundingClientRect().bottom > innerHeight) {
+      form.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
   }
   publishHeight();
   markReady();
