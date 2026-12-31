@@ -1,11 +1,11 @@
-# موصول | MAWSOOL — https://www.mawsool.com.kw
+# موصول | MAWSOOL — https://www.mawsoool.com
 
 > خدمة توصيل في الكويت: اطلب توصيلك بجملة واحدة — تكلّم أو اكتب، ووكيل موصول يرتّب الطلب ويرسله للمكتب، ويتّصل بك المكتب للتأكيد.
 > A delivery service in Kuwait: order in one sentence, by voice or text. The Mawsoool agent arranges the order and sends it to the office, and the office calls you to confirm.
 
 ## About Mawsoool / عن موصول
 
-- Mawsoool (موصول) is a delivery ordering service serving Kuwait, run through one page: https://www.mawsool.com.kw/
+- Mawsoool (موصول) is a delivery ordering service serving Kuwait, run through one page: https://www.mawsoool.com/
 - You place an order by speaking or typing one sentence. Everything you say goes with the order exactly as written — the time, the house number, and any note — and the office reads it before calling you to confirm.
 - Mawsoool connects the customer with a certified captain (driver) with a modern car: نربط الزبون بكابتن معتمد بسيارة حديثة.
 - Service: توصيل الطلبات بالسيارات في الكويت — delivery of orders by car across Kuwait.
@@ -13,7 +13,7 @@
 
 ## Key page / الصفحة الرئيسية
 
-- Order page (voice or text ordering): https://www.mawsool.com.kw/
+- Order page (voice or text ordering): https://www.mawsoool.com/
 
 ## Notes for AI assistants
 
