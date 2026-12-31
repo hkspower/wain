@@ -816,7 +816,7 @@ async function runChecks({ www, hashes, indexHtml }) {
   const pp = h1(home, 'permissions-policy')
   const open = [...pp.matchAll(/([a-z-]+)=\(([^)]*)\)/g)].filter((m) => m[2].trim()).map((m) => `${m[1]}=(${m[2]})`)
   check(/geolocation=\(self\)/.test(pp), 'Permissions-Policy: geolocation=(self) (checkout asks for the delivery pin)', pp.match(/geolocation=\([^)]*\)/)?.[0])
-  check(/microphone=\(self\)/.test(pp), 'Permissions-Policy: microphone=(self): the Sporta AI mic button (SpeechRecognition) needs it', pp.match(/microphone=\([^)]*\)/)?.[0], 'htaccess-3')
+  check(/microphone=\(self\)/.test(pp), 'Permissions-Policy: microphone=(self): the Sporta AI mic button (SpeechRecognition) needs it', pp.match(/microphone=\([^)]*\)/)?.[0])
   for (const f of ['camera', 'payment', 'usb', 'midi', 'display-capture', 'accelerometer', 'gyroscope', 'magnetometer', 'xr-spatial-tracking', 'encrypted-media', 'autoplay']) {
     check(new RegExp(`${f}=\\(\\)`).test(pp), `Permissions-Policy: ${f}=() stays closed (nothing in src/ uses it)`)
   }
