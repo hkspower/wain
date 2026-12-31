@@ -410,6 +410,39 @@ for (const [w, h] of [[320, 640], [390, 844], [768, 1024]]) flow(`summary-bar-${
   t.ok('ومن غيّر بعد الاكتمال بقيت البطاقة وزرُّها', !(await done()).bar && await t.page.isVisible('#voSubmit'));
 });
 
+/* **إطارٌ ثابت**: لا فُرجة حول السطر تظهر منها الفقاعات، والترويسة لا تذهب وتعود */
+for (const [w, h] of [[390, 844], [320, 568], [820, 1180], [360, 420]]) flow(`frame-${w}`, { w, h }, async (t) => {
+  const stays = h >= 600, seen = [];
+  const look = () => t.page.evaluate(() => {
+    const top = document.querySelector('.vo-top').getBoundingClientRect();
+    const card = document.querySelector('#voCard'), bar = card.classList.contains('is-bar') ? card.getBoundingClientRect() : null;
+    const end = bar ? bar.bottom : top.bottom, holes = [];
+    for (let y = 2; y < end - 1; y += 6) for (const x of [2, innerWidth / 2, innerWidth - 2]) {
+      const e = document.elementFromPoint(x, y);
+      if (!e?.closest('.vo-top, #voCard')) holes.push(`${Math.round(x)},${y}`);
+    }
+    return { top: Math.round(top.top), foot: Math.round(top.bottom), bar: bar && Math.round(bar.top), holes: holes.slice(0, 4), y: Math.round(scrollY) };
+  });
+  const step = async () => { await sleep(900); seen.push(await look()); };
+  await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('السالمية'); await t.asks('إلى أين'); await step();
+  await t.pick('الجهراء'); await t.page.waitForSelector('.vo-ask__back'); await step();
+  await t.pick('السالمي'); await t.asks('متى'); await step();
+  t.ok('لا فُرجة في أعلى الشاشة', seen.every((s) => s.holes.length === 0), JSON.stringify(seen.map((s) => s.holes)));
+  if (stays) {
+    t.ok('والترويسة ثابتة في كلّ سؤال', seen.every((s) => s.top === 0), JSON.stringify(seen));
+    t.ok('والسطرُ ملتصقٌ بها', seen.every((s) => Math.abs(s.bar - s.foot) <= 1), JSON.stringify(seen));
+  } else {
+    t.ok('وعلى القصيرة تمضي الترويسة ويبقى السطر', seen.some((s) => s.top < 0 && s.bar === 0), JSON.stringify(seen));
+  }
+  await t.pick('الآن'); await t.asks('اسمك'); await t.say('نورة'); await t.asks('هاتفك'); await t.say('99001122'); await t.ready();
+  await t.page.click('#voSubmit'); await t.page.waitForSelector('#voDone:not([hidden])'); await sleep(1500);
+  const d = await t.page.evaluate(() => {
+    const m = document.querySelector('.vo-done__mark').getBoundingClientRect(), top = document.querySelector('.vo-top');
+    return { mark: Math.round(m.top), under: getComputedStyle(top).position === 'sticky' ? Math.round(top.getBoundingClientRect().bottom) : 0 };
+  });
+  t.ok('والإيصال يبدأ تحت الترويسة لا خلفها', d.mark >= d.under, JSON.stringify(d));
+});
+
 /* وعلى الواسعة هي عمودٌ جانبيّ كما كانت */
 flow('summary-wide', { w: 1280, h: 800, touch: false }, async (t) => {
   await toTime(t);

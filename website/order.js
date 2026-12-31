@@ -223,7 +223,7 @@
     const was = held, el = target;
     held = target = null;
     if (el?.isConnected) {
-      const room = innerHeight - composer.offsetHeight - barHeight() - 24;
+      const room = innerHeight - topHeight() - composer.offsetHeight - barHeight() - 24;
       el.scrollIntoView({ block: el.offsetHeight > room ? 'start' : 'nearest', behavior: 'instant' });
     }
     /* وصل ردٌّ والانزلاق جارٍ: يُلغى قبل القياس، وإلّا قِيس الموضع بإزاحته.
@@ -379,6 +379,13 @@
       f.time ? `<span class="vo-card__when">${esc(VALUE.time(f))}</span>` : ''}`;
   }
   const barHeight = () => (card.classList.contains('is-bar') ? barBtn.offsetHeight : 0);
+  /* الترويسةُ ثابتةٌ على غير القصيرة (site.css): عليها يقف السطرُ تحتها وتُحسب
+     هوامش التمرير */
+  const topBar = document.querySelector('.vo-top');
+  const topHeight = () => (getComputedStyle(topBar).position === 'sticky' ? topBar.offsetHeight : 0);
+  const publishTop = () => document.documentElement.style.setProperty('--top-h', `${topHeight()}px`);
+  publishTop();
+  addEventListener('resize', publishTop);
   function openBar(on) {
     card.classList.toggle('is-open', on);
     barBtn.setAttribute('aria-expanded', String(on));
@@ -1273,7 +1280,8 @@
         e.target.textContent = 'انسخه من التحديد';
       }
     });
-    done.scrollIntoView({ block: 'center' });
+    /* إيصالٌ أطول من الشاشة يُبدأ من أوّله: توسيطُه يُخفي «وصل طلبك» تحت الترويسة */
+    done.scrollIntoView({ block: done.offsetHeight > innerHeight - topHeight() - 24 ? 'start' : 'center' });
     follow(order);
   }
 
