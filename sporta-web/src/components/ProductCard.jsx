@@ -242,7 +242,7 @@ export default function ProductCard({ product, priority = 0 }) {
         {/* NAME LINK 1231: on a phone and tablet the name's tap area is at least 44px tall (a one-line name was 28-32px). It is
             the link's own ::before, which extends the box without taking up room, so no card or placeholder changes height. From
             640px a mouse is precise, so the extension is off there. */}
-        <Link to={`/product/${product.slug}`} className="relative -my-1.5 py-1.5 transition before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] sm:before:hidden group-hover:text-accent">
+        <Link to={`/product/${product.slug}`} className="relative -my-1.5 py-1.5 transition before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 before:content-[''] sm:before:hidden group-hover:text-accent">
           {/* Up to two lines (three on a 320 px phone): a one-line clamp cut most names short on a phone ("Cagliari Calcio…"). A long unbroken word (a
               model code) breaks instead of running out of the card. */}
           <h3 className="line-clamp-2 @max-[9rem]:line-clamp-3 text-balance break-words text-sm font-semibold leading-[1.375] text-slate-900 [overflow-wrap:anywhere]">{product.name[lang]}</h3>
