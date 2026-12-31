@@ -47,7 +47,9 @@
    *
    * ويسري الترتيب على الإقرار والنواقص معًا: «تمام — الاستلام من حولي،
    * التسليم في الفحيحيل، الاسم نورة» تُقرأ كما وقع الكلام. */
-  const REQUIRED = ['pickup_area', 'dropoff_area', 'customer_name', 'customer_phone'];
+  /* ومعها **الوقت** بعد المكانين: ليس له حقلٌ في الخادم، فيُحفظ هنا ويصل إلى
+     المكتب سطرًا في الحديث. */
+  const STEPS = ['pickup_area', 'dropoff_area', 'time', 'customer_name', 'customer_phone'];
 
   /* السؤال بصيغةٍ يفهمها المستخرِج إذا أُجيب بمثلها — القالب جزء من العقد */
   const ASK = {
@@ -55,6 +57,7 @@
     customer_phone: 'ما رقم هاتفك؟ <b>قل مثلًا: رقمي ٩٩٠٠٠٠٠٠</b>',
     pickup_area: 'من أين نستلم؟ <b>قل مثلًا: الاستلام من السالمية قطعة ٤</b>',
     dropoff_area: 'إلى أين نوصّل؟ <b>قل مثلًا: التسليم في الجابرية قطعة ٧</b>',
+    time: 'متى تريد التوصيل؟',
   };
   /* ما يُقال إقرارًا بما فُهم — تسميةٌ قصيرة لكل حقل */
   const GOT = {
@@ -68,26 +71,38 @@
     customer_phone: (f) => `رقمك ⁦${arDigits(f.customer_phone)}⁩`,
     pickup_area: (f) => `الاستلام من ${f.pickup_area}${f.pickup_block ? ' قطعة ' + arDigits(f.pickup_block) : ''}`,
     dropoff_area: (f) => `التسليم في ${f.dropoff_area}${f.dropoff_block ? ' قطعة ' + arDigits(f.dropoff_block) : ''}`,
+    time: (f) => `الوقت ${f.time}`,
   };
   const arDigits = (n) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
   /* الافتتاح: يحيّي الوكيل أوّلًا ويعرض الخدمة بأزرار، قبل أن يُطلب شيء.
-     والكلام هنا وصفٌ لما يفعله الوكيل لا وعدٌ بوقتٍ أو سعر. */
-  const GREETING = 'أهلًا بك في موصول. أنا وكيل الطلبات، أرتّب توصيلك معك خطوةً بخطوة.<br>' +
-    'نربطك بكابتنٍ بسيارةٍ حديثة داخل الكويت، وموصول وسيطٌ بينكما.<br>' +
-    'اختر نوع الخدمة، أو اكتب طلبك مباشرةً.';
+     والكلام هنا وصفٌ لما يفعله الوكيل لا وعدٌ بوقتٍ أو سعر. وينتهي بالسؤال
+     الذي تجيبه الأزرار تحته — كان خمسة أسطرٍ والسؤال ضائعٌ في آخرها. */
+  const GREETING = 'أهلًا بك في موصول، نربطك بكابتنٍ بسيارةٍ حديثة داخل الكويت.<br>' +
+    '<b>ما الخدمة التي تريدها؟</b>';
   const SERVICES = ['توصيل', 'توصيل طلبات'];
-  const TIMES = ['الآن', 'صباحًا', 'ظهرًا', 'عصرًا', 'مساءً', 'أي وقت'];
-  /* الجملة التي تُرسل للخادم حين يُختار الحيّ بالزرّ: هي نفسها ما يكتبه الزبون،
-     فيمرّ على المستخرِج نفسه ولا يُقرّ الخادم ما لا يفهمه. (إضافة اسم المحافظة
-     إليها قِيست فأضافت محافظةً منطقةً ثانية حين يكون اسمها اسم حيّ.) */
-  const AREA_PHRASE = {
-    pickup_area: (a) => `الاستلام من ${a}`,
-    dropoff_area: (a) => `التسليم في ${a}`,
+
+  /* المكانان يُسأل عنهما بالأزرار: المحافظة ثم المنطقة. و`say` ما يُرسل حين
+     تُختار المنطقة — هو نفسه ما يكتبه الزبون، فيمرّ على المستخرِج نفسه. */
+  const PLACE = {
+    pickup_area: { ask: 'من أين نستلم؟', say: (a) => `الاستلام من ${a}` },
+    dropoff_area: { ask: 'إلى أين نوصّل؟', say: (a) => `التسليم في ${a}` },
   };
   /* المحافظات والمناطق من الخادم (`/api/public/areas`) لا من نسخةٍ في الصفحة.
-     فإن تعذّر تحميلها يُسأل الزبون نصًّا كما كان. */
-  let GOVS = null;
+     فإن تعذّر تحميلها يُسأل الزبون نصًّا كما كان. و`SAY` ما يُرسل عن الاسم
+     الملتبس بدل اسمه («السالمي» ← «السالمي الجهراء»). */
+  let GOVS = null, SAY = {};
+
+  /* ما يُكتب نائبًا في المساحة وهي تنتظر جوابًا بعينه. وتبقى فارغةً في
+     الافتتاح: الصفحة هناك كلمةٌ واحدة. */
+  const PLACEHOLDER = {
+    pickup_area: 'أو اكتب المنطقة',
+    dropoff_area: 'أو اكتب المنطقة',
+    time: 'أو اكتب وقتًا آخر',
+    customer_name: 'اسمك',
+    customer_phone: 'رقم هاتفك',
+    done: 'أضف أيّ تنبيه',
+  };
 
   /* حين لا يصل من الدورة شيء: يُقال ذلك صراحةً ومعه المثال — لا يُعاد
      السؤال بنصّه. الزبون الذي يرى سؤاله نفسه خمس مرّات يظنّ الآلة معطوبة،
@@ -97,7 +112,10 @@
     customer_phone: 'ما وصلني رقم هاتف. اكتبه بأرقامه: <b>٩٩٠٠٠٠٠٠</b>',
     pickup_area: 'ما وصلتني منطقة استلام. اكتبها هكذا: <b>من السالمية قطعة ٤</b>',
     dropoff_area: 'ما وصلتني منطقة تسليم. اكتبها هكذا: <b>إلى الجابرية قطعة ٧</b>',
+    time: 'ما وصلني الوقت. اختره، أو اكتبه هكذا: <b>الساعة ٥ العصر</b>',
   };
+  /* والمكان حين تكون أزراره حاضرة: يُدلّ عليها لا على صيغةٍ تُكتب */
+  const MISSED_PLACE = 'ما عرفت هذه المنطقة. اخترها من القائمة:';
 
   /* الصيغة المختصرة حين يُعاد السؤال نفسه بعد جواب عن سؤال الزبون */
   const ASK_SHORT = {
@@ -105,6 +123,7 @@
     customer_phone: 'ولنكمل: ما رقم هاتفك؟',
     pickup_area: 'ولنكمل: من أين نستلم؟',
     dropoff_area: 'ولنكمل: إلى أين نوصّل؟',
+    time: 'ولنكمل: متى تريد التوصيل؟',
   };
   /* الجواب القصير يُغلَّف بعنوان الحقل المنتظَر («السالمية» ← «الاستلام من
      السالمية»)، والتغليف **في الخادم** لا هنا: هو قرارٌ يسبق القراءة، ولو
@@ -128,24 +147,48 @@
     busy: false,        // جولةٌ قائمة: ما يُكتب بعدها ينتظر دورَه
     queue: [],          // ما قيل والجولة قائمة
     service: '',        // نوع الخدمة كما اختاره الزبون بالزرّ
-    time: '',           // وقت التوصيل كما اختاره بالزرّ
-    areaGov: {},        // المحافظة المختارة لكل طرف، لتُعرض مناطقها
-    chipAsked: {},      // أزرار الحيّ معروضةٌ وفي انتظار ضغطةٍ لكل طرف
-    areaTry: {},        // كم مرّةً اختير حيٌّ بالزرّ لكل طرف — فإن لم يُفهم سُئل نصًّا
-    timeAsked: false,   // أزرار الوقت معروضة وفي انتظار ضغطة
+    time: '',           // وقت التوصيل: اختاره بالزرّ أو كتبه
+    typeIt: {},         // مكانٌ اختير بالزرّ فلم يُفهم: يُسأل عنه نصًّا
   };
 
   /* ------------------------------ العرض ------------------------------ */
 
-  function bubble(kind, html) {
+  /* `extra` عنصرٌ يُلحق بالفقاعة **قبل** أن يُمرَّر إليها. كانت الأزرار تُلحق
+     بعد التمرير، فيُمرَّر إلى سطر السؤال وحده وتنزل أزراره خلف الملتقط: قِيس
+     على ٣٩٠px فكان الظاهر منها **صفرًا** من واحدٍ وثلاثين. */
+  function bubble(kind, html, extra = null, still = false) {
     chat.hidden = false;
     const div = document.createElement('div');
     div.className = `vo-msg vo-msg--${kind}`;
     div.innerHTML = html;
+    if (extra) div.append(extra);
     chat.append(div);
-    div.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (!still) reveal(div);
     return div;
   }
+
+  /* ما يسعه ما فوق الملتقط يُؤتى به كاملًا، وما يطول عنه يُبدأ من أوّله:
+     السؤال قبل أزراره. */
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  function reveal(el) {
+    requestAnimationFrame(() => {
+      if (!el.isConnected) return;
+      const room = innerHeight - composer.offsetHeight - 24;
+      el.scrollIntoView({
+        block: el.offsetHeight > room ? 'start' : 'nearest',
+        behavior: calm.matches ? 'auto' : 'smooth',
+      });
+    });
+  }
+
+  /* النصّ النائب يتبع السؤال، والتركيز معه على جهازٍ له لوحة مفاتيح. وعلى
+     اللمس لا يُركَّز: لوحةٌ تقفز في وجه الزبون تغطّي ما سُئل عنه. */
+  const desk = matchMedia('(hover: hover) and (pointer: fine)');
+  function expect(field, focus = false) {
+    input.placeholder = PLACEHOLDER[field] || '';
+    if (focus && desk.matches) input.focus({ preventScroll: true });
+  }
+
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* لماذا لا تُؤخذ النواقص من `missing` كما تأتي؟
@@ -159,37 +202,73 @@
     customer_phone: 'لم يُذكر رقم هاتف كويتي واضح',
     pickup_area: 'لم تُذكر منطقة الاستلام بين مناطق الكويت',
     dropoff_area: 'لم تُذكر منطقة التسليم بين مناطق الكويت',
+    time: 'لم يُذكر وقت التوصيل',
   };
+  /** ما عُرف حتى الآن: حقولُ الخادم، ومعها الوقت المحفوظ هنا */
+  const facts = () => ({ ...((state.parsed && state.parsed.fields) || {}), time: state.time });
+
   function gaps() {
     const p = state.parsed || {};
-    const f = p.fields || {};
+    const f = facts();
     const said = p.missing || [];
-    return REQUIRED.filter((k) => !f[k])
+    return STEPS.filter((k) => !f[k])
       .map((k) => said.find((m) => m.field === k) || { field: k, why: WHY[k] });
   }
 
-  function renderCard() {
-    const p = state.parsed;
-    /* الخدمة والوقت يُختاران بالزرّ فلا يصلان من الخادم: يُعرضان هنا مع ما فُهم */
-    const chosen = [state.service && `نوع الخدمة: ${state.service}`, state.time && `الوقت: ${state.time}`]
-      .filter(Boolean);
-    if (!p && !chosen.length) { card.hidden = true; return; }
-    const missingReq = gaps();
-    const needTime = needsTime();
-    const heard = [...chosen, ...((p && p.heard) || [])];
-    if (!heard.length && !missingReq.length && !needTime) { card.hidden = true; return; }
-    card.hidden = false;
-    const missing = needTime ? [...missingReq, { why: 'لم يُختر وقت التوصيل' }] : missingReq;
-    heardEl.innerHTML = heard.map((h) => `<li>${esc(h)}</li>`).join('');
-    missingEl.innerHTML = missing.map((m) => `<li>${esc(m.why)}</li>`).join('');
-    submitBtn.hidden = missing.length !== 0;
-    noteEl.hidden = submitBtn.hidden;
+  /**
+   * البطاقة **رحلةٌ لا قائمة**: من أين، إلى أين، ثم ما يخصّها.
+   *
+   * كانت تسرد ما وصل بترتيب المستخرِج (الاسم قبل المكان)، وتفتتح بأربع
+   * شكاوى برتقاليّة عمّا لم يُسأل عنه الزبون بعد. فصار النقص سطرًا هادئًا
+   * يقول ما بقي، وصار لكلّ سطرٍ **«تغيير»**: التصحيح كان ممكنًا لمن يعرف أن
+   * يكتبه، ولا شيء في الصفحة يقول إنّه ممكن.
+   */
+  const LABEL = {
+    pickup_area: 'الاستلام', dropoff_area: 'التسليم', time: 'الوقت',
+    service: 'الخدمة', customer_name: 'الاسم', customer_phone: 'الهاتف',
+  };
+  const VALUE = {
+    pickup_area: (f) => f.pickup_area + (f.pickup_block ? `، قطعة ${arDigits(f.pickup_block)}` : ''),
+    dropoff_area: (f) => f.dropoff_area + (f.dropoff_block ? `، قطعة ${arDigits(f.dropoff_block)}` : ''),
+    time: (f) => f.time,
+    service: () => state.service,
+    customer_name: (f) => f.customer_name,
+    /* معزولٌ كما في `GOT`، وإلّا وقعت «+» في غير طرفها */
+    customer_phone: (f) => `\u2066${arDigits(f.customer_phone)}\u2069`,
+  };
+
+  function row(key, f) {
+    const has = key === 'service' ? state.service : f[key];
+    const stop = !!PLACE[key];
+    if (!has && !stop && key !== 'service') return '';
+    const value = has ? VALUE[key](f) : (stop ? 'لم يُحدَّد بعد' : 'لم تُختر');
+    /* المكان الفارغ لا زرّ له: الوكيل يسأل عنه في موضعه من الحديث */
+    const act = has ? 'تغيير' : (stop ? '' : 'اختيار');
+    return `<li class="${stop ? 'is-stop' : ''}${has ? '' : ' is-empty'}">
+      <span class="vo-card__label">${LABEL[key]}</span>
+      <span class="vo-card__value">${esc(value)}</span>
+      ${act && `<button type="button" class="vo-card__edit" data-edit="${key}"
+        aria-label="${act} ${LABEL[key]}">${act}</button>`}</li>`;
   }
 
-  /* الوقت يُسأل بعد المنطقتين: لا يُطلب إلا حين يكون الطلب قد تحدّد مكانه */
-  function needsTime() {
-    const f = (state.parsed && state.parsed.fields) || {};
-    return !!(f.pickup_area && f.dropoff_area) && !state.time;
+  function renderCard() {
+    const p = state.parsed, f = facts();
+    /* لا بطاقة حتى يُعرف شيءٌ من الطلب: قبلها ليس فيها إلّا ما ينقصها */
+    if (!STEPS.some((k) => f[k])) { card.hidden = true; return; }
+    card.hidden = false;
+    /* وما فهمه الخادم ممّا لا سطر له (مبلغ، ملاحظة، شارع…) يُعرض كما قاله */
+    const known = Object.values(LABEL);
+    const more = ((p && p.heard) || []).map((h) => h.split(/:\s*(.*)/s))
+      .filter(([label]) => !known.includes(label))
+      .map(([label, value]) => `<li><span class="vo-card__label">${esc(label)}</span>
+        <span class="vo-card__value">${esc(value || '')}</span></li>`);
+    heardEl.innerHTML = ['pickup_area', 'dropoff_area', 'time', 'service', 'customer_name', 'customer_phone']
+      .map((k) => row(k, f)).concat(more).join('');
+    const left = gaps().map((m) => LABEL[m.field]);
+    missingEl.textContent = left.length ? `بقي: ${left.join('، ')}` : '';
+    missingEl.hidden = !left.length;
+    submitBtn.hidden = left.length !== 0;
+    noteEl.hidden = submitBtn.hidden;
   }
 
   /**
@@ -203,8 +282,8 @@
    * ويُقال ما جدّ في هذه الدورة وحدها لا ما امتلأ من قبل: تكرارُ المعروف
    * ثرثرة، والجديدُ وحده خبر.
    */
-  function acknowledge() {
-    const f = (state.parsed && state.parsed.fields) || {};
+  function acknowledge(quiet = '') {
+    const f = facts();
     /* الجديد **والمصحَّح** كلاهما خبر. كان يُقارَن الحضورُ وحده (فارغ ←
        ممتلئ)، فمن قال «لا، اسمي فهد» بعد «بدر» رأى الوكيل يمضي إلى
        «اكتمل الطلب» ولا يذكر التصحيح بكلمة. والتصحيح أولى بالإقرار من
@@ -214,45 +293,39 @@
        من قال «السالمية» ثمّ «السالمية قطعة ٤» أضاف شيئًا يستحقّ أن يُقال،
        واسم المنطقة لم يتغيّر. */
     const line = (k) => (f[k] ? GOT[k](f) : null);
-    const gained = REQUIRED.filter((k) => f[k] && line(k) !== state.values[k]);
-    for (const k of REQUIRED) state.values[k] = line(k);
+    const gained = STEPS.filter((k) => f[k] && line(k) !== state.values[k]);
+    for (const k of STEPS) state.values[k] = line(k);
     if (!gained.length) return false;
-    bubble('agent', 'تمام — ' + esc(gained.map((k) => GOT[k](f)).join('، ')) + '.');
+    /* `quiet` ما اختاره بالزرّ ففُهم كما هو: فقاعتُه تقوله، وإعادته بعدها
+       بلفظها ثرثرة. والإقرار لما كُتب وقيل، ففيه يقع الخطأ. */
+    const news = gained.filter((k) => k !== quiet);
+    if (news.length) bubble('agent', 'تمام — ' + esc(news.map((k) => GOT[k](f)).join('، ')) + '.');
     return true;
   }
 
   function nextQuestion(gained) {
+    settle();
     const missingReq = gaps();
-    /* بعد المنطقتين يأتي الوقت بالأزرار، قبل الاسم والرقم — كما يُرتَّب الطلب على الهاتف */
-    if (needsTime()) {
-      state.pendingField = null;
-      if (state.timeAsked) bubble('agent', 'اختر وقت التوصيل من الأزرار أعلاه.');
-      else askTime();
-      return;
-    }
     if (!missingReq.length) {
       state.pendingField = null;
       bubble('agent', 'اكتمل الطلب. راجع الملخّص ثم اضغط <b>«أرسل الطلب إلى موصول»</b>.');
+      expect('done');
       /* ويُؤتى بالزرّ إلى العين. الملتقط ملتصقٌ بأسفل الشاشة، وقياسٌ على
          ٣٢٠px وجد الزرّ خلفه تمامًا (٩١٧–٩٧٢ تحت ملتقطٍ يبدأ عند ٨٨٧):
          يقول الوكيل «اضغط أرسل» والزرّ غير مرئيّ ولا مضغوط، ولا يعرف
          الزبون أنّ عليه أن يمرّر. و‎scroll-margin يوقفه فوق الملتقط. */
       /* قفزةٌ لا انزلاق: الانزلاق يُبقي الزرّ يتحرّك تحت الإصبع لحظةً بعد
          أن صار مرئيًّا، فتقع الضغطة على ما تحته. */
-      requestAnimationFrame(() => submitBtn.scrollIntoView({ block: 'end' }));
+      requestAnimationFrame(() => submitBtn.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
       return;
     }
     /* سؤالٌ معه اقتراح «هل تقصد؟» يتقدّم: جوابه ضغطة زرّ، وتركُه معلّقًا
        يجعل الزبون يجيب عن غيره والخطأ باقٍ. */
     const m = missingReq.find((x) => x.hint || x.choices) || missingReq[0];
-    /* المنطقة تُسأل بالأزرار: المحافظة ثم الحيّ. ومن اختار حيًّا بالزرّ فلم يُفهم
-       يُسأل نصًّا بعدها — وإلّا دار السؤال على نفسه بأزرارٍ لا تنفع. */
-    const areaField = m.field === 'pickup_area' || m.field === 'dropoff_area';
-    if (areaField && !m.hint && !m.choices && GOVS && !state.areaTry[m.field] && !state.chipAsked[m.field]) {
-      state.pendingField = m.field;
-      askArea(m.field);
-      return;
-    }
+    /* المكان والوقت يُسألان بالأزرار. ومن اختار منطقةً بالزرّ فلم تُفهم يُسأل
+       عنها نصًّا بعدها — وإلّا دار السؤال على نفسه بأزرارٍ لا تنفع. */
+    const byButtons = !m.hint && !m.choices
+      && (m.field === 'time' || (PLACE[m.field] && GOVS && !state.typeIt[m.field]));
     /* سؤالٌ يتكرّر حرفيًّا يُختصر. الزبون الذي يسأل سؤالين قبل أن يُملي
        طلبه كان يرى «ما اسمك؟ قل مثلًا: اسمي نورة» مرّتين بنصّها — والتكرار
        الحرفيّ يقرأ كعطب لا كإلحاح. والنواقص باقية في البطاقة على أي حال. */
@@ -265,13 +338,13 @@
     state.stuck = again && !gained && !asked ? (state.stuck || 1) + 1 : 1;
     state.pendingField = m.field;
     /* ثلاث حالات لا واحدة: سؤالٌ أوّل، وسؤالٌ يُعاد وقد وصل شيءٌ غيره
-       (فيُختصر)، وسؤالٌ يُعاد ولم يصل شيء (فيُقال إنّه لم يصل). */
-    let html = ASK[m.field] || esc(m.why);
-    /* و«ما وصلني اسم» لا تُقال لمن سأل سؤالًا: هو لم يحاول أن يجيب، فاتّهامه
+       (فيُختصر)، وسؤالٌ يُعاد ولم يصل شيء (فيُقال إنّه لم يصل).
+       و«ما وصلني اسم» لا تُقال لمن سأل سؤالًا: هو لم يحاول أن يجيب، فاتّهامه
        بأنّه أجاب بما لا يُفهم عتبٌ في غير موضعه. تُختصر له وحدها. */
-    const wasAsking = !!(state.parsed && (state.parsed.answer || state.parsed.unanswered));
-    if (again && !gained && !wasAsking) html = MISSED[m.field] || ASK_SHORT[m.field] || html;
-    else if (again) html = ASK_SHORT[m.field] || html;
+    let html = (byButtons && PLACE[m.field] ? PLACE[m.field].ask : ASK[m.field]) || esc(m.why);
+    if (again && !gained && !asked) {
+      html = (byButtons && PLACE[m.field] ? MISSED_PLACE : MISSED[m.field]) || ASK_SHORT[m.field] || html;
+    } else if (again) html = ASK_SHORT[m.field] || html;
 
     /* **ومن عَلِق مرّتين لا يُترك في الحلقة.**
        قِيس حوارٌ أجاب فيه الزبون بما لا يُفهم مرّتين، فقيل له «ما وصلني
@@ -283,6 +356,8 @@
     if (state.stuck >= 3 && !m.hint && !m.choices) {
       html += `<br><span class="vo-msg__aside">وإن تعذّر: راسلنا على ${WA_LINK} ونكمل معك.</span>`;
     }
+    if (byButtons) { (m.field === 'time' ? askTime : askPlace)(html, m.field); return; }
+
     /* «هل تقصد…؟» يأتي من الخادم اقتراحًا لا قيمةً — زرٌّ يقبله الزبون */
     if (m.hint) {
       html = `${esc(m.why)}<br><button type="button" class="vo-hintbtn"
@@ -299,82 +374,253 @@
           data-from="${esc(m.choiceFrom || '')}">${esc(c)}</button>`).join(' ');
     }
     const b = bubble('agent', html);
-    for (const btn of b.querySelectorAll('.vo-hintbtn')) {
-      btn.addEventListener('click', () => applyHint(btn.dataset.from, btn.dataset.hint));
+    const hints = b.querySelectorAll('.vo-hintbtn');
+    for (const btn of hints) {
+      btn.addEventListener('click', () => {
+        if (state.busy) return;
+        for (const h of hints) h.remove();   // الاختيار مرّةٌ واحدة
+        bubble('user', `نعم، أقصد ${esc(btn.dataset.hint)}`);
+        applyHint(btn.dataset.from, btn.dataset.hint);
+      });
     }
+    expect(m.field, !hints.length);
   }
 
   /* --------------------------- الاختيار بالأزرار --------------------------- */
 
-  /* أزرارٌ داخل فقاعة الوكيل. بعد أوّل ضغطةٍ تتعطّل كلّها: الاختيار مرّةٌ واحدة،
-     فلا يُضغط غيره والطلب قد ذهب في اتّجاه. */
-  function choiceButtons(labels, onPick) {
+  /**
+   * **سؤالٌ واحد مفتوحٌ بأزراره في كلّ حين.**
+   *
+   * كانت أزرار كلّ سؤالٍ تبقى بعد جوابه معطّلةً في الحديث: واحدٌ وثلاثون
+   * للاستلام ومثلها للتسليم، فبلغ طلبٌ واحد ٣٤٦٠ بكسلًا على شاشةٍ طولها ٨٤٤.
+   * فيُرفع ما أُجيب، ويبقى السؤال وجوابُه — كما يُقرأ أيّ حديث.
+   */
+  let open = null;   // { kind, field, wrap, bubble }
+
+  function openAsk(html, { kind, field = null, still = false }, paint) {
+    settle();
     const wrap = document.createElement('div');
-    wrap.className = 'vo-choices';
-    for (const label of labels) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'vo-choice';
-      btn.textContent = label;
-      btn.addEventListener('click', () => {
-        for (const other of wrap.querySelectorAll('button')) other.disabled = true;
-        btn.setAttribute('aria-pressed', 'true');
-        onPick(label);
-      });
-      wrap.append(btn);
+    wrap.className = 'vo-ask';
+    wrap.setAttribute('role', 'group');
+    /* السؤال يُقرأ عند ظهوره، والأزرار لا: منطقةٌ حيّة تقرأ على قارئ الشاشة
+       واحدًا وثلاثين اسمًا دفعةً قبل أن يختار. يصل إليها بالتنقّل. */
+    wrap.setAttribute('aria-live', 'off');
+    wrap.setAttribute('aria-label', LABEL[field || kind]);
+    open = { kind, field, wrap, bubble: null };
+    paint();
+    open.bubble = bubble('agent', html, wrap, still);
+    open.bubble.classList.add('vo-msg--ask');
+    expect(field);
+    /* من يختار بلوحة المفاتيح تُرفع الأزرار من تحته، فيُحمل تركيزه إلى
+       السؤال التالي بدل أن يعود إلى أوّل الصفحة. */
+    if (lostFocus && document.activeElement === document.body) {
+      wrap.querySelector('button').focus({ preventScroll: true });
     }
-    return wrap;
+    lostFocus = false;
   }
 
-  function greet() {
-    bubble('agent', GREETING).append(choiceButtons(SERVICES, pickService));
+  /** يُغلق السؤال المفتوح: تذهب أزراره ويبقى نصّه */
+  function settle() {
+    if (!open) return;
+    lostFocus = keys && open.wrap.contains(document.activeElement);
+    open.wrap.remove();
+    open.bubble.classList.remove('vo-msg--ask');
+    open = null;
+    expect(null);
   }
 
-  function pickService(label) {
+  /* آخرُ ما استعمله الزبون: لوحة المفاتيح أم اللمس والفأرة */
+  let keys = false, lostFocus = false;
+  addEventListener('keydown', () => { keys = true; }, true);
+  addEventListener('pointerdown', () => { keys = false; }, true);
+
+  /** يملأ لوح الأزرار: سطرُ رجوعٍ وعنوانٌ إن وُجدا، ثم الخيارات */
+  function fill({ back = null, title = '', options, cols = 3, pick }) {
+    const parts = [];
+    const make = (cls, text, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = cls; b.textContent = text;
+      b.addEventListener('click', fn);
+      return b;
+    };
+    if (back || title) {
+      const head = document.createElement('div');
+      head.className = 'vo-ask__head';
+      if (back) head.append(make('vo-ask__back', back.label, back.go));
+      if (title) {
+        const s = document.createElement('span');
+        s.textContent = title;
+        head.append(s);
+      }
+      parts.push(head);
+    }
+    const grid = document.createElement('div');
+    grid.className = 'vo-ask__grid';
+    grid.dataset.cols = cols;
+    for (const o of options) grid.append(make('vo-choice', o, () => { if (!state.sending) pick(o); }));
+    parts.push(grid);
+    const held = open.wrap.contains(document.activeElement);
+    open.wrap.replaceChildren(...parts);
+    if (held && keys) grid.firstChild.focus({ preventScroll: true });
+    if (open.bubble) reveal(open.bubble);
+  }
+
+  /* نوع الخدمة والوقت لا حقل لهما في الخادم: سطرٌ في الحديث يقرؤه المكتب.
+     ومن غيّرهما يُبدَّل سطرُه في موضعه، فلا يقرأ الموظّف وقتين ويحار. */
+  function record(label, value) {
+    const line = `${label}: ${value}`;
+    const at = state.said.findIndex((s) => s.startsWith(`${label}: `));
+    if (at < 0) state.said.push(line); else state.said[at] = line;
+  }
+
+  function askService(html, still = false) {
+    openAsk(html, { kind: 'service', still }, () => fill({ options: SERVICES, cols: 2, pick: pickService }));
+  }
+
+  async function pickService(label) {
     state.service = label;
-    state.said.push(`نوع الخدمة: ${label}`);
+    record('نوع الخدمة', label);
     hero.hidden = true;
+    settle();
     bubble('user', esc(label));
     renderCard();
-    nextQuestion(false);
+    if (state.busy) return;             // جولةٌ قائمة: هي تسأل عمّا بقي
+    /* الضغطة قد تسبق قائمة المناطق على شبكةٍ بطيئة. يُنتظر قليلًا بنقاطٍ
+       ظاهرة، فإن طال سُئل نصًّا. */
+    if (!GOVS) {
+      showWaiting();
+      await Promise.race([areasReady, new Promise((r) => { setTimeout(r, 3000); })]);
+      hideWaiting();
+      if (state.busy || open) return;   // كتب شيئًا في أثنائها فتولّته جولتُه
+    }
+    nextQuestion(true);
   }
 
-  /* المحافظة ثم الحيّ، كلاهما بزرّ. والحيّ يُرسل جملةً كما يكتبها الزبون،
-     فيمرّ على المستخرِج نفسه. */
-  function askArea(field) {
-    const gov = state.areaGov[field];
-    if (gov) { askAreaIn(field, gov); return; }
-    state.chipAsked[field] = true;
-    const q = field === 'pickup_area' ? 'من أي محافظة نستلم؟' : 'إلى أي محافظة نوصّل؟';
-    bubble('agent', q).append(choiceButtons(GOVS.map((g) => g.name), (name) => {
-      state.areaGov[field] = name;
-      bubble('user', esc(name));
-      askAreaIn(field, name);
-    }));
+  /* ------------------------------- المكان ------------------------------- */
+
+  function askPlace(html, field) {
+    openAsk(html, { kind: 'place', field }, paintGovs);
+  }
+  function paintGovs() {
+    open.gov = null; open.found = false;
+    fill({ options: GOVS.map((g) => g.name), pick: paintAreas });
+  }
+  /* المحافظة تُفتح في موضعها عن مناطقها، ومعها رجوع: من ضغط غير محافظته
+     كان لا يجد إلى غيرها سبيلًا. */
+  function paintAreas(gov) {
+    open.gov = gov; open.found = false;
+    fill({
+      back: { label: 'المحافظات', go: paintGovs },
+      title: `مناطق ${gov}`,
+      options: GOVS.find((g) => g.name === gov).areas,
+      cols: 'many', pick: pickArea,
+    });
+  }
+  function pickArea(area) {
+    const { field } = open;
+    settle();
+    input.value = ''; baseH();
+    turn(PLACE[field].say(SAY[area] || area), { field, area });
   }
 
-  function askAreaIn(field, gov) {
-    state.chipAsked[field] = true;
-    const areas = GOVS.find((g) => g.name === gov).areas;
-    const q = field === 'pickup_area' ? `ومن أي منطقة في ${gov}؟` : `وإلى أي منطقة في ${gov}؟`;
-    bubble('agent', q).append(choiceButtons(areas, (area) => {
-      state.chipAsked[field] = false;
-      state.areaTry[field] = (state.areaTry[field] || 0) + 1;
-      turn(AREA_PHRASE[field](area));
-    }));
+  /* **الكتابة تُضيّق القائمة وهي تُكتب.** من يعرف منطقته يكتب حرفين أو ثلاثة
+     فتظهر، من أيّ محافظةٍ كانت، بلا أن يفتّش في ستّ محافظات. وما لا يطابق
+     شيئًا يُبقي القائمة كما كانت: قد يكون سؤالًا يُرسل. */
+  const plain = (s) => s.normalize('NFKD').replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim();
+  const bare = (s) => plain(s).replace(/\s+/g, '');
+  function narrow() {
+    if (!open || open.kind !== 'place') return;
+    const q = bare(plain(input.value).replace(/^(الاستلام من|التسليم في|من|الي|في)\s+/, ''));
+    const core = (s) => bare(s).replace(/^ال/, '');
+    const at = (n) => core(n).indexOf(core(q));
+    const found = core(q).length < 2 ? [] : GOVS.flatMap((g) => g.areas)
+      .filter((n) => bare(n).includes(q))
+      .sort((a, b) => (at(a) !== 0) - (at(b) !== 0)).slice(0, 9);
+    if (found.length) {
+      open.found = true;
+      const { gov } = open;
+      fill({ title: 'هل تقصد؟', options: found, pick: pickArea });
+      open.gov = gov;
+    } else if (open.found) {
+      if (open.gov) paintAreas(open.gov); else paintGovs();
+    }
   }
 
-  function askTime() {
-    state.timeAsked = true;
-    state.pendingField = null;
-    bubble('agent', 'متى تريد التوصيل؟').append(choiceButtons(TIMES, (t) => {
-      state.timeAsked = false;
-      state.time = t;
-      state.said.push(`الوقت: ${t}`);
-      bubble('user', esc(t));
-      renderCard();
-      nextQuestion(false);
-    }));
+  /* -------------------------------- الوقت -------------------------------- */
+
+  /* الساعة بتوقيت الكويت لا بتوقيت الجهاز: من يطلب لأهله وهو مسافر يقصد
+     ساعة الكويت. ولا توقيت صيفيّ فيها، فالفرق ثابت. */
+  const kuwait = (days = 0) => new Date(Date.now() + 3 * 3600e3 + days * 86400e3);
+  const dayName = (days) => new Intl.DateTimeFormat('ar-KW-u-ca-gregory-nu-arab',
+    { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+    .format(kuwait(days)).replace(/،/g, '');
+  const hourName = (h) => `${arDigits(h % 12 || 12)} ${
+    h < 12 ? 'صباحًا' : h < 15 ? 'ظهرًا' : h < 18 ? 'عصرًا' : 'مساءً'}`;
+  /* من السادسة صباحًا إلى الحادية عشرة ليلًا. وليست ساعات عملٍ تُوعد: ما
+     عداها يُكتب، والمكتب يؤكّد في كلّ حال. */
+  const FIRST = 6, LAST = 23;
+
+  function askTime(html) {
+    openAsk(html, { kind: 'time', field: 'time' }, paintDays);
+  }
+  function paintDays() {
+    const today = kuwait().getUTCHours() < LAST;
+    fill({
+      options: ['الآن', ...(today ? ['اليوم'] : []), 'غدًا', 'أيّ وقت'], cols: 2,
+      pick: (o) => (o === 'اليوم' || o === 'غدًا' ? paintHours(o) : pickTime(o)),
+    });
+  }
+  function paintHours(day) {
+    const days = day === 'غدًا' ? 1 : 0;
+    const from = days ? FIRST : Math.max(FIRST, kuwait().getUTCHours() + 1);
+    const hours = [];
+    for (let h = from; h <= LAST; h++) hours.push(hourName(h));
+    /* اسمُ اليوم وتاريخُه مع «غدًا»: المكتب قد يقرأ الطلب بعد منتصف الليل */
+    const full = `${day} ${dayName(days)}`;
+    fill({
+      back: { label: 'الأيّام', go: paintDays },
+      title: full,
+      options: ['أيّ وقت', ...hours], cols: 'many',
+      pick: (h) => pickTime(`${full}، ${h}`),
+    });
+  }
+  function setTime(t) { state.time = t; record('الوقت', t); }
+  function pickTime(t) {
+    settle();
+    setTime(t);
+    state.values.time = GOT.time({ time: t });   // فقاعتُه تقوله، فلا يُعاد إقرارًا
+    bubble('user', esc(t));
+    renderCard();
+    if (!state.busy) nextQuestion(true);
+  }
+
+  /* والوقت المكتوب يُقبل كما كُتب. كان يُقال لمن كتب «الساعة ٥ العصر» «اختر
+     من الأزرار أعلاه» — وقد أجاب. ويُطلب أن يُشبه وقتًا، وإلّا صارت «طيّب»
+     موعدًا. */
+  const TIMEISH = /[0-9٠-٩]|ساع|الآن|الان|الحين|هالحين|اليوم|باكر|باچر|باجر|بكر|غد|عقب|صباح|الصبح|فجر|ضحى|ظهر|عصر|مغرب|عشاء|العشا|مساء|ليل|وقت|سبت|أحد|احد|اثنين|إثنين|ثلاثاء|أربعاء|اربعاء|خميس|جمعة|جمعه/;
+  const NOT_TIME = /قطعة|قطعه|شارع|منزل|بيت|شقة|شقه|دينار/;
+  /* ومن قال ساعته في سياق طلبه («من حولي للسالمية الساعة ٥ العصر») لا
+     يُسأل عنها بعد أن قالها. */
+  const CLOCK = /(?:(?:اليوم|بكرة|بكره|باكر|باچر|باجر|غدًا|غدا)\s+)?(?:(?:قبل|بعد)\s+)?الساع[ةه]\s+[0-9٠-٩]{1,2}(?:[:.][0-9٠-٩]{2})?(?:\s+(?:ال)?(?:صباح\S*|صبح|فجر\S*|ظهر\S*|عصر\S*|مغرب|مساء\S*|ليل\S*))?/;
+  const RETIME = /^$|^لا(?![\u0621-\u064A])|غيّ?ر|بدّ?ل|خلّ?[يه]|الوقت|الموعد/;
+
+  /* ------------------------------- التغيير ------------------------------- */
+
+  /** «تغيير» في البطاقة: يُعاد السؤال عن ذلك السطر وحده، ثم يُكمل ما بقي */
+  function edit(key) {
+    if (state.busy || state.sending) return;
+    if (key === 'service') { askService('ما الخدمة التي تريدها؟'); return; }
+    state.pendingField = key;
+    if (key === 'time') { askTime(ASK.time); return; }
+    if (PLACE[key]) {
+      state.typeIt[key] = false;
+      if (GOVS) { askPlace(PLACE[key].ask, key); return; }
+    }
+    settle();
+    bubble('agent', ASK[key]);
+    expect(key);
+    input.focus({ preventScroll: true });   // ضغطةٌ منه، فلوحة المفاتيح في محلّها
   }
 
   /* ----------------------------- الجولات ----------------------------- */
@@ -389,7 +635,7 @@
       body: JSON.stringify({
         utterances: state.utterances,
         latest,
-        pending: state.pendingField || '',
+        pending: state.pendingField && state.pendingField !== 'time' ? state.pendingField : '',
       }),
     });
     if (!res.ok) {
@@ -434,24 +680,25 @@
    *
    * فما يُقال أثناء جولةٍ يصطفّ ويُؤخذ بعدها بترتيبه.
    */
-  async function turn(text) {
+  async function turn(text, picked = null) {
     const raw = text.trim();
     if (!raw || state.sending) return;
     hero.hidden = true;
-    bubble('user', esc(raw));
-    if (state.busy) { state.queue.push(raw); return; }
+    bubble('user', esc(picked ? PLACE[picked.field].say(picked.area) : raw));
+    if (state.busy) { state.queue.push([raw, picked]); return; }
     state.busy = true;
     try {
-      await runTurn(raw);
-      while (state.queue.length) await runTurn(state.queue.shift());
+      await runTurn(raw, picked);
+      while (state.queue.length) await runTurn(...state.queue.shift());
     } finally {
       state.busy = false;
       hideWaiting();
     }
   }
 
-  async function runTurn(raw) {
+  async function runTurn(raw, picked) {
     showWaiting();
+    const before = state.parsed;
     try {
       await parseAll(raw);
     } catch (err) {
@@ -461,29 +708,41 @@
     }
     hideWaiting();
 
+    const p = state.parsed;
+    const same = JSON.stringify(p.fields) === JSON.stringify((before && before.fields) || {});
+    const talk = !p.answer && !p.unanswered && !picked;   // كلامُ طلبٍ لا سؤال
+
+    /* سُئل عن الوقت فكتبه: يُحفظ وقتًا ولا يُضمّ إلى كلام الطلب، فرقمٌ مجرّد
+       («٥») قد يُقرأ قطعةً في جولةٍ تالية. */
+    if (talk && same && state.pendingField === 'time' && TIMEISH.test(raw) && !NOT_TIME.test(raw)) {
+      setTime(raw);
+      renderCard();
+      nextQuestion(acknowledge());
+      return;
+    }
+
     /* ما قاله الزبون يُحفظ كما قاله — بعد أن تنجح الجولة لا قبلها، فسطرٌ
        سقطت شبكتُه يُعاد إرساله فلا يُسجَّل مرّتين. */
     state.said.push(raw);
 
     /* ما ضمّه الخادم إلى الطلب يُحفظ كما ضمّه. والسؤال لا يُحفظ أصلًا —
        وهذا هو الفرق بين وكيلٍ يجيب وآخر يبتلع كلَّ ما يُقال طلبًا. */
-    if (state.parsed.accepted) state.utterances.push(state.parsed.accepted);
+    if (p.accepted) state.utterances.push(p.accepted);
 
-    if (state.parsed.answer) {
-      answerBubble(state.parsed.answer, raw);
-      renderCard();
-      nextQuestion(acknowledge());   // يعود إلى ما كان يسأل عنه، فلا يضيع خيط الطلب
-      return;
-    }
-    if (state.parsed.unanswered) {
-      bubble('agent', `${esc(state.parsed.unanswered)} ${WA_LINK}`);
-      renderCard();
-      nextQuestion(acknowledge());
-      return;
-    }
+    /* وبعد أن عُرف الوقت لا يُبدّله إلّا كلامٌ عن الوقت: «المحل يسكّر الساعة
+       ١٠» تنبيهٌ يُقرأ، لا موعدٌ جديد. */
+    const clock = talk && raw.match(CLOCK);
+    if (clock && (!state.time || RETIME.test(raw.replace(CLOCK, '').trim()))) setTime(clock[0].trim());
+
+    const got = !!picked && p.fields[picked.field] === picked.area;
+    if (picked) state.typeIt[picked.field] = !got;
+
+    if (p.answer) answerBubble(p.answer, raw);
+    else if (p.unanswered) bubble('agent', `${esc(p.unanswered)} ${WA_LINK}`);
 
     renderCard();
-    nextQuestion(acknowledge());
+    /* يعود إلى ما كان يسأل عنه، فلا يضيع خيط الطلب */
+    nextQuestion(acknowledge(got ? picked.field : ''));
   }
 
   /**
@@ -497,7 +756,7 @@
    * فالنصّ يُعاد إلى المساحة، والسبب يُقال بالعربية، ومعه زرٌّ يعيد
    * المحاولة بضغطة — فالشبكة تتذبذب ولا يُطلب من الزبون أن يكتب مرّتين.
    */
-  function failedTurn(raw, err) {
+  function reason(err) {
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     const status = err && err.status;
 
@@ -519,13 +778,20 @@
         : /fetch|network|load failed/i.test(String(err && err.message))
           ? 'تعذّر الوصول إلى موصول.'
           : esc(String((err && err.message) || 'تعذّر الاتصال'));
+    return { why, permanent };
+  }
 
-    /* رقم الهاتف يُقرأ من الصفحة لا يُكتب هنا: هو مذكورٌ فيها أصلًا، وتكراره
-       يجعل تغييره في موضعين — وينسى أحدهما. */
+  /* رقم الهاتف يُقرأ من الصفحة لا يُكتب هنا: هو مذكورٌ فيها أصلًا، وتكراره
+     يجعل تغييره في موضعين — وينسى أحدهما. */
+  const human = () => {
     const tel = document.querySelector('a[href^="tel:"]');
-    const call = tel ? ` أو <a href="${esc(tel.getAttribute('href'))}">اتصل بنا</a>` : '';
+    return WA_LINK + (tel ? ` أو <a href="${esc(tel.getAttribute('href'))}">اتصل بنا</a>` : '');
+  };
+
+  function failedTurn(raw, err) {
+    const { why, permanent } = reason(err);
     const action = permanent
-      ? `اطلب على ${WA_LINK}${call} ونكمل معك.`
+      ? `اطلب على ${human()} ونكمل معك.`
       : 'كلامك محفوظ — <button type="button" class="vo-hintbtn" data-retry>أعد المحاولة</button>';
 
     const b = bubble('agent', `${why} ${action}`);
@@ -589,10 +855,12 @@
   /* تصحيح «هل تقصد…؟»: الكلمة الخاطئة تُستبدل في الحديث نفسه ثم يُعاد
      التحليل — لو أُلحقت الصحيحةُ إلحاقًا لبقيت الخاطئة تُقرأ معها. */
   async function applyHint(from, hintName) {
-    bubble('user', `نعم، أقصد ${esc(hintName)}`);
+    const kept = state.utterances;
+    state.busy = true;
+    showWaiting();
     try {
       if (from) {
-        state.utterances = state.utterances.map((u) => u.split(from).join(hintName));
+        state.utterances = kept.map((u) => u.split(from).join(hintName));
         await parseAll();
       } else {
         /* بلا كلمةٍ تُستبدل: الاسم يُقال جملةً جديدة، ويضمّها الخادم كما
@@ -600,7 +868,21 @@
         await parseAll(hintName);
         if (state.parsed.accepted) state.utterances.push(state.parsed.accepted);
       }
-    } catch { return; }
+    } catch (err) {
+      /* كانت تعود صامتةً: يضغط الزبون «نعم، أقصد…» فلا يقع شيءٌ ولا يُقال له
+         لماذا. والحديث يُردّ كما كان، وإلّا استُبدلت الكلمة مرّتين عند الإعادة. */
+      state.utterances = kept;
+      hideWaiting();
+      const { why, permanent } = reason(err);
+      const b = bubble('agent', permanent ? `${why} اطلب على ${human()} ونكمل معك.`
+        : `${why} <button type="button" class="vo-hintbtn">أعد المحاولة</button>`);
+      const again = b.querySelector('button');
+      if (again) again.addEventListener('click', () => { b.remove(); applyHint(from, hintName); });
+      return;
+    } finally {
+      state.busy = false;
+      hideWaiting();
+    }
     /* والتصحيح من كلام الزبون أيضًا: من يقرأ الحديث في اللوحة يحتاج أن
        يعرف أنّ المنطقة صُحّحت، لا أن يجدها صحيحةً بلا سبب. */
     state.said.push(`نعم، أقصد ${hintName}`);
@@ -612,6 +894,8 @@
     if (state.sending || submitBtn.hidden) return;
     state.sending = true;
     submitBtn.disabled = true;
+    const label = submitBtn.querySelector('span'), idle = label.textContent;
+    label.textContent = 'نرسل طلبك…';
     const f = state.parsed.fields;
     try {
       const res = await fetch(`${API}/api/public/order`, {
@@ -635,10 +919,17 @@
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.order) throw new Error(data.error || 'تعذّر إرسال الطلب');
+      if (!res.ok || !data.order) {
+        const e = new Error(data.error || 'تعذّر إرسال الطلب');
+        e.status = res.status;
+        throw e;
+      }
       showDone(data.order);
     } catch (err) {
-      bubble('agent', `${esc(err.message)} — لم يُرسل الطلب. صحّح ثم أعد المحاولة، أو اتصل بنا.`);
+      /* السبب بالعربية هنا أيضًا: كان انقطاع الشبكة عند الإرسال يُعرض
+         «Failed to fetch» — في أحرج ضغطةٍ على الصفحة. */
+      bubble('agent', `<b>لم يُرسل الطلب.</b> ${reason(err).why}<br>أعد المحاولة، أو أكمل على ${human()}.`);
+      label.textContent = idle;
       submitBtn.disabled = false;
       state.sending = false;
     }
@@ -651,7 +942,8 @@
       <div class="vo-done__mark"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg></div>
       <h2>وصل طلبك إلى موصول</h2>
       <div class="vo-done__code" dir="ltr">${esc(order.code)}</div>
-      <p>من ${esc(order.pickup_address)}<br>إلى ${esc(order.dropoff_address)}</p>
+      <p>من ${esc(order.pickup_address)}<br>إلى ${esc(order.dropoff_address)}${
+        state.time ? `<br>الوقت: ${esc(state.time)}` : ''}</p>
       <p>سيتّصل بك المكتب على رقمك للتأكيد والتسعير، ثم يتحرّك الكابتن.
          احفظ رمز الطلب لأيّ متابعة.</p>
       <p class="vo-done__kept">وحديثك كلّه وصل مع الطلب كما قلته — لا تحتاج
@@ -819,7 +1111,9 @@
   function grow() {
     const chrome = composer.offsetHeight - input.offsetHeight;   // حشوٌ وتلميحٌ وحدود
     const cap = Math.max(96, Math.round(innerHeight * 0.55) - chrome);
-    input.style.height = 'auto';
+    /* إلى ارتفاعه في ورقة الأنماط لا إلى `auto`: `auto` تعني `rows` (ثلاثة)،
+       فكان الملتقط يقفز من سطرٍ إلى ثلاثة عند أوّل حرفٍ في الحديث. */
+    input.style.height = '';
     input.style.height = Math.min(input.scrollHeight, cap) + 'px';
     publishHeight();
     markReady();
@@ -827,11 +1121,14 @@
   publishHeight();
   markReady();
   addEventListener('resize', () => { if (input.style.height) grow(); else publishHeight(); });
+  /* والملتقط يقصر حين يبدأ الحديث ويطول بسطر التلميح: يُنشر ارتفاعه كلّما
+     تغيّر، لا حين تتغيّر النافذة وحدها. */
+  if ('ResizeObserver' in window) new ResizeObserver(publishHeight).observe(composer);
   /* العودة إلى ثلاثة أسطر — وتُقرأ حالة الزرّ معها، فالمساحة تُفرَّغ هنا
      بعد الإرسال ولولا ذلك لبقي الزرّ مستويًا وما عاد فيه ما يُرسل. */
   const baseH = () => { input.style.height = ''; publishHeight(); markReady(); };
 
-  input.addEventListener('input', grow);
+  input.addEventListener('input', () => { grow(); narrow(); });
 
   /* **المساحة لا تُرسل بـEnter من نفسها**، بخلاف حقل السطر الواحد. فلو
      تُرك الأمر لها لكتب الزبون طلبه وضغط Enter فنزل سطرٌ ولم يُرسل شيء،
@@ -852,13 +1149,21 @@
   });
   submitBtn.addEventListener('click', submitOrder);
 
-  /* المناطق لا تُنتظَر: إن تأخّر ردّها سُئل الزبون نصًّا لا بالأزرار */
-  fetch(`${API}/api/public/areas`)
+  heardEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-edit]');
+    if (b) edit(b.dataset.edit);
+  });
+
+  /* تُطلب عند فتح الصفحة لا عند الحاجة: تكون حاضرةً قبل أن يُسأل عنها */
+  const areasReady = fetch(`${API}/api/public/areas`)
     .then((r) => (r.ok ? r.json() : null))
-    .then((d) => { if (d && Array.isArray(d.governorates)) GOVS = d.governorates; })
+    .then((d) => {
+      if (!d || !Array.isArray(d.governorates)) return;
+      GOVS = d.governorates; SAY = d.say || {};
+    })
     .catch(() => { /* بلا القائمة يُسأل نصًّا كما كان */ });
 
-  greet();
+  askService(GREETING, true);
 
   /* ------------------------------ الثيمة ------------------------------ */
   /*

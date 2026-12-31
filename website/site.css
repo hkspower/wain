@@ -95,9 +95,6 @@
      شفيفًا — عمقٌ بلا صبغة. */
   --glow:     rgba(21, 25, 27, .05);
   --glow:     light-dark(rgba(21, 25, 27, .05), rgba(255, 255, 255, .04));
-  /* حبرٌ على السطح البرتقاليّ الفاتح — سلّم التنبيه وحده يبقى ملوّنًا */
-  --on-warm:  #7d4405;
-  --on-warm:  light-dark(#7d4405, #ffce8f);
   /* الكلمة الواحدة على الصفحة: حبرٌ لا لونُ هوية. كانت تيلًا بحجم ٣١px،
      وهي أكبر مساحةٍ ملوّنة في الصفحة كلّها. */
   --word:     var(--ink);
@@ -506,7 +503,7 @@ body.vo {
    قِيس ذلك على ٣٢٠px: زرّ «أرسل الطلب» صار غير قابلٍ للضغط لأنّ المساحة
    فوقه. وارتفاع الملتقط يتغيّر مع نموّ المساحة، فيكتبه JS في ‎--composer-h. */
 .vo-chat, .vo-card, .vo-done, .vo-card__send, .vo-msg, .vo-hintbtn {
-  scroll-margin-block-end: calc(var(--composer-h, 10rem) + .75rem);
+  scroll-margin-block: .75rem calc(var(--composer-h, 10rem) + .75rem);
 }
 
 .vo-chat { display: flex; flex-direction: column; gap: .6rem; }
@@ -555,19 +552,53 @@ body.vo {
 
 .vo-msg .vo-hintbtn:hover { background: var(--surf-1); border-color: var(--ink-soft); }
 
-/* أزرار الاختيار: الخدمة والمحافظة والمنطقة والوقت — على قياس زرّ الاقتراح */
-.vo-choices { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .6rem; }
+/* **السؤال بأزراره.** يأخذ عرض المتن كلّه، وأزراره شبكةٌ لا صفوفٌ مرصوفة:
+   كانت تلتفّ بأعراضها فتقع كلّ منطقةٍ في موضعٍ مختلف من سطرها، والعين تفتّش
+   في واحدٍ وثلاثين اسمًا بلا عمودٍ تنزل عليه. */
+.vo-msg.vo-msg--ask { max-width: none; align-self: stretch; }
+
+.vo-ask { margin-top: .7rem; }
+
+.vo-ask__head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .75rem; margin-bottom: .5rem;
+  font-size: var(--fs-sm); color: var(--ink-soft);
+}
+
+/* رجوعٌ لا خيار: هيئةُ رابطٍ وهدفُ لمسٍ كامل، فلا يُحسب من القائمة */
+.vo-ask__back, .vo-card__edit {
+  display: inline-flex; align-items: center; min-height: 44px;
+  padding: 0 .2rem; border: 0; background: none;
+  font-family: var(--font); font-size: var(--fs-sm); font-weight: 600;
+  color: var(--brand-ink); cursor: pointer;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em;
+  transition: color var(--t-fast);
+}
+.vo-ask__back:hover, .vo-card__edit:hover { color: var(--brand-ink-str); text-decoration-thickness: 2px; }
+
+/* السهم إلى اليمين: الرجوع في العربية يمينًا */
+.vo-ask__back::before {
+  content: ""; width: .5rem; height: .5rem; margin-inline-end: .45rem;
+  border-block-start: 2px solid; border-inline-start: 2px solid;
+  transform: rotate(45deg);
+}
+
+.vo-ask__grid { display: grid; gap: .45rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vo-ask__grid[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
 .vo-choice {
-  display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem;
-  font-family: var(--font); font-size: var(--fs-sm); font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 46px; padding: .35rem .4rem; text-align: center;
+  font-family: var(--font); font-size: var(--fs-md); font-weight: 600; line-height: var(--lh-tight);
   color: var(--ink); background: var(--surf-2);
   border: 1px solid var(--line-ctl); border-radius: var(--radius-sm);
-  cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast);
+  cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
 }
-.vo-choice:hover:not(:disabled) { background: var(--surf-1); border-color: var(--ink-soft); }
-/* الزرّ المختار يبقى ظاهرًا ومعطّلًا معًا، فيُعرف ما اختاره دون أن يُعاد */
-.vo-choice:disabled { cursor: default; color: var(--ink-soft); }
-.vo-choice[aria-pressed="true"] { color: var(--brand-ink); border-color: var(--brand-ink); background: var(--surf-1); }
+@media (hover: hover) {
+  .vo-choice:hover { background: var(--surf-1); border-color: var(--ink); }
+}
+/* الضغطة تُرى في الإصبع قبل أن يصل الردّ */
+.vo-choice:active { background: var(--brand); border-color: var(--brand); color: #fff; transform: scale(.97); }
 
 /* فقاعةُ الانتظار: ثلاث نقاطٍ تقول «سمعتك، أقرأ» بلا كلمة.
    قِيس الصمت على شبكةٍ بطيئة فكان ٢٫٥ ثانية بلا أيّ أثر بعد كلام الزبون،
@@ -602,26 +633,45 @@ body.vo {
   box-shadow: var(--shadow-sm);
 }
 
-.vo-card__title { font-size: var(--fs-lg); margin-bottom: .5em; }
+.vo-card__title { font-size: var(--fs-lg); margin-bottom: .35em; }
 
 .vo-card__list { list-style: none; margin: 0; padding: 0; }
 
+/* السطر: تسميةٌ فقيمةٌ فزرّ. والتسمية عمودٌ ثابت العرض فتصطفّ القيم */
 .vo-card__list li {
-  display: flex; align-items: baseline; gap: .55rem;
-  padding-block: .3rem; font-size: var(--fs-md); line-height: var(--lh-ui);
-  color: var(--ink);
+  position: relative;
+  display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) auto; align-items: center;
+  column-gap: .6rem; min-height: 44px;
+  font-size: var(--fs-md); line-height: var(--lh-snug); color: var(--ink);
+}
+.vo-card__list li + li:not(.is-stop) { border-top: 1px solid var(--line); }
+
+.vo-card__label { color: var(--ink-soft); font-size: var(--fs-sm); }
+.vo-card__value { padding-block: .3rem; font-weight: 600; overflow-wrap: anywhere; }
+.is-empty .vo-card__value { font-weight: 400; color: var(--ink-soft); }
+
+/* **المكانان خطُّ رحلة**: حلقةٌ حيث يُستلم، ونقطةٌ مصمتة حيث يُسلَّم، وبينهما
+   خطّ. هو الشيء الوحيد المرسوم في البطاقة لأنّه الشيء الوحيد الذي له اتجاه. */
+.vo-card__list li.is-stop { grid-template-columns: .8rem 3.2rem minmax(0, 1fr) auto; }
+.vo-card__list li.is-stop::before {
+  content: ""; width: .8rem; height: .8rem; border-radius: 50%;
+  border: 2px solid var(--ink); background: var(--surf-1); z-index: 1;
+}
+.vo-card__list li.is-stop + li.is-stop::before { background: var(--ink); }
+.vo-card__list li.is-stop + li.is-stop::after {
+  content: ""; position: absolute; inset-inline-start: calc(.4rem - 1px);
+  bottom: 50%; height: 100%; width: 2px; background: var(--ink);
+}
+/* ومن لم يُحدَّد مكانه: نقطتُه مفرغةٌ منقّطة والخطّ إليه متقطّع */
+.vo-card__list li.is-stop.is-empty.is-empty::before { border-style: dashed; border-color: var(--ink-soft); background: var(--surf-1); }
+.vo-card__list li.is-stop.is-empty.is-empty::after {
+  background: repeating-linear-gradient(var(--ink-soft) 0 4px, transparent 4px 8px);
 }
 
-.vo-card__list li::before {
-  content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%;
-  background: var(--ink-faint); transform: translateY(-1px);
-}
-
-.vo-card__missing { list-style: none; margin: .5rem 0 0; padding: 0; }
-
-.vo-card__missing li {
-  color: var(--on-warm); font-size: var(--fs-sm); line-height: var(--lh-body);
-  padding-block: .2rem;
+/* ما بقي خبرٌ لا إنذار: كان برتقاليًّا ويعدّد ما لم يُسأل عنه الزبون بعد */
+.vo-card__missing {
+  margin: 0; padding-top: .65rem; border-top: 1px solid var(--line);
+  color: var(--ink-soft); font-size: var(--fs-sm); line-height: var(--lh-ui);
 }
 
 .vo-card__send { width: 100%; margin-top: .9rem; justify-content: center; }
@@ -761,6 +811,8 @@ body.vo {
   max-height: 30vh;
 }
 
+.vo-typebar textarea::placeholder { color: var(--ink-faint); opacity: 1; }
+
 .vo-typebar__send {
   flex: none; width: 48px; height: 48px; margin: 5px;
   display: flex; align-items: center; justify-content: center;
@@ -858,3 +910,43 @@ body.vo {
 
 }
 
+/* ----------------------- الملتقط حين يبدأ الحديث ----------------------- */
+/* في الافتتاح الملتقطُ هو الصفحة، فيأخذ ثلاثة أسطر. وبعد أوّل رسالة أكثرُ
+   الجواب ضغطةُ زرّ أو كلمة، وكان يبقى بحجمه: ١٨٨px من ٨٤٤ لصندوقٍ فارغ
+   يغطّي أزرار السؤال. فيصير سطرًا واحدًا والميكروفون بجانبه، وينمو مع ما
+   يُكتب ويُقال كما كان (`grow` في order.js). */
+.vo:has(.vo-hero[hidden]) .vo-composer {
+  padding-block: .55rem calc(.55rem + env(safe-area-inset-bottom, 0px));
+}
+.vo:has(.vo-hero[hidden]) .vo-composer__inner { flex-wrap: nowrap; align-items: flex-end; gap: .55rem; }
+.vo:has(.vo-hero[hidden]) .vo-typebar { flex: 1 1 auto; order: 0; border-radius: var(--radius-lg); }
+.vo:has(.vo-hero[hidden]) .vo-typebar textarea {
+  height: calc(16px * var(--lh-ui) + 1.4rem); padding-block: .7rem;
+}
+.vo:has(.vo-hero[hidden]) .vo-typebar__send { width: 44px; height: 44px; margin: 3px; }
+.vo:has(.vo-hero[hidden]) .vo-mic { order: 0; width: 52px; height: 52px; box-shadow: var(--shadow-sm); }
+.vo:has(.vo-hero[hidden]) .vo-mic .ic--lg { width: 24px; height: 24px; stroke-width: 1.7; }
+.vo:has(.vo-hero[hidden]) .vo-composer__hint:empty { display: none; }
+
+/* أضيق الشاشات (٣٢٠px): الزرّ ٧٤px، وأطول الأسماء كلمةٌ واحدة لا تُكسر.
+   فيصغر الخطّ درجةً ويُحسر الحشو، ولا تُقطع «العاصمة» عند تائها. */
+@media (max-width: 359px) {
+  .vo-choice { font-size: var(--fs-sm); padding-inline: .1rem; }
+}
+
+/* ------------------------------ الشاشة الواسعة ------------------------------ */
+/* البطاقة بجانب الحديث لا تحته: كانت تنزل مع كلّ رسالة فلا تُرى إلّا في
+   آخر الطلب، وعلى جانبَي العمود فراغٌ يتّسع لها. */
+@media (min-width: 1020px) {
+  .vo:has(.vo-hero[hidden]) .vo-main {
+    width: 980px; display: grid; align-content: start; align-items: start;
+    grid-template-columns: minmax(0, 1fr) 330px; column-gap: 1.6rem;
+  }
+  .vo:has(.vo-hero[hidden]) .vo-card { position: sticky; top: 1.2rem; }
+  .vo:has(.vo-hero[hidden]) .vo-done { grid-column: 1 / -1; justify-self: center; width: min(100%, 560px); }
+  .vo:has(.vo-hero[hidden]) .vo-composer__inner,
+  .vo:has(.vo-hero[hidden]) .vo-composer__hint {
+    width: 980px; padding-inline-end: calc(330px + 1.6rem);
+  }
+  .vo-ask__grid[data-cols="many"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

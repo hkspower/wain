@@ -962,5 +962,5 @@ function parseOrder(transcript) {
 
 module.exports = {
   parseOrder, readNumber, readMoney, findPhone, findName, findAreas, isFiller, placeSignaled,
-  splitLabelled, parseAddressValue, LABELS, AREA_INDEX: INDEX,
+  splitLabelled, parseAddressValue, LABELS, AREA_INDEX: INDEX, qualified,
 };

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>موصول | اطلب توصيلك بصوتك</title>
 <meta name="description" content="اطلب توصيلك في الكويت بجملة واحدة — تكلّم أو اكتب، ووكيل موصول يرتّب الطلب ويرسله للمكتب، ويتّصل بك المكتب للتأكيد.">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -181,9 +181,9 @@
 
   <!-- بطاقة الطلب الحيّة -->
   <aside class="vo-card" id="voCard" aria-label="ملخّص الطلب" hidden>
-    <h2 class="vo-card__title">طلبك حتى الآن</h2>
+    <h2 class="vo-card__title">طلبك</h2>
     <ul class="vo-card__list" id="voHeard"></ul>
-    <ul class="vo-card__missing" id="voMissing"></ul>
+    <p class="vo-card__missing" id="voMissing" hidden></p>
     <!-- البطاقة تعرض ما وجد له الوكيل حقلًا. وما لا حقل له — موعدٌ، رقم
          منزل، تنبيهٌ على الشحنة — يُرسل مع الطلب بنصّه، فيُقال ذلك صراحةً
          لئلّا يظنّ الزبون أنّ ما غاب عن البطاقة ضاع. -->
@@ -193,7 +193,7 @@
     </p>
     <button class="btn btn--primary btn--lg vo-card__send" id="voSubmit" type="button" hidden>
       <svg class="ic" aria-hidden="true"><use href="#i-send"></use></svg>
-      أرسل الطلب إلى موصول
+      <span>أرسل الطلب إلى موصول</span>
     </button>
   </aside>
 

@@ -920,10 +920,32 @@ test('صفحة الطلب تختار المحافظة والمنطقة من ال
   for (const g of r.data.governorates) assert.deepEqual(g.areas, AREA.AREAS[g.name]);
 
   /* والمنطقة تُرسل كما تُعرض فتُفهم كما هي: الضغطة تصل إلى الخادم حرفًا بحرف */
+  const pick = async (utterances, latest, pending) => {
+    const p = await call(null, 'POST', '/api/public/order/parse', { utterances, latest, pending });
+    assert.equal(p.status, 200);
+    return p.data.fields;
+  };
   const sample = r.data.governorates[0].areas[0];
-  const p = await call(null, 'POST', '/api/public/order/parse', {
-    utterances: [`الاستلام من ${sample}`], latest: `الاستلام من ${sample}`, pending: 'pickup_area',
-  });
-  assert.equal(p.status, 200);
-  assert.equal(p.data.fields.pickup_area, sample);
+  assert.equal((await pick([], `الاستلام من ${sample}`, 'pickup_area')).pickup_area, sample);
+
+  /* والاسم الملتبس يُرسل بمحافظته. أصعب الحالات: الاستلام من «السالمية»
+     والتسليم في «السالمي» — كان الاسم وحده لا يُفهم فيها ولا يُسأل عنه. */
+  assert.equal(r.data.say['السالمي'], 'السالمي الجهراء');
+  const both = await pick(['الاستلام من السالمية'], `التسليم في ${r.data.say['السالمي']}`, 'dropoff_area');
+  assert.equal(both.pickup_area, 'السالمية');
+  assert.equal(both.dropoff_area, 'السالمي');
+});
+
+test('صفحة الطلب: كلّ منطقةٍ في الأزرار يفهمها المستخرِج في الطرفين ولا تملأ غير خانتها', () => {
+  /* المستخرِج مباشرةً لا البوّابة: حدّ المحاولات تسعون، والمناطق فوق المئة */
+  const AREA = require('../server/areas');
+  const V = require('../server/voice-order');
+  for (const name of AREA.ALL_AREAS) {
+    const from = V.parseOrder(`الاستلام من ${V.qualified(name)}`).fields;
+    assert.equal(from.pickup_area, name, `استلام ${name}`);
+    assert.equal(from.dropoff_area, undefined, `استلام ${name} ملأ التسليم`);
+    const to = V.parseOrder(`التسليم في ${V.qualified(name)}`).fields;
+    assert.equal(to.dropoff_area, name, `تسليم ${name}`);
+    assert.equal(to.pickup_area, undefined, `تسليم ${name} ملأ الاستلام`);
+  }
 });

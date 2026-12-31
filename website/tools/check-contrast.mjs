@@ -38,12 +38,16 @@ const flatten = (fg, bg) => {
   return fg.slice(0, 3).map((v, i) => v * a + bg[i] * (1 - a));
 };
 
-/* الحوار يُساق إلى الحالات التي تُظهر كلّ لونٍ في الصفحة: النواقص،
-   واقتراح «هل تقصد؟»، والبطاقة المكتملة، وشاشة التأكيد. */
+/* الحوار يُساق إلى الحالات التي تُظهر كلّ لونٍ في الصفحة: ما بقي في
+   البطاقة، واقتراح «هل تقصد؟»، وأزرار الاختيار ورجوعها، والبطاقة المكتملة،
+   وشاشة التأكيد. وما كان `{ pick }` يُضغط زرًّا لا يُكتب. */
 const SCRIPT = [
   'كم سعر التوصيل؟',                 // جوابٌ من المعرفة، ومعه «ما جاوبني»
   'ابغى توصيل من السالمي',
-  'الاستلام من السالمية قطعة ٤ والتسليم في الجابرية',
+  'الاستلام من السالمية قطعة ٤',
+  'التسليم في الجابرية',
+  { pick: 'غدًا' },                  // تُفتح ساعاته، ومعها الرجوع والعنوان
+  { pick: '٥ عصرًا' },
   'اسمي نورة ورقمي ٩٩٠٠١١٢٢',
 ];
 
@@ -82,8 +86,24 @@ async function sample(page) {
     };
     text('متن الوكيل', '.vo-msg--agent');
     text('فقاعة الزبون', '.vo-msg--user');
-    text('بنود البطاقة', '.vo-card__list li', '.vo-card');
-    text('النواقص', '.vo-card__missing li', '.vo-card');
+    text('تسمية السطر', '.vo-card__label', '.vo-card');
+    text('قيمة السطر', '.vo-card__list li:not(.is-empty) .vo-card__value', '.vo-card');
+    text('سطرٌ لم يُحدَّد', '.is-empty .vo-card__value', '.vo-card');
+    text('زرّ «تغيير»', '.vo-card__edit', '.vo-card');
+    text('ما بقي', '.vo-card__missing:not([hidden])', '.vo-card');
+    text('زرّ الاختيار', '.vo-choice');
+    edge('حدّ زرّ الاختيار', '.vo-choice', '.vo-msg--ask');
+    text('رجوع الاختيار', '.vo-ask__back', '.vo-msg--ask');
+    text('عنوان الاختيار', '.vo-ask__head span', '.vo-msg--ask');
+    /* ما يُرسم بعنصرٍ زائف لا يُقرأ من العنصر نفسه */
+    const part = (name, sel, pseudo, prop, bgSel, min) => {
+      const el = q(sel), on = q(bgSel);
+      if (!el || !on) return out.push({ name, missing: true });
+      out.push({ name, fg: getComputedStyle(el, pseudo)[prop], bg: bgOf(on), min });
+    };
+    part('النصّ النائب', '#voInput:not([placeholder=""])[placeholder]', '::placeholder', 'color', '.vo-typebar', 4.5);
+    part('نقطة الرحلة', '.is-stop:not(.is-empty)', '::before', 'borderTopColor', '.vo-card', 3);
+    part('نقطةٌ لم تُحدَّد', '.is-stop.is-empty', '::before', 'borderTopColor', '.vo-card', 3);
     text('الإقرار تحت البطاقة', '.vo-card__note', '.vo-card');
     text('زرّ الإرسال الأساسيّ', '.vo-card__send');
     text('زرّ الاقتراح', '.vo-hintbtn');
@@ -118,9 +138,13 @@ for (const scheme of ['light', 'dark']) {
   /* تُلتقط الحالة بعد كلّ جملة: بعضُ الألوان لا يظهر إلّا في حالةٍ واحدة
      (النواقص تختفي حين يكتمل الطلب، والتأكيد لا يظهر قبل الإرسال). */
   for (const line of SCRIPT) {
-    await page.fill('#voInput', line);
-    await page.press('#voInput', 'Enter');
-    await page.waitForTimeout(1500);
+    if (line.pick) {
+      await page.click(`.vo-choice:text-is("${line.pick}")`);
+    } else {
+      await page.fill('#voInput', line);
+      await page.press('#voInput', 'Enter');
+    }
+    await page.waitForTimeout(line.pick ? 500 : 1500);
     rows.push(...await sample(page));
   }
   const send = await page.$('#voSubmit:not([hidden])');
