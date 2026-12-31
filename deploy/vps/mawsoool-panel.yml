@@ -19,7 +19,7 @@ services:
         if [ ! -f /app/src/agent-system/server/index.js ]; then
           apk add --no-cache python3 make g++ wget ca-certificates >/dev/null
           mkdir -p /app/src
-          wget -qO- https://codeload.github.com/hkspower/wain/tar.gz/${PANEL_REF:-3fa8359083dcdc771676b06f1dd0e6cda81627d9} | tar xz -C /app/src --strip-components=1
+          wget -qO- https://codeload.github.com/hkspower/wain/tar.gz/${PANEL_REF:-0f0da17656d0ea96f2dd5876e121895aee07a893} | tar xz -C /app/src --strip-components=1
           cd /app/src/agent-system && npm ci --omit=dev --no-audit --no-fund
         fi
         cd /app/src/agent-system
