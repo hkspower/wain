@@ -3,8 +3,9 @@
 
     python3 design/app_icons.py
 
-Two marks, never crossed. The company is the `>_` prompt from its logo (`favicon.svg`,
-which is drawn by hand and only photographed here). النوخذة is the anchor, taken from
+Two marks, never crossed. The company is the `>_` prompt from its logo (`logo.svg`,
+which is drawn by hand and only photographed here). The company's tab icon is not drawn here
+at all: `favicon.svg` and `favicon.ico` are the owner's «AC», kept as he gave them. النوخذة is the anchor, taken from
 design/icons.py, so the mark in the bar and the mark on the phone are one drawing.
 
 An iPhone reads no SVG for its home screen: with one named there it kept a picture of the
@@ -37,7 +38,7 @@ def tile():
 
 
 def main():
-    company = (SITE / "favicon.svg").read_text(encoding="utf-8")
+    company = (SITE / "logo.svg").read_text(encoding="utf-8")
     full = re.sub(r' rx="\d+"', "", company, count=1)            # the same mark, filling its square
     (SITE / "icon.svg").write_text(tile(), encoding="utf-8")
     n = 1
@@ -51,8 +52,7 @@ def main():
         for name, icon in SHORTCUTS.items():
             shoot(picture(icon, .56, 2, corner=.5), SITE / "app-icons" / f"shortcut-{name}.png", 192)
         tmp = SITE / "app-icons" / "_.png"
-        ico([(px, shoot(company, tmp, px, full=True)) for px in (16, 32, 48)], SITE / "favicon.ico")
-        n += 7 + len(SHORTCUTS)
+        n += 6 + len(SHORTCUTS)
 
         # ── Windows, macOS, iPhone, Android ──
         ico([(px, shoot(tile(), tmp, px, full=True)) for px in (256, 128, 64, 48, 32, 24, 16)], APP / "windows/runner/resources/app_icon.ico")

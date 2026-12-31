@@ -48,7 +48,7 @@ Locked, exactly as they are:
 
 | | Locked value |
 |---|---|
-| Mark | the **amber terminal logo** the owner supplied: `banner.png`, byte for byte, never redrawn or recoloured («dont change it never»). `almuhallab-code.svg` is that same logo taken from the picture as outlines (`design/logo_trace.py`), for the bar and the page's end. It is shown 256, 192 or 128px wide and at no width between: it is 36 scan lines tall, and only there does a line fall on whole pixels. The small mark is the **`>_` prompt** from the logo, amber on black (`favicon.svg`, `logo.svg`, `#i-prompt`) |
+| Mark | the **amber terminal logo** the owner supplied: `banner.png`, byte for byte, never redrawn or recoloured («dont change it never»). `almuhallab-code.svg` is that same logo taken from the picture as outlines (`design/logo_trace.py`), for the bar and the page's end. It is shown 256, 192 or 128px wide and at no width between: it is 36 scan lines tall, and only there does a line fall on whole pixels. The small mark is the **`>_` prompt** from the logo, amber on black (`logo.svg`, `#i-prompt`, `apple-touch-icon.png`). The company's **tab icon is «AC»** («use ac icon as fav icon», 2026-12-31): `favicon.svg` and `favicon.ico`, the owner's files byte for byte, never drawn by a script |
 | Wordmark | the logo itself says **ALMUHALLAB CODE · SOFTWARE & SYSTEMS**, and nothing is written under it. **المهلب كود** is in the first line of the page, the end of it, and the logo's alt text |
 | Colour | **the logo's black and amber, and no brown anywhere** («fix colors»). `--black` `#000000` · `--text` `#111317` (every word, line and drawing) · `--amber` `#f2b24a` (solid or not there; with black on it, or on black; never a word on white, where it is 1.9:1) · `--grey` `#f4f5f7` for what is recessed · greys for lines and quiet words. Green and red carry a meaning (gain/loss, right/wrong) and nothing else |
 | Surfaces | white page and white cards on every device, no dark theme. **Black is for four things:** the bar (`theme-color` `#000000` continues it), the order card (`.term`), the one figure a tool is for (`.sum`), and the page's end. No sadu band («remove sadu bar») |
@@ -353,7 +353,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   negative quantity is **refused, not clamped** — clamping stored a holding of
   zero shares and answered ok, which testing caught. Pinned by the suite in a
   real browser, and what it refuses is pinned as carefully as what it accepts.
-- `favicon.svg` (the company's `>_`) is the tab icon for `index.html`; `icon.svg`
+- `favicon.svg` (the owner's «AC») is the tab icon for `index.html`; `icon.svg`
   (the ⚓ anchor) is النوخذة's. Don't cross them: the company and the product are marked
   differently on purpose.
 - The units print: `nizam.html` carries an `@media print` block that strips the

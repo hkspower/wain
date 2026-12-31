@@ -185,7 +185,7 @@ code {{ font-family: var(--mono); font-size: 12.5px;
 """
 
     # ── the company's logo and its small mark, and the product's ───────────
-    tile, anchor = ((SITE / f).read_text(encoding="utf-8") for f in ("favicon.svg", "icon.svg"))
+    tile, anchor = ((SITE / f).read_text(encoding="utf-8") for f in ("logo.svg", "icon.svg"))
 
     def at(svg, *sizes):
         return "".join(f'<span style="width:{w}px;display:inline-block">{svg}</span>' for w in sizes)

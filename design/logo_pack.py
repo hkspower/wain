@@ -105,7 +105,7 @@ def main():
              f'{lines}</svg>\n')
     (OUT / "logo" / "almuhallab-logo.svg").write_text(drawn, encoding="utf-8")
 
-    tile = (SITE / "favicon.svg").read_text(encoding="utf-8")
+    tile = (SITE / "logo.svg").read_text(encoding="utf-8")
     (OUT / "mark" / "mark-tile.svg").write_text(tile, encoding="utf-8")
     inks = {"amber": AMBER, "black": BLACK, "white": WHITE}
     marks = {n: picture("prompt", SHARE, LINE, ground=None, ink=c) for n, c in inks.items()}

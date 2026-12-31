@@ -728,9 +728,12 @@ def identity_checks():
           len(inks) == 18 and not any(inks.values()), str({k: v for k, v in inks.items() if v} or len(inks)))
     check(S, "the logo pack holds the owner's logo untouched",
           (design / "logo-pack" / "logo" / "almuhallab-logo.png").read_bytes() == (ROOT / "banner.png").read_bytes())
-    for label, src in (("favicon.svg", fav), ("logo.svg", logo)):
-        check(S, f"{label} is the amber >_ prompt on black",
-              'fill="#000"' in src and 'stroke="#f2b24a"' in src)
+    check(S, "logo.svg is the amber >_ prompt on black",
+          'fill="#000"' in logo and 'stroke="#f2b24a"' in logo and logo.count("<path") == 2)
+    # «use ac icon as fav icon» (2026-12-31): the company's tab is the owner's «AC», in both files
+    check(S, "favicon.svg is the owner's AC, byte for byte",
+          hashlib.sha256((ROOT / "favicon.svg").read_bytes()).hexdigest()
+          == "af3392077685fdf0269122d04dd3d910c99515040bd71df1e801f946159f0cc7")
     check(S, "the company is still named in Arabic",
           "المهلب كود" in head and "المهلب كود" in foot and "شركة برمجة" in foot)
 
@@ -1776,13 +1779,13 @@ def scan_checks(pg, br):
         t = (ROOT / f).read_text()
         check(S, f"{f}: has a Content-Security-Policy", "Content-Security-Policy" in t)
 
-    # the company tab shows the company mark, not النوخذة's anchor
+    # the company tab shows the company's own icon, not النوخذة's anchor
     home = (ROOT / "index.html").read_text()
-    check(S, "the company favicon is the company mark, not the anchor",
+    check(S, "the company page names the company's tab icon, not the anchor",
           'href="favicon.svg"' in home and 'href="icon.svg"' not in home)
-    fav = (ROOT / "favicon.svg").read_text()
-    check(S, "the favicon file draws the >_ prompt",
-          'stroke="#f2b24a"' in fav and fav.count("<path") == 2)
+    check(S, "favicon.ico is the owner's AC, byte for byte",
+          hashlib.sha256((ROOT / "favicon.ico").read_bytes()).hexdigest()
+          == "9d43542ee5e63655ae8f87de78d5a524e53e7016a37757fee7ac518793df7973")
 
     # document structure: exactly one h1 per page
     for f in list(PAGES) + list(STUBS) + ["404.html"]:
