@@ -791,7 +791,12 @@ body.is-modal .modal { background: rgba(6,40,46,.62); }
   .page { width: calc(100% - 1.4rem); }
   .toasts { inset-inline: .8rem; }
 
-  .filters input { min-width: 0; flex: 1; }
+  /* البحث في سطرٍ وحده: كان يأخذ ما تتركه القائمتان فبقي منه ٢٨px للمدير
+     على ٣٦٠ — قِيس. والقوائم تقتسم السطر التالي، والرقائق في سطرها: وإلّا
+     عصرت قائمةَ الكابتن الوحيدة إلى ٤٩px. */
+  .filters input { flex: 1 0 100%; min-width: 0; }
+  .filters select { flex: 1 1 0; min-width: 0; }
+  .filters .toolbar__chips { flex: 1 0 100%; margin-inline-start: 0; }
   .toast { max-width: none; }
 }
 
@@ -799,6 +804,12 @@ body.is-modal .modal { background: rgba(6,40,46,.62); }
 @media (max-width: 360px) {
   .topbar__inner, .topbar__side { gap: var(--s-2); }
   .who b { max-width: 72px; }
+}
+
+/* وشريط الكابتن فيه قائمةُ الحالة، فلا يتّسع معها لاسمه: كان يفيض ٣٠px على
+   ٣٢٠ فتنزاح كلّ صفحاته */
+@media (max-width: 359px) {
+  .availability:not([hidden]) ~ .who { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

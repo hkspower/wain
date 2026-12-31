@@ -206,8 +206,21 @@
     return { head, rest };
   }
 
+  /*
+   * الصفحة التي غودرت لا ترسم. كان ردُّها المتأخّر يصل فيرسمها فوق التي انتقل
+   * إليها المستخدم — قِيس: لسانُ «الطلبات» مضيء والشاشةُ شاشةُ الرئيسية.
+   * فكلّ رسمٍ له رقم، وما تنتظره الصفحة قبل الرسم يمرّ بـ`forScreen`.
+   */
+  let screen = 0;
+  const LEFT = Symbol('left');
+  function forScreen(work) {
+    const mine = screen;
+    return work.finally(() => { if (mine !== screen) throw LEFT; });
+  }
+
   async function router() {
     if (!state.me) return;
+    const mine = ++screen;
     const { head, rest } = parseHash();
     highlightNav(head);
     state.reload = null;                  // الصفحة التالية تضع ما يُحدَّث فيها
@@ -221,8 +234,10 @@
       if (!fn) { location.hash = '#/'; return; }
       await fn();
     } catch (err) {
+      if (mine !== screen) return;
       el.view.innerHTML = `<div class="card"><div class="card__body">${emptyState('تعذّر تحميل الصفحة', err.message)}</div></div>`;
     }
+    if (mine !== screen) return;
     el.view.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
@@ -319,7 +334,7 @@
 
   async function renderDashboard() {
     el.view.innerHTML = `<div class="page-head"><div><h1>لوحة المتابعة</h1></div></div>${skeleton(2)}`;
-    await refreshShared();
+    await forScreen(refreshShared());
 
     const isAdmin = has('orders.view_all');
     const statTiles = () => {
@@ -343,10 +358,10 @@
       ? `<div class="orders">${orders.map(orderCard).join('')}</div>`
       : emptyState('لا توجد طلبات نشطة', isAdmin ? 'كل الطلبات مكتملة حاليًا.' : 'ستظهر هنا الطلبات المسندة إليك.'));
 
-    const [active, transfersIn] = await Promise.all([
+    const [active, transfersIn] = await forScreen(Promise.all([
       api('/orders?scope=active&limit=8'),
       api('/transfers?box=inbox&status=pending'),
-    ]);
+    ]));
 
     el.view.innerHTML = `
       <div class="page-head">
@@ -668,7 +683,7 @@
 
   async function renderOrderDetail(orderId) {
     el.view.innerHTML = skeleton(2);
-    const { order } = await api('/orders/' + encodeURIComponent(orderId));
+    const { order } = await forScreen(api('/orders/' + encodeURIComponent(orderId)));
     const isAdmin = has('orders.view_all');
     const mine = order.agent_id === state.me.id;
     const pending = order.pending_transfer;
@@ -838,7 +853,7 @@
           });
           closeModal();
           toast('حُفظ التسعير وأُخذت لقطة العمولة', 'ok');
-          await renderOrderDetail(order.id);
+          await router();
         });
       });
     });
@@ -989,7 +1004,7 @@
           closeModal();
           toast('تم تحديث حالة الطلب', 'ok');
           await refreshShared();
-          await renderOrderDetail(order.id);
+          await router();
         });
       });
     });
@@ -1030,7 +1045,7 @@
           closeModal();
           toast('أُرسل طلب التحويل، بانتظار ردّ الزميل', 'ok');
           await refreshShared();
-          await renderOrderDetail(order.id);
+          await router();
         });
       });
     });
@@ -1152,7 +1167,7 @@
           closeModal();
           toast('تم إسناد الطلب', 'ok');
           await refreshShared();
-          await renderOrderDetail(order.id);
+          await router();
         });
       });
     });
@@ -1197,10 +1212,10 @@
 
   async function renderTransfers() {
     el.view.innerHTML = `<div class="page-head"><div><h1>التحويلات</h1></div></div>${skeleton(3)}`;
-    const [inbox, outbox] = await Promise.all([
+    const [inbox, outbox] = await forScreen(Promise.all([
       api('/transfers?box=inbox'),
       api('/transfers?box=outbox'),
-    ]);
+    ]));
 
     el.view.innerHTML = `
       <div class="page-head">
@@ -1304,7 +1319,7 @@
   async function renderAgents() {
     if (!has('accounts.manage')) { location.hash = '#/'; return; }
     el.view.innerHTML = `<div class="page-head"><div><h1>المندوبون</h1></div></div>${skeleton(2)}`;
-    await Promise.all([refreshShared(), loadGroupNames()]);
+    await forScreen(Promise.all([refreshShared(), loadGroupNames()]));
 
     const filter = state.agentsFilter || '';
     const shown = filter ? state.agents.filter((a) => a.approval === filter) : state.agents;
@@ -1382,7 +1397,7 @@
 
     document.getElementById('addAgent').addEventListener('click', promptNewAgent);
     el.view.querySelectorAll('[data-approval]').forEach((b) =>
-      b.addEventListener('click', () => { state.agentsFilter = b.dataset.approval; renderAgents(); }));
+      b.addEventListener('click', () => { state.agentsFilter = b.dataset.approval; router(); }));
     el.view.querySelectorAll('[data-edit]').forEach((b) =>
       b.addEventListener('click', () => promptEditAgent(state.agents.find((a) => a.id === Number(b.dataset.edit)))));
     el.view.querySelectorAll('[data-approval-for]').forEach((b) =>
@@ -1464,7 +1479,7 @@
         await api('/agents/' + a.id + '/approval', { method: 'PATCH', body: fd });
         closeModal();
         toast('تم حفظ قرار الاعتماد', 'ok');
-        await renderAgents();
+        await router();
       });
     });
   }
@@ -1523,7 +1538,7 @@
           await api('/agents', { method: 'POST', body: fd });
           closeModal();
           toast('تم إنشاء الحساب', 'ok');
-          await renderAgents();
+          await router();
         });
       });
     });
@@ -1572,7 +1587,7 @@
           toast('تم حفظ التعديلات', 'ok');
           /* لو غيّر المستخدم مجموعةَ نفسه، صلاحياته تتغيّر فورًا */
           if (a.id === state.me.id) { await refreshPerms(); renderNav(); }
-          await renderAgents();
+          await router();
         });
       });
     });
@@ -1582,7 +1597,7 @@
 
   async function renderNewOrder() {
     if (!has('orders.create')) { location.hash = '#/'; return; }
-    await refreshShared();
+    await forScreen(refreshShared());
 
     el.view.innerHTML = `
       <div class="page-head"><div><h1>طلب جديد</h1><p>سجّل شحنة جديدة وأسندها لمندوب مباشرةً أو اتركها بانتظار الإسناد.</p></div></div>
@@ -2049,7 +2064,7 @@
       });
       renderGeoBar();
       toast(state.loc.sharing ? 'استُؤنفت مشاركة الموقع' : 'أُوقفت مشاركة الموقع', 'ok');
-      if (parseHash().head === 'location') await renderLocation();
+      if (parseHash().head === 'location') await router();
     } catch (err) { toast(err.message, 'bad'); }
   });
 
@@ -2058,7 +2073,7 @@
   async function renderLocation() {
     if (state.me.role !== 'agent') { location.hash = '#/'; return; }
     el.view.innerHTML = skeleton(2);
-    await refreshConsent();
+    await forScreen(refreshConsent());
     const L = state.loc;
     const blocked = !geo.supported() || !geo.secure();
 
@@ -2152,7 +2167,7 @@
             state.loc = await api('/me/location-consent', { method: 'POST', body: { granted: true } });
             toast('شكرًا — بدأت مشاركة موقعك أثناء العمل', 'ok');
             renderGeoBar();
-            await renderLocation();
+            await router();
           } catch (err) { toast(err.message, 'bad'); }
         },
         (err) => geo.onError(err),
@@ -2177,7 +2192,7 @@
             /* «نقطة» ثابتةً تكسر مع كلّ عددٍ إلّا الواحد: «حُذفت ٥ نقطة».
                والصفر لا يُقال «لا نقاط» في سياق الإخبار بالحذف. */
             toast(r.deleted ? 'حُذفت ' + count(r.deleted, 'point') : 'لا نقاط لتُحذف', 'ok');
-            await renderLocation();
+            await router();
           } catch (err) { toast(err.message, 'bad'); }
         });
       });
@@ -2198,7 +2213,7 @@
             closeModal();
             toast('سُحبت الموافقة ومُسحت البيانات', 'ok');
             renderGeoBar();
-            await renderLocation();
+            await router();
           } catch (err) { toast(err.message, 'bad'); }
         });
       });
@@ -2370,7 +2385,8 @@
     el.view.innerHTML = `<div class="page-head"><div><h1>أسئلة الوكيل</h1></div></div>${skeleton(2)}`;
 
     let data;
-    try { data = await api('/faq'); } catch (err) {
+    try { data = await forScreen(api('/faq')); } catch (err) {
+      if (err === LEFT) return;
       el.view.innerHTML = `<div class="card"><div class="card__body">${emptyState('تعذّر تحميل الأسئلة', err.message)}</div></div>`;
       return;
     }
@@ -2494,7 +2510,7 @@
           try {
             await api('/faq/' + it.id, { method: 'DELETE' });
             toast('حُذف السؤال', 'ok');
-            await renderFaq();
+            await router();
           } catch (err) { toast(err.message, 'bad'); }
         });
       }
@@ -2550,7 +2566,7 @@
         b.addEventListener('click', async () => {
           try {
             await api('/faq/misses/' + b.dataset.missHide, { method: 'DELETE' });
-            await renderFaq();
+            await router();
           } catch (err) { toast(err.message, 'bad'); }
         });
       }
@@ -2617,7 +2633,7 @@
             else await api('/faq', { method: 'POST', body: payload });
             closeModal();
             toast(it ? 'حُفظ السؤال' : 'أُضيف السؤال', 'ok');
-            await renderFaq();
+            await router();
           });
         });
       });
@@ -2653,8 +2669,9 @@
 
     let data;
     try {
-      data = await api('/settings');
+      data = await forScreen(api('/settings'));
     } catch (err) {
+      if (err === LEFT) return;
       el.view.innerHTML = `<div class="card"><div class="card__body">${emptyState('تعذّر تحميل الإعدادات', err.message)}</div></div>`;
       return;
     }
@@ -2781,7 +2798,7 @@
       await submit(e.target, msg, async () => {
         await api('/settings', { method: 'PATCH', body: fd });
         toast('تم حفظ العمولة', 'ok');
-        await renderSettings();
+        await router();
       });
     });
   }
@@ -3128,7 +3145,7 @@
   async function renderLive() {
     if (!has('locations.view')) { location.hash = '#/'; return; }
     el.view.innerHTML = `<div class="page-head"><div><h1>المواقع المباشرة</h1></div></div>${skeleton(3)}`;
-    const { agents } = await api('/locations/live');
+    const { agents } = await forScreen(api('/locations/live'));
 
     el.view.innerHTML = `
       <div class="page-head">
@@ -3145,7 +3162,7 @@
 
     paintLiveBoard(document.getElementById('liveBoard'), agents);
     stampLive();
-    document.getElementById('refreshLive').addEventListener('click', renderLive);
+    document.getElementById('refreshLive').addEventListener('click', router);
   }
 
   /* اللوحة تدّعي أنها «مباشرة»، فلا يصحّ أن تنتظر ضغطة زر. الخادم يسجّل
@@ -3312,6 +3329,7 @@
   /* ------------------------------ الجلسة ------------------------------ */
 
   function showLogin() {
+    screen++;
     stopPulse();
     el.app.hidden = true;
     el.login.hidden = false;

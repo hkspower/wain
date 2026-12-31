@@ -141,6 +141,14 @@ const orderByCode = async (code) =>
 const webOrder = async (dropoff) => (await office('POST', '/api/public/order',
   { customer_name: 'نورة', customer_phone: '99000000', pickup_area: 'حولي', dropoff_area: dropoff }, true)).order;
 
+/** يدخل اللوحةَ من صفحتها بحسابٍ من حسابَي الفحص */
+async function enter(page, username) {
+  await page.fill('#loginForm [name=username]', username);
+  await page.fill('#loginForm [name=password]', ADMIN.password);
+  await page.press('#loginForm [name=password]', 'Enter');
+  await page.waitForSelector('#logoutBtn:visible');
+}
+
 /* ------------------------------- المسارات ------------------------------- */
 
 const flows = [];
@@ -500,12 +508,7 @@ flow('office-alert', { panel: true, alone: true, w: 1280, h: 860, touch: false, 
   AudioContext.prototype.createOscillator = function () { window.__tones++; return make.call(this); };
 }) }, async (t) => {
   const { page } = t;
-  const signIn = async (username) => {
-    await page.fill('#loginForm [name=username]', username);
-    await page.fill('#loginForm [name=password]', ADMIN.password);
-    await page.press('#loginForm [name=password]', 'Enter');
-    await page.waitForSelector('#whoName:visible');
-  };
+  const signIn = (username) => enter(page, username);
   const tones = () => page.evaluate(() => window.__tones);
   const barSays = (x) => page.waitForFunction((y) => !document.getElementById('newBar').hidden
     && document.getElementById('newBarText').innerText.includes(y), x, { timeout: 20_000 });
@@ -716,6 +719,55 @@ for (const [w, touch] of [[320, true], [360, true], [390, true], [1280, false]])
   const gap = await t.page.evaluate(() => Math.round(document.getElementById('voChat').getBoundingClientRect().width
     - document.querySelector('.vo-msg--ask').getBoundingClientRect().width));
   t.ok('فقاعة السؤال بعرض الحديث', gap === 0, gap);
+});
+
+/* ---- لوحة المكتب على الهاتف ---- */
+
+for (const w of [320, 360, 390]) flow(`panel-fits-${w}`, { panel: true, w, h: 700 }, async (t) => {
+  const { page } = t;
+  for (const [who, username] of [['المدير', ADMIN.username], ['الكابتن', 'flows-captain']]) {
+    await enter(page, username);
+    await page.evaluate(() => { location.hash = '#/orders'; });
+    await page.waitForSelector('#fq');
+    const { box, over, list } = await page.evaluate(() => ({
+      box: Math.round(document.getElementById('fq').getBoundingClientRect().width),
+      list: Math.min(...[...document.querySelectorAll('.filters select')].map((e) => Math.round(e.getBoundingClientRect().width))),
+      over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }));
+    t.ok(`خانةُ البحث تسع ما يُكتب فيها (${who})`, box >= w * 0.8, box);
+    t.ok(`والقوائمُ تُقرأ (${who})`, list >= w * 0.4, list);
+    t.ok(`ولا تمرير أفقيّ (${who})`, over <= 1, over);
+    await page.click('#logoutBtn'); await page.waitForSelector('#loginForm:visible');
+  }
+});
+
+/* تبويبٌ يُضغط قبل أن تكتمل الصفحة التي قبله: لا تُرسم القديمة فوق الجديدة */
+flow('panel-slow-screen', { panel: true }, async (t) => {
+  const { page } = t;
+  await enter(page, ADMIN.username); await page.waitForSelector('#askForm');
+  const go = (hash) => page.evaluate((h) => { location.hash = h; }, hash);
+  const shown = () => page.innerText('#view h1');
+  for (const [from, to, held, title, fails] of [
+    ['#/', '#/orders', '**/api/stats', 'الطلبات'],
+    ['#/agents', '#/transfers', '**/api/agents', 'التحويلات'],
+    ['#/settings', '#/new', '**/api/settings', 'طلب جديد'],
+    ['#/faq', '#/orders', '**/api/faq', 'الطلبات', true],      // وسقوطُها المتأخّر كذلك
+  ]) {
+    await go('#/live'); await page.waitForSelector('#liveBoard');
+    let release;
+    const gate = new Promise((ok) => { release = ok; });
+    await page.route(held, async (r) => { await gate; await (fails ? r.abort() : r.fallback()); });
+    const asked = page.waitForRequest(held);
+    await go(from); await asked;
+    await go(to); await page.waitForFunction((x) => document.querySelector('#view h1')?.innerText === x, title);
+    release(); await sleep(400);
+    t.ok(`${from} البطيئة لا ترسم فوق ${to}`, await shown() === title, await shown());
+    await page.unroute(held);
+  }
+  /* وأزرارٌ كانت ترسم صفحتها بنفسها تمرّ من الطريق نفسه */
+  await go('#/agents'); await page.click('[data-approval="approved"]');
+  await page.waitForSelector('[data-approval="approved"].is-on, [data-approval="approved"][aria-selected="true"]');
+  t.ok('تصفية المندوبين تعمل', await shown() === 'المندوبون', await shown());
 });
 
 /* ------------------------------- التشغيل ------------------------------- */
