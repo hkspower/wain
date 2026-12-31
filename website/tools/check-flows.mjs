@@ -914,6 +914,14 @@ for (const [w, touch] of [[320, true], [360, true], [390, true], [1280, false]])
   t.ok('فقاعة السؤال بعرض الحديث', gap === 0, gap);
 });
 
+/* الافتتاح على هاتفٍ قصير وأشرطةُ المتصفّح ظاهرة: كان الميكروفون تحت الطيّة كلّه */
+for (const [w, h] of [[320, 568], [360, 560], [375, 548]]) flow(`first-screen-${w}x${h}`, { w, h }, async (t) => {
+  await t.ask.waitFor(); await sleep(500);
+  const low = await t.page.evaluate(() => ['.vo-choice', '#voInput', '#voMic']
+    .filter((s) => document.querySelector(s).getBoundingClientRect().bottom > innerHeight));
+  t.ok('الأزرار والمساحة والميكروفون على الشاشة الأولى', low.length === 0, low.join(' '));
+});
+
 /* ---- لوحة المكتب على الهاتف ---- */
 
 for (const w of [320, 360, 390]) flow(`panel-fits-${w}`, { panel: true, w, h: 700 }, async (t) => {
