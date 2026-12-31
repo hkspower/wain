@@ -208,9 +208,25 @@
   /* النصّ النائب يتبع السؤال، والتركيز معه على جهازٍ له لوحة مفاتيح. وعلى
      اللمس لا يُركَّز: لوحةٌ تقفز في وجه الزبون تغطّي ما سُئل عنه. */
   const desk = matchMedia('(hover: hover) and (pointer: fine)');
+  /* **سؤال الرقم بلوحة الهاتف.** المساحة لا تعرض على صاحبها رقمه المحفوظ
+     ولا تفتح له لوحة الأرقام، فيحلّ محلّها عند هذا السؤال وحده حقلُ هاتف.
+     وما يُكتب يبقى في أيّهما ظهر. */
+  const telBox = $('voTel');
+  const box = () => (telBox.hidden ? input : telBox);
+  function keyboard(field) {
+    const from = box(), to = field === 'customer_phone' ? telBox : input;
+    /* من في منتصف جملةٍ لا تُبدَّل لوحتُه تحت أصابعه */
+    if (to === from || (to === telBox && input.value.trim())) return;
+    to.hidden = false;
+    to.value = from.value; from.value = '';
+    /* التركيز ينتقل قبل الإخفاء، وإلّا انطوت لوحة المفاتيح */
+    if (document.activeElement === from) to.focus({ preventScroll: true });
+    from.hidden = true;
+  }
   function expect(field, focus = false) {
-    input.placeholder = PLACEHOLDER[field] || '';
-    if (focus && desk.matches) input.focus({ preventScroll: true });
+    keyboard(field);
+    input.placeholder = telBox.placeholder = PLACEHOLDER[field] || '';
+    if (focus && desk.matches) box().focus({ preventScroll: true });
   }
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -787,7 +803,7 @@
     settle();
     bubble('agent', ASK[key]);
     expect(key);
-    input.focus({ preventScroll: true });   // ضغطةٌ منه، فلوحة المفاتيح في محلّها
+    box().focus({ preventScroll: true });   // ضغطةٌ منه، فلوحة المفاتيح في محلّها
   }
 
   /* ----------------------------- الجولات ----------------------------- */
@@ -856,6 +872,10 @@
     return state.unsent.splice(0);
   }
 
+  /* رسالةٌ كلّها رقمٌ تُعزل يسارَ الاتجاه: «+965 9900 1122» في سطرٍ عربيّ
+     تنقلب مجموعاتُه فيُقرأ آخرُه أوّلًا. */
+  const quoted = (s) => (/^[\d٠-٩۰-۹\s+()-]+$/.test(s) ? `<bdi dir="ltr">${esc(s)}</bdi>` : esc(s));
+
   function turn(text, picked = null) {
     const raw = text.trim();
     if (!raw || state.sending) return;
@@ -864,7 +884,7 @@
     state.queue.push(...old);
     /* **رسالةٌ سقطت ثمّ أُعيدت لا تُكتب مرّتين**: فقاعتُها على الشاشة */
     if (!old.some(([r]) => r === raw)) {
-      bubble('user', esc(picked ? PLACE[picked.field].say(picked.area) : raw));
+      bubble('user', picked ? esc(PLACE[picked.field].say(picked.area)) : quoted(raw));
       state.queue.push([raw, picked]);
     }
     drain();
@@ -992,13 +1012,13 @@
     /* ما كتبه يُردّ إلى المساحة ليعدّله. وما ضغطه لم يكتبه، فلا يُوضع فيها
        جملةٌ لا يعرفها. */
     const [raw, picked] = items[0];
-    if (!picked && !input.value.trim()) { input.value = raw; grow(); }
+    if (!picked && !box().value.trim()) { box().value = raw; grow(); }
     const retry = b.querySelector('[data-retry]');
     if (!retry) return;
     retry.addEventListener('click', () => {
       if (state.sending) return;
       /* ما رُدّ إلى المساحة ولم يُلمس يُرفع منها، وما كُتب غيره يبقى لصاحبه */
-      if (items.some(([r]) => r === input.value.trim())) { input.value = ''; baseH(); }
+      if (items.some(([r]) => r === box().value.trim())) { box().value = ''; baseH(); }
       state.queue.push(...takeUnsent());
       drain();
     });
@@ -1201,7 +1221,7 @@
     missingEl.textContent = ''; missingEl.hidden = true;
     noteEl.textContent = NOTE; noteEl.hidden = true;
     submitBtn.hidden = true; submitBtn.disabled = false; sendLabel.textContent = SEND;
-    composer.hidden = false; input.value = ''; baseH();
+    composer.hidden = false; input.value = telBox.value = ''; keyboard(null); baseH();
     if (!mic.hidden) hint.textContent = IDLE_HINT;
     hero.hidden = false;
     if (!GOVS) areasReady = loadAreas();     // تعذّر تحميلها أوّلًا: تُعاد
@@ -1411,7 +1431,9 @@
 
     mic.addEventListener('click', () => {
       if (listening) { stopping = true; hint.textContent = 'أُنهي…'; rec.stop(); return; }
-      /* لا يُمحى ما كتبه الزبون بيده: يُثبَّت ويُبنى عليه الكلام */
+      /* لا يُمحى ما كتبه الزبون بيده: يُثبَّت ويُبنى عليه الكلام.
+         والإملاء يُكتب في المساحة، فتعود هي. */
+      keyboard(null);
       committed = input.value.trim();
       failed = false; restarts = 0;
       deadline = Date.now() + MAX_SESSION_MS;
@@ -1442,10 +1464,11 @@
      إشارةٌ بلا كلمة، وهو المطلوب في صفحةٍ نُزع منها كلّ نصّ. */
   const sendBtn = form.querySelector('.vo-typebar__send');
   const markReady = () => {
-    if (sendBtn) sendBtn.dataset.ready = input.value.trim() ? 'yes' : 'no';
+    if (sendBtn) sendBtn.dataset.ready = box().value.trim() ? 'yes' : 'no';
   };
 
   function grow() {
+    if (input.hidden) { publishHeight(); markReady(); return; }   // المخفيّ لا يُقاس
     const chrome = composer.offsetHeight - input.offsetHeight;   // حشوٌ وتلميحٌ وحدود
     const cap = Math.max(96, Math.round(innerHeight * 0.55) - chrome);
     /* إلى ارتفاعه في ورقة الأنماط لا إلى `auto`: `auto` تعني `rows` (ثلاثة)،
@@ -1466,6 +1489,7 @@
   const baseH = () => { input.style.height = ''; publishHeight(); markReady(); };
 
   input.addEventListener('input', () => { grow(); narrow(); });
+  telBox.addEventListener('input', markReady);   // و«أدخل» يُرسل من نفسه: حقلُ سطرٍ
 
   /* **المساحة لا تُرسل بـEnter من نفسها**، بخلاف حقل السطر الواحد. فلو
      تُرك الأمر لها لكتب الزبون طلبه وضغط Enter فنزل سطرٌ ولم يُرسل شيء،
@@ -1480,8 +1504,8 @@
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     stopMic();
-    const t = input.value;
-    input.value = '';
+    const t = box().value;
+    box().value = '';
     baseH();
     turn(t);
   });

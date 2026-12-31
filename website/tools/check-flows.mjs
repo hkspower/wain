@@ -162,6 +162,12 @@ const slow = (page, ms, fail = false) => page.route('**/order/parse', async (r) 
   await sleep(ms);
   await (fail ? r.abort() : r.fallback());
 });
+/** ما يُكتب فيه الآن */
+const BOX = '#voForm > :is(textarea, input):not([hidden])';
+const box = (t) => t.page.evaluate((s) => {
+  const [a, more] = document.querySelectorAll(s);
+  return { id: a.id, type: a.type, auto: a.autocomplete, value: a.value, focus: document.activeElement === a, alone: !more };
+}, BOX);
 const cut = (page) => page.route('**/order/parse', (r) => r.abort());
 const mend = (page) => page.unroute('**/order/parse');
 
@@ -704,6 +710,42 @@ flow('retry-keeps-draft', async (t) => {
   t.ok('وما يُكتب باقٍ', (await t.page.inputValue('#voInput')) === 'إلى الجابرية', await t.page.inputValue('#voInput'));
 });
 
+/* ---- سؤال الرقم ---- */
+
+const toName = async (t) => { await toTime(t); await t.pick('الآن'); await t.asks('اسمك'); };
+
+flow('phone-keypad', async (t) => {
+  await toName(t);
+  t.ok('قبل سؤاله المساحةُ', (await box(t)).id === 'voInput');
+  await t.say('اسمي نورة'); await t.asks('هاتفك');
+  let b = await box(t);
+  t.ok('وعنده حقلُ هاتفٍ وحده', b.id === 'voTel' && b.type === 'tel' && b.auto === 'tel' && b.alone, JSON.stringify(b));
+  t.ok('ولوحة المفاتيح لا تنطوي', b.focus, JSON.stringify(b));
+  await cut(t.page); await t.say('+965 9900 1122'); await t.asks('أعد المحاولة'); await t.idle();
+  b = await box(t);
+  t.ok('وإن سقط الإرسال عاد الرقم إلى حقله', b.id === 'voTel' && b.value === '+965 9900 1122', JSON.stringify(b));
+  await mend(t.page); await t.page.click('[data-retry]'); await t.ready();
+  t.ok('الرقم المعبّأ بمفتاح الدولة يُقرأ', (await t.card())['الهاتف'] === '٩٩٠٠ ١١٢٢', JSON.stringify(await t.card()));
+  t.ok('وفقاعتُه لا تنقلب مجموعاتُها', await t.page.evaluate(() => {
+    const el = [...document.querySelectorAll('.vo-msg--user')].find((m) => m.textContent.includes('+965'));
+    const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode();
+    const x = (i) => { const r = document.createRange(); r.setStart(text, i); r.setEnd(text, i + 1); return r.getBoundingClientRect().x; };
+    return x(0) < x(text.length - 1);
+  }));
+  b = await box(t);
+  t.ok('وبعده تعود المساحة فارغة', b.id === 'voInput' && b.value === '', JSON.stringify(b));
+  await t.edit('customer_phone'); await t.asks('هاتفك');
+  b = await box(t);
+  t.ok('وتغييره من البطاقة يفتح لوحته', b.id === 'voTel' && b.focus, JSON.stringify(b));
+});
+
+flow('phone-keypad-mid-sentence', async (t) => {
+  await toName(t);
+  await slow(t.page, 800); await t.say('اسمي نورة'); await t.page.fill('#voInput', 'وعندي سؤال'); await t.asks('هاتفك');
+  const b = await box(t);
+  t.ok('من يكتب لا تُبدَّل لوحتُه', b.id === 'voInput' && b.value === 'وعندي سؤال', JSON.stringify(b));
+});
+
 /* ---- تزاحم الرسائل ---- */
 
 flow('messages-overlap', async (t) => {
@@ -749,6 +791,13 @@ const voice = {
 };
 const hear = (t, x) => t.page.evaluate((y) => window.__rec.say(y), x);
 const micOpen = (t) => t.page.evaluate(() => window.__rec.active);
+
+flow('dictation-at-phone', voice, async (t) => {
+  await toName(t); await t.say('اسمي نورة'); await t.asks('هاتفك');
+  await t.page.click('#voMic');
+  t.ok('الإملاء يعيد المساحة ليُرى ما يُسمع', (await box(t)).id === 'voInput', JSON.stringify(await box(t)));
+  await hear(t, '٩٩٠٠١١٢٢'); await t.page.click('#voMic'); await t.ready();
+});
 
 flow('dictation-then-send', voice, async (t) => {
   await t.pick('توصيل'); await t.asks('من أين');
@@ -831,6 +880,21 @@ for (const w of [320, 360, 390]) flow(`panel-fits-${w}`, { panel: true, w, h: 70
 });
 
 /* تبويبٌ يُضغط قبل أن تكتمل الصفحة التي قبله: لا تُرسم القديمة فوق الجديدة */
+flow('panel-chat-number', { panel: true }, async (t) => {
+  const { page } = t;
+  const { order } = await office('POST', '/api/public/order', { customer_name: 'نورة', customer_phone: '99001122',
+    pickup_area: 'حولي', dropoff_area: 'بيان', transcript: ['+965 9900 1122'] }, true);
+  await enter(page, ADMIN.username); await page.waitForSelector('#askForm');
+  const { orders } = await office('GET', '/api/orders?limit=100');
+  await page.evaluate((id) => { location.hash = `#/orders/${id}`; }, orders.find((o) => o.code === order.code).id);
+  await page.waitForSelector('.said li');
+  t.ok('رقمُ الزبون في كلامه لا ينقلب', await page.evaluate(() => {
+    const text = document.createTreeWalker(document.querySelector('.said li'), NodeFilter.SHOW_TEXT).nextNode();
+    const x = (i) => { const r = document.createRange(); r.setStart(text, i); r.setEnd(text, i + 1); return r.getBoundingClientRect().x; };
+    return x(0) < x(text.length - 1);
+  }));
+});
+
 flow('panel-slow-screen', { panel: true }, async (t) => {
   const { page } = t;
   await enter(page, ADMIN.username); await page.waitForSelector('#askForm');
@@ -1038,7 +1102,8 @@ async function run(browser, url, { name, opts, fn }, n) {
       page, ok, sent, last,
       ask: page.locator('.vo-msg--ask'),
       pick: (l) => page.locator('.vo-choice', { hasText: new RegExp(`^${l}$`) }).click(),
-      say: async (x) => { await page.fill('#voInput', x); await page.press('#voInput', 'Enter'); },
+      /* في الحقل الظاهر: المساحة، أو حقل الهاتف عند سؤال الرقم */
+      say: async (x) => { await page.fill(BOX, x); await page.press(BOX, 'Enter'); },
       asks: (x) => page.waitForFunction((y) => [...document.querySelectorAll('#voChat .vo-msg--agent:not(.vo-msg--waiting)')]
         .pop()?.innerText.includes(y), x),
       /** حتى تُقرأ الرسائل كلّها */

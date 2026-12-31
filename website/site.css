@@ -855,7 +855,10 @@ a.vo-choice { text-decoration: none; }
 /* مساحةٌ لا سطر. الطلب جملتان أو ثلاث («اسمي… ورقمي… من… إلى…»)، وكان
    الحقل سطرًا واحدًا يخفي أوّل الكلام عند آخره — والصوت يكتب فيه فقرةً
    كاملة فلا يرى الزبون ما سُمع منه. تبدأ بثلاثة أسطر وتنمو مع الكتابة. */
-.vo-typebar textarea {
+/* حقل الهاتف يرث شكل المساحة: يحلّ محلّها ولا يُرى أنّه غيرها. والرقم
+   يُكتب يسارًا إلى يمين وهو لاصقٌ ببداية السطر العربيّ. */
+.vo-typebar input { text-align: right; }
+.vo-typebar textarea, .vo-typebar input {
   flex: 1; min-width: 0; border: 0; background: none; outline: none;
   resize: none; overflow-y: auto;
   font-family: var(--font);
@@ -871,7 +874,7 @@ a.vo-choice { text-decoration: none; }
   max-height: 30vh;
 }
 
-.vo-typebar textarea::placeholder { color: var(--ink-faint); opacity: 1; }
+.vo-typebar textarea::placeholder, .vo-typebar input::placeholder { color: var(--ink-faint); opacity: 1; }
 
 .vo-typebar__send {
   flex: none; width: 48px; height: 48px; margin: 5px;
@@ -976,7 +979,7 @@ a.vo-choice { text-decoration: none; }
      والحقل نزولًا من .8rem و.85rem إلى .6rem، وتلميحٌ فارغٌ لا يحجز هامشه
      (.45rem) ما لم يكن فيه نصّ. ٢٠٩px ← ١٨٧px في الشاشة الضيّقة. */
   .vo-composer { padding-block: .6rem calc(.6rem + env(safe-area-inset-bottom, 0px)); }
-  .vo-typebar textarea { padding-block: .6rem; }
+  .vo-typebar textarea, .vo-typebar input { padding-block: .6rem; }
   .vo-composer__hint:empty { display: none; }
 
 }
@@ -991,7 +994,8 @@ a.vo-choice { text-decoration: none; }
 }
 .vo:has(.vo-hero[hidden]) .vo-composer__inner { flex-wrap: nowrap; align-items: flex-end; gap: .55rem; }
 .vo:has(.vo-hero[hidden]) .vo-typebar { flex: 1 1 auto; order: 0; border-radius: var(--radius-lg); }
-.vo:has(.vo-hero[hidden]) .vo-typebar textarea {
+.vo:has(.vo-hero[hidden]) .vo-typebar textarea,
+.vo:has(.vo-hero[hidden]) .vo-typebar input {
   height: calc(16px * var(--lh-ui) + 1.4rem); padding-block: .7rem;
 }
 .vo:has(.vo-hero[hidden]) .vo-typebar__send { width: 44px; height: 44px; margin: 3px; }

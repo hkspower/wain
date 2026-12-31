@@ -759,7 +759,7 @@
               <p class="muted">اقرأه قبل الاتصال — فيه ما لا حقل له في الأعلى.</p>
               <ul class="said">
                 ${order.transcript.split('\n').filter(Boolean)
-                  .map((line) => `<li>${esc(line)}</li>`).join('')}
+                  .map((line) => `<li><bdi>${esc(line)}</bdi></li>`).join('')}
               </ul>
             </div>
           </div>` : ''}
