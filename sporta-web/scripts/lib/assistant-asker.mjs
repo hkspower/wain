@@ -69,12 +69,14 @@ export const ask = (talks, { dir = STORE, sql = [] } = {}) => new Promise((res, 
  * check(dir) answers [[name, passed, detail], …]; a mutant is caught when one of them did not pass. Three at a time: each is two PHP
  * processes and the machine has four cores.
  */
-export async function runMutants(mutants, check, is) {
+// workers: how many mutants run at once. They share one database, so a suite whose checks write rows
+// (an order lookup counts against the request limit) can deadlock with itself at three: pass 1 then.
+export async function runMutants(mutants, check, is, { workers = 3 } = {}) {
   const tmp = mkdtempSync(join(tmpdir(), 'sporta-ai-mutant-'))
   try {
     const queue = mutants.map((m, n) => [n, ...m])
     const results = []
-    await Promise.all([0, 1, 2].map(async () => {
+    await Promise.all(Array.from({ length: workers }, async () => {
       for (;;) {
         const job = queue.shift()
         if (!job) return

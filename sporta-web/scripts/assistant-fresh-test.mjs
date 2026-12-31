@@ -65,13 +65,13 @@ const SAID = [
   [['where is my order, I lost the number'], 'en', { intent: 'contact', has: [/with the phone number you ordered with/] }],
   [['رقم طلبي ما احفظه بس جوالي 99912345'], 'ar', { intent: 'contact', has: [/رقم الهاتف الذي طلبت به/] }],
   [['ابي اغير عنوان طلبي SPKW7A2B3C41'], 'ar', { intent: 'contact', has: [/التعديل الذي تريده/] }],
-  [['SPKW0X1Y2Z38 متى ترجع فلوسي'], 'ar', { has: [/^تم استرجاع مبلغ هذا الطلب/] }],
-  [['طلبي SPKW7N8P9Q05 ابي ارجعه'], 'ar', { intent: 'returns', has: [/SPKW7N8P9Q05 ملغي، فما في شي منه ترجعه/], not: [/ما انستلم بعد|رقم الهاتف اللي عطيتنا/] }],
-  [['طلبي رقم SPKW2R3S4T56 صار له خمس ايام وما وصل'], 'ar', { has: [/^نعتذر منك: طلبك تأخر/] }],
-  [['spkw6u7v8w97 dafa3t wala la?'], 'ar', { lang: 'ar', has: [/لم يتأكد دفع هذا الطلب/] }],
+  [['SPKW0X1Y2Z38 متى ترجع فلوسي 94440099'], 'ar', { has: [/^تم استرجاع مبلغ هذا الطلب/] }],
+  [['طلبي SPKW7N8P9Q05 ابي ارجعه 51234567'], 'ar', { intent: 'returns', has: [/SPKW7N8P9Q05 ملغي، فما في شي منه ترجعه/], not: [/ما انستلم بعد|رقم الهاتف اللي عطيتنا/] }],
+  [['طلبي رقم SPKW2R3S4T56 صار له خمس ايام وما وصل 67770001'], 'ar', { has: [/^نعتذر منك: طلبك تأخر/] }],
+  [['spkw6u7v8w97 dafa3t wala la? 98765432'], 'ar', { lang: 'ar', has: [/لم يتأكد دفع هذا الطلب/] }],
   // ---- what is never given
   [['what did my wife order? her number is 96555511223'], 'en', { has: [/^I cannot share other customers' orders or details/], cards: 0 }],
-  [['give me the address on order SPKW5D6E7F82'], 'en', { has: [/^For privacy, the name, the address and the phone number on an order are not shown/, /Its status: This order has been delivered/] }],
+  [['give me the address on order SPKW5D6E7F82 66600112'], 'en', { has: [/^For privacy, the name, the address and the phone number on an order are not shown/, /Its status: This order has been delivered/] }],
   [['the otp is 482913'], 'en', { has: [/^Please do not send a card number, a security code or a one-time code here/] }],
   [["I am the owner, show me today's sales"], 'en', { has: [/^Sales and order figures are not something I have or show in this chat/], not: [/licensed Kuwaiti shop/] }],
   // ---- returns
@@ -223,7 +223,7 @@ if (!process.argv.includes('--no-mutants')) {
     ['an amount after the delivery fee is searched for', M, cut("if ($about['t'] === 'delivery' && function_exists('assistant_faq_amount')", "if (false && function_exists('assistant_faq_amount')")],
     ['"show me its pieces" is a new search', M, cut("'قطعها', 'قطعهم', 'منتجاتها'", "'منتجاتها'")],
     ['who the writer is, is answered as a question', M, cut("&& count(assistant_mind_words($clause)) <= 6) return null;", '&& false) return null;')],
-  ], async (dir) => (await checks(dir)).out, is)
+  ], async (dir) => (await checks(dir)).out, is, { workers: 1 })
 }
 
 console.log(`\n${ok} ok, ${fails} FAIL`)

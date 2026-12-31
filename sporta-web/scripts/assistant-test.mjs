@@ -35,6 +35,13 @@ const head = (t) => console.log(`\n=== ${t} ${'='.repeat(Math.max(0, 58 - t.leng
 // end where it cannot poison anything.
 const unthrottle = () => sql('delete from rate_limit')
 
+// An order's status is told only to someone who gives its number AND the phone
+// recorded at checkout (owner decision 2026-12-31). The test orders carry this
+// phone; a message about one of them says it too. WRONG_PHONE is a valid number
+// that no test order has.
+const CHECKOUT_PHONE = '99887766'
+const WRONG_PHONE = '99000011'
+
 // Wait until the server is answering with (or without) a voice configured.
 // See the note at the voice section: a config file rewritten on disk is not a
 // config file the PHP process has read yet.
@@ -208,10 +215,10 @@ await unthrottle()
 head('an order answer matches the row in the database')
 {
   const track = 'SPAI' + Date.now().toString(36).toUpperCase()
-  await sql(`insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status)
-             values ('${track}', 12.500, 12.500, 'knet', 'paid', 'shipped')`)
+  await sql(`insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, customer_phone)
+             values ('${track}', 12.500, 12.500, 'knet', 'paid', 'shipped', '${CHECKOUT_PHONE}')`)
 
-  const { body } = await ask(`where is my order ${track}`)
+  const { body } = await ask(`where is my order ${track} ${CHECKOUT_PHONE}`)
   is(body?.data?.kind === 'order', 'it returns a structured order, not just prose')
   is(body?.data?.track === track, 'for the order that was asked about', body?.data?.track)
   is(body?.data?.amount === '12.500', 'with the amount from the row, to three decimals', body?.data?.amount)
@@ -219,7 +226,7 @@ head('an order answer matches the row in the database')
   is(/courier|on its way/i.test(body?.reply ?? ''), 'and says it is with the courier, because it is', body?.reply)
 
   // The same order, asked in Arabic, must give the same facts.
-  const arRes = await ask(`وين طلبي ${track}`, 'ar')
+  const arRes = await ask(`وين طلبي ${track} ${CHECKOUT_PHONE}`, 'ar')
   is(arRes.body?.data?.track === track && arRes.body?.data?.amount === '12.500',
      'the Arabic answer carries identical facts', arRes.body?.data?.amount)
   is(/[؀-ۿ]/.test(arRes.body?.reply ?? ''), 'and is written in Arabic', arRes.body?.reply)
@@ -228,18 +235,25 @@ head('an order answer matches the row in the database')
   // being prepared: it is not late, it is unfinished, and telling the customer
   // to wait for it sends them to wait for a parcel nobody will ever pack.
   const unpaid = 'SPAIU' + Date.now().toString(36).toUpperCase()
-  await sql(`insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status)
-             values ('${unpaid}', 3.000, 3.000, 'knet', 'pending', 'unfulfilled')`)
-  const u = await ask(`order ${unpaid}`)
+  await sql(`insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, customer_phone)
+             values ('${unpaid}', 3.000, 3.000, 'knet', 'pending', 'unfulfilled', '${CHECKOUT_PHONE}')`)
+  const u = await ask(`order ${unpaid} ${CHECKOUT_PHONE}`)
   is(/not complete|has not/i.test(u.body?.reply ?? ''),
      'an UNPAID order is described as unpaid, never as "being prepared"', u.body?.reply)
   is(u.body?.data?.paid === false, 'and the card says so too')
 
   // An invented number must not produce a comforting answer.
-  const ghost = await ask('where is my order SPZZZZZZZZZZZZZ')
+  const ghost = await ask(`where is my order SPZZZZZZZZZZZZZ ${CHECKOUT_PHONE}`)
   is(/could not find/i.test(ghost.body?.reply ?? ''),
      'an order that does not exist is reported as not found, not as "on its way"', ghost.body?.reply)
   is(!ghost.body?.data, 'and carries no order card')
+
+  // The real number with a phone that was not recorded for it gets exactly the
+  // reply an invented number gets: the shopper cannot tell that the order exists.
+  const wrong = await ask(`where is my order ${track} ${WRONG_PHONE}`)
+  const ghostWrong = await ask(`where is my order SPZZZZZZZZZZZZZ ${WRONG_PHONE}`)
+  is(wrong.body?.reply === ghostWrong.body?.reply && typeof wrong.body?.reply === 'string' && !wrong.body?.data && !ghostWrong.body?.data,
+     'an order number with the WRONG phone gets exactly the reply an unknown number gets', `${wrong.body?.reply} / ${ghostWrong.body?.reply}`)
 
   await sql(`delete from orders where track_id in ('${track}', '${unpaid}')`)
 }
@@ -1389,17 +1403,21 @@ head('round four: a parcel that did not come reaches a person')
 
   // A delivered order that the customer says never came is a dispute, not a return window.
   const DAY = (d) => `now() - interval ${d} day`
-  const orders = ['insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, created_at) values' +
-    ` ('SPTEST000001', 3, 3, 'knet', 'paid', 'delivered', ${DAY(3)}), ('SPTEST000002', 3, 3, 'knet', 'paid', 'shipped', ${DAY(4)}),` +
-    ` ('SP5EY126ROLXOHZ', 3, 3, 'knet', 'paid', 'packed', ${DAY(6)}), ('SP9SHIPPED001', 3, 3, 'knet', 'paid', 'shipped', ${DAY(9)}),` +
-    ` ('SPFRESHPACK01', 3, 3, 'knet', 'paid', 'packed', ${DAY(0)}), ('SPFRESHSHIP01', 3, 3, 'knet', 'paid', 'shipped', ${DAY(0)}),` +
-    ` ('SPOLDDELIV001', 3, 3, 'knet', 'paid', 'delivered', ${DAY(20)}), ('SPOLDUNPAID01', 3, 3, 'knet', 'failed', 'unfulfilled', ${DAY(20)}),` +
-    ` ('SPOLDCANCEL01', 3, 3, 'knet', 'paid', 'cancelled', ${DAY(20)}), ('SPOLDRECEIV01', 3, 3, 'cod', 'pending', 'unfulfilled', ${DAY(5)})`]
-  const O = await answersIn(orders, [
+  const orders = ['insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, created_at, customer_phone) values' +
+    ` ('SPTEST000001', 3, 3, 'knet', 'paid', 'delivered', ${DAY(3)}, '${CHECKOUT_PHONE}'), ('SPTEST000002', 3, 3, 'knet', 'paid', 'shipped', ${DAY(4)}, '${CHECKOUT_PHONE}'),` +
+    ` ('SP5EY126ROLXOHZ', 3, 3, 'knet', 'paid', 'packed', ${DAY(6)}, '${CHECKOUT_PHONE}'), ('SP9SHIPPED001', 3, 3, 'knet', 'paid', 'shipped', ${DAY(9)}, '${CHECKOUT_PHONE}'),` +
+    ` ('SPFRESHPACK01', 3, 3, 'knet', 'paid', 'packed', ${DAY(0)}, '${CHECKOUT_PHONE}'), ('SPFRESHSHIP01', 3, 3, 'knet', 'paid', 'shipped', ${DAY(0)}, '${CHECKOUT_PHONE}'),` +
+    ` ('SPOLDDELIV001', 3, 3, 'knet', 'paid', 'delivered', ${DAY(20)}, '${CHECKOUT_PHONE}'), ('SPOLDUNPAID01', 3, 3, 'knet', 'failed', 'unfulfilled', ${DAY(20)}, '${CHECKOUT_PHONE}'),` +
+    ` ('SPOLDCANCEL01', 3, 3, 'knet', 'paid', 'cancelled', ${DAY(20)}, '${CHECKOUT_PHONE}'), ('SPOLDRECEIV01', 3, 3, 'cod', 'pending', 'unfulfilled', ${DAY(5)}, '${CHECKOUT_PHONE}')`]
+  // Every message names the order's checkout phone. Twelve lookups are the most one
+  // answersIn() call can make before the shared order counter (12 a minute a client)
+  // refuses; each call rolls its own counter back, so the rest go in a second call.
+  const ND = [
     ['SPTEST000001 never arrived', 'en'], ['my order SPTEST000001 shows delivered but I did not receive it', 'en'],
     ['طلبي SPTEST000001 ما وصلني', 'ar'], ['SPTEST000001', 'en'], ['SPTEST000002 it has been 4 days, still not here', 'en'],
     ['my order is late, I ordered 6 days ago SP5EY126ROLXOHZ', 'en'], ['SP9SHIPPED001', 'en'], ['SPFRESHPACK01', 'en'], ['SPFRESHSHIP01', 'en'],
-    ['SPOLDDELIV001', 'en'], ['SPOLDUNPAID01', 'en'], ['SPOLDCANCEL01', 'en'], ['SPOLDRECEIV01', 'en'], ['SP5EY126ROLXOHZ', 'ar']])
+    ['SPOLDDELIV001', 'en'], ['SPOLDUNPAID01', 'en'], ['SPOLDCANCEL01', 'en'], ['SPOLDRECEIV01', 'en'], ['SP5EY126ROLXOHZ', 'ar']].map(([m, l]) => [`${m} ${CHECKOUT_PHONE}`, l])
+  const O = [...await answersIn(orders, ND.slice(0, 12)), ...await answersIn(orders, ND.slice(12))]
   const nr = await canned('not_received', false)
   const late = await canned('stage_late', false)
   is(O[0].reply === nr && O[1].reply === nr && O[2].reply === await canned('not_received', true), 'a delivered order the customer says never came gets the person line, not "delivered, you have 14 days to return"',
@@ -1841,8 +1859,8 @@ head('round five: the pieces underneath')
      'and a comma ends the clause, so a negation in the sentence before is not read as "don\'t cancel"', JSON.stringify(W.slice(2)))
 
   // The order itself decides: a cancelled order is told it is cancelled, never "we can cancel an order before it leaves".
-  const cancelled = ["insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, created_at) values ('SPTEST000007', 3, 3, 'cod', 'pending', 'cancelled', now() - interval 2 day)"]
-  const CA = await answersIn(cancelled, [['هل تم الغاء طلبي SPTEST000007', 'ar'], ['please tell me why SPTEST000007 was cancelled', 'en'], ['why did you cancel SPTEST000007', 'en'],
+  const cancelled = [`insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, created_at, customer_phone) values ('SPTEST000007', 3, 3, 'cod', 'pending', 'cancelled', now() - interval 2 day, '${CHECKOUT_PHONE}')`]
+  const CA = await answersIn(cancelled, [[`هل تم الغاء طلبي SPTEST000007 ${CHECKOUT_PHONE}`, 'ar'], [`please tell me why SPTEST000007 was cancelled ${CHECKOUT_PHONE}`, 'en'], [`why did you cancel SPTEST000007 ${CHECKOUT_PHONE}`, 'en'],
                                          ['cancel SPTEST000007', 'en']])
   is(CA[0].intent === 'order_status' && /تم إلغاء/.test(CA[0].reply) && CA[1].intent === 'order_status' && /cancelled/.test(CA[1].reply) && CA[2].intent === 'order_status',
      'asking about a cancelled order gets that order\'s cancelled stage, not the cancel instructions', `${CA[0].intent} ${CA[0].reply.slice(0, 30)} | ${CA[1].reply.slice(0, 30)}`)
@@ -1929,13 +1947,13 @@ head('a brand is searchable by its name, in either language')
 // ------------------------------------------------------ order states, told truthfully
 head('every order state is told as it is')
 {
-  const O = ["insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status) values" +
-             " ('SPCODCANCEL1', 3, 3, 'cod', 'pending', 'cancelled'), ('SPPAIDCANCEL', 3, 3, 'knet', 'paid', 'cancelled')," +
-             " ('SPKNETDECL01', 3, 3, 'knet', 'failed', 'cancelled'), ('SPTPAY00FAIL4', 3, 3, 'tpay', 'failed', 'unfulfilled')," +
-             " ('SPTPAY00REVW3', 3, 3, 'tpay', 'review', 'unfulfilled'), ('SPPACKED001', 3, 3, 'cod', 'pending', 'packed')," +
-             " ('SPDELIV0001', 3, 3, 'knet', 'paid', 'delivered')"]
-  const OA = await answersIn(O, [['SPCODCANCEL1', 'en'], ['SPPAIDCANCEL', 'en'], ['SPKNETDECL01', 'ar'], ['SPTPAY00FAIL4', 'en'],
-                                 ['SPTPAY00REVW3', 'en'], ['SPPACKED001', 'ar'], ['SPDELIV0001', 'en'], ['SPDELIV0001', 'ar']])
+  const O = ["insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, customer_phone) values" +
+             ` ('SPCODCANCEL1', 3, 3, 'cod', 'pending', 'cancelled', '${CHECKOUT_PHONE}'), ('SPPAIDCANCEL', 3, 3, 'knet', 'paid', 'cancelled', '${CHECKOUT_PHONE}'),` +
+             ` ('SPKNETDECL01', 3, 3, 'knet', 'failed', 'cancelled', '${CHECKOUT_PHONE}'), ('SPTPAY00FAIL4', 3, 3, 'tpay', 'failed', 'unfulfilled', '${CHECKOUT_PHONE}'),` +
+             ` ('SPTPAY00REVW3', 3, 3, 'tpay', 'review', 'unfulfilled', '${CHECKOUT_PHONE}'), ('SPPACKED001', 3, 3, 'cod', 'pending', 'packed', '${CHECKOUT_PHONE}'),` +
+             ` ('SPDELIV0001', 3, 3, 'knet', 'paid', 'delivered', '${CHECKOUT_PHONE}')`]
+  const OA = await answersIn(O, [[`SPCODCANCEL1 ${CHECKOUT_PHONE}`, 'en'], [`SPPAIDCANCEL ${CHECKOUT_PHONE}`, 'en'], [`SPKNETDECL01 ${CHECKOUT_PHONE}`, 'ar'], [`SPTPAY00FAIL4 ${CHECKOUT_PHONE}`, 'en'],
+                                 [`SPTPAY00REVW3 ${CHECKOUT_PHONE}`, 'en'], [`SPPACKED001 ${CHECKOUT_PHONE}`, 'ar'], [`SPDELIV0001 ${CHECKOUT_PHONE}`, 'en'], [`SPDELIV0001 ${CHECKOUT_PHONE}`, 'ar']])
   for (const a of OA.slice(0, 2)) {
     is(/has been cancelled/.test(a.reply) && !/being prepared|24 hours/.test(a.reply) && a.data?.stage === 'cancelled',
        `a cancelled order (${a.data?.track}) is cancelled — never "being prepared"`, a.reply.slice(0, 50))
@@ -2351,10 +2369,10 @@ head('the voice, and who is allowed to ask for it')
       // ORDERS THAT ARE LATE, OR DELIVERED AND NOT RECEIVED, reach a person even
       // though the widget still gets the order card (intent order_status).
       await fetch(`${VOICE}/reset`)
-      const seed = ["insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, created_at) values" +
-        " ('SPTEST000001', 3, 3, 'knet', 'paid', 'delivered', now() - interval 3 day), ('SP5EY126ROLXOHZ', 3, 3, 'knet', 'paid', 'packed', now() - interval 6 day)," +
-        " ('SPFRESHPACK01', 3, 3, 'knet', 'paid', 'packed', now())"]
-      const asked = [['SPTEST000001 never arrived', 'en'], ['my order is late, I ordered 6 days ago SP5EY126ROLXOHZ', 'en'], ['SPTEST000001', 'en'], ['SPFRESHPACK01', 'en']]
+      const seed = ["insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, created_at, customer_phone) values" +
+        ` ('SPTEST000001', 3, 3, 'knet', 'paid', 'delivered', now() - interval 3 day, '${CHECKOUT_PHONE}'), ('SP5EY126ROLXOHZ', 3, 3, 'knet', 'paid', 'packed', now() - interval 6 day, '${CHECKOUT_PHONE}'),` +
+        ` ('SPFRESHPACK01', 3, 3, 'knet', 'paid', 'packed', now(), '${CHECKOUT_PHONE}')`]
+      const asked = [[`SPTEST000001 never arrived ${CHECKOUT_PHONE}`, 'en'], [`my order is late, I ordered 6 days ago SP5EY126ROLXOHZ ${CHECKOUT_PHONE}`, 'en'], [`SPTEST000001 ${CHECKOUT_PHONE}`, 'en'], [`SPFRESHPACK01 ${CHECKOUT_PHONE}`, 'en']]
       await php(`require ${JSON.stringify(SP)}; require ${JSON.stringify(AP)}; $in = json_decode($argv[1], true); $db = store_db();
         $cfg = array_merge(store_config(), ['n8n_webhook' => '${VOICE}/n8n', 'n8n_secret' => 'n8n-test-secret']);
         $db->beginTransaction();
@@ -2364,8 +2382,8 @@ head('the voice, and who is allowed to ask for it')
         echo '[]';`, { sql: seed, msgs: asked })
       const oh = (await calls()).n8n ?? []
       const find = (m) => oh.find((x) => x.body?.message === m)?.body
-      const nrP = find('SPTEST000001 never arrived')
-      const lateP = find('my order is late, I ordered 6 days ago SP5EY126ROLXOHZ')
+      const nrP = find(`SPTEST000001 never arrived ${CHECKOUT_PHONE}`)
+      const lateP = find(`my order is late, I ordered 6 days ago SP5EY126ROLXOHZ ${CHECKOUT_PHONE}`)
       is(nrP?.intent === 'contact' && nrP?.topic === 'not_received' && needsPerson(nrP) && SUBJECT.not_received[0].test(tpl(mail.parameters.subject, nrP)),
          'a delivered order the customer says never came is emailed as ORDER NOT RECEIVED', nrP ? `${nrP.intent}/${nrP.topic}` : 'nothing arrived')
       is(lateP?.intent === 'contact' && lateP?.topic === 'late_order' && needsPerson(lateP) && SUBJECT.late_order[0].test(tpl(mail.parameters.subject, lateP)),
@@ -2415,11 +2433,11 @@ head('the voice, and who is allowed to ask for it')
       // — an unlimited paid synthesis, one loop away. It still speaks; two
       // made-up numbers are the same sentence, and the same signature.
       await fetch(`${VOICE}/reset`)
-      const miss = await ask('order SP1AU702NKHTKDV')
+      const miss = await ask(`order SP1AU702NKHTKDV ${CHECKOUT_PHONE}`)
       const r2 = await say(miss.body.reply, miss.body.speak)
       is(r2.status === 200, 'the order-not-found answer speaks', `${r2.status}`)
       await unthrottle()
-      const a2 = await ask('order SPAAAA0001'), b2 = await ask('order SPAAAA0002')
+      const a2 = await ask(`order SPAAAA0001 ${CHECKOUT_PHONE}`), b2 = await ask(`order SPAAAA0002 ${CHECKOUT_PHONE}`)
       is(typeof a2.body?.speak === 'string' && a2.body.speak === b2.body?.speak,
          'two made-up order numbers mint the SAME signature, not two paid sentences',
          `${a2.body?.speak} / ${b2.body?.speak}`)
@@ -3084,13 +3102,13 @@ await unthrottle()
   head('r3 #19: a delivered order is told "14 days" only inside the 14 days')
   {
     const DAY = (d) => `now() - interval ${d} day`
-    const orders = ['insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, created_at, fulfilled_at) values' +
-      ` ('SPTDOLDDELIV13', 3, 3, 'knet', 'paid', 'delivered', ${DAY(70)}, ${DAY(68)}), ('SPTDFRESHDEL13', 3, 3, 'knet', 'paid', 'delivered', ${DAY(5)}, ${DAY(3)}),` +
-      ` ('SPTDEDGEDEL013', 3, 3, 'knet', 'paid', 'delivered', ${DAY(20)}, ${DAY(13)}), ('SPTDNOSTAMP013', 3, 3, 'knet', 'paid', 'delivered', ${DAY(90)}, null),` +
-      ` ('SPTDNOSTAMP014', 3, 3, 'knet', 'paid', 'delivered', ${DAY(5)}, null)`]
+    const orders = ['insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, created_at, fulfilled_at, customer_phone) values' +
+      ` ('SPTDOLDDELIV13', 3, 3, 'knet', 'paid', 'delivered', ${DAY(70)}, ${DAY(68)}, '${CHECKOUT_PHONE}'), ('SPTDFRESHDEL13', 3, 3, 'knet', 'paid', 'delivered', ${DAY(5)}, ${DAY(3)}, '${CHECKOUT_PHONE}'),` +
+      ` ('SPTDEDGEDEL013', 3, 3, 'knet', 'paid', 'delivered', ${DAY(20)}, ${DAY(13)}, '${CHECKOUT_PHONE}'), ('SPTDNOSTAMP013', 3, 3, 'knet', 'paid', 'delivered', ${DAY(90)}, null, '${CHECKOUT_PHONE}'),` +
+      ` ('SPTDNOSTAMP014', 3, 3, 'knet', 'paid', 'delivered', ${DAY(5)}, null, '${CHECKOUT_PHONE}')`]
     const A = await answersIn(orders, [['SPTDOLDDELIV13', 'en'], ['where is my order SPTDOLDDELIV13', 'en'], ['SPTDOLDDELIV13', 'ar'],
                                        ['SPTDFRESHDEL13', 'en'], ['SPTDEDGEDEL013', 'en'], ['SPTDNOSTAMP013', 'en'], ['SPTDNOSTAMP014', 'en'],
-                                       ['SPTDOLDDELIV13 never arrived', 'en']])
+                                       ['SPTDOLDDELIV13 never arrived', 'en']].map(([m, l]) => [`${m} ${CHECKOUT_PHONE}`, l]))
     const old = await canned('stage_delivered_old', false)
     const oldAr = await canned('stage_delivered_old', true)
     const fresh = await canned('stage_delivered', false)
@@ -3217,9 +3235,9 @@ head('scan 2026-11-18 F3: a card number is masked whatever sits between its digi
 }
 head('scan 2026-11-18 F4: a refunded or voided order is told what happened to its money')
 {
-  const mk = (t, pay, ful) => `insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, created_at) values ('${t}', 9, 9, 'knet', '${pay}', '${ful}', now() - interval 3 day)`
+  const mk = (t, pay, ful) => `insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, created_at, customer_phone) values ('${t}', 9, 9, 'knet', '${pay}', '${ful}', now() - interval 3 day, '${CHECKOUT_PHONE}')`
   const A = await answersIn([mk('SPTEST000091', 'refunded', 'delivered'), mk('SPTEST000092', 'voided', 'unfulfilled'), mk('SPTEST000093', 'refunded', 'cancelled')],
-    [['where is SPTEST000091', 'en'], ['وين طلبي SPTEST000091', 'ar'], ['where is SPTEST000092', 'en'], ['وين طلبي SPTEST000092', 'ar'], ['where is SPTEST000093', 'en']])
+    [[`where is SPTEST000091 ${CHECKOUT_PHONE}`, 'en'], [`وين طلبي SPTEST000091 ${CHECKOUT_PHONE}`, 'ar'], [`where is SPTEST000092 ${CHECKOUT_PHONE}`, 'en'], [`وين طلبي SPTEST000092 ${CHECKOUT_PHONE}`, 'ar'], [`where is SPTEST000093 ${CHECKOUT_PHONE}`, 'en']])
   is(/refunded to your card/.test(A[0].reply) && !/not confirmed|not gone into preparation/.test(A[0].reply) && A[0].intent === 'order_status', 'a refunded, delivered order is told the money was refunded, not "payment not confirmed"', A[0].reply.slice(0, 90))
   is(/تم استرجاع مبلغ/.test(A[1].reply) && !/لم يتأكد دفع/.test(A[1].reply), 'and in Arabic', A[1].reply.slice(0, 60))
   is(/voided/.test(A[2].reply) && /will not be charged/.test(A[2].reply) && !/not confirmed/.test(A[2].reply), 'a voided order is told the payment was voided and nothing is charged', A[2].reply.slice(0, 90))
@@ -3229,9 +3247,9 @@ head('scan 2026-11-18 F4: a refunded or voided order is told what happened to it
 }
 head('scan 2026-11-18 F10: a config that says one hour does not make every order late')
 {
-  const packed = "insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, created_at) values ('SPTEST000094', 9, 9, 'cod', 'paid', 'packed', now() - interval 5 hour)"
+  const packed = `insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, created_at, customer_phone) values ('SPTEST000094', 9, 9, 'cod', 'paid', 'packed', now() - interval 5 hour, '${CHECKOUT_PHONE}')`
   const lateLine = await canned('stage_late', false)
-  const B = await answersIn([packed], [['where is SPTEST000094', 'en']], { assistant_late_hours: 1 })
+  const B = await answersIn([packed], [[`where is SPTEST000094 ${CHECKOUT_PHONE}`, 'en']], { assistant_late_hours: 1 })
   is(B[0].reply !== lateLine && !/WhatsApp.*late|taking longer/i.test(B[0].reply), 'a five-hour-old packed order is not "late" even when the config says assistant_late_hours = 1 (the floor is 24)', B[0].reply.slice(0, 80))
 }
 head('scan 2026-11-18 F7: a phone number that ends a sentence is read digit by digit')

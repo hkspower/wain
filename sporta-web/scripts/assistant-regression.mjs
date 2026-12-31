@@ -315,26 +315,26 @@ where is my stuff
 track
 
 # suite order_status/no_order
-SPAAAAAAAAAAAA
-SP 1AU702NKHTKDV
-SP-1AU702NKHTKDV
-رجعت اسأل عن طلبي SP1AU702NKHTKDV
-where is my order SPZZZZZZZZZZZZZ
+SPAAAAAAAAAAAA 99887766
+SP 1AU702NKHTKDV 99887766
+SP-1AU702NKHTKDV 99887766
+رجعت اسأل عن طلبي SP1AU702NKHTKDV 99887766
+where is my order SPZZZZZZZZZZZZZ 99887766
 
 # suite order_status/stage_cancelled
-SPCODCANCEL1
-SPPAIDCANCEL
-SPKNETDECL01
+SPCODCANCEL1 99887766
+SPPAIDCANCEL 99887766
+SPKNETDECL01 99887766
 
 # suite order_status/stage_unpaid
-SPTPAY00FAIL4
-SPTPAY00REVW3
+SPTPAY00FAIL4 99887766
+SPTPAY00REVW3 99887766
 
 # suite order_status/stage_packing
-SPPACKED001
+SPPACKED001 99887766
 
 # suite order_status/stage_delivered
-SPDELIV0001
+SPDELIV0001 99887766
 
 # suite delivery/delivery
 when will my parcel arrive
@@ -1179,10 +1179,10 @@ I haven't received my order
 my parcel hasn't come
 
 # common order_status/no_order
-where is SPZZZZZZZZZZZZZ
-وين طلبي SPZZZZZZZZZZZZZ
-SPXYZ12345
-order SP1AU702NKHTKDV
+where is SPZZZZZZZZZZZZZ 99887766
+وين طلبي SPZZZZZZZZZZZZZ 99887766
+SPXYZ12345 99887766
+order SP1AU702NKHTKDV 99887766
 
 # common delivery/delivery
 كم التوصيل؟
@@ -1950,11 +1950,11 @@ can I change my order
 // Orders the messages above look up, in the rolled-back transaction. The
 // same rows test:assistant's order-state block uses.
 const SETUP = [
-  "insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status) values" +
-  " ('SPCODCANCEL1', 3, 3, 'cod', 'pending', 'cancelled'), ('SPPAIDCANCEL', 3, 3, 'knet', 'paid', 'cancelled')," +
-  " ('SPKNETDECL01', 3, 3, 'knet', 'failed', 'cancelled'), ('SPTPAY00FAIL4', 3, 3, 'tpay', 'failed', 'unfulfilled')," +
-  " ('SPTPAY00REVW3', 3, 3, 'tpay', 'review', 'unfulfilled'), ('SPPACKED001', 3, 3, 'cod', 'pending', 'packed')," +
-  " ('SPDELIV0001', 3, 3, 'knet', 'paid', 'delivered')",
+  "insert into orders (track_id, amount, subtotal, payment_method, payment_status, fulfilment_status, customer_phone) values" +
+  " ('SPCODCANCEL1', 3, 3, 'cod', 'pending', 'cancelled', '99887766'), ('SPPAIDCANCEL', 3, 3, 'knet', 'paid', 'cancelled', '99887766')," +
+  " ('SPKNETDECL01', 3, 3, 'knet', 'failed', 'cancelled', '99887766'), ('SPTPAY00FAIL4', 3, 3, 'tpay', 'failed', 'unfulfilled', '99887766')," +
+  " ('SPTPAY00REVW3', 3, 3, 'tpay', 'review', 'unfulfilled', '99887766'), ('SPPACKED001', 3, 3, 'cod', 'pending', 'packed', '99887766')," +
+  " ('SPDELIV0001', 3, 3, 'knet', 'paid', 'delivered', '99887766')",
 ]
 
 // THE KNOWLEDGE LAYER (2026-11-26, assistant-faq.php). Every message below was in the corpus above with the answer the
@@ -2552,6 +2552,11 @@ try {
   foreach ($in['sql'] as $s) $db->exec($s);
   foreach ($in['msgs'] as [$m, $l]) {
     try {
+      // Every message starts with an empty request counter. An order number with its phone counts
+      // against the shared lookup limit (12 a minute a client), and the whole corpus runs in ONE
+      // transaction, so without this the thirteenth lookup would be answered "too many checks".
+      // The rollback drops these deletes too.
+      $db->exec('delete from rate_limit');
       if (function_exists('assistant_know_last')) assistant_know_last(null, true);
       $a = assistant_answer($db, $cfg, $m, $l);
       // A greeting is returned in front of the answer (assistant-manners.php): the key is the answer's. A message about the talk
