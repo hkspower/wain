@@ -49,6 +49,8 @@ services:
       - traefik.enable=true
       - traefik.docker.network=mawsoool-panel_default
       - traefik.http.routers.mawsoool-panel.rule=Host(`ops.mawsoool.com`)
+      # أعلى من أولوية مشروع `ops` (3000) الذي كان يحتل النطاق نفسه ويعيد صفحة nginx 404
+      - traefik.http.routers.mawsoool-panel.priority=4000
       - traefik.http.routers.mawsoool-panel.entrypoints=websecure
       - traefik.http.routers.mawsoool-panel.tls.certresolver=letsencrypt
       - traefik.http.services.mawsoool-panel.loadbalancer.server.port=4000
