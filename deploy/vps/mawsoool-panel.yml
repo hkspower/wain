@@ -31,7 +31,7 @@ services:
       TZ: Asia/Kuwait
       MAWSOOL_DATA_DIR: /data
       MAWSOOL_DB: /data/mawsool.db
-      MAWSOOL_SITE_ORIGINS: https://mawsoool.com,https://www.mawsoool.com
+      MAWSOOL_SITE_ORIGINS: https://www.mawsoool.com
       MAWSOOL_PUBLIC_URL: https://ops.mawsoool.com
       MAWSOOL_SECURE_COOKIE: "1"
       MAWSOOL_TRUST_PROXY: "1"
