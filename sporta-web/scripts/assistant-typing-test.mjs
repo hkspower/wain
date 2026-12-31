@@ -175,12 +175,14 @@ for (const [lang, text, want] of [['ar', 'where is my order', 'ltr'], ['ar', 'و
   const row = await page.evaluate((sel) => {
     const box = document.querySelector(sel)
     const form = box.closest('form')
-    const btns = [...form.querySelectorAll('button')]
+    // Only the buttons drawn: the microphone is hidden while the box holds text (AssistantPanel: the 'hidden' wrapper).
+    const btns = [...form.querySelectorAll('button')].filter((x) => x.getClientRects().length > 0)
     const b = box.getBoundingClientRect()
-    return { box: Math.round(b.bottom), buttons: btns.map((x) => Math.round(x.getBoundingClientRect().bottom)) }
+    return { box: Math.round(b.bottom), buttons: btns.map((x) => Math.round(x.getBoundingClientRect().bottom)), total: form.querySelectorAll('button').length }
   }, BOX)
   const worst = Math.max(...row.buttons.map((b) => Math.abs(b - row.box)))
-  is(worst <= 4, 'with the counter showing, Mic and Send are still level with the box', `worst ${worst}px off (box bottom ${row.box}, buttons ${row.buttons.join(', ')})`)
+  is(worst <= 4, 'with the counter showing, Send is still level with the box', `worst ${worst}px off (box bottom ${row.box}, buttons ${row.buttons.join(', ')})`)
+  is(row.buttons.length === 1 && row.total === 2, 'with text in the box the microphone is hidden and Send is the one button drawn', `drawn ${row.buttons.length} of ${row.total}`)
   await ctx.close()
 }
 

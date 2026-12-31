@@ -877,9 +877,14 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
             // browser's half-transparent one read 4.4:1 here.
             className="block min-w-0 max-h-[120px] w-full flex-1 resize-none overflow-y-auto rounded-xl border-0 bg-white px-3 py-3 text-base leading-snug placeholder:text-[#9aa3ae] placeholder:opacity-100 dark:bg-slate-800 dark:text-white"
           />
-        <Mic lang={lang} T={T} disabled={busy}
-             onHeard={(heard) => sendNow.current(heard, { spoken: true, from: 'voice' })}
-             onDenied={() => tell(T.micDenied)} />
+        {/* Typing gives the text the whole width of the frame: the microphone is hidden (not unmounted, so a
+            dictation in progress keeps its state) while the box holds something to send. The 'contents' display
+            keeps the row exactly as it was when the box is empty. */}
+        <div className={idle ? 'contents' : 'hidden'}>
+          <Mic lang={lang} T={T} disabled={busy}
+               onHeard={(heard) => sendNow.current(heard, { spoken: true, from: 'voice' })}
+               onDenied={() => tell(T.micDenied)} />
+        </div>
         {/* Send is a square with an arrow at every width, inside the frame; the word is its name. With nothing to send it
             is grey, not a half-faded orange.
             `aria-disabled`, never the `disabled` attribute: a button that is switched off while it has the focus
