@@ -10,7 +10,7 @@
 # .well-known stays reachable so SSL/ACME renewal keeps working.
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  RewriteRule "(?i)(^|/)\.(?!well-known)" - [F,L]
+  RewriteRule "(?i)(^|/)\.(?!well-known(/|$))" - [F,L]
   # The owner's picture folders hold files the owner puts there by hand (/hero, /cats). A PHP file dropped in one must never run:
   # refused here, before the PHP handler sees it (htaccess-9). /cats/x.jpg.php is refused too: the name ends in .php.
   RewriteRule "(?i)^(hero|cats)/.*\.(php|phtml|phar)$" - [F,L]

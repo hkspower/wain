@@ -22,7 +22,7 @@
   RewriteRule ^ https://www.sporta.com.kw%{REQUEST_URI} [R=301,L]
 
   # No dotfiles. .cbk_token.json is one, and it holds a live AccessToken.
-  RewriteRule "(?i)(^|/)\.(?!well-known)" - [F,L]
+  RewriteRule "(?i)(^|/)\.(?!well-known(/|$))" - [F,L]
 </IfModule>
 
 <IfModule mod_headers.c>

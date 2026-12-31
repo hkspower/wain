@@ -719,7 +719,7 @@ async function runChecks({ www, hashes, indexHtml }) {
   await run('ACME challenge must stay reachable (SSL renewal)', '/.well-known/acme-challenge/tok123', { s: 200, body: /SECRET/ })
   await run('security.txt lives in .well-known', '/.well-known/security.txt', { s: 200 })
   const wk = await req('/.well-known-evil/x')
-  check(wk.status === 403 || wk.status === 404, 'a directory merely STARTING with ".well-known" is not exempt from the dotfile deny', `${wk.status}`, 'htaccess-8')
+  check(wk.status === 403 || wk.status === 404, 'a directory merely STARTING with ".well-known" is not exempt from the dotfile deny', `${wk.status}`)
   for (const p of ['/sub/.git/config', '/sub/.hidden/inner.txt']) {
     const r = await req(p)
     check(r.status === 403 || r.status === 404, `${p}: a dot-DIRECTORY inside a folder that has its own RewriteEngine (the rewrite deny is not inherited)`, `${r.status}`, 'htaccess-8')
