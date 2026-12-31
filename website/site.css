@@ -345,12 +345,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   box-shadow: var(--shadow-lg);
 }
 
-@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
 
 /* الشريط يمتدّ من الحافة اليمنى نحو اليسار، فتحريكه يمينًا بنصف عرضه
    يُدخل النسخة الثانية مكان الأولى تمامًا فيبدو الدوران بلا انقطاع */
 
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(246, 150, 37, .5); } 100% { box-shadow: 0 0 0 12px rgba(246, 150, 37, 0); } }
 
 @media (max-width: 860px) {
   html { scroll-padding-top: 84px; }
