@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nCtjcwsiE5XPnQPmaJk/rNjEfSKwXIxMT+h8LDM1JOk=' 'sha256-MQmvpBCoMwkjspkwECccz1N2ES7fmfCQvjA8O9OATZs=' 'sha256-DTIbH7qR5Qd1JtILhnv64SnXLzqr3hgjHjiouppedP0=' 'sha256-GHXvJcP4R3MzG/UTkVfJxOv59BxABgWC09cLbBTOr6w='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nCtjcwsiE5XPnQPmaJk/rNjEfSKwXIxMT+h8LDM1JOk=' 'sha256-MQmvpBCoMwkjspkwECccz1N2ES7fmfCQvjA8O9OATZs=' 'sha256-QzLKwokjx9QdKl6Pfy9PQjCtJektfNI1iU0YfxeZQrc=' 'sha256-GHXvJcP4R3MzG/UTkVfJxOv59BxABgWC09cLbBTOr6w='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#000000" />
@@ -289,7 +289,9 @@
     .offer dl { margin: 20px 0 8px; }
     /* the four tools, a press each */
     .fleet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .fleet .card { display: grid; align-content: start; gap: 4px; text-decoration: none; }
+    .fleet .card { display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 4px; text-decoration: none; }
+    .fleet .chev { align-self: center; margin-bottom: 8px; }      /* level with the disc */
+    .fleet h3, .fleet p { grid-column: 1 / -1; }
     .fleet .ico { margin-bottom: 8px; }
     .fleet h3, .unit h3 { margin: 0; font-size: var(--t-body); }
     .fleet p { margin: 0; color: var(--muted); font-size: var(--t-small); }
@@ -316,7 +318,7 @@
     .unit .t { flex: 1; min-width: 0; }
     .unit .now { color: var(--muted); font-size: var(--t-small); }
     .unit .now b { color: var(--text); }
-    .unit .chev { color: var(--muted); }
+    .unit .chev, .fleet .chev { color: var(--muted); }
     #mcp-grid-dash { display: grid; gap: 12px; }
 
     @media (min-width: 641px) { .fleet { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -695,7 +697,7 @@
       }
 
       function unitCard(mcp) {
-        return '<a class="card" href="' + mcp.url + '"><span class="ico">' + ic(mcp.icon) + "</span><h3>" + mcp.name +
+        return '<a class="card" href="' + mcp.url + '"><span class="ico">' + ic(mcp.icon) + "</span>" + ic("chev", "chev") + "<h3>" + mcp.name +
           "</h3><p>" + mcp.desc + "</p></a>";
       }
 

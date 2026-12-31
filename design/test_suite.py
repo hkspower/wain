@@ -1064,7 +1064,7 @@ def home_checks(pg):
         if not (seen["open"] and seen["words"] > 0 and seen["drawing"] > 150 and seen["asks"] >= 44):
             shut.append((i, seen))
     check(S, "each service opens onto its words, a large drawing and its buttons", not shut, str(shut))
-    check(S, "opening one closes the last", rp2.locator("#services details[open]").count() == 1)
+    check(S, "opening one closes the last, and the six that are shut show an arrow", rp2.locator("#services details[open]").count() == 1 and rp2.locator("#services summary .chev:visible").count() == 6)
     svcs.first.locator("summary").focus(); rp2.keyboard.press("Enter")
     check(S, "a service opens from the keyboard", svcs.first.evaluate("d=>d.open"))
     # the page under the grid stands still whichever is open: they used to be 85px apart
@@ -4962,12 +4962,13 @@ def ux_checks(br):
             if not fit[0] or not 24 <= fit[1] <= 60: tight.append(f"{w}px {tab} {fit}")
             if tab == "delivery":
                 cols = p.evaluate("""() => { const o = [...document.querySelectorAll('.order')], at = (s, k) => new Set(o.map(e => Math.round(e.querySelector(s).getBoundingClientRect()[k]))).size;
-                  return [o.length, at('.who b', 'right'), at('.amount', 'left'), at('.at, .status', 'right'), document.querySelectorAll('.who > span:not(:has(a))').length]; }""")
+                  return [o.length, at('.who b', 'right'), at('.amount', 'left'), at('.at, .status', 'right'), at('.who > span > .fact:last-child', 'left'), at('.danger', 'left'),
+                    o.filter(e => { const s = e.querySelector('.assign'), b = e.querySelector('.todo .btn'); return s && s.getBoundingClientRect().bottom > b.getBoundingClientRect().top; }).length, document.querySelectorAll('.who > span:not(:has(a))').length]; }""")
                 n = 1 if w < 768 else 2
-                if cols != [4, n, n, n, 4]: ragged.append(f"{w}px {cols}")
+                if cols != [4, n, n, n, n, n, 0, 4]: ragged.append(f"{w}px {cols}")
             c.close()
     check(S, "the figure a screen opens on fits its card, whatever it comes to", not tight, " | ".join(tight))
-    check(S, "names, amounts and states line up from order to order", not ragged, " | ".join(ragged))
+    check(S, "names, amounts, times, states and what cancels line up from order to order, and the courier is above the buttons", not ragged, " | ".join(ragged))
 
     # an iPhone: held sideways its notch takes 59px off each side; in the installed
     # app the clock takes 59 off the top. Nothing with words or a control goes there

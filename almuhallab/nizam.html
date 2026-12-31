@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nCtjcwsiE5XPnQPmaJk/rNjEfSKwXIxMT+h8LDM1JOk=' 'sha256-MQmvpBCoMwkjspkwECccz1N2ES7fmfCQvjA8O9OATZs=' 'sha256-HQcfT+Z4Xu+b1K76JU31GGzjLwLLWPUkMADBVmmxe+8=' 'sha256-Mp6eCveS8jGxRJtLnMNbB1Wp4oaZ9uErqB8ydu9+Jfs='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nCtjcwsiE5XPnQPmaJk/rNjEfSKwXIxMT+h8LDM1JOk=' 'sha256-MQmvpBCoMwkjspkwECccz1N2ES7fmfCQvjA8O9OATZs=' 'sha256-0bDsYeusdSHJ627BT5F67o1V8voqlmcmCfY6iHZ9HzQ=' 'sha256-Mp6eCveS8jGxRJtLnMNbB1Wp4oaZ9uErqB8ydu9+Jfs='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#000000" />
@@ -231,6 +231,7 @@
       .cards td::before { content: attr(data-label); display: block; font-size: var(--t-cap); font-weight: 500; color: var(--muted); }
       .cards td:not([data-label])::before { content: none; }
       .cards td:has(> .acts) { grid-column: 1 / -1; }
+      .cards .acts .danger { margin-inline-start: auto; }
       .cards .empty { border: 1.5px dashed var(--border); border-radius: 24px; }
     }
     .check, pre, .status { --edge: var(--border); }
@@ -549,9 +550,15 @@
     .order > .status { justify-self: start; }
     .order .at { font-size: var(--t-small); font-weight: 700; }
     .order .todo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .order .assign { flex: 1 0 100%; }
+    .order .assign select { flex: 1; }
+    .order .danger { margin-inline-start: auto; }      /* at the far end, away from the one pressed most */
     .order .who b { font-size: var(--t-lead); }
     .order .who small { font-size: var(--t-cap); font-weight: 500; color: var(--muted); white-space: nowrap; }
-    .order .who > span { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--t-small); color: var(--muted); }
+    /* each fact in one place, whatever the order: the phone and the time share a line, and the address
+       and what was asked for have one each. Run on after each other, they broke where they could */
+    .order .who > span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: var(--t-small); color: var(--muted); }
+    .order .who > span + span > .fact { flex: 1 0 100%; }
     /* a fact keeps its icon: a long address wraps under itself, not away from its pin */
     .order .fact { display: flex; gap: 6px; }
     .order .fact .ic { --s: 16; height: 1.6em; }      /* as tall as its first line */
@@ -1916,11 +1923,11 @@
       };
       return '<div class="order" id="order-' + esc(o.id) + '"><div class="who"><b>' + esc(o.customer) +
         ' <small>' + esc(o.id) + "</small></b>" +
-        "<span>" + fact(ic("handset"), '<a href="tel:' + esc(o.phone.replace(/[^0-9+]/g, "")) + '"><bdi dir="ltr">' + esc(o.phone) + "</bdi></a>") + fact(ic("pin"), place(o.address)) + "</span>" +
-        "<span>" + fact(ic("bag"), esc(o.items)) + fact(ic("clock"), came(o.createdAt)) + (on ? "" : fact(ic("delivery"), esc(o.courier))) + "</span></div>" +
+        "<span>" + (o.phone ? fact(ic("handset"), '<a href="tel:' + esc(o.phone.replace(/[^0-9+]/g, "")) + '"><bdi dir="ltr">' + esc(o.phone) + "</bdi></a>") : "<span></span>") + fact(ic("clock"), came(o.createdAt)) + "</span>" +
+        "<span>" + fact(ic("pin"), place(o.address)) + fact(ic("bag"), esc(o.items)) + (on ? "" : fact(ic("delivery"), esc(o.courier))) + "</span></div>" +
         '<div class="amount">' + kwd(o.amount) + "</div>" + (o.status > DELIVERED ? '<span class="status off">' + STATUSES[o.status] + "</span>" : '<div class="at">' + STATUSES[o.status] + seg(o.status) + "</div>") +
-        '<div class="todo">' + (on ? act("next", STEPS[o.status], " primary") : act("reopen", "أعد فتحه")) + (o.status > DELIVERED ? "" : act("fix", "تعديل")) +
-        (on ? act("cancel", "إلغاء", " danger") : act("drop", "حذف", " danger")) + assign(o, cs) + "</div></div>";
+        '<div class="todo">' + assign(o, cs) + (on ? act("next", STEPS[o.status], " primary") : act("reopen", "أعد فتحه")) + (o.status > DELIVERED ? "" : act("fix", "تعديل")) +
+        (on ? act("cancel", "إلغاء", " danger") : act("drop", "حذف", " danger")) + "</div></div>";
     }).join("");
     el("del-empty").style.display = list.length ? "none" : "block";
     el("del-empty").textContent = !all.length ? "لا توجد طلبات بعد." : !found ? "لا توجد طلبات بهذه الحالة."

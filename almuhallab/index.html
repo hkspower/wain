@@ -490,12 +490,12 @@
       /* beside the big one, the picture takes what the name leaves */
       .svc:not([open]) summary { height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
       .svc:not([open]) .scene { height: 100%; }
-      .svc:not([open]) small, .svc .chev { display: none; }
+      .svc:not([open]) small, .svc[open] .chev { display: none; }      /* the open one stays open here: only the others say that they open */
       /* two lines of each whichever is open, so nothing below moves */
       .svc .marks { min-height: calc(3.2em + 4px); align-content: start; }
       .svc .body p { min-height: calc(2em * var(--lh-text)); }
       .svc[open] small { margin-left: var(--in); }
-      .asks .btn { flex: none; padding-inline: 16px; }
+      .asks .btn { flex: none; }
     }
 
     /* ═══════ each service explained by a drawing ═══════
