@@ -866,7 +866,8 @@ function assistant_faq_facts(PDO $db, array $cfg, string $topic = ''): array
             $f['ret'] = (bool) ($r['allow_return'] ?? true);
             $f['exch'] = (bool) ($r['allow_exchange'] ?? true);
             if ($f['days'] < 1 || $f['days'] > 60) $f['days'] = 2;
-            if (!$f['ret'] && !$f['exch']) { $f['ret'] = true; $f['exch'] = true; }
+            // Both switched off in /backends: nothing is forced on. The return topics below answer "not offered" (see the guard
+            // before the topic switch). Forcing both on used to promise a free return the shop refuses (review 2026-12-31, major 1).
         }
     } catch (Throwable $e) {}
     $f['checkout'] = is_array($cfg['_checkout'] ?? null) ? $cfg['_checkout'] : assistant_checkout_facts($db);
@@ -3109,7 +3110,15 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
         }
     }
 
-    switch ($topic) {
+    // Returns AND exchanges both switched off in /backends: the return topics say so, and send the shopper to WhatsApp.
+    // Nothing here promises a free return, a refund or an exchange. (Review 2026-12-31, major 1.)
+    $returnsOff = !$f['ret'] && !$f['exch'] && in_array($topic, ['return_cost', 'return_conditions', 'return_excluded', 'return_how', 'exchange_other', 'refund_info'], true);
+
+    switch ($returnsOff ? 'returns_off' : $topic) {
+        case 'returns_off':
+            $reply = $L('حاليًا ما نستقبل طلبات إرجاع أو استبدال من الموقع. وإذا عندك طلب أو سؤال عن قطعة اشتريتها، راسلنا على واتساب ' . $ph . ' مع رقم الطلب.',
+                        'Returns and exchanges are not accepted on the website right now. If you have a request about a piece you bought, WhatsApp us on ' . $ph . ' with the order number.');
+            break;
         // ---------------------------------------------------------------- never
         case 'secret_typed':
             $reply = $L('لا ترسل رقم البطاقة أو الرمز السري أو رمز التحقق هني، ولا لأي أحد: ما نطلبها منك أبدًا وما أقدر أدفع عنك. الدفع يتم بس من صفحة إتمام الطلب في الموقع. وإذا تحتاج مساعدة في طلبك، راسلنا على واتساب ' . $ph . ' مع رقم الطلب.',
