@@ -664,6 +664,42 @@ flow('offline-then-send', async (t) => {
   await t.page.unroute('**/api/public/order'); await send(t);
 });
 
+/* شبكةٌ عالقة: لا ردّ ولا خطأ. كانت النقاط تبقى حتى ييأس المتصفّح */
+flow('stalled-parse', { clock: true }, async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي');
+  await t.page.route('**/order/parse', () => {});           // لا يُجاب أبدًا
+  await t.pick('بيان'); await t.page.waitForSelector('.vo-msg--waiting');
+  await t.page.clock.fastForward(15_000); await sleep(200);
+  t.ok('قبل المهلة ينتظر', await count(t, '.vo-msg--waiting') === 1 && await count(t, '[data-retry]') === 0);
+  await t.page.clock.fastForward(6_000); await t.asks('أعد المحاولة');
+  const why = await t.last();
+  t.ok('وبعدها يُقال السبب بالعربية', why.includes('تعذّر الوصول إلى موصول') && !/[A-Za-z]{4}/.test(why), why);
+  await mend(t.page); await t.page.click('[data-retry]'); await t.asks('إلى أين');
+  t.ok('والإعادة تنجح', (await t.card())['الاستلام'] === 'بيان', JSON.stringify(await t.card()));
+});
+
+/* يصل الطلب إلى اللوحة ويضيع ردّها: الإعادةُ تعطيه هو لا طلبًا ثانيًا */
+flow('stalled-send', { clock: true }, async (t) => {
+  await full(t);
+  let reached = '';
+  await t.page.route('**/api/public/order', async (r) => {
+    const res = await r.fetch({ headers: { ...r.request().headers(), 'x-forwarded-for': '10.0.2.1' } });
+    reached = (await res.json()).order.code;                // ولا يُسلَّم الردّ
+  });
+  await t.page.click('#voSubmit');
+  for (let i = 0; i < 100 && !reached; i++) await sleep(50);
+  t.ok('الزرّ معطَّل وهو ينتظر', reached && await t.page.isDisabled('#voSubmit'), reached);
+  await t.page.clock.fastForward(21_000); await t.asks('لم يصل تأكيد طلبك');
+  t.ok('ولا يُقال «لم يُرسل»', !(await t.chat()).includes('لم يُرسل'), await t.chat());
+  t.ok('والزرّ يعود', await t.page.isEnabled('#voSubmit'));
+  await t.page.unroute('**/api/public/order'); await send(t);
+  const code = await t.page.innerText('#voCode');
+  t.ok('والإعادة تعطي الطلب نفسه', code === reached, `${reached} ثمّ ${code}`);
+  t.ok('بالمفتاح نفسه', t.sent[0]?.send_key?.length === 32 && t.sent[0].send_key === t.sent[1]?.send_key, JSON.stringify(t.sent.map((s) => s.send_key)));
+  await t.page.click('#voAgain'); await full(t); await send(t);
+  t.ok('وطلبٌ آخر بمفتاحٍ آخر ورمزٍ آخر', t.sent[2]?.send_key !== t.sent[1].send_key && await t.page.innerText('#voCode') !== reached);
+});
+
 flow('retry-tapped', async (t) => {
   await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي');
   await cut(t.page); await t.pick('بيان'); await t.asks('أعد المحاولة');

@@ -763,6 +763,20 @@ on('POST', '/api/public/order', async (ctx) => {
      عرف رموز غيره. فيُعطى صاحبُ الطلب رمزًا عشوائيًّا معه. */
   const track = crypto.randomBytes(16).toString('base64url');
 
+  /* **إعادةُ الإرسال لا تكرّر الطلب.** شبكةُ الزبون قد تسلّم الطلب وتُضيّع
+     الردّ، فيعيد. ومن أعاد بمفتاحه يعود له طلبُه الأوّل برمز متابعةٍ جديد —
+     الأوّل لم يصله. وما زاد في حديثه يُلحق ما دام الطلب لم يُمسّ. */
+  const sendKey = str(ctx.body.send_key, 'مفتاح الإرسال', { required: false, max: 64 });
+  const sendHash = sendKey ? trackHash(sendKey) : '';
+  const first = sendHash && db.prepare('SELECT * FROM orders WHERE send_hash = ?').get(sendHash);
+  if (first) {
+    db.prepare('UPDATE orders SET track_hash = ? WHERE id = ?').run(trackHash(track), first.id);
+    if (first.status === 'new' && transcript && transcript !== first.transcript) {
+      db.prepare('UPDATE orders SET transcript = ?, updated_at = ? WHERE id = ?').run(transcript, now(), first.id);
+    }
+    return receipt(first, track);
+  }
+
   // الرسوم يضعها المكتب بعد التأكيد الهاتفي؛ لقطة العمولة تُؤخذ ساعتها
   const commission = S.commissionFor(0);
   const order = {
@@ -775,6 +789,7 @@ on('POST', '/api/public/order', async (ctx) => {
     dropoff_governorate: drop.gov, dropoff_area: drop.area, dropoff_block: drop.block,
     pickup_lat: null, pickup_lng: null,
     track_hash: trackHash(track),
+    send_hash: sendHash,
   };
   const info = db.prepare(
     `INSERT INTO orders
@@ -782,12 +797,12 @@ on('POST', '/api/public/order', async (ctx) => {
        vehicle, cod_amount, delivery_fee, priority, notes, status, agent_id, created_by,
        commission_type, commission_rate, commission_amount, agent_earning,
        pickup_area, pickup_block, dropoff_governorate, dropoff_area, dropoff_block,
-       pickup_lat, pickup_lng, source, transcript, track_hash, created_at, updated_at)
+       pickup_lat, pickup_lng, source, transcript, track_hash, send_hash, created_at, updated_at)
      VALUES (@code, @customer_name, @customer_phone, @pickup_address, @dropoff_address, @governorate,
        @vehicle, @cod_amount, @delivery_fee, @priority, @notes, 'new', NULL, NULL,
        @commission_type, @commission_rate, @commission_amount, @agent_earning,
        @pickup_area, @pickup_block, @dropoff_governorate, @dropoff_area, @dropoff_block,
-       @pickup_lat, @pickup_lng, 'public_ai', @transcript, @track_hash, @ts, @ts)`
+       @pickup_lat, @pickup_lng, 'public_ai', @transcript, @track_hash, @send_hash, @ts, @ts)`
   ).run({ ...order, ...commission, ts: now() });
   const orderId = Number(info.lastInsertRowid);
 
@@ -808,7 +823,11 @@ on('POST', '/api/public/order', async (ctx) => {
     },
   }, orderId);
 
-  /* الزبون يرى رمزه وملخّصه فقط — لا هويّات داخلية ولا عمولات */
+  return receipt(order, track);
+}, { auth: false });
+
+/* الزبون يرى رمزه وملخّصه فقط — لا هويّات داخلية ولا عمولات */
+function receipt(order, track) {
   return {
     order: {
       code: order.code,
@@ -819,7 +838,7 @@ on('POST', '/api/public/order', async (ctx) => {
       track,
     },
   };
-}, { auth: false });
+}
 
 const trackHash = (token) => crypto.createHash('sha256').update(token).digest('hex');
 

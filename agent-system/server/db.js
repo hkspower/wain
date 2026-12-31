@@ -364,6 +364,10 @@ addOrderColumn('transcript', "TEXT NOT NULL DEFAULT ''");
    والفارغة تعني طلبًا لا يُتابَع من الموقع. */
 addOrderColumn('track_hash', "TEXT NOT NULL DEFAULT ''");
 
+/* بصمةُ مفتاح الإرسال من الموقع: من أعاد الإرسال به — لأنّ ردّ الأوّل ضاع —
+   يعود له طلبُه الأوّل لا طلبٌ ثانٍ. */
+addOrderColumn('send_hash', "TEXT NOT NULL DEFAULT ''");
+
 /** الوقت الحالي بصيغة ISO — كل الطوابع الزمنية مخزّنة بتوقيت UTC */
 const now = () => new Date().toISOString();
 

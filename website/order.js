@@ -26,6 +26,16 @@
     : null;
   const API = override || document.body.dataset.api || '';
 
+  /* **لا يُنتظر ردٌّ بلا حدّ.** شبكةُ الهاتف تَعلق أحيانًا ولا تنقطع: لا ردّ
+     ولا خطأ، فتبقى النقاط الثلاث أو «نرسل طلبك…» دقائقَ بلا كلمة. والمهلة
+     تُبنى باليد لأنّ هواتفَ أقدم لا تعرف `AbortSignal.timeout`. */
+  const WAIT = 20000;
+  const limit = () => {
+    const stop = new AbortController();
+    setTimeout(() => stop.abort(), WAIT);
+    return stop.signal;
+  };
+
   const $ = (id) => document.getElementById(id);
   const hero = $('voHero'), chat = $('voChat'), card = $('voCard');
   const heardEl = $('voHeard'), missingEl = $('voMissing'), submitBtn = $('voSubmit');
@@ -815,6 +825,7 @@
   async function parseAll(latest = '') {
     const res = await fetch(`${API}/api/public/order/parse`, {
       method: 'POST',
+      signal: limit(),
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         utterances: state.utterances,
@@ -989,7 +1000,8 @@
       ? 'يبدو أنّك غير متّصل بالإنترنت.'
       : permanent
         ? 'خدمة الطلب غير متاحة الآن.'
-        : /fetch|network|load failed/i.test(String(err && err.message))
+        /* انتهت مهلتُنا، أو أسقط المتصفّحُ الطلب — ورسالتُه بالإنجليزية */
+        : (err && err.name === 'AbortError') || /fetch|network|load failed/i.test(String(err && err.message))
           ? 'تعذّر الوصول إلى موصول.'
           : esc(String((err && err.message) || 'تعذّر الاتصال'));
     return { why, permanent };
@@ -1059,6 +1071,7 @@
       try {
         const res = await fetch(`${API}/api/public/faq/feedback`, {
           method: 'POST',
+          signal: limit(),
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ question: asked, faq_id: a.id }),
         });
@@ -1120,25 +1133,40 @@
     drain();                        // ما كُتب في أثنائها كان ينتظر
   }
 
+  /* **إعادةُ الإرسال لا تكرّر الطلب.** قد يصل الطلب إلى اللوحة ويضيع ردّها،
+     فيحمل الإرسالُ مفتاحًا، ومن أعاد به عاد له طلبُه الأوّل. يبقى المفتاح ما
+     بقيت الحقول، ويُترك بعد الإيصال. */
+  let attempt = null;
+  const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    (b) => b.toString(16).padStart(2, '0')).join('');
+
   async function submitOrder() {
     if (state.sending || state.busy || submitBtn.hidden) return;
     state.sending = true;
     submitBtn.disabled = true;
     sendLabel.textContent = 'نرسل طلبك…';
     const f = state.parsed.fields;
+    const fields = {
+      customer_name: f.customer_name, customer_phone: f.customer_phone,
+      pickup_area: f.pickup_area, pickup_block: f.pickup_block || '',
+      pickup_street: f.pickup_street || '',
+      dropoff_area: f.dropoff_area, dropoff_block: f.dropoff_block || '',
+      dropoff_street: f.dropoff_street || '',
+      cod_amount: f.cod_amount || 0,
+      vehicle: f.vehicle || 'sedan', priority: f.priority || 'normal',
+      notes: f.notes || '',
+    };
+    const what = JSON.stringify(fields);
+    if (!attempt || attempt.what !== what) attempt = { what, key: newKey() };
+    const wait = limit();
     try {
       const res = await fetch(`${API}/api/public/order`, {
         method: 'POST',
+        signal: wait,
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          customer_name: f.customer_name, customer_phone: f.customer_phone,
-          pickup_area: f.pickup_area, pickup_block: f.pickup_block || '',
-          pickup_street: f.pickup_street || '',
-          dropoff_area: f.dropoff_area, dropoff_block: f.dropoff_block || '',
-          dropoff_street: f.dropoff_street || '',
-          cod_amount: f.cod_amount || 0,
-          vehicle: f.vehicle || 'sedan', priority: f.priority || 'normal',
-          notes: f.notes || '',
+          ...fields,
+          send_key: attempt.key,
           /* ما قاله الزبون بحروفه. الحقول أعلاه ما فهمه الوكيل، وهذا ما
              قيل — وبينهما فرقٌ قِيس: «شارع ٥ منزل ١٢»، «قبل الساعة ٥
              العصر»، «اتصل قبل ما توصل» لا حقل لها فكانت تسقط. يقرؤها
@@ -1154,11 +1182,14 @@
         e.status = res.status;
         throw e;
       }
+      attempt = null;
       showDone(data.order);
     } catch (err) {
       /* السبب بالعربية هنا أيضًا: كان انقطاع الشبكة عند الإرسال يُعرض
          «Failed to fetch» — في أحرج ضغطةٍ على الصفحة. */
-      bubble('agent', `<b>لم يُرسل الطلب.</b> ${reason(err).why}<br>أعد المحاولة، أو أكمل على ${human()}.`);
+      /* من انتهت مهلتُه لا يُقال له «لم يُرسل»: قد يكون وصل */
+      const what = wait.aborted ? '<b>لم يصل تأكيد طلبك.</b>' : `<b>لم يُرسل الطلب.</b> ${reason(err).why}`;
+      bubble('agent', `${what}<br>أعد المحاولة، أو أكمل على ${human()}.`);
       sendLabel.textContent = SEND;
       submitBtn.disabled = false;
       state.sending = false;
@@ -1273,6 +1304,7 @@
     try {
       const res = await fetch(`${API}/api/public/order/status`, {
         method: 'POST',
+        signal: limit(),
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ code: w.code, track: w.track }),
       });
@@ -1528,7 +1560,7 @@
   });
 
   /* تُطلب عند فتح الصفحة لا عند الحاجة: تكون حاضرةً قبل أن يُسأل عنها */
-  const loadAreas = () => fetch(`${API}/api/public/areas`)
+  const loadAreas = () => fetch(`${API}/api/public/areas`, { signal: limit() })
     .then((r) => (r.ok ? r.json() : null))
     .then((d) => {
       if (!d || !Array.isArray(d.governorates)) return;

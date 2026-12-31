@@ -222,3 +222,44 @@ test('رمز مصادقة بحروف عربية يُسجَّل خطؤه بدل �
 
   process.env.MAWSOOL_WEBHOOK_AUTH_VALUE = '';
 });
+
+test('إعادةُ إرسال طلب الموقع بمفتاحه لا تكرّر الطلب ولا تنبيه المكتب', async () => {
+  /* يصل الطلب ويضيع ردّه، فيعيد الزبون — وكان يصير طلبين وكابتنين */
+  process.env.MAWSOOL_WEBHOOK_URL = sinkUrl;
+  sinkStatus = 200;
+  received.length = 0;
+  const send = async (extra) => {
+    const r = await call(null, 'POST', '/api/public/order', {
+      customer_name: 'لولوة', customer_phone: '99118822',
+      pickup_area: 'حولي', dropoff_area: 'السالمية', ...extra,
+    });
+    assert.equal(r.status, 200);
+    return r.data.order;
+  };
+  const count = () => db.prepare('SELECT COUNT(*) AS n FROM orders').get().n;
+  const row = (code) => db.prepare('SELECT * FROM orders WHERE code = ?').get(code);
+  const key = 'a1'.repeat(16);
+  const before = count();
+
+  const first = await send({ send_key: key, transcript: ['من حولي الى السالمية'] });
+  const again = await send({ send_key: key, transcript: ['من حولي الى السالمية', 'اتصل قبل ما توصل'] });
+  assert.equal(again.code, first.code);
+  assert.equal(count(), before + 1);
+  assert.equal(received.length, 1, 'نُبّه المكتب مرّتين');
+  assert.match(row(first.code).transcript, /اتصل قبل ما توصل/);
+  assert.ok(!row(first.code).send_hash.includes(key), 'المفتاح محفوظٌ بنصّه');
+  /* ورمزُ المتابعة الذي وصله يعمل */
+  const stage = await call(null, 'POST', '/api/public/order/status', { code: again.code, track: again.track });
+  assert.equal(stage.status, 200);
+
+  /* وما مسّه المكتب لا يتغيّر نصُّه */
+  db.prepare("UPDATE orders SET status='assigned' WHERE code=?").run(first.code);
+  assert.equal((await send({ send_key: key, transcript: ['كلامٌ متأخّر'] })).code, first.code);
+  assert.doesNotMatch(row(first.code).transcript, /متأخّر/);
+
+  /* ومفتاحٌ آخر، أو بلا مفتاح (صفحةٌ أقدم): طلبٌ جديد */
+  await send({ send_key: 'b2'.repeat(16) });
+  await send({});
+  await send({});
+  assert.equal(count(), before + 4);
+});
