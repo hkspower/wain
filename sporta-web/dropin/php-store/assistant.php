@@ -3253,7 +3253,11 @@ function assistant_past_brands(): array
 function assistant_brand_gone(array $cat, string $t): bool
 {
     foreach (assistant_past_brands() as $token => $typed) {
-        if (!isset($cat['brands'][$token]) && assistant_has($t, $typed)) return true;
+        if (isset($cat['brands'][$token]) || !assistant_has($t, $typed)) continue;
+        // A piece on sale that carries the brand in its NAME («Gymshark Phone Strap») with no brand tag on it: the brand is
+        // in the shop. "Not in the shop right now" was said over that very piece's card.
+        foreach ($cat['rows'] ?? [] as $p) if (in_array($token, $p['_tok'] ?? [], true)) continue 2;
+        return true;
     }
     return false;
 }
@@ -5066,14 +5070,17 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
 // Every key of the table above, in the order the warmer buys them.
 function assistant_canned_keys(): array
 {
-    return ['delivery', 'returns', 'payment', 'sizes', 'contact', 'money', 'complaint', 'coupon_problem',
+    $keys = ['delivery', 'returns', 'payment', 'sizes', 'contact', 'money', 'complaint', 'coupon_problem',
             'checkout_problem', 'site_problem', 'courier',
             'cancel', 'location', 'invoice', 'thanks', 'bye', 'ack', 'greeting', 'ask_track', 'ask_track_eta',
             'stage_received', 'stage_packing', 'stage_shipped', 'stage_delivered', 'stage_delivered_old', 'stage_unpaid',
             'stage_cancelled', 'stage_refunded', 'stage_voided', 'no_order', 'no_idea', 'need_item', 'found', 'found_near', 'found_colour', 'found_other', 'found_more', 'found_apart', 'no_more',
             'not_carried', 'sold_out', 'recommend', 'recommend_sale', 'no_offers', 'offers_auto', 'coupon', 'checkout',
-            'not_received', 'refund', 'order_change', 'restock', 'no_number', 'stage_late', 'ask_track_missing', 'privacy_request',
-            'greeting_salam', 'greeting_morning', 'greeting_evening'];
+            'not_received', 'refund', 'order_change', 'restock', 'no_number', 'stage_late', 'ask_track_missing', 'privacy_request'];
+    // The three greetings in kind are fixed lines only where the manners layer is not loaded (see $greetKind in
+    // assistant_answer_one): with it they are never said, and a voice bought for them would be money for nothing.
+    if (!function_exists('assistant_manners_finish')) array_push($keys, 'greeting_salam', 'greeting_morning', 'greeting_evening');
+    return $keys;
 }
 
 // Which greeting a hello is, so it can be answered in kind (assistant_canned: greeting_salam / _morning / _evening).
@@ -5175,7 +5182,7 @@ function assistant_canned_lines(array $cfg, ?PDO $db = null): array
 // The token budget fits the longest bubble the model may be asked to reword
 // (ASSISTANT_LLM_MAX_CHARS) in Arabic, which costs more tokens per character
 // than English; a reply cut off at the budget is discarded, not shown.
-const ASSISTANT_LLM_MAX_TOKENS = 600;
+const ASSISTANT_LLM_MAX_TOKENS = 700;
 function assistant_llm_request(array $cfg, string $message, string $reply, ?array $data, bool $ar): array
 {
     $json = $data ? (string) json_encode($data, JSON_UNESCAPED_UNICODE) : '';
@@ -5210,7 +5217,7 @@ function assistant_llm_request(array $cfg, string $message, string $reply, ?arra
 // with room for a rewording to say it more warmly — and the test measures
 // that it stays so. 400 was set when a two-sentence rule kept replies short;
 // it still fits.
-const ASSISTANT_LLM_MAX_CHARS = 440;      // one and a half times the longest fixed sentence (292 characters since 2026-12-22)
+const ASSISTANT_LLM_MAX_CHARS = 540;      // one and a half times the longest fixed sentence (356 characters since the how-to-order line took the payment and fee, 2026-12-31)
 
 // The model's text, or null — and null whenever it is anything but a
 // rewording of what the shop already said. A cut-off reply (max_tokens), a
