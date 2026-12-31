@@ -504,6 +504,13 @@ const wrapAnswer = (field, t) =>
   (field && WRAP[field] && t.length <= 40 && !CARRIES_LABEL.test(t) && fitsField(field, t))
     ? WRAP[field](t) : t;
 
+/* المحافظات ومناطقها لأزرار الاختيار في صفحة الطلب. أسماءٌ عامّة تُعرض على
+   الخرائط أصلًا، وتُقرأ من `areas.js` وحده: منطقةٌ تُضاف هناك تصل إلى الصفحة
+   دون لمس الواجهة، ولا تبقى نسخةٌ ثانية في المتصفّح تتأخّر عنها. */
+on('GET', '/api/public/areas', async () => ({
+  governorates: AREA.GOVERNORATES.map((name) => ({ name, areas: AREA.AREAS[name] })),
+}), { auth: false });
+
 on('POST', '/api/public/order/parse', async (ctx) => {
   pubGuard(ctx.ip, 'parse', 90, 10 * 60_000);
 

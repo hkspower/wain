@@ -189,6 +189,7 @@ test('كل مسار محروس: بـneed() أو بتمرير الفاعل، أو
     'POST /api/link/:token/location',
     'POST /api/link/:token/voice',
     'POST /api/link/:token/outcome',
+    'GET /api/public/areas',
     'POST /api/public/order/parse',
     'POST /api/public/order',
     /* شكوى الزبون من جوابٍ لم ينفعه — لا حساب له، والحدّ يحرسها */

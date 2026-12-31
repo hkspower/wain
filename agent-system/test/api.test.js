@@ -911,3 +911,19 @@ test('بوّابة الزبون: «هل تقصد…؟» لا تُسأل عن ك�
   assert.equal(V.placeSignaled('من ابو حليفه', 'ابو حليفه'), true);
   assert.equal(V.placeSignaled('اسمي ابو حليفه', 'ابو حليفه'), false);
 });
+
+test('صفحة الطلب تختار المحافظة والمنطقة من القائمة نفسها التي يفهمها الخادم', async () => {
+  const AREA = require('../server/areas');
+  const r = await call(null, 'GET', '/api/public/areas');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.governorates.map((g) => g.name), AREA.GOVERNORATES);
+  for (const g of r.data.governorates) assert.deepEqual(g.areas, AREA.AREAS[g.name]);
+
+  /* والمنطقة تُرسل كما تُعرض فتُفهم كما هي: الضغطة تصل إلى الخادم حرفًا بحرف */
+  const sample = r.data.governorates[0].areas[0];
+  const p = await call(null, 'POST', '/api/public/order/parse', {
+    utterances: [`الاستلام من ${sample}`], latest: `الاستلام من ${sample}`, pending: 'pickup_area',
+  });
+  assert.equal(p.status, 200);
+  assert.equal(p.data.fields.pickup_area, sample);
+});
