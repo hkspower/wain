@@ -760,8 +760,11 @@ function sideLabels(normText) {
  *   fields   — ما فُهم، وكل حقل لم يُفهم قيمته `null`
  *   heard    — ما التُقط، بصيغة يقرأها الموظّف ويقارنها بالتسجيل
  *   missing  — ما لم يُذكر ولماذا يُسأل عنه
+ *
+ * و`turns` جُمل الحديث كما قيلت، إن كان النصّ حديثًا: بها يُعرف أنّ «الاستلام
+ * من بيان» جاءت **بعد** «من السالمية» فهي تصحيحٌ لها لا مكانٌ ثانٍ.
  */
-function parseOrder(transcript) {
+function parseOrder(transcript, { turns } = {}) {
   const text = String(transcript || '').trim();
   if (!text) {
     return {
@@ -774,8 +777,14 @@ function parseOrder(transcript) {
   const { found, rest } = splitLabelled(text);
   const free = found.pickup !== undefined || found.dropoff !== undefined ? rest : text;
 
-  const norm = ar.normalize(free).toLowerCase().replace(/[،,.؟?!]/g, ' ').replace(/\s+/g, ' ');
+  const flat = (s) => ar.normalize(s).toLowerCase().replace(/[،,.؟?!]/g, ' ').replace(/\s+/g, ' ');
+  const norm = flat(free);
   const areas = findAreas(norm);
+  /* أين تنتهي كلُّ جملةٍ من الحديث في النصّ المطبَّع. والنصّ المعنون يُعاد
+     ترتيبه فلا تصحّ فيه المواضع، فيُقرأ جملةً واحدة كما كان. */
+  const ends = turns && free === text
+    ? turns.map((_, i) => flat(turns.slice(0, i + 1).join('، ')).trimEnd().length) : [];
+  const turnOf = (at) => ends.filter((end) => end <= at).length;
 
   /* الاتجاه من كلمة «من»/«إلى» قبل المنطقة. وبلا كلمات: الأولى استلام
      والثانية تسليم — وهو ترتيب الكلام الطبيعي «من كذا إلى كذا». */
@@ -786,6 +795,17 @@ function parseOrder(transcript) {
      تملأ خانة التسليم بالترتيب، وتسقط «حولي» وقد صُرّح بها بـ«إلى». */
   let pickupSaid = false;
   let dropoffSaid = false;
+  /* **والتصحيح في جملةٍ لاحقة يغلب ما قبله، ولا يُحسب مكانًا ثانيًا.**
+     قِيس: «من السالمية» ثمّ «الاستلام من بيان» كانت تجعل بيان **تسليمًا**
+     لأنّ خانة الاستلام مأخوذة، وتُبقي السالمية استلامًا — فيذهب الكابتن إلى
+     مكانٍ تركه الزبون، ويسلّم حيث طُلب منه أن يستلم.
+     و`own` الاتجاهُ الملاصق للمنطقة نفسها: «من السالمية حولي» حرفٌ واحد
+     للأولى، والثانية بلا حرفٍ فتقع بالترتيب كما كانت. */
+  const restate = (old, entry, at) => {
+    if (turnOf(at) <= turnOf(old.at)) return old;
+    /* أعاد المنطقة نفسها ولم يذكر قطعتها: ما قاله عنها قبلُ باقٍ */
+    return entry.area === old.area && entry.block === null ? { ...entry, block: old.block } : entry;
+  };
   /* القطعة تنتهي عند أيّ حدٍّ بعدها: منطقةٌ أخرى، أو «الاستلام»/«التسليم».
      وإلّا نُسبت «الاستلام قطعة ٥» إلى المنطقة التي قبلها، وهي التسليم
      غالبًا — فيذهب الكابتن إلى قطعةٍ ليست قطعة الاستلام. */
@@ -799,7 +819,9 @@ function parseOrder(transcript) {
     if (negatedBefore(norm, areas[i].at)) continue;   // «مو السالمية» ليست وجهة
     const dir = directionBefore(norm, areas[i].at);
     const block = blockNear(norm, areas[i].at, nextStop(areas[i].at, areas[i + 1]?.at));
-    const entry = { area: areas[i].name, block, street: null };
+    const entry = { area: areas[i].name, block, street: null, at: areas[i].at };
+    const from = i ? areas[i - 1].at + areas[i - 1].len : 0;
+    const own = directionBefore(norm.slice(from), areas[i].at - from);
     /* **ما وقع في خانةٍ بالترتيب يُزاح ولا يُمحى.** التصريح يغلب الترتيب —
        وهذا صواب — لكنّ المغلوب كان يُرمى صامتًا: «الجابرية، من حولي» تضع
        الجابرية استلامًا بالترتيب، ثمّ يأتي «من حولي» فيمحوها ويبقى التسليم
@@ -811,6 +833,8 @@ function parseOrder(transcript) {
       if (dropoff && !pickup && !pickupSaid) pickup = dropoff;
       dropoff = entry; dropoffSaid = true;
     }
+    else if (own === 'from') pickup = restate(pickup, entry, entry.at);
+    else if (own === 'to') dropoff = restate(dropoff, entry, entry.at);
     else if (!pickup) pickup = entry;
     else if (!dropoff) dropoff = entry;
   }

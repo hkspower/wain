@@ -567,7 +567,8 @@ on('POST', '/api/public/order/parse', async (ctx) => {
     : str(ctx.body.text, 'نصّ الطلب', { max: 4000 });
   const latest = said ? (accepted || '') : (answered ? '' : latestRaw);
 
-  const parsed = V.parseOrder(text);
+  const turns = said ? [...said, ...(accepted ? [accepted] : [])] : (latest ? [latest] : []);
+  const parsed = V.parseOrder(text, said ? { turns } : {});
 
   /* **الأحدث يفوز.** المستخرِج يأخذ أوّل ما يطابق، فمن قال «اسمي بدر» ثم
      «لا، اسمي فهد» بقي بدرًا — والزبون يرى تصحيحه يُهمَل بلا سبب ظاهر.
@@ -575,8 +576,15 @@ on('POST', '/api/public/order/parse', async (ctx) => {
      والمناطق لا تُؤخذ إلّا بعنوانٍ صريح فيها: قراءتها موضعية، وجملةٌ معزولة
      بلا عنوان يقرؤها المستخرِج استلامًا دائمًا — فلو أُخذت على علّاتها
      لانقلب التسليم استلامًا وذهب الكابتن إلى العنوان الخطأ. ما لا عنوان له
-     يُترك للحديث كلّه: أن يبقى على ما كان خيرٌ من أن يُقلب. */
-  if (latest) {
+     يُترك للحديث كلّه: أن يبقى على ما كان خيرٌ من أن يُقلب.
+
+     **وتُطبَّق جملةً جملة بترتيبها، لا على الأخيرة وحدها.** كان التصحيح
+     يعلو في جولته ثمّ يُنسى في التي بعدها: «رقمي ٩٩…» ثمّ «رقمي ٦٦…» ثمّ
+     «اسمي نورة» يعيد الرقم الأوّل، و«الاستلام من بيان» تعود السالمية. فيرى
+     الزبون تصحيحه مقبولًا، ثمّ يُرسَل الطلب بما تركه. */
+  const block0 = { pickup: parsed.fields.pickup_block, dropoff: parsed.fields.dropoff_block };
+  const area0 = { pickup: parsed.fields.pickup_area, dropoff: parsed.fields.dropoff_area };
+  for (const latest of turns) {
     const solo = V.parseOrder(latest);
     for (const k of SOLO_FIELDS) {
       if (solo.fields[k] !== undefined) parsed.fields[k] = solo.fields[k];
@@ -585,6 +593,9 @@ on('POST', '/api/public/order/parse', async (ctx) => {
     const saysDrop = SAYS_DROPOFF.test(latest);
     const areas = [solo.fields.pickup_area, solo.fields.dropoff_area].filter(Boolean);
     const setSide = (side, area, block) => {
+      /* شارعُ المنطقة المتروكة لا يُلصق بالجديدة: عنوانٌ لا وجود له */
+      if (parsed.fields[`${side}_area`] !== area) delete parsed.fields[`${side}_street`];
+      if (solo.fields[`${side}_street`]) parsed.fields[`${side}_street`] = solo.fields[`${side}_street`];
       parsed.fields[`${side}_area`] = area;
       const gov = AREA.AREA_TO_GOV[area];
       if (side === 'pickup') parsed.fields.governorate = gov;
@@ -621,6 +632,15 @@ on('POST', '/api/public/order/parse', async (ctx) => {
         delete parsed.fields[other === 'pickup' ? 'governorate' : 'dropoff_governorate'];
       }
       setSide(side, areas[0], solo.fields.pickup_block ?? solo.fields.dropoff_block);
+    }
+  }
+  if (turns.length) {
+    /* القطعة قد تُقال في جملةٍ بعد منطقتها («الاستلام قطعة ٥»)، ولا يربطهما
+       إلّا الحديث كلّه. فما اتّفقا على منطقته تُؤخذ قطعتُه منه. */
+    for (const side of ['pickup', 'dropoff']) {
+      if (parsed.fields[`${side}_area`] === area0[side] && block0[side] !== undefined) {
+        parsed.fields[`${side}_block`] = block0[side];
+      }
     }
     /* ما امتلأ الآن يخرج من قائمة النواقص، وإلّا سُئل الزبون عمّا أجاب عنه */
     parsed.missing = parsed.missing.filter((m) => parsed.fields[m.field] === undefined);
