@@ -438,9 +438,12 @@
     aside.innerHTML = '<button type="button" class="vo-nothelp">ما جاوبني</button>';
     b.append(aside);
 
-    aside.querySelector('button').addEventListener('click', async () => {
+    /* «وصلت» لا تُقال إلّا بردٍّ ناجح من الخادم. فإن تعذّر الإرسال — شبكة
+       أو ردّ خطأ كحدّ الطلبات — يُقال ذلك، ويبقى الطريق إلى واتساب، وتُعرض
+       الإعادة. وقبل هذا كانت «وصلت» تُقال حتى حين لم تصل، فيظنّ الزبون أنّ
+       شكواه عند المكتب وهي ليست عنده. */
+    const send = async () => {
       aside.textContent = 'أرسلها…';
-      let say = 'وصلت. ولسؤالك الآن:';   // إن سقطت الشبكة: الطريق يبقى، والوعد لا يُقطع
       try {
         const res = await fetch(`${API}/api/public/faq/feedback`, {
           method: 'POST',
@@ -448,10 +451,15 @@
           body: JSON.stringify({ question: asked, faq_id: a.id }),
         });
         const data = await res.json().catch(() => ({}));
-        if (res.ok && data.say) say = data.say;
-      } catch { /* الشبكة تسقط والزبون ينتظر جوابًا: الطريق يُعرض على كلّ حال */ }
-      aside.innerHTML = `${esc(say)} ${WA_LINK}`;
-    });
+        if (res.ok) {
+          aside.innerHTML = `${esc(data.say || 'وصلت. ولسؤالك الآن:')} ${WA_LINK}`;
+          return;
+        }
+      } catch { /* الشبكة سقطت: يُعرض الطريق والإعادة أدناه */ }
+      aside.innerHTML = 'تعذّر الاتصال — <button type="button" class="vo-nothelp" data-feedback-retry>أعد المحاولة</button> · ' + WA_LINK;
+      aside.querySelector('[data-feedback-retry]').addEventListener('click', send);
+    };
+    aside.querySelector('button').addEventListener('click', send);
   }
 
   /* تصحيح «هل تقصد…؟»: الكلمة الخاطئة تُستبدل في الحديث نفسه ثم يُعاد
