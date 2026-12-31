@@ -126,4 +126,7 @@ def main():
 
 
 if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 1:                        # it has no options; a flag it does not know must not rebuild the folder
+        sys.exit(f"logo_pack.py takes no arguments (got {sys.argv[1]}). It rebuilds design/logo-pack/ every time it runs.")
     main()
