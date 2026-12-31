@@ -11,11 +11,11 @@ import { ATTRIBUTION_AR, MAX_ZOOM, MIN_ZOOM, TILE_URL } from "@/lib/map-tiles";
  * The map that moves: a map in a page once somebody asks to move it, and
  * «الخريطة», which is the whole screen (MapView), from the start.
  *
- * A map in a page draws an OpenStreetMap embed in a sandboxed iframe and paints
- * its own pins on top, from a Web Mercator projection that has to agree with the
- * embed's bbox exactly. That design bought a map for next to no JavaScript, and
- * it cost one thing, written up in `SearchMap`: the embed would pan under the
- * pins and leave them behind, so it cannot be moved.
+ * A map in a page lays OpenStreetMap's pictures still (StillMap) and paints its
+ * own pins on top, from the same Web Mercator projection. That design bought a
+ * map for next to no JavaScript, and it cost one thing, written up in
+ * `SearchMap`: a picture that moved would leave the pins behind, so it cannot
+ * be moved.
  *
  * This is that limitation answered rather than worked around. Leaflet owns the
  * basemap and the view; the pins stay exactly what they were — React, with
@@ -545,7 +545,7 @@ export default function LiveMap({
 
       {/* Required, and so rendered by the map rather than by whoever remembers
           to. See map-tiles.ts: using the tiles directly is what makes this an
-          obligation, where the iframe embed carried its own. */}
+          obligation. */}
       <p
         className={`absolute z-30 rounded-full bg-white/90 px-2 py-0.5 text-2xs leading-tight text-ink-600 ${cover?.right ? "left-[calc(3.25rem+max(0.75rem,env(safe-area-inset-left)))]" : "left-2"}`}
         style={{ bottom: (cover?.bottom ?? 0) + 8 }}

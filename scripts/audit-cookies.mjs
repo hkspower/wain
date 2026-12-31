@@ -25,26 +25,26 @@
  *      built chunks are what runs and a dependency can write a cookie without
  *      a single line of ours saying so.
  *
- *   3. A THIRD PARTY WRITES ONE. Either from its own origin (a frame, an
- *      image) or as first-party (a script we load runs *as us* and can write
+ *   3. A THIRD PARTY WRITES ONE. Either from its own origin (an image, or a
+ *      page framed in ours) or as first-party (a script we load runs *as us* and can write
  *      whatever it likes). This is the one that actually bites.
  *
  * On (3) the site's defence is structural rather than hopeful, and this audit
  * asserts the structure:
  *
- *   - The basemap is a third-party page from openstreetmap.org, and it is
- *     framed with sandbox="allow-scripts" and NO allow-same-origin. That
- *     hands the frame an opaque origin, and a document on an opaque origin
- *     cannot read or write cookies — the browser refuses. It is not a promise
- *     from OpenStreetMap, it is a rule the browser enforces on OpenStreetMap.
+ *   - No page of another site is framed. The still map was OpenStreetMap's, in
+ *     a frame sandboxed away from cookies, until 31 December: it is pictures of
+ *     their streets now (StillMap), asked for with crossorigin="anonymous", so
+ *     the browser sends no cookie with them and keeps none they answer with.
+ *     Not a promise from OpenStreetMap, a rule the browser enforces on it.
  *
  *   - The only third-party SCRIPT is the ElevenLabs widget, and it is not on
  *     the page. It is injected on the first press of the call button and
  *     never before, so a visitor who browses, searches, reads a place and
  *     leaves has run no third-party code at all.
  *
- * WHAT THIS AUDIT CANNOT SEE, stated plainly: the sandboxed frame and the
- * widget are both fetched from hosts the build environment's egress proxy
+ * WHAT THIS AUDIT CANNOT SEE, stated plainly: the map pictures and the
+ * widget's session are on hosts the build environment's egress proxy
  * blocks. When they fail to load, their absence is recorded as UNMEASURED
  * rather than counted as a pass — an audit that reports "no cookies" because
  * the network was down is worse than no audit. Run it somewhere with open
@@ -52,7 +52,7 @@
  */
 
 import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright";
 
@@ -80,7 +80,7 @@ const ROUTES = [
  * host is a visible line in a diff rather than a silent import.
  */
 const KNOWN_THIRD_PARTIES = new Map([
-  ["www.openstreetmap.org", "the basemap, in a sandboxed frame with no same-origin"],
+  ["tile.openstreetmap.org", "the maps' street pictures; the still ones asked for without cookies"],
   ["api.elevenlabs.io", "the voice call itself, once connected"],
   ["api.us.elevenlabs.io", "the voice call itself, once connected"],
   // NOT "the submission webhook", which is what this said and what the comment
@@ -140,7 +140,6 @@ const unmeasured = new Set();
 
 // ── 1. does anything in the shipped JavaScript write a cookie? ─────────────
 {
-  const { readdir } = await import("node:fs/promises");
   const dir = join(OUT, "_next/static/chunks");
   const walk = async (d) => {
     const out = [];
@@ -164,18 +163,29 @@ const unmeasured = new Set();
   else notes.push(`${chunks.length} shipped chunks, none writes document.cookie`);
 }
 
-// ── 2. is the third-party frame sandboxed away from cookies? ───────────────
+// ── 2. is nothing framed, and do the still maps ask without cookies? ───────
 {
-  const src = await readFile(new URL("../src/components/PlaceMapFrame.tsx", import.meta.url), "utf8");
-  const search = await readFile(new URL("../src/components/SearchMap.tsx", import.meta.url), "utf8").catch(() => "");
-  for (const [name, code] of [["PlaceMapFrame", src], ["SearchMap", search]]) {
-    if (!code.includes("<iframe")) continue;
-    const sandbox = code.match(/sandbox="([^"]*)"/)?.[1];
-    if (sandbox === undefined) problems.push(`${name}: third-party iframe with no sandbox — it can set cookies`);
-    else if (sandbox.includes("allow-same-origin"))
-      problems.push(`${name}: sandbox allows same-origin, which hands the frame a real origin and its cookies back`);
-    else notes.push(`${name}: iframe sandbox="${sandbox}" — opaque origin, cookies impossible`);
+  const tsx = async (dir) => {
+    const out = [];
+    for (const e of await readdir(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) out.push(...(await tsx(p)));
+      else if (/\.tsx?$/.test(e.name)) out.push(p);
+    }
+    return out;
+  };
+  const src = new URL("../src/", import.meta.url).pathname;
+  const framed = [];
+  for (const f of await tsx(src)) {
+    if (/<iframe[\s>]/.test(await readFile(f, "utf8"))) framed.push(f.slice(src.length));
   }
+  if (framed.length) problems.push(`a frame in ${framed.join(", ")} — another site's page brings its cookies back`);
+  else notes.push("no <iframe> anywhere in src: no other site's page is framed");
+
+  const still = await readFile(new URL("../src/components/StillMap.tsx", import.meta.url), "utf8");
+  if (!/<img[\s\S]*?crossOrigin="anonymous"/.test(still))
+    problems.push("StillMap.tsx: the street pictures no longer ask without cookies (crossOrigin)");
+  else notes.push('StillMap asks for its pictures with crossOrigin="anonymous": no cookie sent or kept');
 }
 
 // ── 3. is the call widget kept off the page until asked for? ────────────────

@@ -290,6 +290,8 @@ for (const [name, why] of MUST_DENY) {
    string in a framework error message that is never fetched. */
 const NO_DIRECTIVE_NEEDED = [
   ["https://wa.me", "window.open target — a navigation, not a fetch"],
+  // The maps' credit, and «افتحها»: nothing of theirs is framed (31 December).
+  ["https://www.openstreetmap.org", "the maps' credit and full-map links, followed as navigations"],
   ["https://www.google.com", "maps directions link, opened as a navigation"],
   // «قوقل كالندر» beside «أضفها للتقويم» (3 October): Google's add-an-event
   // page, an <a target=_blank>; the .ics itself is a blob: made on the page.
@@ -328,12 +330,9 @@ for (const [list, field] of [["place-facts", "website"], ["trends", "url"]]) {
    speech bridge — left the check green. A policy is
    per-directive and so is the failure. */
 const DIRECTIVE = {
-  "https://www.openstreetmap.org": ["frame-src"],
-  // The two maps are two hosts in two directives, and confusing them is a
-  // blank map with a console message nobody sees. `www.` is the static
-  // embed — an iframe, so frame-src. `tile.` is the live map, whose tiles
-  // Leaflet fetches as ordinary <img>, so img-src. connect-src governs
-  // neither, which is why the default below would have been wrong here.
+  // Both maps' tiles are ordinary <img> (StillMap, and Leaflet's), so img-src:
+  // connect-src governs neither, which is why the default below would have been
+  // wrong here.
   "https://tile.openstreetmap.org": ["img-src"],
 };
 // Anything not named above is assumed to be fetched, because that is both the

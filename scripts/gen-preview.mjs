@@ -105,18 +105,8 @@ async function take(page, url) {
   if (!r.ok()) return null;
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(900);
-  // Where the street picture cannot be reached, its frame is an error page with
-  // a broken picture on it. Its pins on the plain ground are the better half.
-  await page.evaluate(() => {
-    if (!window.__streets) for (const f of document.querySelectorAll("iframe")) f.style.visibility = "hidden";
-  });
   return (await page.screenshot()).toString("base64");
 }
-for (const page of [phone, desk])
-  page.on("response", (r) => {
-    if (r.ok() && streets(new URL(r.url()))) page.evaluate(() => { window.__streets = true; }).catch(() => {});
-  });
-
 const shots = {};
 for (const [id, [url]] of Object.entries(SCREENS)) {
   shots[id] = await take(phone, url);

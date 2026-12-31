@@ -7009,3 +7009,12 @@ Asked as «improve css»: every page was measured from 320 to 1920, and only wha
 - **A shared search link jumped** on a slow line: the footer came up into the empty page while the engine loaded (CLS 0.27). Its room is held (`min-h-dvh`) until the engine arrives.
 - **At 200% text, 17 of the 52 place pages scrolled sideways** at 320px: the «قبل لا تطلع» label, its status pill, «مسكّر» and the share plan's «غيّر» left their words 40px. They wrap now.
 - A probe's trap: **the corners of a round button miss it**, so hit-testing four corners reports every circle as covered. Test the centre, or check the radius.
+
+## The still maps asked for their pictures with no referrer — 31 December (in the repository; not deployed)
+
+Asked as «fix map». The still maps (place pages, the list, سالم's chat, the /add picker) were OpenStreetMap's `export/embed.html` in a frame sandboxed to `allow-scripts`.
+
+- **Measured:** a page locked that way has an opaque origin, so every request from inside it, tiles included, went out with no `Referer`, even with `referrerpolicy="unsafe-url"` forced on the image. OpenStreetMap's tile rules require one and refuse a request without it (their wiki, «Blocked tiles»: «Referer is required»). **Not seen on the real service:** its hosts are refused here.
+- **`allow-same-origin` was the small fix and was not taken:** it gives the frame its cookies back, which `audit:cookies` forbade on purpose and /privacy promised against.
+- **The still maps are street pictures now** (`StillMap.tsx`, `still-tiles.ts`): the page asks for the tiles itself with `crossorigin="anonymous"` (no cookie) and this site as referrer, lays them by the pins' own projection, and draws «© OpenStreetMap» on them (a place page keeps the card's). `frame-src` is `'none'`; the live Traefik policy already allows the tile host in `img-src`.
+- **Tests:** `map-pin` reads each picture's address to say where every place on it must be (red against the old build); `map-frame.test` holds the tile arithmetic; `live-map`, `salem` and `app-shell` look for pictures instead of a frame.

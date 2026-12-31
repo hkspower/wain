@@ -143,17 +143,15 @@ export default function PrivacyPage() {
           when a place page had already sent an IP to openstreetmap.org. */}
       <section className="mt-6 rounded-3xl border border-line bg-white p-4 sm:p-5 shadow-xs">
         <h2 className="font-display text-xl font-semibold text-ink-900">الخريطة</h2>
-        {/* Rewritten 1 October to what ships. It described one map — the
-            sandboxed embed on place pages, receiving «بس إحداثيات المكان» —
-            when /search had drawn the same embed for the whole result set
-            since August, and «حرّك الخريطة» had fetched tile images straight
-            from tile.openstreetmap.org, outside any sandbox, since
-            20 September. Checked before writing: both iframes carry
-            sandbox="allow-scripts" and referrerPolicy="no-referrer"; Leaflet
-            1.9.4 sets no referrer policy on its tiles, so the site's own
-            strict-origin-when-cross-origin applies and they see the origin
-            only. Whatever changes when a map loads changes this text in the
-            same commit. */}
+        {/* Rewritten 31 December, when the still map stopped being their page in
+            a locked frame (StillMap, which says why). Checked before writing:
+            its pictures are asked for with crossorigin="anonymous", so no
+            cookie goes with them or is kept, and with
+            referrerPolicy="strict-origin-when-cross-origin", so they see the
+            site and no page of it; Leaflet 1.9.4 sets no referrer policy on its
+            tiles, so the site's own strict-origin-when-cross-origin applies and
+            they see the origin only. Whatever changes when a map loads changes
+            this text in the same commit. */}
         <div className="mt-3 space-y-3 text-sm leading-relaxed text-ink-600">
           <p>
             الخرائط في «وين» من{" "}
@@ -163,20 +161,18 @@ export default function PrivacyPage() {
           </p>
           <p>
             <strong className="text-ink-900">الخريطة الثابتة</strong> — اللي تطلع
-            بصفحة المكان ويم القائمة ونتايج البحث: داخل إطار معزول (sandbox) بدون صلاحية
-            same-origin، يعني{" "}
-            <strong className="text-ink-900">المتصفح نفسه يمنعها</strong> إنها
-            تحط كوكيز أو تقرا أي شي من الموقع — مو وعد منهم، قاعدة يفرضها
-            متصفحك عليهم. وما يوصلهم عنوان الصفحة ولا كلمات بحثك: بس حدود
-            المنطقة اللي تبين — حول المكان اللي فاتحه، أو المنطقة اللي فيها نتايج
-            بحثك، أو اللي حول محلك وأنت تسجّله.
+            بصفحة المكان ويم القائمة ونتايج البحث ومع ردود سالم: متصفحك يطلب صور
+            الشوارع منهم مباشرة <strong className="text-ink-900">وبدون كوكيز</strong>،
+            وما يشتغل أي كود منهم بالموقع. يشوفون المنطقة اللي تبين — حول المكان
+            اللي فاتحه، أو المنطقة اللي فيها نتايج بحثك، أو اللي حول محلك وأنت
+            تسجّله — وإن الطلب جاي من wainkw.com، اسم الموقع بس. ما يوصلهم عنوان
+            الصفحة ولا كلمات بحثك.
           </p>
           <p>
             <strong className="text-ink-900">الخريطة اللي تتحرك</strong> — بس إذا
-            فتحت «الخريطة» من الشريط أو ضغطت «حرّك الخريطة»: متصفحك يطلب صور الخريطة منهم مباشرة، بدون
-            الإطار المعزول. فيشوفون أي جزء من الخريطة قاعد تشوف وأنت تحرّكها
-            وتقرّبها، وإن الطلب جاي من wainkw.com — اسم الموقع بس، مو الصفحة.
-            ولا شي من هذا يوصلنا إحنا.
+            فتحت «الخريطة» من الشريط أو ضغطت «حرّك الخريطة»: متصفحك يطلب صور الخريطة
+            منهم وأنت تحرّكها وتقرّبها، فيشوفون أي جزء قاعد تشوف، وإن الطلب جاي من
+            wainkw.com — اسم الموقع بس، مو الصفحة. ولا شي من هذا يوصلنا إحنا.
           </p>
         </div>
       </section>

@@ -6,7 +6,8 @@ import MapMarks, { nameSize, pressMarks } from "@/components/MapMarks";
 import MapPin from "@/components/MapPin";
 import { line } from "@/components/icon-kit";
 import { DOORS, STREETS, reachOf, stands, stripFrame, type Strip } from "@/app/salem/strip-frame";
-import { embedUrl, project } from "@/lib/map-frame";
+import { project } from "@/lib/map-frame";
+import StillMap from "@/components/StillMap";
 import { layMarks, markAt, type Spot } from "@/lib/map-marks";
 import { PLACES_COUNT, countAr } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
@@ -80,8 +81,8 @@ export default function ChatMap({
   query: string;
 }) {
   const [frameRef, w] = useFrameWidth<HTMLDivElement>();
-  // The embed is another site's page: with no network the browser would draw
-  // its own error in the strip. The places on their ground still answer.
+  // With no network the places on their ground still answer, and the street
+  // pictures are asked for again when it returns.
   const [online, setOnline] = useState(true);
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -140,9 +141,9 @@ export default function ChatMap({
   // Under a finger «whole» is its name too: which place the dot was is what the
   // press asked. Closer already, it slides and stays as close.
   //
-  // Once the pointer has rested: each view is a page asked of OpenStreetMap, and
-  // a mouse crossing eight cards on its way to the box asks for none. Not for a
-  // dot the mouse is on: the map would slide from under it.
+  // Once the pointer has rested: each view is pictures asked of OpenStreetMap,
+  // and a mouse crossing eight cards on its way to the box asks for none. Not for
+  // a dot the mouse is on: the map would slide from under it.
   const fromHere = useRef<string | null>(null);
   const off = f !== null && active !== null && active !== fromHere.current && !whole(on, finger());
   const back = active === null && !!view?.follows;
@@ -196,9 +197,8 @@ export default function ChatMap({
       aria-label={`${countAr(places.length, PLACES_COUNT)} على الخريطة`}
       className="relative overflow-hidden rounded-3xl border border-line bg-sand-200"
     >
-      {/* The border is on the box around it: the embed fits its view to its own
-          size, and 2px lost to a border is a whole step out on a frame this
-          short, with every pin off its place. */}
+      {/* The border is on the box around it, so the strip inside is `h` high and
+          as wide as measured: the frame the places were fitted to. */}
       <div
         ref={frameRef}
         data-map-frame=""
@@ -227,23 +227,7 @@ export default function ChatMap({
         // lines of it): it cut the dots under a last ي, and «مقاهي» read «مقاهى».
         className="relative isolate [&_a+span]:hidden [&_[data-name]>*]:overflow-visible"
       >
-        {f && online && (
-          <iframe
-            // A new frame for a new view. The same one sent elsewhere is a step in
-            // the browser's history, and Back then went through the map's views
-            // before it left the chat.
-            key={f.bbox}
-            src={embedUrl(f)}
-            title={WAIN_AI_CHAT_COPY.mapTitle}
-            loading="lazy"
-            tabIndex={-1}
-            aria-hidden="true"
-            // As /search's: scripts only, nothing of ours or of its own to reach.
-            sandbox="allow-scripts"
-            referrerPolicy="no-referrer"
-            className="map-tone pointer-events-none absolute inset-0 block size-full border-0"
-          />
-        )}
+        {f && online && <StillMap frame={f} width={w} />}
         {f && (
           <MapMarks
             places={places}

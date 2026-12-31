@@ -23,6 +23,7 @@ import { chromium } from 'playwright';
 const B = process.env.WAIN_URL || 'http://127.0.0.1:4207';
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 import { makeCheck, makeSection } from './harness/check.mjs';
+import { STILL } from './harness/tiles.mjs';
 const { ok, fails, counts } = makeCheck();
 // Each part of this file is a section: a wait that times out is one red line
 // named after its part, and the parts after it still run. Before this the
@@ -1756,32 +1757,31 @@ for (const [width, height] of [[390, 844], [360, 800]]) {
  * the map's own top left corner.
  *
  * `off` is how far a place is drawn from where the picture under it has it. The
- * picture is OpenStreetMap's, which shows the area it is asked for at the closest
- * whole zoom step that holds it, so the step and the middle are read back from the
- * address of the frame and not from the page's own sums.
+ * pictures are OpenStreetMap's, and each one's address says which square of the
+ * world it is, so the truth is read from them and not from the page's own sums.
  */
-const stripOf = (p) => p.evaluate(async () => {
+const stripOf = (p) => p.evaluate(async ([still]) => {
   window.__rows ??= await (await fetch('/data/places.json')).json();
   const frame = [...document.querySelectorAll('[role="log"] [data-map-frame]')].at(-1);
   const box = frame?.parentElement;
   if (!box) return null;
   const o = frame.getBoundingClientRect();
   const rel = (el) => { const r = el.getBoundingClientRect(); return { l: r.left - o.left, t: r.top - o.top, r: r.right - o.left, b: r.bottom - o.top }; };
-  const src = frame.querySelector('iframe')?.getAttribute('src') ?? null;
-  const [w, s, e, n] = new URL(src ?? 'https://x/?bbox=0,0,1,1').searchParams.get('bbox').split(',').map(Number);
-  const X = (d) => (d * Math.PI) / 180, Y = (d) => Math.log(Math.tan(Math.PI / 4 + (d * Math.PI) / 360));
-  let z = 19;
-  const k = () => (256 * 2 ** z) / (2 * Math.PI);
-  while (z > 0 && ((X(e) - X(w)) * k() > o.width + 0.01 || (Y(n) - Y(s)) * k() > o.height + 0.01)) z--;
+  const [tile] = eval(still)(frame);
   const true_ = (slug) => {
     const r = window.__rows.find((x) => x.slug === slug);
-    return { x: (X(r.lng) - (X(w) + X(e)) / 2) * k() + o.width / 2, y: ((Y(s) + Y(n)) / 2 - Y(r.lat)) * k() + o.height / 2 };
+    if (!tile) return { x: NaN, y: NaN };
+    const n = 2 ** tile.z;
+    const x = ((r.lng + 180) / 360) * n, y = ((1 - Math.asinh(Math.tan((r.lat * Math.PI) / 180)) / Math.PI) / 2) * n;
+    return { x: tile.l + (x - tile.x) * tile.w, y: tile.t + (y - tile.y) * tile.h };
   };
   const own = [...box.querySelectorAll('a, button')].filter((el) => !frame.contains(el));
   return {
-    w: o.width, h: o.height, tall: box.getBoundingClientRect().height, src, zoom: z,
+    w: o.width, h: o.height, tall: box.getBoundingClientRect().height, zoom: tile?.z ?? null,
+    src: eval(still)(frame).map((t) => `${t.z}/${t.x}/${t.y}`).join(' '),
     own: own.map((el) => ({ text: el.textContent.trim(), href: el.getAttribute('href'), box: rel(el) })),
-    others: [...frame.querySelectorAll('a, button')].filter((el) => !el.matches('a[href^="/places/"]')).length,
+    // Places, and the credit that must be with OpenStreetMap's pictures.
+    others: [...frame.querySelectorAll('a, button')].filter((el) => !el.matches('a[href^="/places/"], a[href$="/copyright"]')).length,
     marks: [...frame.querySelectorAll('[data-mark]')].map((m) => {
       const pin = m.dataset.mark === 'pin';
       const drawn = rel(pin ? m.querySelector('a') : m.firstElementChild);
@@ -1798,7 +1798,7 @@ const stripOf = (p) => p.evaluate(async () => {
       };
     }),
   };
-}).catch(() => null);
+}, [STILL]).catch(() => null);
 const meets = (a, b) => a.l < b.r && a.r > b.l && a.b > b.t && a.t < b.b;
 
 await section('the map under an answer: a strip of places and one button', async () => {
@@ -1838,7 +1838,7 @@ await section('with no network, the strip keeps its places and drops the picture
   const { ctx, p } = await at('/salem/');
   await ask(p, 'قهوة');
   const read = () => p.evaluate(() => ({
-    picture: document.querySelectorAll('[data-map-frame] iframe').length, places: document.querySelectorAll('[data-map-frame] [data-mark]').length,
+    picture: document.querySelectorAll('[data-map-frame] [data-still-map]').length, places: document.querySelectorAll('[data-map-frame] [data-mark]').length,
   })).catch(() => null);
   const online = await read();
   await ctx.setOffline(true);

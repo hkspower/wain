@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { STILL, mosaic, onTiles, serveTiles } from './harness/tiles.mjs';
 
 /**
  * The pins, on a phone and on a desktop.
@@ -262,126 +263,61 @@ console.log('\n── the pin points at its own coordinate ──');
   await ctx.close();
 }
 
-console.log('\n── the frame on screen is the frame the bbox was built for ──');
+console.log('\n── the street pictures are asked for as this site, and every pin is on them ──');
 {
   /**
-   * The invariant the whole map rests on, checked where it actually matters.
-   *
-   * map-frame.test.mjs proves fitFrame RETURNS a bbox matching its aspect. It
-   * cannot see whether the aspect then survives to the screen: the shape is
-   * applied as an inline `aspect-ratio`, and any container that constrains
-   * height — a max-height, a flex parent, an image beside it — would leave the
-   * bbox and the box disagreeing. The embed fits the bbox to whatever box it
-   * is given, so a disagreement of even a few percent slides every overlaid
-   * pin off its place, silently and plausibly.
-   *
-   * So this measures the rendered rectangle against the bbox in the URL, on
-   * real pages at both widths.
+   * The still map was OpenStreetMap's embed in a frame sandboxed to scripts
+   * only. A page locked that way sends no referrer with anything it asks for,
+   * and OpenStreetMap's tile rules refuse a request without one (31 December).
+   * The pictures are the page's own now. Whether a pin is on its place is asked
+   * of the picture under it: its address says which square of the world it is.
    */
-  const rad = (d) => (d * Math.PI) / 180;
-  const mercY = (l) => Math.log(Math.tan(Math.PI / 4 + rad(l) / 2));
-  const probe = (spots) =>
-    [...document.querySelectorAll('[data-map-frame]')].map((box) => {
-      const r = box.getBoundingClientRect();
-      const ifr = box.querySelector('iframe');
-      const pins = eval(spots)(box);
-      return {
-        rendered: r.height > 0 ? r.width / r.height : null,
-        bbox: ifr ? new URL(ifr.src).searchParams.get('bbox') : null,
-        outside: pins.filter((c) => c.x < 0 || c.x > box.clientWidth || c.y < 0 || c.y > box.clientHeight).length,
-        pins: pins.length,
-      };
-    });
-
-  // A place page and a search page, on a phone and a desktop — the four shapes
-  // the frame is actually asked to take.
-  let worst = 0, where = null, checked = 0, invalid = [], escaped = 0;
-  for (const touch of [true, false]) {
-    const ctx = await browser.newContext(
-      touch
-        ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ar-KW' }
-        : { viewport: { width: 1200, height: 900 }, locale: 'ar-KW' }
-    );
+  const PAGES = [SEARCH, '/search/?q=' + encodeURIComponent('بحر'), '/pick/?p=kuwait-towers,marina-mall,souq-al-mubarakiya', '/places/liberation-tower/', '/places/mais-alghanim/'];
+  const faults = [], off = [], unnamed = [];
+  let maps = 0, pins = 0, pictures = 0, frames = 0;
+  for (const width of [390, 1280]) {
+    const phone = width < 600;
+    const ctx = await browser.newContext({ viewport: { width, height: 900 }, locale: 'ar-KW', serviceWorkers: 'block', ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     const p = await ctx.newPage();
-    for (const url of ['/places/kuwait-towers/', '/places/khiran/', SEARCH]) {
-      await p.goto(B + url, { waitUntil: 'networkidle' });
-      for (const f of await p.evaluate(probe, SPOTS)) {
-        if (!f.bbox) continue;
-        checked++;
-        escaped += f.outside;
-        const [W, S, E, N] = f.bbox.split(',').map(Number);
-        if (![W, S, E, N].every(Number.isFinite) || W < -180 || E > 180 || S < -90 || N > 90)
-          invalid.push(`${url}: ${f.bbox}`);
-        const err = Math.abs(f.rendered - (rad(E) - rad(W)) / (mercY(N) - mercY(S))) / f.rendered;
-        if (err > worst) { worst = err; where = `${url} @${touch ? 390 : 1200}px`; }
+    const asked = await serveTiles(p);
+    await p.route(/www\.openstreetmap\.org/, (r) => r.abort());
+    const rows = new Map((await (await p.request.get(`${B}/data/places.json`)).json()).map((r) => [r.slug, r]));
+    for (const url of PAGES) {
+      await p.goto(B + url, { waitUntil: 'load' });
+      if (url.includes('?q=')) await wholeAnswer(p);
+      if (phone) await p.getByRole('button', { name: /اعرض الخريطة/ }).tap({ timeout: 1500 }).catch(() => {});
+      await p.locator('[data-map-frame]').first().scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
+      await p.waitForSelector('[data-map-frame] [data-still-map] img', { state: 'attached', timeout: 5000 }).catch(() => {});
+      await p.waitForTimeout(250);
+      frames += await p.locator('iframe').count();
+      // Dots too: a dot is on its place or it is nothing.
+      const m = await p.evaluate(([still, spots]) => {
+        const f = document.querySelector('[data-map-frame]');
+        if (!f) return null;
+        const drawn = eval(spots)(f).map((s) => ({ slug: s.a.getAttribute('href').split('/')[2], x: s.x, y: s.y }));
+        const dots = [...f.querySelectorAll('[data-mark="dot"]')].map((n) => ({ slug: n.dataset.slug, x: parseFloat(n.style.left), y: parseFloat(n.style.top) }));
+        return { tiles: eval(still)(f), w: f.clientWidth, h: f.clientHeight, marks: [...drawn, ...dots] };
+      }, [STILL, SPOTS]).catch(() => null);
+      const where = `${decodeURIComponent(url)} @${width}`;
+      const bad = m ? mosaic(m.tiles, m.w, m.h) : 'no map';
+      if (bad) { faults.push(`${where}: ${bad}`); continue; }
+      maps++;
+      if (m.tiles.some((t) => t.cors !== 'anonymous')) faults.push(`${where}: a picture asked for with cookies`);
+      for (const d of m.marks) {
+        const t = onTiles(m.tiles[0], rows.get(d.slug));
+        pins++;
+        const by = Math.hypot(d.x - t.x, d.y - t.y);
+        if (by > 4) off.push(`${d.slug} ${by.toFixed(0)}px off, ${where}`);
       }
     }
+    pictures += asked.length;
+    for (const a of asked) if (a.headers.referer !== `${B}/` || a.headers.cookie) unnamed.push(`${a.url} as ${a.headers.referer}`);
     await ctx.close();
   }
-  ok(`the rendered frame matches its bbox on all ${checked} maps (worst ${(worst * 100).toFixed(3)}%)`,
-    worst < 0.01, `${(worst * 100).toFixed(3)}% at ${where}`);
-  ok('every bbox is a real place on Earth', invalid.length === 0, invalid.join('; '));
-  ok('and no pin is drawn outside its frame', escaped === 0, `${escaped} escaped`);
-}
-
-console.log('\n── every pin is on its place, on a map that zooms in whole steps ──');
-{
-  /**
-   * Our pins are drawn over a page of OpenStreetMap's, and whether they are on
-   * their places depends on how that page reads the area it is asked for. It
-   * cannot be opened from where these run, so this stands in for it: a Leaflet
-   * map with nothing set, which zooms in whole steps, given the bbox — and once
-   * more free to stop between steps, because nobody here has seen which it is.
-   *
-   * The pins were placed as if it fitted the area exactly. On this stand-in
-   * «قهوة» had one 27px from its place on a phone and 85 on a computer, which is
-   * 900m and 2.8km (22 December).
-   */
-  const at = (f) => readFileSync(new URL(`../node_modules/leaflet/dist/${f}`, import.meta.url), 'utf8');
-  const [leaflet, sheet] = [at('leaflet.js'), at('leaflet.css')];
-  const standIn = (snap) => `<!doctype html><style>${sheet} html,body,#map{margin:0;height:100%}</style><div id="map"></div>
-    <script>${leaflet}</script><script>
-      const [w, s, e, n] = new URLSearchParams(location.search).get('bbox').split(',').map(Number);
-      const map = L.map('map', { zoomSnap: ${snap} });
-      map.fitBounds([[s, w], [n, e]], { animate: false });
-      window.placeAt = (p) => map.latLngToContainerPoint([p.lat, p.lng]);
-    </script>`;
-  const PAGES = [SEARCH, '/search/?q=' + encodeURIComponent('بحر'), '/pick/?p=kuwait-towers,marina-mall,souq-al-mubarakiya', '/places/liberation-tower/', '/places/mais-alghanim/'];
-  for (const [snap, how, most] of [[1, 'in whole steps', 4], [0, 'to any scale', 7]]) {
-    const off = [];
-    let pins = 0;
-    for (const width of [390, 1280]) {
-      const phone = width < 600;
-      const ctx = await browser.newContext({ viewport: { width, height: 900 }, locale: 'ar-KW', serviceWorkers: 'block', ...(phone ? { isMobile: true, hasTouch: true } : {}) });
-      const p = await ctx.newPage();
-      await p.route('**/export/embed.html**', (r) => r.fulfill({ contentType: 'text/html', body: standIn(snap) }));
-      const rows = new Map((await (await p.request.get(`${B}/data/places.json`)).json()).map((r) => [r.slug, r]));
-      for (const url of PAGES) {
-        await p.goto(B + url, { waitUntil: 'load' });
-        if (url.includes('?q=')) await wholeAnswer(p);
-        if (phone) await p.getByRole('button', { name: /اعرض الخريطة/ }).tap({ timeout: 1500 }).catch(() => {});
-        const embed = p.locator('[data-map-frame] iframe').first();
-        await embed.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {});
-        const map = await (await embed.elementHandle({ timeout: 3000 }).catch(() => null))?.contentFrame();
-        if (!(await map?.waitForFunction(() => window.placeAt, null, { timeout: 5000 }).then(() => true, () => false))) { off.push(`${url} @${width}: no map`); continue; }
-        // Dots too: a dot is on its place or it is nothing.
-        const drawn = await p.evaluate((spots) => {
-          const f = document.querySelector('[data-map-frame]');
-          const pins = eval(spots)(f).map((s) => ({ slug: s.a.getAttribute('href').split('/')[2], x: s.x, y: s.y }));
-          const dots = [...f.querySelectorAll('[data-mark="dot"]')].map((n) => ({ slug: n.dataset.slug, x: parseFloat(n.style.left), y: parseFloat(n.style.top) }));
-          return [...pins, ...dots];
-        }, SPOTS);
-        for (const d of drawn) {
-          const t = await map.evaluate((r) => window.placeAt(r), rows.get(d.slug));
-          pins++;
-          const by = Math.hypot(d.x - t.x, d.y - t.y);
-          if (by > most) off.push(`${d.slug} ${by.toFixed(0)}px off, ${decodeURIComponent(url)} @${width}`);
-        }
-      }
-      await ctx.close();
-    }
-    ok(`a map that zooms ${how}: ${pins} pins and dots, each within ${most}px of its place`, pins > 40 && off.length === 0, `${off.length}: ${off.slice(0, 6).join('; ')}`);
-  }
+  ok(`${maps} maps, each a whole mosaic of square pictures, asked for anonymously`, maps === 10 && faults.length === 0, faults.slice(0, 5).join('; '));
+  ok(`every picture is asked for as this site, so it is served (${pictures})`, pictures > 20 && unnamed.length === 0, unnamed.slice(0, 3).join('; '));
+  ok(`${pins} pins and dots, each within 4px of its place on the picture`, pins > 40 && off.length === 0, `${off.length}: ${off.slice(0, 6).join('; ')}`);
+  ok('and no page of another site is framed', frames === 0, `${frames}`);
 }
 
 console.log('\n── no pin is cut off by the top of its own frame ──');
@@ -475,7 +411,7 @@ console.log('\n── an approximate pin does not send anyone to an exact wrong 
   await ctx.close();
 }
 
-console.log('\n── the basemap is fetched once, not twice ──');
+console.log('\n── no street picture is asked for twice, or for nothing ──');
 {
   /**
    * The frame's shape depends on how wide the box is: the aspect cap is
@@ -484,36 +420,37 @@ console.log('\n── the basemap is fetched once, not twice ──');
    *
    * On a desktop the guess was right and nothing showed. On a phone it was
    * wrong every time, and the correction was not free: the first frame was
-   * built at the desktop aspect, the basemap iframe fetched that bbox from
-   * openstreetmap.org, and the whole thing was then thrown away and fetched
-   * again. Two cross-origin round trips, two frame heights, and a white flash
-   * — on the device nearly all of this site's traffic uses.
+   * built at the desktop aspect, its basemap fetched, and the whole thing was
+   * then thrown away and fetched again, with a white flash between — on the
+   * device nearly all of this site's traffic uses.
    */
   for (const [label, w, mobile] of [['a phone', 390, true], ['a desktop', 1200, false]]) {
     const ctx = await browser.newContext({
-      viewport: { width: w, height: 900 }, locale: 'ar-KW',
+      viewport: { width: w, height: 900 }, locale: 'ar-KW', serviceWorkers: 'block',
       ...(mobile ? { isMobile: true, hasTouch: true } : {}),
     });
     const p = await ctx.newPage();
-    const bboxes = [];
-    await p.route('**openstreetmap.org**', (r) => {
-      bboxes.push(new URL(r.request().url()).searchParams.get('bbox'));
-      r.abort();
-    });
+    const asked = await serveTiles(p);
     await p.goto(B + SEARCH, { waitUntil: 'networkidle' });
     await p.waitForTimeout(900);
     if (mobile) {
       // 7 October: a phone's map is a bar until tapped, so a search costs the
-      // basemap nothing at all — the once below is what the TAP then costs.
-      ok(`a query on ${label} fetches no basemap until the bar is opened (${bboxes.length})`, bboxes.length === 0);
+      // basemap nothing at all — what follows is what the TAP then costs.
+      ok(`a query on ${label} asks for no street picture until the bar is opened (${asked.length})`, asked.length === 0);
       await p.getByRole('button', { name: /اعرض الخريطة/ }).tap();
       await p.waitForTimeout(900);
     }
-    ok(`one query on ${label} fetches the basemap once (${bboxes.length})`,
-      bboxes.length === 1, bboxes.join('\n      '));
+    const drawn = await p.evaluate((still) => eval(still)(document.querySelector('[data-map-frame]')).map((t) => `${t.z}/${t.x}/${t.y}`), STILL).catch(() => []);
+    const got = asked.map((a) => a.url.match(/(\d+\/\d+\/\d+)\.png/)?.[1]);
+    ok(`one query on ${label} asks for each picture once, and only for what it draws (${got.length} of ${drawn.length})`,
+      got.length > 0 && new Set(got).size === got.length && got.every((u) => drawn.includes(u)), `${got.join(' ')} | ${drawn.join(' ')}`);
     await ctx.close();
   }
 }
+
+/** The squares of the world the first map is drawn from: a new view is new ones. */
+const pictures = (p) => p.locator('[data-map-frame]').first().locator('[data-still-map] img')
+  .evaluateAll((els) => els.map((e) => e.getAttribute('src').match(/\d+\/\d+\/\d+(?=\.png)/)?.[0]).join(' ')).catch(() => '');
 
 console.log('\n── a crowded map: every place is on it, and nothing hides anything ──');
 {
@@ -539,7 +476,7 @@ console.log('\n── a crowded map: every place is on it, and nothing hides any
     await p.goto(`${B}/search/?q=${encodeURIComponent('مطعم')}`, { waitUntil: 'networkidle' }).catch(() => {});
     await wholeAnswer(p);
     if (phone) await p.getByRole('button', { name: /اعرض الخريطة/ }).tap({ timeout: 4000 }).catch(() => {});
-    await p.locator('[data-map-frame] iframe').first().waitFor({ state: 'attached', timeout: 8000 }).catch(() => {});
+    await p.locator('[data-map-frame] [data-still-map]').first().waitFor({ state: 'attached', timeout: 8000 }).catch(() => {});
     await p.waitForTimeout(400);
     return { ctx, p };
   };
@@ -602,29 +539,19 @@ console.log('\n── a crowded map: every place is on it, and nothing hides any
     } else ok('a dot stands apart enough to be tapped', false, JSON.stringify(spot));
     spot.crowd = (await spots()).crowd;
     if (spot.crowd) {
-      const before = await p.locator('[data-map-frame] iframe').first().getAttribute('src');
+      const before = await pictures(p);
       await p.touchscreen.tap(spot.crowd.x, spot.crowd.y);
       await p.waitForTimeout(500);
-      const after = await p.locator('[data-map-frame] iframe').first().getAttribute('src');
-      ok('a finger on a crowd brings the map closer instead of choosing for you', before !== after && (await p.getByRole('button', { name: 'شوف الكل' }).count()) === 1, JSON.stringify([spot.crowd, before === after, p.url().slice(-40)]));
+      const after = await pictures(p);
+      ok('a finger on a crowd brings the map closer instead of choosing for you', !!before && before !== after && (await p.getByRole('button', { name: 'شوف الكل' }).count()) === 1, JSON.stringify([spot.crowd, before === after, p.url().slice(-40)]));
     } else ok('three dots or more stand together somewhere', false, JSON.stringify(spot));
     await ctx.close();
   }
 }
 
-/**
- * A page for the streets to come from. Refused, as the rest of this file has it,
- * the frame never gets an address of its own, and the fault below cannot show.
- */
-const withStreets = (p) => p.route(/openstreetmap\.org/, (r) =>
-  r.request().url().includes('/export/embed')
-    ? r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>streets</title>' })
-    : r.abort());
-const area = (url) => { try { return new URL(url).searchParams.get('bbox') ?? ''; } catch { return ''; } };
-/** What the frame was asked for, and what is really drawn in it. */
+/** The view the first map draws, the steps in the history, and the address. */
 const streets = async (p) => ({
-  pins: area(await p.locator('[data-map-frame] iframe').first().getAttribute('src', { timeout: 3000 }).catch(() => '')),
-  drawn: area(p.frames().map((f) => f.url()).find((u) => u.includes('/export/embed')) ?? ''),
+  pins: await pictures(p),
   steps: await p.evaluate(() => history.length),
   at: await p.evaluate(() => decodeURIComponent(location.pathname + location.search)),
 });
@@ -639,11 +566,11 @@ await section('the streets are not a step in the browser\'s history', async () =
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'ar-KW' });
     const p = await ctx.newPage();
     p.setDefaultTimeout(6000);
-    await withStreets(p);
+    await serveTiles(p);
     await p.goto(B + '/', { waitUntil: 'networkidle' });
     await p.waitForTimeout(500);
     const home = await streets(p);
-    ok('(the streets are drawn for the pins over them)', !!home.drawn && home.drawn === home.pins, JSON.stringify(home));
+    ok('(the streets are drawn)', !!home.pins, JSON.stringify(home));
     // Pressed with nothing pointed at first, as a finger does: a mouse on a crowd
     // has lit one of it, and its click opens that one.
     await p.evaluate(() => {
@@ -656,7 +583,7 @@ await section('the streets are not a step in the browser\'s history', async () =
     await p.waitForTimeout(700);
     const closer = await streets(p);
     if (closer.pins === home.pins) ok('a crowd pressed is another area', false, JSON.stringify(closer));
-    ok('an area brought closer is no step', closer.steps === home.steps && closer.drawn === closer.pins, JSON.stringify({ home, closer }));
+    ok('an area brought closer is no step', closer.steps === home.steps && closer.pins !== home.pins, JSON.stringify({ home, closer }));
 
     await p.goto(B + '/', { waitUntil: 'networkidle' });
     const box = p.locator('input[type=search]');
@@ -668,14 +595,14 @@ await section('the streets are not a step in the browser\'s history', async () =
     await p.evaluate(() => history.back());
     await p.waitForTimeout(900);
     const back = await streets(p);
-    ok('Back undoes the question, and the streets go with the pins', asked.at.startsWith('/search') && back.at === '/' && back.drawn === back.pins && back.pins !== asked.pins, JSON.stringify({ asked, back }));
+    ok('Back undoes the question, and the streets go back with it', asked.at.startsWith('/search') && back.at === '/' && back.pins === home.pins && back.pins !== asked.pins, JSON.stringify({ home, asked, back }));
     await ctx.close();
   }
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ar-KW' });
     const p = await ctx.newPage();
     p.setDefaultTimeout(6000);
-    await withStreets(p);
+    await serveTiles(p);
     await p.goto(B + '/', { waitUntil: 'networkidle' });
     await p.locator('[data-list] a[href^="/places/marina-mall"]:not([data-share])').first().tap();
     const SHEET = '[data-place-sheet]';
@@ -700,19 +627,19 @@ await section('the streets are not a step in the browser\'s history', async () =
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'ar-KW' });
     const p = await ctx.newPage();
     p.setDefaultTimeout(6000);
-    await withStreets(p);
+    await serveTiles(p);
     await p.goto(B + '/add/', { waitUntil: 'networkidle' });
-    const frame = p.locator('iframe[title="اختار الموقع"]');
+    const frame = p.locator('[data-map-frame]');
     await frame.scrollIntoViewIfNeeded();
     await p.waitForTimeout(500);
-    const now = async () => ({ area: area(await frame.getAttribute('src')), steps: await p.evaluate(() => history.length) });
+    const now = async () => ({ area: await pictures(p), steps: await p.evaluate(() => history.length) });
     const before = await now();
     for (const name of ['تكبير', 'تكبير', 'تصغير']) {
       await p.getByRole('button', { name, exact: true }).click();
       await p.waitForTimeout(350);
     }
     const after = await now();
-    ok('nor does the map a shop owner points on, as it comes closer', after.area !== before.area && after.steps === before.steps, JSON.stringify({ before, after }));
+    ok('nor does the map a shop owner points on, as it comes closer', !!before.area && after.area !== before.area && after.steps === before.steps, JSON.stringify({ before, after }));
     // Two buttons there ask where the owner is standing. Refused, both did nothing.
     await p.evaluate(() => (navigator.geolocation.getCurrentPosition = (_, no) => no({ code: 1 })));
     const said = [];
@@ -773,19 +700,18 @@ await section('the still map speaks of places, and leads to our own', async () =
   const MAP = 'section[aria-labelledby="search-map-heading"]';
   const read = async (path) => {
     await p.goto(B + path, { waitUntil: 'networkidle' });
-    await p.waitForSelector(`${MAP} iframe`, { state: 'attached' });
+    await p.waitForSelector(`${MAP} [data-still-map]`, { state: 'attached' });
     return p.evaluate((sel) => {
       const m = document.querySelector(sel);
       // On the one screen the list's map opens in place (a button, «حرّك الخريطة»);
       // an answer's map is a link to the app's own map, «كبّر الخريطة».
       const big = [...m.querySelectorAll('a')].find((a) => a.textContent.includes('كبّر الخريطة'));
       const move = [...m.querySelectorAll('button')].some((b) => b.textContent.includes('حرّك الخريطة'));
-      return { big: big ? decodeURIComponent(big.getAttribute('href')) : null, move, away: m.querySelectorAll('a[href^="http"]').length, title: m.querySelector('iframe')?.title ?? '' };
+      return { big: big ? decodeURIComponent(big.getAttribute('href')) : null, move, away: m.querySelectorAll('a[href^="http"]:not([href$="/copyright"])').length };
     }, MAP);
   };
   const home = await read('/');
   ok('beside the whole list: the app\'s own map, in place or by link, and no other site', (home.big === '/map/' || home.move) && home.away === 0, JSON.stringify(home));
-  ok('its streets are named for places, not for a search', home.title === 'خريطة الأماكن', home.title);
   const asked = await read('/search/?q=' + encodeURIComponent('قهوة'));
   ok('beside an answer: the same question on it', asked.big === '/map/?q=قهوة', JSON.stringify(asked));
   await p.locator(`${MAP} a`, { hasText: 'كبّر الخريطة' }).click();

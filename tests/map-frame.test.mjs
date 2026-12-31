@@ -43,6 +43,7 @@ const M = {
   // The pin's own measurements. They were retyped here until 23 December, when
   // the pin became the logo's and the copy went on passing.
   ...(await import(bundle("src/lib/map-marks.ts", "map-marks.mjs"))),
+  ...(await import(bundle("src/lib/still-tiles.ts", "still-tiles.mjs"))),
 };
 const { places } = await import(bundle("src/lib/places.ts", "places.mjs"));
 rmSync(tmp, { recursive: true, force: true });
@@ -560,6 +561,48 @@ console.log("\n── a callout opens where there is room for it ──");
   ok("in the middle, centred", calloutSide(W / 2, 300, W).align === "center");
   ok("near the top it opens below the pin, whatever the frame's height", calloutSide(W / 2, 90, W).below &&
     !calloutSide(W / 2, 200, W).below);
+}
+
+console.log("\n── the street pictures lie exactly under the frame ──");
+{
+  const { stillTiles } = M;
+  // Every category at four widths, framed as the list's map frames them, and a
+  // lone point, which the fit zooms to the closest it goes.
+  const sets = [...new Set(places.map((p) => p.category))].map((c) => places.filter((p) => p.category === c));
+  sets.push([places[0]]);
+  const bare = [], spare = [], sized = [], off = [];
+  let grids = 0;
+  for (const W of [320, 390, 432, 864])
+    for (const pts of sets) {
+      const f = fitFrame(pts, { frameW: W, headroom: pinHeadroom(SEARCH_PIN_PX), minAspect: 0.7, maxAspect: 2.4 });
+      const g = stillTiles(f, W);
+      const tag = `${pts[0].category}×${pts.length} @${W}`;
+      grids++;
+      const w = g.width / g.cols, h = g.height / g.rows;
+      // A picture is drawn at its own 256px: the frame is a whole step for W.
+      if (Math.abs(w * W - 256) > 1e-6 || Math.abs((h * W) / f.aspect - 256) > 1e-6) sized.push(`${tag}: ${(w * W).toFixed(2)}px`);
+      if (g.left > 1e-9 || g.top > 1e-9 || g.left + g.width < 1 - 1e-9 || g.top + g.height < 1 - 1e-9) bare.push(tag);
+      // And none is asked for that the frame does not show.
+      if (g.left + w <= 1e-9 || g.top + h <= 1e-9 || g.left + g.width - w >= 1 - 1e-9 || g.top + g.height - h >= 1 - 1e-9) spare.push(tag);
+      // A pin's share of the frame and its picture's are the same point.
+      for (const p of pts) {
+        const n = 2 ** g.z;
+        const tx = ((p.lng + 180) / 360) * n, ty = ((1 - Math.asinh(Math.tan((p.lat * Math.PI) / 180)) / Math.PI) / 2) * n;
+        const x = g.left + (tx - g.tiles[0].x) * w, y = g.top + (ty - g.tiles[0].y) * h;
+        const q = project(f, p);
+        if (Math.hypot(x - q.x, y - q.y) * W > 0.01) off.push(`${p.slug} in ${tag}`);
+      }
+    }
+  ok(`${grids} frames: every picture at 256px`, sized.length === 0, sized.slice(0, 4).join("; "));
+  ok("…covering the whole frame", bare.length === 0, bare.slice(0, 4).join("; "));
+  ok("…with no row or column to spare", spare.length === 0, spare.slice(0, 4).join("; "));
+  ok("…and every pin on its own point of them", off.length === 0, off.slice(0, 4).join("; "));
+  // A frame whose edges fall on the pictures' own lines asks for no more than it shows.
+  const side = (2 * Math.PI) / 2 ** 14;
+  const exact = { cx: -Math.PI + 9001 * side, cy: Math.PI - 6001 * side, hx: side, hy: side };
+  const g = stillTiles(exact, 512);
+  ok("a frame on the pictures' own lines asks for two by two", g.cols === 2 && g.rows === 2 && g.z === 14 && g.tiles[0].x === 9000 && g.tiles[0].y === 6000,
+    JSON.stringify(g));
 }
 
 console.log(

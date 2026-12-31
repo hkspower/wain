@@ -150,7 +150,6 @@ export const WAIN_AI_CHAT_COPY = {
   // Under an answer: the map strip's one button, then the two beside each
   // other, or for one place the way there and its page (23 December).
   bigMap: "كبّر الخريطة",
-  mapTitle: "خريطة الأماكن",
   share: "رسّلها للربع",
   seeAll: "شوف الكل",
   directions: "الاتجاهات",

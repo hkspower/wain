@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import PageStart from "@/components/PageStart";
+import { STILL_TILE_ORIGIN } from "@/lib/map-tiles";
 
 export const metadata: Metadata = {
   title: "بحث",
@@ -13,9 +14,9 @@ export default function SearchPage() {
     <>
       {/* The results map's basemap comes from a third party, so its connection
           is built from scratch — DNS, TCP, TLS — before a byte of map arrives.
-          Opening it while the page is still parsing takes that off the iframe's
+          Opening it while the page is still parsing takes that off the pictures'
           critical path. */}
-      <link rel="preconnect" href="https://www.openstreetmap.org" />
+      {STILL_TILE_ORIGIN && <link rel="preconnect" href={STILL_TILE_ORIGIN} crossOrigin="anonymous" />}
       <PageStart />
     </>
   );

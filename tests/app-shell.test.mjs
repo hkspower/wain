@@ -697,7 +697,7 @@ await section('17. typing on a computer', async () => {
 
 await section('18. the still map and Back', async () => {
   const { ctx, p } = await open('/', { width: 1280, height: 800, streets: true });
-  await p.waitForSelector('iframe');
+  await p.waitForSelector('[data-still-map]');
   await p.waitForTimeout(500);
   await p.locator('[data-rail] button', { hasText: 'قهوة' }).click();
   await p.waitForTimeout(900);

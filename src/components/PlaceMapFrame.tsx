@@ -6,7 +6,9 @@ import MapPin, { PinShape } from "@/components/MapPin";
 import { PIN_EDGE_PX, pinHeadroom, pinSide, pinTip } from "@/lib/map-marks";
 import { IconPinSolid } from "@/components/icons";
 import type { Place } from "@/lib/places";
-import { calloutSide, embedUrl, pinShiftCap, project, spreadPins } from "@/lib/map-frame";
+import { calloutSide, pinShiftCap, project, spreadPins } from "@/lib/map-frame";
+import { STILL_TILE_ORIGIN } from "@/lib/map-tiles";
+import StillMap from "@/components/StillMap";
 import { fitFrameAround } from "@/lib/map-frame-around";
 import { useFrameWidth } from "@/lib/useFrameWidth";
 import { useLiveMap } from "@/lib/useLiveMap";
@@ -181,10 +183,10 @@ export default function PlaceMapFrame({
       className="relative isolate w-full bg-sand-100"
     >
       {/* Open the connection to the third-party basemap — DNS, TCP, TLS —
-          while the page is still parsing, rather than when the iframe appears.
+          while the page is still parsing, rather than when the map is measured.
           It can live here because a place page always has a map; the search
           page's copy is in its route, for reasons written down there. */}
-      <link rel="preconnect" href="https://www.openstreetmap.org" />
+      {STILL_TILE_ORIGIN && <link rel="preconnect" href={STILL_TILE_ORIGIN} crossOrigin="anonymous" />}
 
       {/* Deliberate ground rather than a stark void until the frame is measured.
           Gone once the pins are drawn: this stood in the middle, which is where
@@ -222,23 +224,8 @@ export default function PlaceMapFrame({
         </live.LiveMap>
       ) : (
         <>
-          {online && f && (
-            <iframe
-              // A new frame for a new area: see SearchMap. A phone turned with a
-              // place open added steps to the history, and × went back through
-              // those and left the place on the screen.
-              key={embedUrl(f)}
-              src={embedUrl(f)}
-              title={`خريطة ${place.nameAr}`}
-              loading="lazy"
-              tabIndex={-1}
-              aria-hidden="true"
-              // See SearchMap: scripts only, no same-origin, no top navigation.
-              sandbox="allow-scripts"
-              referrerPolicy="no-referrer"
-              className="map-tone pointer-events-none absolute inset-0 block h-full w-full border-0"
-            />
-          )}
+          {/* The credit is the card's, under the map (PlaceMap). */}
+          {online && f && <StillMap frame={f} width={frameW} credit={false} />}
 
           {f &&
             all.map((p, i) =>

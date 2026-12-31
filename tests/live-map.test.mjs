@@ -47,14 +47,16 @@ const leafletish = (urls) => urls.filter((u) => /_next\/static\/chunks\/[a-f0-9]
 console.log('\n── nobody pays for a map they did not ask to move ──');
 {
   const { ctx, p, map, errors, asked } = await open();
-  ok('the static basemap is an iframe, as it always was',
-    (await map.locator('iframe').count()) === 1);
+  ok('the still basemap is street pictures, and nothing is framed',
+    (await map.locator('[data-still-map] img').count()) > 0 && (await map.locator('iframe').count()) === 0);
   ok('and Leaflet has not been fetched',
     (await p.locator('.leaflet-container').count()) === 0 && leafletish(asked).length === 0,
     leafletish(asked).join(' '));
   ok('the offer to move it is there', await map.getByRole('button', { name: /حرّك الخريطة/ }).isVisible());
-  ok('and the tile host is not connected to either',
-    (await p.locator('link[rel="preconnect"][href*="tile."]').count()) === 0);
+  // The still pictures' connection is warmed; the live map's is not until it is reached for.
+  const warm = await p.locator('link[rel="preconnect"]').evaluateAll((els) =>
+    els.filter((e) => e.href.includes('tile.')).map((e) => e.crossOrigin));
+  ok('and the tile host is warmed for the still pictures only', warm.length === 1 && warm[0] === 'anonymous', JSON.stringify(warm));
   ok('no page errors', errors.length === 0, errors.join(' | '));
   void p;
   await ctx.close();
@@ -99,16 +101,16 @@ console.log('\n── but reaching for it starts the work the tap would ──')
   const pre = await p.locator('link[rel="preconnect"]').evaluateAll((els) =>
     els.filter((e) => e.href.includes('tile.')).map((e) => e.crossOrigin)
   );
-  ok('the tile host is preconnected now', pre.length === 1, `${pre.length} found`);
+  ok('the tile host is preconnected for the live map now', pre.length === 2, JSON.stringify(pre));
   ok('without crossorigin, or the warmed connection is the wrong one',
-    pre[0] === null, String(pre[0]));
+    pre.filter((c) => c === null).length === 1, JSON.stringify(pre));
 
   // The offer must still work after being warmed — an idempotent warm that
   // left `loading` set would disable the button it was meant to speed up.
   await btn.click();
   await p.locator('.leaflet-container').waitFor({ timeout: 15000 });
   ok('and the tap still opens the map after all that',
-    (await map.locator('iframe').count()) === 0);
+    (await map.locator('[data-still-map]').count()) === 0);
   ok('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
@@ -122,7 +124,7 @@ console.log('\n── tapping it swaps the frame for a real map ──');
   await map.getByRole('button', { name: /حرّك الخريطة/ }).click();
   await p.locator('.leaflet-container').waitFor({ timeout: 15000 });
 
-  ok('the iframe basemap is gone', (await map.locator('iframe').count()) === 0);
+  ok('the still basemap is gone', (await map.locator('[data-still-map]').count()) === 0);
   ok('every place came across', (await map.locator('[data-mark]').count()) === before,
     `${before} before`);
   ok('zoom is offered in the site\'s own controls',
@@ -346,13 +348,13 @@ console.log('\n── a new answer is drawn where it is, with the map already op
 console.log('\n── a place page gets the same upgrade ──');
 {
   const { ctx, p, map: frame, errors } = await open('/places/kuwait-towers/', '[data-map-frame]');
-  ok('it starts static', (await frame.locator('iframe').count()) === 1);
+  ok('it starts static', (await frame.locator('[data-still-map] img').count()) > 0);
   const credits = () => p.locator('#map').getByText(/OpenStreetMap/).filter({ visible: true }).count();
   ok('while still, one OpenStreetMap credit, under it', (await credits()) === 1, `${await credits()}`);
 
   await frame.getByRole('button', { name: /حرّك الخريطة/ }).click();
   await p.locator('.leaflet-container').waitFor({ timeout: 15000 });
-  ok('and moves when asked', (await frame.locator('iframe').count()) === 0);
+  ok('and moves when asked', (await frame.locator('[data-still-map]').count()) === 0);
   // The page is about one place: its own marker is not a link, and it has to
   // survive the swap or the map stops answering the question the page asks.
   ok('the place it is about is still marked',

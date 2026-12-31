@@ -1,27 +1,24 @@
 /**
- * Where the live map's tiles come from.
+ * Where the maps' pictures come from.
  *
- * The static frame on every map is an OpenStreetMap *embed* — their own
- * `export/embed.html` in a sandboxed iframe — and that is a product OSM
- * publishes for exactly this. The live map is a different relationship: it
- * asks their tile servers for images directly, and that is governed by the
- * tile usage policy rather than by the embed's existence. Two obligations
- * come with it and both are met here rather than assumed:
+ * Both maps ask OpenStreetMap's tile servers for images directly: the live one
+ * (LiveMap) and the still one (StillMap). The still one was their embed page in
+ * a sandboxed frame until 31 December, and a frame locked that way sends no
+ * referrer, without which the tile servers refuse to serve. The tile usage
+ * policy comes with the images, and its two obligations are met here:
  *
- *   1. **Attribution on screen.** `ATTRIBUTION_AR` is rendered by every map
- *      that uses these tiles, not buried in a credits page.
- *   2. **Modest use.** The live map is opt-in — nothing fetches a tile until
- *      a visitor asks to move a map or opens «الخريطة» — so tiles cost a
- *      fraction of page views rather than one full basemap per view. That is the
- *      main reason a map in a page is a still one until then.
+ *   1. **Attribution on screen.** Every map carries it, or has it beside it.
+ *   2. **Modest use.** A still map asks for the handful of pictures it shows,
+ *      when it comes near the screen (`loading="lazy"`), as the embed did. The
+ *      live one asks for nothing until a visitor moves a map or opens «الخريطة».
  *
  * **If this site ever gets real traffic, move off these tiles.** That is what
- * `NEXT_PUBLIC_WAIN_TILES` is for: point it at a provider with a plan and the
- * live map follows, with no code change. The variable is read the way every
+ * `NEXT_PUBLIC_WAIN_TILES` is for: point it at a provider with a plan (and one
+ * that allows CORS) and both maps follow, with no code change. «none» takes the
+ * live map away and leaves the still ones on OpenStreetMap's. The variable is read the way every
  * other switch in this repository is — `||` rather than `??`, because an unset
  * GitHub Actions variable expands to `""` and `??` passes the empty string
- * through as the value (`wain-ai.ts` has the measurement). Write «none» to
- * take the live map away entirely and leave every map exactly as it was.
+ * through as the value (`wain-ai.ts` has the measurement).
  *
  * NOTHING HERE MAY IMPORT THE CATALOGUE — same rule as `place-kit.ts`. This is
  * reachable from the search map, which is on a route `audit:js` watches.
@@ -44,6 +41,18 @@ export const TILE_URL = CONFIGURED.trim().toLowerCase() === "none" ? "" : CONFIG
 
 /** Whether a live map can be offered at all. */
 export const liveMapEnabled = TILE_URL.length > 0;
+
+/** The still maps' pictures: the live map's, or OpenStreetMap's with no live map. */
+export const STILL_TILES = TILE_URL || DEFAULT_TILES;
+
+/** A tile's address. `{s}` and `{r}` are Leaflet's; one host and one size here. */
+export const tileSrc = (template: string, z: number, x: number, y: number): string =>
+  template
+    .replace("{z}", String(z))
+    .replace("{x}", String(x))
+    .replace("{y}", String(y))
+    .replace("{s}", "a")
+    .replace("{r}", "");
 
 /**
  * Shown on the map itself, in Arabic, beside the © the data requires.
@@ -74,24 +83,27 @@ export const MIN_ZOOM = 7;
  * rather than throwing for a template that is not a URL — a malformed
  * `NEXT_PUBLIC_WAIN_TILES` should cost the warm-up, not the page.
  */
-export const TILE_ORIGIN = (() => {
-  if (!TILE_URL) return "";
+const originOf = (url: string): string => {
+  if (!url) return "";
   try {
-    return new URL(TILE_URL).origin;
+    return new URL(url).origin;
   } catch {
     return "";
   }
-})();
+};
+export const TILE_ORIGIN = originOf(TILE_URL);
+/** The still maps' host, preconnected with `crossorigin` as they ask. */
+export const STILL_TILE_ORIGIN = originOf(STILL_TILES);
 
 let warmed = false;
 
 /**
  * Open the connection to the tile host before a tile is asked for.
  *
- * The static frame's basemap host is already preconnected where it is drawn —
- * see `PlaceMapFrame` and /search's route — and the TILE host is a different
- * origin that nothing warmed, so its DNS, TCP and TLS all began at the moment
- * Leaflet asked for its first image. Measured on the built export: the first
+ * Leaflet asks for its pictures with cookies allowed, and the still maps ask
+ * without them, so a browser keeps a separate connection for each: the still
+ * maps' warm-up is no use to it, and without this its DNS, TCP and TLS all
+ * began at the moment Leaflet asked for its first image. Measured on the built export: the first
  * tile `<img>` is requested in the same millisecond the map container appears,
  * which is the good news — Leaflet wastes nothing — and it is also why a cold
  * handshake there is dead time in front of the first thing that looks like a

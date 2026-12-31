@@ -5,14 +5,14 @@ import { NAME_PAD, headOf, nameBox, type Spot } from "@/lib/map-marks";
  * The view for the map strip under an answer (ChatMap.tsx).
  *
  * A view of every place was often a view of nothing: the strip is 134px tall
- * and the embed zooms in whole steps, so 11 of 78 answers drew the whole Gulf
+ * and the street pictures come in whole zoom steps, so 11 of 78 answers drew the whole Gulf
  * with Kuwait the size of a pin. The strip shows the first place, the one he
  * names, and the places near it, and leaves the far ones to its button. Over
  * those answers it still holds nine places in ten.
  *
  * Not `fitFrame`: that one keeps its margins as shares of the frame, which on a
  * strip this short is less than a pin, and knows nothing of the button lying on
- * the map. Here everything is px at one of the embed's own zoom steps.
+ * the map. Here everything is px at one of the map's whole zoom steps.
  */
 
 /** How far a place's drawing reaches from the point it is at, in px. */

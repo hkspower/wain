@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { IconMinus, IconPlus } from "@/components/icons";
 import { IconLocate } from "@/components/icons-rare";
+import StillMap from "@/components/StillMap";
 import LogoPin, { PinRing } from "@/components/LogoPin";
 import { haptic } from "@/lib/haptics";
 import {
-  embedUrl,
   fitFrame,
   project,
   type MapFrame,
@@ -147,23 +147,12 @@ export default function CoordinatePicker({
       <div
         ref={boxRef}
         onClick={pick}
+        data-map-frame=""
         style={{ aspectRatio: String(frame.aspect) }}
         className="relative w-full cursor-crosshair overflow-hidden rounded-2xl border border-line bg-sand-100"
       >
-        {online && frameW > 0 && (
-          <iframe
-            // A new frame for each press of + and −: see SearchMap.
-            key={embedUrl(frame)}
-            src={embedUrl(frame)}
-            title="اختار الموقع"
-            loading="lazy"
-            tabIndex={-1}
-            aria-hidden="true"
-            sandbox="allow-scripts"
-            referrerPolicy="no-referrer"
-            className="pointer-events-none absolute inset-0 block h-full w-full border-0"
-          />
-        )}
+        {/* As it is, without the other maps' toning: a doorway is read off it. */}
+        {online && frameW > 0 && <StillMap frame={frame} width={frameW} tone={false} />}
 
         {marker && (
           <span

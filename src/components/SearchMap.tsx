@@ -8,11 +8,11 @@ import { PIN_EDGE_PX, PIN_PX, layMarks, markAt, pinHeadroom, pinSide, type Mark,
 import { IconMap, IconPinSolid } from "@/components/icons";
 import { at as address } from "@/lib/app-view";
 import { liveMapEnabled } from "@/lib/map-tiles";
+import StillMap from "@/components/StillMap";
 import { PLACES_COUNT, countAr, toArabicDigits } from "@/lib/place-kit";
 import type { Place } from "@/lib/places";
 import {
   calloutSide,
-  embedUrl,
   fitFrame,
   pinShiftCap,
   project,
@@ -34,11 +34,12 @@ import { useLiveMap } from "@/lib/useLiveMap";
  * 3:2 frame left the pins occupying as little as 4% of it. See lib/map-frame
  * for the fitting, and for why the frame's aspect must match the bbox exactly.
  *
- * The basemap is deliberately non-interactive: the embed would pan under the
- * overlay and desync every pin, and each pin is already a link. `LiveMap` is the
- * one that moves: Leaflet takes the view and the pins are re-projected as it
- * does. It costs 42.4K, so it is fetched only when somebody taps to move the
- * map, and this static frame remains what everyone else gets.
+ * The still street picture (StillMap) is deliberately non-interactive: a map
+ * that panned on its own would leave every pin behind, and each pin is already
+ * a link. `LiveMap` is the one that moves: Leaflet takes the view and the pins
+ * are re-projected as it does. It costs 42.4K, so it is fetched only when
+ * somebody taps to move the map, and this static frame remains what everyone
+ * else gets.
  *
  * «افتح الخريطة الكبيرة» is the app's own «الخريطة», with the same places. It
  * was openstreetmap.org until 23 December, on the middle of this frame: another
@@ -99,9 +100,8 @@ export default function SearchMap({
   active?: string | null;
   onActive?: (slug: string | null) => void;
 }) {
-  // The basemap is a cross-origin iframe: with no network it paints the
-  // browser's own error page inside our frame. Offline the pins and the ground
-  // still answer the question, so only mount it when there is a network.
+  // With no network the pins and the ground still answer the question, so the
+  // pictures are asked for only when there is one, and again when it returns.
   const [online, setOnline] = useState(true);
   useEffect(() => {
     const sync = () => setOnline(navigator.onLine);
@@ -129,8 +129,8 @@ export default function SearchMap({
 
   /**
    * The places of a crowd the visitor pressed: the static frame refits to
-   * just them, which is the static map's way of zooming — a new view from
-   * the same embed, no 42K of Leaflet. Cleared when the results change.
+   * just them, which is the static map's way of zooming — a new view of the
+   * same pictures, no 42K of Leaflet. Cleared when the results change.
    */
   const [focus, setFocus] = useState<string[] | null>(null);
   const resultsKey = places.map((p) => p.slug).join(",");
@@ -403,26 +403,7 @@ export default function SearchMap({
           </live.LiveMap>
         ) : (
           <>
-            {online && f && (
-              <iframe
-                // A new frame for a new area. The same one sent elsewhere is a step
-                // in the browser's history: Back then moved the streets under the
-                // pins and nothing else, and the app's own Back did too.
-                key={embedUrl(f)}
-                src={embedUrl(f)}
-                title="خريطة الأماكن"
-                loading="lazy"
-                tabIndex={-1}
-                aria-hidden="true"
-                // Third-party frame. allow-scripts is what the map needs to draw;
-                // withholding allow-same-origin, allow-popups, allow-forms and
-                // allow-top-navigation means it cannot reach its own cookies,
-                // open windows, or navigate the page out from under the visitor.
-                sandbox="allow-scripts"
-                referrerPolicy="no-referrer"
-                className="map-tone pointer-events-none absolute inset-0 block h-full w-full border-0"
-              />
-            )}
+            {online && f && <StillMap frame={f} width={frameW} />}
 
             {f && draw(pins.map((p) => ({ x: p.x * frameW, y: (p.y * frameW) / f.aspect })), frameW, frameW / f.aspect)}
           </>

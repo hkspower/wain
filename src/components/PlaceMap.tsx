@@ -7,8 +7,8 @@ import { whereInEnglish } from "@/lib/directions";
 import { placeSuggestParts } from "@/lib/voice-lines";
 
 /**
- * Interactive map for a place: an OpenStreetMap embed with a marker (no API
- * key, so it works on static hosting), plus a Google Maps link that searches
+ * Interactive map for a place: OpenStreetMap's street pictures under our pins
+ * (no API key, so it works on static hosting), plus a Google Maps link that searches
  * by name — landing on the live listing with hours and reviews rather than an
  * anonymous dropped pin — and a directions link that navigates to the exact
  * coordinates.

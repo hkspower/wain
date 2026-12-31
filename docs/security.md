@@ -73,6 +73,11 @@ present. Added:
 
 ### 3. Third-party map frames were unsandboxed (low)
 
+Since 31 December nothing is framed at all (CSP `frame-src 'none'`): the still
+maps are OpenStreetMap's tiles, asked for with `crossorigin="anonymous"`, so no
+cookie goes with them or is kept. A sandboxed frame could send no referrer,
+which their tile rules require (`StillMap.tsx`). What this finding said before:
+
 Both OpenStreetMap embeds now carry `sandbox="allow-scripts"` and
 `referrerPolicy="no-referrer"`. Scripts are all the map needs; withholding
 `allow-same-origin`, `allow-popups`, `allow-forms` and `allow-top-navigation`

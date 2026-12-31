@@ -1,5 +1,5 @@
 /**
- * Fitting points to an OpenStreetMap embed.
+ * Fitting points to a still map.
  *
  * The place page's centred fit is `map-frame-around.ts` and the picker's zoom
  * and click arithmetic `map-picker.ts`: /search never calls them, and in one
@@ -7,11 +7,11 @@
  * for the pin margins below).
  *
  * Shared by the search map and the place map so there is one implementation of
- * the thing that is easy to get subtly wrong: the embed fits the bbox it is
- * given to the frame it is drawn in, growing whichever axis is short. If the
- * bbox aspect and the frame aspect disagree by even a little, every overlaid
- * pin lands somewhere it does not belong. So the bbox is grown to an aspect
- * the caller then applies to the frame, and both come from here.
+ * the thing that is easy to get subtly wrong: the frame, its pins and the
+ * picture under them must be one projection of one area. The street pictures
+ * are laid by it (still-tiles.ts), and the live map fits the bbox, growing
+ * whichever axis is short — so the bbox is grown to an aspect the caller then
+ * applies to the frame, and both come from here.
  *
  * Projection is Web Mercator, matching the tiles underneath.
  */
@@ -38,14 +38,11 @@ export const MIN_HALF_SPAN = 0.00012;
  * The half-span of a frame `frameW` pixels wide at the whole zoom step that
  * still shows `hx`: the world is 256px round at step 0 and doubles each step.
  *
- * The embed is a map of its own that zooms in whole steps, as Leaflet's do
- * unless told otherwise. Handed an area between two steps it shows the wider
- * one, with our pins placed for the narrower: right in the middle, and further
- * out than their places everywhere else. On a stand-in that behaves so, a
- * search for «قهوة» had a pin 900m off on a phone and 2.8km on a computer (22
- * December). Nobody had looked, because OpenStreetMap cannot be opened from
- * where this is written; asking only for whole steps is right whichever way it
- * zooms. 0 until the frame is measured, and then there is no map to be wrong.
+ * Street pictures come in whole steps, so a frame at one draws them at their
+ * own size, and the live map, which zooms in whole steps too, lands on the same
+ * view. Between steps the embed these frames were once drawn over showed a
+ * wider area than asked, and a search for «قهوة» had a pin 900m off on a phone
+ * (22 December). 0 until the frame is measured, and then there is no map.
  */
 export function wholeStep(hx: number, frameW: number): number {
   if (frameW <= 0) return hx;
@@ -54,9 +51,9 @@ export function wholeStep(hx: number, frameW: number): number {
 }
 
 /**
- * The area to ask the embed for: the frame's, less a hair. The frame has a
- * border and the embed is drawn inside it, 2px short, and an area 2px too wide
- * for a step is drawn at the step below it.
+ * The area the live map is asked to show: the frame's, less a hair. The frame
+ * has a border and the map is drawn inside it, 2px short, and an area 2px too
+ * wide for a step is drawn at the step below it.
  */
 const ASK = 0.985;
 export const bboxOf = (cx: number, cy: number, hx: number, hy: number): string =>
@@ -360,14 +357,6 @@ export const MAX_PIN_SHIFT_M = 60;
  */
 export function pinShiftCap(f: MapFrame, sizeFrac: number): number {
   return Math.min(sizeFrac, MAX_PIN_SHIFT_M / frameWidthMetres(f));
-}
-
-/** The OSM embed URL for a frame. `marker` draws the embed's own pin. */
-export function embedUrl(f: MapFrame, marker?: LatLng): string {
-  const base = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(
-    f.bbox
-  )}&layer=mapnik`;
-  return marker ? `${base}&marker=${marker.lat}%2C${marker.lng}` : base;
 }
 
 /** A link out to the full, pannable map. */

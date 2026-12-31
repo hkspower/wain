@@ -31,7 +31,7 @@ const MERC_LIMIT = mercY(85);
  * Bounded at BOTH ends. There was a floor and no ceiling, and the ceiling is
  * the one a person can actually reach: the picker's − button multiplies the
  * half-span by two per press, so fifteen presses took the bbox to an east edge
- * of 273° — not a wide map, an invalid one, handed to the embed as fact.
+ * of 273° — not a wide map, an invalid one, handed to the map as fact.
  *
  * The bound is per-axis and taken from where the frame already is: longitude
  * may reach ±180 from the centre it has, latitude ±85. A press past either end

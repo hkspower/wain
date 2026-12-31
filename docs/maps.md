@@ -56,11 +56,15 @@ their 0.7–1.0. `search-layout.test.mjs` holds it.
 **One credit on a place page.** While its map moves, the card under it drops its «©
 OpenStreetMap»; the map's own is a link to the licence.
 
-**A still map's frame is a new `<iframe>` for each area** (`key={embedUrl(f)}`). One frame
-sent from area to area adds a step to the browser's history each time: Back then moved the
-streets under the pins and nothing else, and × on a place opened over the list went back
-through its map's areas and left the place on the screen. No suite sees it with
-OpenStreetMap refused; `map-pin` serves a page in its place.
+**A still map is street pictures, not a page** (`StillMap`, `still-tiles.ts`; 31 December).
+It was OpenStreetMap's embed in a frame sandboxed to scripts only. A page locked that way
+has no origin, so its requests carried no referrer — measured, whatever any policy said —
+and the tile rules refuse a request without one. Giving the frame its origin back would
+have given it its cookies back, so the page asks for the pictures itself, with
+`crossorigin="anonymous"` (no cookie) and this site as referrer. They are laid by the pins'
+own projection, so they cannot disagree; `map-pin` reads each picture's address to say
+where every place on it must be, and `map-frame.test` holds the tile arithmetic. A frame
+also added a step to the browser's history each time it moved; pictures add none.
 
 **Write `left: 0; top: 0` on anything absolute inside a mark.** With neither side given, a
 right-to-left page hangs it by its right edge: the small maps' pins stood a whole head west of
@@ -68,7 +72,7 @@ their places until `map-pin` measured the tip.
 
 # Map accuracy
 
-The claims that need a rendered page — a pin's height, an iframe's fetch — are in
+The claims that need a rendered page — a pin's height, a picture's fetch — are in
 `tests/map-pin.test.mjs`.
 
 Two questions decide whether a pin tells the truth: is the projection right,
@@ -87,12 +91,11 @@ holds up when measured:
 | bbox aspect vs frame aspect | equal to 1 × 10⁻⁹ |
 | `frameWidthMetres` vs haversine | 0.0005% apart |
 
-That last equality is the one that matters most and is easiest to lose. The OSM
-embed fits whatever bbox it is handed to whatever frame it is drawn in, growing
-the short axis. If the two aspects disagree by even a little, **every** overlaid
-pin slides. The bbox is therefore grown to an aspect the caller then applies to
-the frame, and both come from `fitFrame`. The test asserts it rather than
-trusting it.
+That last equality is the one that matters most and is easiest to lose. The live
+map fits whatever bbox it is handed, growing the short axis (the embed these were
+once drawn over did the same, and then **every** overlaid pin slid). The bbox is
+therefore grown to an aspect the caller then applies to the frame, and both come
+from `fitFrame`. The test asserts it rather than trusting it.
 
 ## The pins were not where the projection put them
 
@@ -208,10 +211,10 @@ width. Two further details, both of which cost a second fetch on their own:
   `contentRect` is the content box. The search map's frame has a 1 px border, so
   the two disagreed by 2 px — a different frame, a different bbox, another
   fetch. Both readings are now of the border box.
-- The `<link rel="preconnect">` for openstreetmap.org lives in
+- The `<link rel="preconnect">` for the tile host lives in
   `src/app/search/page.tsx`, not in `SearchMap`: the map does not exist until the
-  frame it stands in has been measured, by which time the iframe is already waiting
-  on the handshake the preconnect is meant to have finished.
+  frame it stands in has been measured, by which time its pictures are already
+  waiting on the handshake the preconnect is meant to have finished.
 
 Measured after: **one** basemap fetch per query on a phone and on a desktop, and
 one per place page. Both are asserted in `tests/map-pin.test.mjs`.
@@ -262,7 +265,6 @@ it true, which is worse than the warning.
   consistency. A place could sit 500 m off in the sea and every test would pass.
 - **Land versus water.** Failaka is genuinely offshore, so a naive check would
   need a coastline.
-- **That the site's pin agrees with the embed's own marker.** These are drawn by
-  two different pieces of code from the same coordinate, so a projection error
-  would show as a visible double image — a good check, and it needs a browser
-  that can reach openstreetmap.org, which this sandbox cannot.
+- **That OpenStreetMap serves the pictures.** `tile.openstreetmap.org` cannot be
+  reached from this sandbox: what is checked is what they are asked with, and where
+  each one is drawn.
