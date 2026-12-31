@@ -685,6 +685,23 @@ a.vo-choice { text-decoration: none; }
 }
 .vo-card__list li + li:not(.is-stop) { border-top: 1px solid var(--line); }
 
+/* **السطرُ كلُّه يُضغط** ليتغيّر: كان الهدف كلمةً مسطّرةً في طرفه، ستّ مرّاتٍ.
+   الزرّ زرُّه، وسطحُ لمسه `::after` يغطّي السطر، وسهمُه سهمُ بطاقات الاختيار. */
+.vo-card__edit[data-edit] { justify-content: flex-end; min-width: 44px; -webkit-tap-highlight-color: transparent; }
+.vo-card__go {
+  width: .5rem; height: .5rem; margin-inline-end: .15rem; transform: rotate(45deg);
+  border: solid var(--ink-soft); border-width: 0 0 2px 2px;
+}
+.vo-card__edit[data-edit]::after {
+  content: ""; position: absolute; inset: 0 -.5rem; border-radius: var(--radius-sm);
+}
+.vo-card__edit[data-edit]:active::after { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+@media (hover: hover) {
+  .vo-card__edit[data-edit]:hover::after { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+}
+.vo-card__edit[data-edit]:focus-visible { outline: none; }
+.vo-card__edit[data-edit]:focus-visible::after { outline: 3px solid var(--focus); outline-offset: -3px; }
+
 .vo-card__label { color: var(--ink-soft); font-size: var(--fs-sm); }
 .vo-card__value { padding-block: .3rem; font-weight: 600; overflow-wrap: anywhere; }
 .is-empty .vo-card__value { font-weight: 400; color: var(--ink-soft); }
@@ -694,12 +711,12 @@ a.vo-choice { text-decoration: none; }
 .vo-card__list li.is-stop { grid-template-columns: .8rem 3.2rem minmax(0, 1fr) auto; }
 .vo-card__list li.is-stop::before {
   content: ""; width: .8rem; height: .8rem; border-radius: 50%;
-  border: 2px solid var(--ink); background: var(--surf-1); z-index: 1;
+  border: 2px solid var(--ink); background: var(--surf-1); z-index: 1; pointer-events: none;
 }
 .vo-card__list li.is-stop + li.is-stop::before { background: var(--ink); }
 .vo-card__list li.is-stop + li.is-stop::after {
   content: ""; position: absolute; inset-inline-start: calc(.4rem - 1px);
-  bottom: 50%; height: 100%; width: 2px; background: var(--ink);
+  bottom: 50%; height: 100%; width: 2px; background: var(--ink); pointer-events: none;
 }
 /* ومن لم يُحدَّد مكانه: نقطتُه مفرغةٌ منقّطة والخطّ إليه متقطّع */
 .vo-card__list li.is-stop.is-empty.is-empty::before { border-style: dashed; border-color: var(--ink-soft); background: var(--surf-1); }
@@ -1051,6 +1068,9 @@ a.vo-choice { text-decoration: none; }
     display: flex; align-items: center; gap: .35rem; min-width: 0;
     font-size: var(--fs-md); font-weight: 600; line-height: var(--lh-snug);
   }
+  /* الحشو وهامشه السالب يوسّعان إطار القصّ فوق السطر وتحته: كانت نقطتا الياء
+     الأخيرة تُقصّان فتُقرأ «السالمي» «السالمى» */
+  .vo-card__stop > span:last-child, .vo-card__when { padding-block: .4em; margin-block: -.4em; }
   .vo-card__stop > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .vo-card__stop.is-empty { font-weight: 400; color: var(--ink-soft); }
   /* العلامتان من خطّ الرحلة في البطاقة: حلقةٌ للاستلام ومصمتةٌ للتسليم */

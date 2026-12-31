@@ -93,7 +93,7 @@ async function sample(page) {
     text('تسمية السطر', '.vo-card__label', '.vo-card');
     text('قيمة السطر', '.vo-card__list li:not(.is-empty) .vo-card__value', '.vo-card');
     text('سطرٌ لم يُحدَّد', '.is-empty .vo-card__value', '.vo-card');
-    text('زرّ «تغيير»', '.vo-card__edit', '.vo-card');
+    edge('سهم التغيير في البطاقة', '.vo-card__go', '.vo-card');
     text('ما بقي', '.vo-card__missing:not([hidden])', '.vo-card');
     text('محطّة سطر الرحلة', '.vo-card__stop', '.vo-card');
     text('وقت سطر الرحلة', '.vo-card__when', '.vo-card');

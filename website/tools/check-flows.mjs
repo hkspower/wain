@@ -187,6 +187,28 @@ const send = async (t) => {
 };
 const quotes = (t) => t.page.locator('.vo-card__note:not([hidden]) q').allInnerTexts();
 
+/* نقطتا الياء الأخيرة كانتا تُقصّان في سطر الرحلة فتُقرأ «السالمى» */
+flow('bar-descenders', { w: 390 }, async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('السالمية');
+  await t.asks('إلى أين'); await t.pick('الجهراء'); await t.pick('السالمي'); await t.asks('متى'); await sleep(700);
+  const bar = t.page.locator('#voBar');
+  const shown = await bar.screenshot();
+  await t.page.$$eval('#voBar .vo-card__stop > span:last-child, #voBar .vo-card__when',
+    (x) => x.forEach((e) => { e.style.overflow = 'visible'; }));
+  t.ok('لا يقصّ الإطار من الحرف شيئًا', shown.equals(await bar.screenshot()));
+});
+
+/* السطرُ كلُّه يُضغط لا طرفُه */
+flow('card-row-tap', { w: 390 }, async (t) => {
+  await full(t); await sleep(700);
+  const value = t.page.locator('.vo-card__list li', { hasText: 'الاستلام' }).locator('.vo-card__value');
+  await value.scrollIntoViewIfNeeded();
+  const r = await value.boundingBox();
+  await t.page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+  await t.asks('من أين');
+  t.ok('ضغطةٌ على قيمة السطر تعيد سؤاله', true);
+});
+
 /* ---- الوقت والتغيير ---- */
 
 flow('typed-time', async (t) => {

@@ -302,7 +302,8 @@
       <span class="vo-card__label">${LABEL[key]}</span>
       <span class="vo-card__value">${esc(value)}</span>
       ${act && `<button type="button" class="vo-card__edit" data-edit="${key}"
-        aria-label="${act} ${LABEL[key]}">${act}</button>`}</li>`;
+        aria-label="${act} ${LABEL[key]}">${
+          has ? '<span class="vo-card__go" aria-hidden="true"></span>' : act}</button>`}</li>`;
   }
 
   function renderCard() {
