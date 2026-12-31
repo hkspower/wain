@@ -546,6 +546,11 @@ body.vo {
 .vo-msg.vo-msg--ask { max-width: none; align-self: stretch; }
 
 .vo-ask { margin-top: .7rem; }
+/* الانتقال بين قائمتين يدخل من جهته كشاشةٍ في تطبيق: الأبعدُ من اليسار،
+   والرجوعُ من اليمين. ١٦px هي حشوُ الفقاعة، فلا يخرج شيءٌ عن الشاشة. */
+@keyframes push { from { opacity: 0; transform: translateX(var(--from)); } to { opacity: 1; transform: none; } }
+.vo-ask[data-move="in"] > * { --from: -16px; animation: push .24s var(--ease-out) both; }
+.vo-ask[data-move="back"] > * { --from: 16px; animation: push .24s var(--ease-out) both; }
 
 .vo-ask__head {
   display: flex; align-items: center; justify-content: space-between;
@@ -586,16 +591,37 @@ body.vo {
 /* الأخير إن بقي وحده يأخذ السطر: «منطقة أخرى» مخرجٌ من السؤال لا جوابٌ ثالث */
 .vo-ask__grid[data-cols="2"] > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 
+/* بطاقةٌ كبطاقات التطبيقات: مرفوعةٌ بحافّةٍ سفلى تنخفض تحت الإصبع، بلا وميض
+   اللمس الرماديّ ولا تحديد نصٍّ بالضغط المطوّل ولا انتظارِ نقرةٍ ثانية. */
 .vo-choice {
-  display: flex; align-items: center; justify-content: center;
-  min-height: 46px; padding: .35rem .4rem; text-align: center;
+  display: flex; align-items: center; justify-content: center; position: relative;
+  min-height: 48px; padding: .4rem .45rem; text-align: center;
   font-family: var(--font); font-size: var(--fs-md); font-weight: 600; line-height: var(--lh-tight);
-  color: var(--ink); background: var(--surf-2);
-  border: 1px solid var(--line-ctl); border-radius: var(--radius-sm);
-  cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast), transform var(--t-fast);
+  color: var(--ink); background: var(--surf-1);
+  border: 1px solid var(--line-ctl); border-radius: var(--radius);
+  box-shadow: 0 3px 0 var(--line);
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast),
+    opacity var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast) var(--ease-out);
 }
 @media (hover: hover) {
-  .vo-choice:hover { background: var(--surf-1); border-color: var(--ink); }
+  .vo-choice:hover { background: var(--surf-2); border-color: var(--ink); }
+}
+/* الساعات ضيّقة: استدارةٌ أقلّ كي لا تصير حبّاتٍ */
+.vo-ask__grid[data-cols="6"] .vo-choice { border-radius: var(--radius-sm); }
+/* الخدمتان أوّلُ ما يُختار: بطاقتان برسمٍ فوق اسمه */
+.vo-choice:has(svg) { flex-direction: column; gap: .55rem; min-height: 104px; }
+.vo-choice svg {
+  width: 34px; height: 34px; fill: none; stroke: var(--brand-ink);
+  stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+/* ما يفتح قائمةً بعده عليه سهمٌ إلى الأمام — يسارًا في العربية */
+.vo-choice[data-more] { padding-inline: 1.4rem; }
+.vo-choice[data-more]::after {
+  content: ""; position: absolute; inset-inline-end: .85rem; top: calc(50% - .24rem);
+  width: .48rem; height: .48rem; transform: rotate(45deg);
+  border-block-end: 2px solid var(--ink-faint); border-inline-end: 2px solid var(--ink-faint);
 }
 /* المحافظة تحت الاسم في «هل تقصد؟»: تفرّق «السالمية» من «السالمي» */
 .vo-choice small {
@@ -603,12 +629,20 @@ body.vo {
   font-size: var(--fs-xs); font-weight: 400; color: var(--ink-soft);
 }
 .vo-choice:has(small) { flex-direction: column; padding-block: .5rem; }
-.vo-choice--inline { display: inline-flex; margin-top: .55rem; padding-inline: 1.1rem; }
+.vo-choice--inline { display: inline-flex; margin-top: .55rem; margin-bottom: 3px; padding-inline: 1.1rem; }
 a.vo-choice { text-decoration: none; }
 
-/* الضغطة تُرى في الإصبع قبل أن يصل الردّ */
-.vo-choice:active { background: var(--brand); border-color: var(--brand); color: #fff; transform: scale(.97); }
-.vo-choice:active small { color: inherit; }
+/* الضغطة تُرى في الإصبع قبل أن يصل الردّ، والاختيارُ يمتلئ بعدها */
+.vo-choice:active { background: var(--surf-2); transform: translateY(3px) scale(.97); box-shadow: 0 0 0 var(--line); }
+.vo-choice.is-picked { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: none; }
+.vo-choice.is-picked small { color: inherit; }
+.vo-choice.is-picked svg { stroke: #fff; }
+.vo-choice.is-picked[data-more]::after { border-color: #fff; }
+.vo-ask__grid:not([data-cols="6"]) .vo-choice.is-picked:not([data-more])::after {
+  content: ""; position: absolute; inset-block-start: .45rem; inset-inline-end: .65rem;
+  width: .3rem; height: .6rem; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.vo-ask:has(.is-picked) .vo-choice:not(.is-picked) { opacity: .4; }
 
 /* فقاعةُ الانتظار: ثلاث نقاطٍ تقول «سمعتك، أقرأ» بلا كلمة.
    قِيس الصمت على شبكةٍ بطيئة فكان ٢٫٥ ثانية بلا أيّ أثر بعد كلام الزبون،
@@ -974,6 +1008,8 @@ a.vo-choice { text-decoration: none; }
    فيصغر الخطّ درجةً ويُحسر الحشو، ولا تُقطع «العاصمة» عند تائها. */
 @media (max-width: 359px) {
   .vo-choice { font-size: var(--fs-sm); padding-inline: .1rem; }
+  .vo-choice[data-more] { padding-inline: 1.05rem; }
+  .vo-choice[data-more]::after { inset-inline-end: .5rem; }
   /* ستٌّ في ٣٢٠px تُنزل هدف اللمس دون ٤٤، فثلاثٌ */
   .vo-ask__grid[data-cols="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

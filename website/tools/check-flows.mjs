@@ -257,6 +257,36 @@ for (const w of [320, 360, 390]) flow(`hours-size-${w}`, { w, h: 700 }, async (t
   t.ok('هدف اللمس ≥ ٤٤ ولا فيض', m.w >= 44 && m.h >= 44 && !m.over, JSON.stringify(m));
 });
 
+/* ---- بطاقات الاختيار ---- */
+
+/* كانت البطاقة تختفي تحت الإصبع، فلا يدري صاحبها أيَّها ضغط */
+flow('cards-picked', async (t) => {
+  await t.page.locator('.vo-choice').first().waitFor();
+  const cards = await t.page.$$eval('.vo-choice', (x) => x.map((b) => ({ svg: !!b.querySelector('svg'), h: b.offsetHeight, t: b.innerText.trim() })));
+  t.ok('بطاقتا الخدمة برسمهما واسمهما', cards.map((c) => c.t).join('|') === 'توصيل|توصيل طلبات' && cards.every((c) => c.svg && c.h >= 100), JSON.stringify(cards));
+  const s = await t.page.$eval('.vo-choice', (b) => { const c = getComputedStyle(b); return { select: c.userSelect, tap: c.touchAction }; });
+  t.ok('لا تحديد نصٍّ ولا انتظار نقرتين', s.select === 'none' && s.tap === 'manipulation', JSON.stringify(s));
+  /* ضغطتان في اللحظة نفسها، ويُقرأ ما يُرى قبل أن تمضي البطاقة */
+  const seen = await t.page.$$eval('.vo-choice', ([a, b]) => { a.click(); b.click(); return [a.className, b.className, a.isConnected]; });
+  t.ok('المختارة تمتلئ وحدها قبل أن تمضي', seen[0].includes('is-picked') && !seen[1].includes('is-picked') && seen[2], seen.join());
+  await t.asks('من أين');
+  const said = await t.page.locator('.vo-msg--user').allInnerTexts();
+  t.ok('واختيارٌ واحد لا اثنان', said.join('|') === 'توصيل', said.join('|'));
+  t.ok('والمحافظات بسهمٍ يقول إنّ بعدها قائمة', await count(t, '.vo-choice[data-more]') === 6);
+  await t.pick('حولي'); await t.page.waitForSelector('.vo-ask__back');
+  t.ok('والمناطق تدخل من جهتها بلا سهم', await t.page.$eval('.vo-ask', (a) => a.dataset.move) === 'in' && await count(t, '.vo-choice[data-more]') === 0);
+  await t.page.click('.vo-ask__back');
+  t.ok('والرجوع من الجهة الأخرى', await t.page.$eval('.vo-ask', (a) => a.dataset.move) === 'back');
+});
+
+/* من طلب تقليل الحركة لا يُنتظَر */
+flow('cards-reduced-motion', async (t) => {
+  await t.page.emulateMedia({ reducedMotion: 'reduce' });
+  await t.page.locator('.vo-choice').first().waitFor();
+  const gone = await t.page.$eval('.vo-choice', (b) => { b.click(); return !b.isConnected; });
+  t.ok('يمضي في الضغطة نفسها', gone);
+});
+
 /* ---- الأماكن ---- */
 
 flow('similar-areas', async (t) => {
@@ -305,6 +335,7 @@ flow('areas-unavailable', { setup: (p) => p.route('**/api/public/areas', (r) => 
 
 flow('areas-slow', { setup: (p) => p.route('**/api/public/areas', async (r) => { await sleep(1500); await r.fallback(); }) }, async (t) => {
   await t.pick('توصيل');
+  await t.page.waitForSelector('.vo-msg--waiting', { timeout: 1000 }).catch(() => {});
   t.ok('نقاط انتظار', await count(t, '.vo-msg--waiting') === 1);
   await t.asks('من أين');
   t.ok('ثم أزرار', await count(t, '.vo-choice') === 6);
@@ -317,7 +348,7 @@ flow('suggestion-other-area', async (t) => {
   await t.say('ابغى توصيل من السالمي'); await t.page.waitForSelector('.vo-choice small');
   const o = (await t.page.locator('.vo-choice').allInnerTexts()).join('|');
   t.ok('المحافظة تحت الاسم', /السالمية\s+حولي/.test(o) && /السالمي\s+الجهراء/.test(o), o);
-  await t.pick('منطقة أخرى'); await t.asks('من أين'); await t.pick('العاصمة');
+  await t.pick('منطقة أخرى'); await t.asks('من أين'); await t.pick('العاصمة'); await t.page.waitForSelector('.vo-ask__back');
   await t.page.locator('.vo-choice').first().click(); await t.asks('إلى أين');
   const c = await t.card();
   t.ok('ومنطقةٌ أخرى تملأ الاستلام وحده', !!c['الاستلام'] && !/السالمي/.test(JSON.stringify(c)), JSON.stringify(c));
@@ -686,11 +717,12 @@ flow('keyboard-desktop', { w: 1280, h: 860, touch: false }, async (t) => {
   await t.ask.waitFor(); await t.page.locator('.vo-choice').first().focus(); await t.page.keyboard.press('Enter'); await t.asks('من أين');
   const act = () => t.page.evaluate(() => `${document.activeElement.className}:${document.activeElement.innerText}`);
   t.ok('التركيز ينتقل إلى السؤال التالي', (await act()).startsWith('vo-choice'), await act());
-  await t.page.keyboard.press('Enter'); await sleep(150);
+  await t.page.keyboard.press('Enter'); await t.page.waitForSelector('.vo-ask__back');
   t.ok('وإلى المناطق', (await act()).startsWith('vo-choice'), await act());
   await t.page.keyboard.press('Enter'); await t.asks('إلى أين');
   t.ok('وبعد ردّ الخادم', (await act()).startsWith('vo-choice'), await act());
-  await t.page.keyboard.press('Enter'); await t.page.keyboard.press('Enter'); await t.asks('متى');
+  await t.page.keyboard.press('Enter'); await t.page.waitForSelector('.vo-ask__back');
+  await t.page.keyboard.press('Enter'); await t.asks('متى');
   await t.page.keyboard.press('Enter'); await t.asks('اسمك');
   t.ok('والاسم في المساحة', await t.page.evaluate(() => document.activeElement.id === 'voInput'), await act());
 });

@@ -90,6 +90,12 @@
   const GREETING = 'أهلًا بك في موصول، نربطك بكابتنٍ بسيارةٍ حديثة داخل الكويت.<br>' +
     '<b>ما الخدمة التي تريدها؟</b>';
   const SERVICES = ['توصيل', 'توصيل طلبات'];
+  /* رسمتا الخدمتين: سيّارةٌ وطرد. رسمٌ لا حرف، فخطّ الموقع لا يحمل الرموز.
+     والسيّارة لا تقول «أفراد» ولا تنفيها — ذلك لم يُحسم. */
+  const ICON = {
+    'توصيل': '<path d="M5 17H4a1 1 0 0 1-1-1v-4l2.2-4.6A2 2 0 0 1 7 6.3h10a2 2 0 0 1 1.8 1.1L21 12v4a1 1 0 0 1-1 1h-1M9 17h6M3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+    'توصيل طلبات': '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9M8 5.3l8 4.5"/>',
+  };
 
   /* المكانان يُسأل عنهما بالأزرار: المحافظة ثم المنطقة. و`say` ما يُرسل حين
      تُختار المنطقة — هو نفسه ما يكتبه الزبون، فيمرّ على المستخرِج نفسه. */
@@ -496,9 +502,28 @@
   let keys = false, lostFocus = false;
   addEventListener('keydown', () => { keys = true; }, true);
   addEventListener('pointerdown', () => { keys = false; }, true);
+  /* سفاري على الآيفون لا يُظهر `:active` إلّا لصفحةٍ تسمع اللمس، فبلا هذا
+     لا تنضغط بطاقةٌ تحت الإصبع هناك */
+  addEventListener('touchstart', () => {}, { passive: true });
 
-  /** يملأ لوح الأزرار: سطرُ رجوعٍ وعنوانٌ إن وُجدا، ثم الخيارات */
-  function fill({ back = null, title = '', options, cols = 3, groups = [], pick }) {
+  /* **الاختيار يُرى قبل أن تمضي.** كانت البطاقة تختفي تحت الإصبع في اللحظة
+     نفسها فلا يدري صاحبها أيَّها ضغط. لحظةٌ تمتلئ فيها وتخفت أخواتها، ولا
+     يُقبل في أثنائها اختيارٌ ثانٍ. ومن طلب تقليل الحركة لا يُنتظَر. */
+  const BEAT = 180;
+  let picking = false;
+  function chosen(card, go) {
+    if (picking || state.sending) return;
+    navigator.vibrate?.(8);                  // نقرةٌ تُحَسّ حيث يدعمها الجهاز
+    if (calm.matches) { go(); return; }
+    picking = true;
+    card.classList.add('is-picked');
+    /* سؤالٌ أُغلق أو أُعيد رسمُه في أثنائها: ذهبت البطاقة وذهب اختيارها */
+    setTimeout(() => { picking = false; if (card.isConnected && !state.sending) go(); }, BEAT);
+  }
+
+  /** يملأ لوح الأزرار: سطرُ رجوعٍ وعنوانٌ إن وُجدا، ثم الخيارات.
+   *  `more` يعلّم ما يفتح قائمةً بعده، و`move` جهةُ دخول اللوح: `in` أو `back`. */
+  function fill({ back = null, title = '', options, cols = 3, groups = [], more = null, move = '', pick }) {
     const parts = [];
     const make = (cls, text, fn) => {
       const b = document.createElement('button');
@@ -522,7 +547,9 @@
       grid.className = 'vo-ask__grid';
       grid.dataset.cols = n;
       for (const o of list) {
-        const b = make('vo-choice', o.label || o, () => { if (!state.sending) pick(o.value || o); });
+        const b = make('vo-choice', o.label || o, () => chosen(b, () => pick(o.value || o)));
+        if (ICON[o]) b.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON[o]}</svg>`);
+        if (more?.(o)) b.dataset.more = '';
         /* الزرّ يعرض الساعة وحدها وفترتُها فوق مجموعتها، وقارئ الشاشة يسمعها
            كاملة. */
         if (o.value) b.setAttribute('aria-label', o.value);
@@ -550,6 +577,7 @@
       parts.push(box);
     }
     const held = open.wrap.contains(document.activeElement);
+    open.wrap.dataset.move = move;
     open.wrap.replaceChildren(...parts);
     if (held && keys) open.wrap.querySelector('.vo-ask__grid .vo-choice').focus({ preventScroll: true });
     if (open.bubble) reveal(open.bubble);
@@ -591,16 +619,17 @@
   function askPlace(html, field) {
     openAsk(html, { kind: 'place', field }, paintGovs);
   }
-  function paintGovs() {
+  function paintGovs(move) {
     open.gov = null; open.found = false;
-    fill({ options: GOVS.map((g) => g.name), pick: paintAreas });
+    fill({ options: GOVS.map((g) => g.name), cols: 2, more: () => true, move, pick: (g) => paintAreas(g, 'in') });
   }
   /* المحافظة تُفتح في موضعها عن مناطقها، ومعها رجوع: من ضغط غير محافظته
      كان لا يجد إلى غيرها سبيلًا. */
-  function paintAreas(gov) {
+  function paintAreas(gov, move) {
     open.gov = gov; open.found = false;
     fill({
-      back: { label: 'المحافظات', go: paintGovs },
+      move,
+      back: { label: 'المحافظات', go: () => paintGovs('back') },
       title: `مناطق ${gov}`,
       options: GOVS.find((g) => g.name === gov).areas,
       cols: 'many', pick: pickArea,
@@ -656,11 +685,12 @@
   function askTime(html) {
     openAsk(html, { kind: 'time', field: 'time' }, paintDays);
   }
-  function paintDays() {
+  function paintDays(move) {
     const today = kuwait().getUTCHours() < LAST;
+    const hasHours = (o) => o === 'اليوم' || o === 'غدًا';
     fill({
-      options: ['الآن', ...(today ? ['اليوم'] : []), 'غدًا', 'أيّ وقت'], cols: 2,
-      pick: (o) => (o === 'اليوم' || o === 'غدًا' ? paintHours(o) : pickTime(o)),
+      options: ['الآن', ...(today ? ['اليوم'] : []), 'غدًا', 'أيّ وقت'], cols: 2, more: hasHours, move,
+      pick: (o) => (hasHours(o) ? paintHours(o) : pickTime(o)),
     });
   }
   function paintHours(day) {
@@ -679,7 +709,8 @@
     /* اسمُ اليوم وتاريخُه مع «غدًا»: المكتب قد يقرأ الطلب بعد منتصف الليل */
     const full = `${day} ${dayName(days)}`;
     fill({
-      back: { label: 'الأيّام', go: paintDays },
+      back: { label: 'الأيّام', go: () => paintDays('back') },
+      move: 'in',
       title: full,
       options: ['أيّ وقت'], cols: 1, groups,
       pick: (h) => pickTime(`${full}، ${h}`),
