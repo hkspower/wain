@@ -1523,7 +1523,7 @@ export default function SalemChat() {
           onClick={toggleReadAloud}
           aria-pressed={readAloud}
           aria-label={WAIN_AI_CHAT_COPY.readAloud}
-          title={WAIN_AI_CHAT_COPY.readAloud}
+          title={`${WAIN_AI_CHAT_COPY.readAloud}: ${readAloud ? WAIN_AI_CHAT_COPY.readAloudOn : WAIN_AI_CHAT_COPY.readAloudOff}`}
           className={`grid size-11 shrink-0 place-items-center rounded-full transition ${
             readAloud ? "bg-ink-900 text-white hover:bg-ink-700" : "bg-sand-200 text-ink-900 hover:bg-sand-300"
           }`}

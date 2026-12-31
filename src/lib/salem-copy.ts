@@ -174,4 +174,9 @@ export const WAIN_AI_CHAT_COPY = {
   // with the job (lib/agent-job.ts).
   fromPicked: (name: string) => ` — واخترت «${name}»`,
   readAloud: "اقرا لي الردود",
+  // The state, in words, for the button's tooltip and description (31 December):
+  // the icon and its fill say it to a sighted visitor, the pressed state to a
+  // screen reader, and the words say it on a desktop hover.
+  readAloudOn: "مشغّل",
+  readAloudOff: "مطفي",
 } as const;

@@ -108,7 +108,7 @@ for (const w of [390, 1280]) {
     const sec = document.getElementById('map');
     const card = sec?.querySelector('.rounded-3xl');
     const voice = sec?.querySelector('[data-place-voice]');
-    const speak = [...(sec?.querySelectorAll('button') ?? [])].find((b) => b.textContent.includes('اسمع عنه'));
+    const speak = [...(sec?.querySelectorAll('button') ?? [])].find((b) => b.textContent.trim().startsWith('اسمع'));
     return {
       voice: !!voice,
       speakInCard: !!(card && speak && card.contains(speak)),

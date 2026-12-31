@@ -54,6 +54,9 @@
  *   ux-pass       — the 3 October pass: 40px for a finger and 24 for a mouse,
  *                   /search in the order it answers, the empty spots filled,
  *                   and a desktop home page with something to press.
+ *   ux-review     — the 31 December review, the findings that were built: the
+ *                   Salem row's words, one directions link and one «اسمع» on a
+ *                   place page, and the chat's read-aloud state in words.
  *   together      — سالم, شوق, the hangout and the map as one: the map and
  *                   the memory in his chat, the handoffs, his voice, the
  *                   shortlist and /pick, the invitation's way on.
@@ -167,6 +170,9 @@ console.log("\n════ الطلعة: the panel, and every way it can fail �
 
   console.log("\n════ 3 October: the UX pass ════");
   failed += (await run("node", ["tests/ux-pass.test.mjs"], { env })) === 0 ? 0 : 1;
+
+  console.log("\n════ 31 December: the UX review, the findings that were built ════");
+  failed += (await run("node", ["tests/ux-review.test.mjs"], { env })) === 0 ? 0 : 1;
 
   console.log("\n════ سالم: his own page ════");
   failed += (await run("node", ["tests/salem.test.mjs"], { env })) === 0 ? 0 : 1;

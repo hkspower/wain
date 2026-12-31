@@ -213,8 +213,8 @@ console.log('\n── 6. 22 December: directions, the answer row, one miss, both
       href: a.href, text: a.textContent.trim(), bottom: Math.round(a.getBoundingClientRect().bottom), h: Math.round(a.getBoundingClientRect().height),
     }));
     ok('«الاتجاهات» is on a phone\'s first screen, under the name', d?.text === 'الاتجاهات' && d.bottom < 500 && d.h >= 40, JSON.stringify(d));
-    ok('it goes where the map\'s own link goes', how.test(d?.href ?? '') &&
-      (await p.locator('#map a', { hasText: 'الاتجاهات' }).getAttribute('href', { timeout: 3000 }).catch(() => null)) === d?.href, d?.href);
+    ok('it goes to the place\'s directions', how.test(d?.href ?? ''), d?.href);
+    ok('the map has no second «الاتجاهات» link', (await p.locator('#map a', { hasText: 'الاتجاهات' }).count()) === 0);
     ok('and the map is still under it', (await p.locator('#map').count()) === 1);
     await ctx.close();
   }
@@ -232,11 +232,14 @@ for (const width of [375, 390, 1280]) {
   await ctx.close();
 }
 {
-  // Turned on where the app has it, on a place's page (it is on no page before
-  // a question since 23 December).
+  // The switch is on /search before the first question (31 December: a place's
+  // page has none). Turned on there, it stays beside an answer, and turning it
+  // off does not take it away.
   const { ctx, p } = await open('/places/kuwait-towers/');
+  ok('a place\'s page has no switch of its own', (await p.getByRole('button', { name: 'اقرا لي الجواب' }).count()) === 0);
+  await p.goto(`${B}/search/`, { waitUntil: 'networkidle' });
   const sw = p.getByRole('button', { name: 'اقرا لي الجواب' });
-  ok('a place\'s page has the switch', await sw.isVisible());
+  ok('search has the switch before the first question', await sw.isVisible());
   await sw.click({ timeout: 3000 }).catch(() => {});
   await p.goto(`${B}/search/?q=قهوة`, { waitUntil: 'networkidle' });
   await p.locator('[data-answer-actions]').waitFor({ timeout: 8000 }).catch(() => {});
@@ -347,7 +350,7 @@ for (const width of [390, 1280]) {
   // Last: what it costs and when it opens come first, for a place that has them.
   ok(`${width}: when to go is under them`, r.facts.slice(-2).join() === 'أحسن وقت,الموسم', r.facts.join());
   ok(`${width}: the share panel's button is a button, not a sliver`, r.panel?.h >= 40, JSON.stringify(r.panel));
-  ok(`${width}: the two voice buttons are one height`, r.voice.length >= 2 && Math.max(...r.voice) - Math.min(...r.voice) <= 1 && Math.min(...r.voice) >= 40, r.voice.join());
+  ok(`${width}: its one voice button is 40px or taller`, r.voice.length === 1 && r.voice[0] >= 40, r.voice.join());
   // Every row of the grid is full: as many cards as columns, twice or once.
   const rows = Object.values(Object.groupBy(r.cards, (c) => c.top)).map((c) => c.length);
   const cols = r.cards.length ? Math.round((r.header.w + 8) / (r.cards[0].w + 8)) : 0;

@@ -1329,7 +1329,8 @@ function Suggestions({ onPick }: { onPick: (words: string) => void }) {
           كلّم شوق
         </Link>
       </p>
-      {/* Turned on here, before the first question, or on a place's page. */}
+      {/* Turned on here, before the first question. A place's page has no switch
+          of its own beside «اسمع» (31 December). */}
       <div className="mt-4">
         <VoiceControls />
       </div>

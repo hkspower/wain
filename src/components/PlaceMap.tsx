@@ -1,10 +1,9 @@
 import PlaceMapFrame from "@/components/PlaceMapFrame";
-import VoiceControls, { SpeakButton } from "@/components/VoiceControls";
+import { SpeakButton } from "@/components/VoiceControls";
 import { IconMap, IconOpen } from "@/components/icons";
-import { IconRoute } from "@/components/icons-rare";
 import type { Place } from "@/lib/places";
 import { osmLink } from "@/lib/map-frame";
-import { directionsLink, whereInEnglish } from "@/lib/directions";
+import { whereInEnglish } from "@/lib/directions";
 import { placeSuggestParts } from "@/lib/voice-lines";
 
 /**
@@ -49,18 +48,6 @@ export default function PlaceMap({
             <IconOpen className="size-4" />
             افتحه بقوقل ماب
           </a>
-          {/* Nobody is sent to a place that has closed (PlaceView). */}
-          {!place.closed && (
-            <a
-              href={directionsLink(place)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
-            >
-              <IconRoute className="size-4" />
-              الاتجاهات
-            </a>
-          )}
           <a
             href={osm}
             target="_blank"
@@ -77,7 +64,7 @@ export default function PlaceMap({
             and someone reading this page is about to drive to it. */}
         {place.coordsUnverified && !place.closed && (
           <p className="border-t border-line px-4 py-3 text-xs text-ink-500">
-            الدبوس على المنطقة تقريباً، مو على الباب. زر «الاتجاهات» يوديك للمكان
+            الدبوس على المنطقة تقريباً، مو على الباب. زر «الاتجاهات» فوق يوديك للمكان
             نفسه بالاسم.
           </p>
         )}
@@ -87,11 +74,12 @@ export default function PlaceMap({
           Under the card, not in it: it was a third band inside «وينه بالضبط؟»,
           so the card that answers «where» also held the controls for the
           voice, and on a desktop read as one map with three footers. */}
-      {/* One height for the two: the switch is 24px under a mouse. */}
+      {/* One button for this place. The read-aloud switch is not here: it lives
+          on /search, where the answers are, and a second control beside this
+          button read as its on and off state (31 December). */}
       {!place.closed && (
         <div className="mt-3 flex flex-wrap items-center gap-3 [&_button]:min-h-10" data-place-voice="">
-          <SpeakButton parts={suggestParts} label="اسمع عنه" />
-          <VoiceControls />
+          <SpeakButton parts={suggestParts} label="اسمع" />
         </div>
       )}
     </section>

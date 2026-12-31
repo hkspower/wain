@@ -155,7 +155,7 @@ export default function ShouqCenter({ onCall }: { onCall?: "search" }) {
               />
               <div className="min-w-0 flex-1">
                 <h2 className="font-display text-lg font-semibold leading-tight text-ink-900">{SALEM_NAME}</h2>
-                <p className="text-balance text-xs text-ink-600">يرد عليك كتابة</p>
+                <p className="text-balance text-xs text-ink-600">يرد عليك كتابة أو صوت</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3">
