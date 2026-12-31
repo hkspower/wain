@@ -66,7 +66,9 @@ services:
           server_tokens off;
           map $$uri $$cache_control {
             ~\.(png|jpg|ico|woff2)$$ "public, max-age=2592000";
-            ~\.(css|js)$$ "public, max-age=3600";
+            # CSS وJS: يُتحقّق منهما عند كلّ زيارة. كانا ساعةً في المتصفّح،
+            # فالترقية لا تظهر لمن زاره قبلها.
+            ~\.(css|js)$$ "no-cache";
             default "no-cache";
           }
           server {
