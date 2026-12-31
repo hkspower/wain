@@ -9,6 +9,11 @@ company page three places are wide and three are narrow (the owner's request, 20
 one, a logo on a plain ground the narrow one. Nothing is drawn here. A cover keeps its
 project's own logo and colour, and loses what cannot be read at its size: the small print
 under Sporta's logo, and the game's own buttons, which were cut in half at the edges.
+
+`night-racers-toned.jpg` is the game's picture after Photoshop's auto-tone, which lets the road
+and the car be seen. It paled the amber of the game's logo too, so the logo is put back from the
+picture as it was given. The other four were tried the same way and came out duller: they are
+logos on plain grounds, and are left as they are.
 """
 import pathlib
 
@@ -27,9 +32,18 @@ def ground(colour, size, picture, width):
     return o
 
 
+def scene(given, toned, box):
+    """The toned scene, with the logo in `box` in the colours it was given."""
+    bright = given.convert("RGB").getchannel("R").point(lambda v: max(0, min(255, (v - 110) * 4)))
+    logo = Image.new("L", given.size, 0)
+    logo.paste(bright.crop(box), box[:2])
+    return Image.composite(given, toned, logo)
+
+
 def main():
     src = lambda name: Image.open(HERE / "work" / name)
     sporta, wain, racer = (src(n).convert("RGB") for n in ("sporta.png", "wain.jpg", "night-racers.jpg"))
+    racer = scene(racer, src("night-racers-toned.jpg").convert("RGB"), (55, 490, 740, 592))
     arena = Image.alpha_composite(Image.new("RGBA", src("q-arena.png").size, (0, 0, 0, 255)), src("q-arena.png")).convert("RGB")
     saud = src("saud.webp").convert("RGBA")
     covers = {
