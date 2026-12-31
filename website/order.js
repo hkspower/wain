@@ -1254,6 +1254,7 @@
     noteEl.textContent = NOTE; noteEl.hidden = true;
     submitBtn.hidden = true; submitBtn.disabled = false; sendLabel.textContent = SEND;
     composer.hidden = false; input.value = nameBox.value = telBox.value = ''; keyboard(null); baseH();
+    composer.classList.remove('was-focused');
     if (!mic.hidden) hint.textContent = IDLE_HINT;
     hero.hidden = false;
     if (!GOVS) areasReady = loadAreas();     // تعذّر تحميلها أوّلًا: تُعاد
@@ -1522,6 +1523,9 @@
   const baseH = () => { input.style.height = ''; publishHeight(); markReady(); };
 
   input.addEventListener('input', () => { grow(); narrow(); });
+  /* من لمس المساحة يكتب: تأخذ السطر كلّه على الهاتف القصير (site.css). ولا يُعاد
+     عند خروج التركيز، وإلّا تحرّكت الأزرار تحت الإصبع. */
+  input.addEventListener('focus', () => composer.classList.add('was-focused'));
   /* و«أدخل» في حقلَي السطر يُرسل من نفسه */
   for (const b of Object.values(OWN)) b.addEventListener('input', markReady);
   /* **زرّ الإرسال لا يأخذ التركيز.** كان يأخذه فتنطوي لوحة المفاتيح بعد كلّ

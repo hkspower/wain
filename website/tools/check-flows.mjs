@@ -922,6 +922,16 @@ for (const [w, h] of [[320, 568], [360, 560], [375, 548]]) flow(`first-screen-${
   t.ok('الأزرار والمساحة والميكروفون على الشاشة الأولى', low.length === 0, low.join(' '));
 });
 
+/* أندرويد يقصّر الصفحة للوحة المفاتيح (resizes-content): لا يضيق المربّع تحت يد من يكتب */
+for (const [w, h, open] of [[390, 844, 500], [360, 560, 300]]) flow(`first-screen-keyboard-${w}x${h}`, { w, h }, async (t) => {
+  await t.ask.waitFor(); await sleep(500);
+  const width = () => t.page.evaluate(() => document.getElementById('voInput').clientWidth);
+  await t.page.focus('#voInput'); await t.page.setViewportSize({ width: w, height: open }); await sleep(300);
+  const full = await t.page.evaluate(() => document.querySelector('.vo-composer__inner').clientWidth);
+  const typed = await width();
+  t.ok('المربّع بعرض السطر ولوحة المفاتيح مفتوحة', typed > full * 0.65, `${typed} من ${full}`);
+});
+
 /* ---- لوحة المكتب على الهاتف ---- */
 
 for (const w of [320, 360, 390]) flow(`panel-fits-${w}`, { panel: true, w, h: 700 }, async (t) => {
