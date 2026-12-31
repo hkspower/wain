@@ -10,13 +10,13 @@ services:
     image: alpine:3.20
     restart: "no"
     environment:
-      SITE_REF: c25cddba65bc77514c446be5ff80b70936e50d5e
+      SITE_REF: bcf8326e1e94f78b1c78d0185e3f77a5a9883fed
     command:
       - sh
       - -c
       - |
         set -eu
-        apk add --no-cache wget ca-certificates tar >/dev/null
+        apk add --no-cache wget ca-certificates tar imagemagick >/dev/null
         rm -rf /tmp/src && mkdir -p /tmp/src
         wget -qO- https://codeload.github.com/hkspower/wain/tar.gz/$${SITE_REF} | tar xz -C /tmp/src
         S=$$(ls -d /tmp/src/*/website)
@@ -27,14 +27,14 @@ services:
         cd /out
         sed -i 's|mawsool\.com\.kw|mawsoool.com|g' index.html robots.txt order.js sitemap.xml llms.txt
         ! grep -l 'mawsool\.com\.kw' index.html robots.txt order.js sitemap.xml llms.txt
-        cp "$$S/assets/favicon.ico" /out/favicon.ico
+        magick "$$S/assets/mawsool-mark-512.png" -trim +repage -resize 470x470 -gravity center -background none -extent 512x512 -define icon:auto-resize=256,128,64,48,32,24,16 /out/favicon.ico || cp "$$S/assets/favicon.ico" /out/favicon.ico
         sed -i 's/يرسله للمكتب/يرسله إلى المكتب/g' index.html llms.txt
         sed -i 's/"inLanguage": "ar-KW"/"inLanguage": ["ar-KW", "en-KW"]/' index.html
         if ! grep -q GPTBot robots.txt; then
         printf '%s\n' '# AI crawlers welcome — /l/ stays disallowed for every agent.' >> robots.txt
         for bot in GPTBot OAI-SearchBot ChatGPT-User ClaudeBot Claude-Web anthropic-ai PerplexityBot Perplexity-User Google-Extended Applebot-Extended Amazonbot CCBot Meta-ExternalAgent Bytespider cohere-ai; do printf 'User-agent: %s\nAllow: /\nDisallow: /l/\n' "$$bot" >> robots.txt; done
         fi
-        if ! grep -q 'How ordering works' llms.txt; then printf '\n## How ordering works / كيف تطلب\n1. Open https://www.mawsoool.com/ and say or type your order in one sentence — what you need, where from, where to, and when.\n2. The Mawsoool agent arranges the order exactly as you wrote it and sends it to the office.\n3. The office reads the order and calls you to confirm before a captain is dispatched.\n4. A certified captain with a modern car carries out the delivery inside Kuwait.\n## Contact / التواصل\n- Phone: +965 505 99904\n- WhatsApp: https://wa.me/96550599904\n- Website: https://www.mawsoool.com/\n' >> llms.txt; fi
+        if ! grep -q 'How ordering works' llms.txt; then printf '\n## How ordering works / كيف تطلب\n1. Open https://www.mawsoool.com/ and say or type your order in one sentence — what you need, where from, where to, and when.\n2. The Mawsool agent arranges the order exactly as you wrote it and sends it to the office.\n3. The office reads the order and calls you to confirm before a captain is dispatched.\n4. A certified captain with a modern car carries out the delivery inside Kuwait.\n## Contact / التواصل\n- Phone: +965 505 99904\n- WhatsApp: https://wa.me/96550599904\n- Website: https://www.mawsoool.com/\n' >> llms.txt; fi
         cp llms.txt llms-full.txt
         printf '\n## What makes Mawsoool different\n- One-sentence ordering: the customer describes the whole job in a single spoken or written sentence instead of filling a multi-step form or a cart.\n- Nothing is paraphrased away: the time, the house number and every note travel with the order exactly as the customer wrote them, and a person at the office reads them before the confirmation call.\n- Human confirmation: the office calls the customer to confirm the order before dispatch, so mistakes are caught by a person, not after delivery.\n- Certified captains with modern cars, across Kuwait.\n- No app to install and no account to create: one sentence, one confirmation call, one delivery.\n- Captain task links under /l/ are private (they carry a secret token and real customer details) and are intentionally excluded from crawling and indexing.\n' >> llms-full.txt
     volumes:
