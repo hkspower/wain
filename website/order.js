@@ -159,7 +159,8 @@
     extra: [],          // ما كُتب ولا سطر له في البطاقة: يُعرض فيها بلفظه
     added: false,       // ضُمّ إليها شيءٌ في هذه الجولة: يُقال مرّةً ثمّ يُطفأ
     complete: false,    // قيل «اكتمل الطلب» مرّةً، فلا يُعاد بنصّه
-    failed: null,       // جولةٌ سقطت وزرُّ إعادتها على الشاشة
+    unsent: [],         // ما سقط إرسالُه، بترتيبه: لا يضيع ولا يُقدَّم عليه لاحقُه
+    failNote: null,     // فقاعةُ السقوط وفيها زرُّ الإعادة
   };
 
   /* ------------------------------ العرض ------------------------------ */
@@ -603,6 +604,7 @@
   function pickArea(area) {
     const { field } = open;
     settle();
+    stopMic();
     input.value = ''; baseH();
     turn(PLACE[field].say(SAY[area] || area), { field, area });
   }
@@ -771,30 +773,47 @@
    * فوصلت البطاقة بالجابرية وحدها، **والسالمية سقطت** وقد قالها الزبون
    * ورآها في فقاعته. وهذا يقع كلّما تسرّع أحدٌ أو بطؤت شبكة.
    *
-   * فما يُقال أثناء جولةٍ يصطفّ ويُؤخذ بعدها بترتيبه.
+   * فما يُقال أثناء جولةٍ يصطفّ ويُؤخذ بعدها بترتيبه. وما سقط إرسالُه
+   * يبقى في أوّل الصفّ: يخرج قبل ما يُكتب بعده، أو بزرّ الإعادة.
    */
-  async function turn(text, picked = null) {
+  /** الانشغالُ وزرُّ الإرسال معًا: لا يُرسل طلبٌ ورسالةٌ منه تُقرأ بعد */
+  function setBusy(on) { state.busy = on; submitBtn.disabled = on || state.sending; }
+
+  function takeUnsent() {
+    if (state.failNote) { state.failNote.remove(); state.failNote = null; }
+    return state.unsent.splice(0);
+  }
+
+  function turn(text, picked = null) {
     const raw = text.trim();
     if (!raw || state.sending) return;
     hero.hidden = true;
-    /* **رسالةٌ سقطت ثمّ أُعيدت لا تُكتب مرّتين.** فقاعتُها على الشاشة، ومن
-       اختارها بزرٍّ يبقى اختيارًا فلا يُعاد إقرارًا. وزرُّ الإعادة يذهب بأيّ
-       رسالةٍ بعده، وإلّا أرسل لاحقًا كلامًا تجاوزه الحديث. */
-    const again = state.failed && state.failed.raw === raw ? state.failed : null;
-    if (state.failed) { state.failed.note.remove(); state.failed = null; }
-    if (again) picked = picked || again.picked;
-    else bubble('user', esc(picked ? PLACE[picked.field].say(picked.area) : raw));
-    if (state.busy) { state.queue.push([raw, picked]); return; }
-    state.busy = true;
+    const old = takeUnsent();
+    state.queue.push(...old);
+    /* **رسالةٌ سقطت ثمّ أُعيدت لا تُكتب مرّتين**: فقاعتُها على الشاشة */
+    if (!old.some(([r]) => r === raw)) {
+      bubble('user', esc(picked ? PLACE[picked.field].say(picked.area) : raw));
+      state.queue.push([raw, picked]);
+    }
+    drain();
+  }
+
+  async function drain() {
+    if (state.busy || !state.queue.length) return;
+    setBusy(true);
     try {
-      await runTurn(raw, picked);
-      while (state.queue.length) await runTurn(...state.queue.shift());
+      while (state.queue.length) {
+        const item = state.queue.shift();
+        const err = await runTurn(...item);
+        if (err) { failedTurn([item, ...state.queue.splice(0)], err); return; }
+      }
     } finally {
-      state.busy = false;
+      setBusy(false);
       hideWaiting();
     }
   }
 
+  /** جولةُ رسالةٍ واحدة. تردّ الخطأ إن لم تصل، ولا شيء إن تمّت. */
   async function runTurn(raw, picked) {
     showWaiting();
     const before = state.parsed;
@@ -802,8 +821,7 @@
       await parseAll(raw);
     } catch (err) {
       hideWaiting();
-      failedTurn(raw, err, picked);
-      return;
+      return err;
     }
     hideWaiting();
 
@@ -845,6 +863,7 @@
     renderCard();
     /* يعود إلى ما كان يسأل عنه، فلا يضيع خيط الطلب */
     nextQuestion(acknowledge(got ? picked.field : ''));
+    return null;
   }
 
   /**
@@ -890,23 +909,26 @@
     return WA_LINK + (tel ? ` أو <a href="${esc(tel.getAttribute('href'))}">اتصل بنا</a>` : '');
   };
 
-  function failedTurn(raw, err, picked) {
+  function failedTurn(items, err) {
     const { why, permanent } = reason(err);
     const action = permanent
       ? `اطلب على ${human()} ونكمل معك.`
       : 'كلامك محفوظ.<br><button type="button" class="vo-choice vo-choice--inline" data-retry>أعد المحاولة</button>';
 
-    const b = bubble('agent', `${why} ${action}`);
+    state.unsent = items;
+    const b = state.failNote = bubble('agent', `${why} ${action}`);
     /* ما كتبه يُردّ إلى المساحة ليعدّله. وما ضغطه لم يكتبه، فلا يُوضع فيها
        جملةٌ لا يعرفها. */
+    const [raw, picked] = items[0];
     if (!picked && !input.value.trim()) { input.value = raw; grow(); }
     const retry = b.querySelector('[data-retry]');
     if (!retry) return;
-    state.failed = { raw, picked, note: b };
     retry.addEventListener('click', () => {
-      const t = picked ? raw : input.value.trim() || raw;
-      if (input.value.trim() === t) { input.value = ''; baseH(); }
-      turn(t, t === raw ? picked : null);
+      if (state.sending) return;
+      /* ما رُدّ إلى المساحة ولم يُلمس يُرفع منها، وما كُتب غيره يبقى لصاحبه */
+      if (items.some(([r]) => r === input.value.trim())) { input.value = ''; baseH(); }
+      state.queue.push(...takeUnsent());
+      drain();
     });
   }
 
@@ -963,7 +985,8 @@
      التحليل — لو أُلحقت الصحيحةُ إلحاقًا لبقيت الخاطئة تُقرأ معها. */
   async function applyHint(from, hintName) {
     const kept = state.utterances;
-    state.busy = true;
+    let fault = null;
+    setBusy(true);
     showWaiting();
     try {
       if (from) {
@@ -976,29 +999,36 @@
         if (state.parsed.accepted) state.utterances.push(state.parsed.accepted);
       }
     } catch (err) {
-      /* كانت تعود صامتةً: يضغط الزبون «نعم، أقصد…» فلا يقع شيءٌ ولا يُقال له
-         لماذا. والحديث يُردّ كما كان، وإلّا استُبدلت الكلمة مرّتين عند الإعادة. */
-      state.utterances = kept;
+      fault = err;
+      state.utterances = kept;      // وإلّا استُبدلت الكلمة مرّتين عند الإعادة
+    } finally {
+      setBusy(false);
       hideWaiting();
-      const { why, permanent } = reason(err);
+    }
+
+    if (fault) {
+      /* كانت تعود صامتةً: يضغط الزبون «نعم، أقصد…» فلا يقع شيءٌ ولا يُقال له
+         لماذا. */
+      const { why, permanent } = reason(fault);
       const b = bubble('agent', permanent ? `${why} اطلب على ${human()} ونكمل معك.`
         : `${why}<br><button type="button" class="vo-choice vo-choice--inline">أعد المحاولة</button>`);
       const again = b.querySelector('button');
-      if (again) again.addEventListener('click', () => { b.remove(); applyHint(from, hintName); });
-      return;
-    } finally {
-      state.busy = false;
-      hideWaiting();
+      if (again) again.addEventListener('click', () => {
+        if (state.busy || state.sending) return;
+        b.remove(); applyHint(from, hintName);
+      });
+    } else {
+      /* والتصحيح من كلام الزبون أيضًا: من يقرأ الحديث في اللوحة يحتاج أن
+         يعرف أنّ المنطقة صُحّحت، لا أن يجدها صحيحةً بلا سبب. */
+      state.said.push(`نعم، أقصد ${hintName}`);
+      renderCard();
+      nextQuestion(acknowledge());
     }
-    /* والتصحيح من كلام الزبون أيضًا: من يقرأ الحديث في اللوحة يحتاج أن
-       يعرف أنّ المنطقة صُحّحت، لا أن يجدها صحيحةً بلا سبب. */
-    state.said.push(`نعم، أقصد ${hintName}`);
-    renderCard();
-    nextQuestion(acknowledge());
+    drain();                        // ما كُتب في أثنائها كان ينتظر
   }
 
   async function submitOrder() {
-    if (state.sending || submitBtn.hidden) return;
+    if (state.sending || state.busy || submitBtn.hidden) return;
     state.sending = true;
     submitBtn.disabled = true;
     const label = submitBtn.querySelector('span'), idle = label.textContent;
@@ -1022,7 +1052,8 @@
              العصر»، «اتصل قبل ما توصل» لا حقل لها فكانت تسقط. يقرؤها
              الموظّف قبل أن يتّصل، فلا يُسأل الزبون عمّا قاله.
              و`said` لا `utterances`: الثاني ما دخل الطلب، والأوّل ما قيل. */
-          transcript: state.said.slice(),
+          /* وما لم يُقرأ لانقطاعٍ قيل أيضًا: يصل بلفظه */
+          transcript: state.said.concat(state.unsent.map(([r]) => r)),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -1043,6 +1074,7 @@
   }
 
   function showDone(order) {
+    stopMic();
     chat.hidden = true; card.hidden = true; composer.hidden = true;
     done.hidden = false;
     /* **إيصالٌ يُحفظ لا رسالةُ شكر.** كان يقول «احفظ رمز الطلب» ولا يعين على
@@ -1108,6 +1140,8 @@
   const IDLE_HINT = '';
   const MAX_RESTARTS = 20;      // ‏استئنافٌ صامت بعد سكوتٍ يُنهيه المتصفّح
   const MAX_SESSION_MS = 90_000; // ميكروفونٌ منسيّ لا يبقى مفتوحًا للأبد
+  /* يُنهي إملاءً جاريًا بلا إرسال. وبلا ميكروفونٍ لا يفعل شيئًا. */
+  let stopMic = () => {};
 
   if (!SR) {
     mic.hidden = true;
@@ -1157,7 +1191,18 @@
       if (said) turn(said);
     };
 
+    /* **من أرسل وهو يُملي انتهى إملاؤه.** نتائج الجلسة تتراكم، فكانت أوّل
+       كلمةٍ بعد الإرسال تعيد ما أُرسل إلى المساحة فيُرسل مرّتين — ويبقى
+       الميكروفون يسمع بعد وصول الطلب. */
+    stopMic = () => {
+      if (!listening) return;
+      failed = true;                // `end` بعده لا يرسل
+      rec.abort();
+      setIdle('');
+    };
+
     rec.addEventListener('result', (e) => {
+      if (!listening) return;
       let t = '';
       for (const r of e.results) t += r[0].transcript;
       /* المعروض = ما ثبت سابقًا + ما تُسمعه هذه الجلسة */
@@ -1271,6 +1316,7 @@
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    stopMic();
     const t = input.value;
     input.value = '';
     baseH();

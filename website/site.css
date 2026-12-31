@@ -685,6 +685,8 @@ a.vo-choice { text-decoration: none; }
 }
 
 .vo-card__send { width: 100%; margin-top: .9rem; justify-content: center; }
+/* معطَّلٌ ورسالةٌ تُقرأ أو الطلب في طريقه: يهدأ ولا يرتفع تحت المؤشّر */
+.vo-card__send:disabled { opacity: .55; cursor: progress; transform: none; }
 
 /* إقرارٌ لا تنبيه: يُقرأ **قبل** الضغط على الإرسال لا بعده. قِيس بالصورة
    على شاشة جوال: وهو تحت الزرّ وقع خارج ما يُرى، والملتقط اللاصق يغطّي ما
