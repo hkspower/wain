@@ -282,6 +282,20 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
+/* رابط «تخطَّ إلى المحتوى»: مخفيّ حتى يصل إليه الزبون بلوحة المفاتيح، فيظهر
+   في الركن الأعلى بحبرٍ وحدودٍ من الرموز نفسها — فيُرى على الفاتح والداكن. */
+.skip-link:focus {
+  position: fixed; top: .75rem; inset-inline-start: .75rem; z-index: 100;
+  width: auto; height: auto; margin: 0; padding: .6rem 1rem;
+  overflow: visible; clip: auto; white-space: nowrap;
+  background: var(--surf-1); color: var(--ink);
+  border: 2px solid var(--brand); border-radius: var(--radius-sm);
+  font-weight: 600; text-decoration: none;
+}
+
+/* الهدف يتلقّى التركيز بعد الرابط، ولا يُرسم له إطارٌ يبدو خطأً على الصفحة */
+.vo-main:focus { outline: none; }
+
 /* حلقة التركيز. كانت ‎--orange-600 وهي ٢٫٢٦ على الأبيض — تحت عتبة ٣:١
    التي يطلبها المعيار لمؤشّر التركيز (WCAG 1.4.11)، أي أنّ أظهر مؤشّرٍ في
    الصفحة كان غير مطابق. ولا لونَ واحد يبلغ ٣ على كل الأسطح: الغامق يسقط

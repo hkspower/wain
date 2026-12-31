@@ -119,6 +119,9 @@
      ويُذكر في MAWSOOL_SITE_ORIGINS هناك. -->
 <body class="vo" data-api="https://ops.mawsoool.com">
 
+<!-- يُرى عند أوّل Tab فقط (انظر `.skip-link:focus` في site.css) -->
+<a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
+
 <svg class="sr-sprite" aria-hidden="true" focusable="false">
   <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15z"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22M8.5 22h7"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10.5 13.5M21 3l-7 18-3.5-7.5L3 10z"/></symbol>
@@ -156,7 +159,7 @@
   </nav>
 </header>
 
-<main class="vo-main" id="main">
+<main class="vo-main" id="main" tabindex="-1">
 
   <!-- الافتتاح: كلمةٌ واحدة، تُطوى عند أوّل رسالة -->
   <section class="vo-hero" id="voHero" aria-labelledby="voTitle">
