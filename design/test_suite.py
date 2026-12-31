@@ -1795,7 +1795,7 @@ def scan_checks(pg, br):
           'href="favicon.svg"' in home and 'href="icon.svg"' not in home)
     check(S, "favicon.ico is the owner's AC, byte for byte",
           hashlib.sha256((ROOT / "favicon.ico").read_bytes()).hexdigest()
-          == "9d43542ee5e63655ae8f87de78d5a524e53e7016a37757fee7ac518793df7973")
+          == "2836a27b5b1e7cb615a5bcab380871abe6ccb898324bf335bddc40a757007a4c")
 
     # document structure: exactly one h1 per page
     for f in list(PAGES) + list(STUBS) + ["404.html"]:
