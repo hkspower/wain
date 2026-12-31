@@ -723,6 +723,14 @@ a.vo-choice { text-decoration: none; }
 
 .vo-done p { color: var(--ink-mid); font-size: var(--fs-md); line-height: var(--lh-body); margin: .5rem 0 0; }
 
+/* حالةُ الطلب تتغيّر وحدها فتُقرأ بنظرة: كلمتها بالحبر الكامل، وما يشرحها أهدأ */
+.vo-done p.vo-done__stage {
+  margin-top: .9rem; padding: .65rem .9rem;
+  background: var(--surf-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.vo-done p.vo-done__stage b { display: block; font-size: var(--fs-lg); font-weight: 700; white-space: normal; }
+.vo-done__stage span { display: block; font-size: var(--fs-sm); color: var(--ink-soft); }
+
 /* أهدأ من الفقرة التي فوقها: خبرٌ يطمئن لا تعليمات تُتّبع */
 .vo-done p.vo-done__kept { font-size: var(--fs-sm); color: var(--ink-soft); }
 

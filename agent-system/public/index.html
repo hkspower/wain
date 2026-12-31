@@ -61,6 +61,13 @@
           <b id="whoName"></b>
           <span id="whoRole"></span>
         </div>
+        <button class="topbar__sound" id="soundBtn" type="button" aria-pressed="true" hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+            <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                  d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 8.5h-17C3.5 16 6 15 6 9M10 21a2.2 2.2 0 0 0 4 0"/>
+            <path class="topbar__mute" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 4l16 16"/>
+          </svg>
+        </button>
         <button class="btn btn--ghost btn--sm" id="logoutBtn" type="button">خروج</button>
       </div>
     </div>
@@ -70,6 +77,13 @@
     <span class="geo-bar__dot" aria-hidden="true"></span>
     <span id="geoBarText">مشاركة موقعك نشطة</span>
     <button class="btn btn--sm btn--quiet" id="geoStop" type="button">إيقاف المشاركة</button>
+  </div>
+
+  <div class="new-bar" id="newBar" role="alert" hidden>
+    <span id="newBarText"></span>
+    <span class="new-bar__hint" id="newBarHint" hidden>اضغط في الصفحة مرّةً ليعمل صوت التنبيه.</span>
+    <a class="btn btn--sm btn--primary" id="newBarOpen" href="#/orders">عرض</a>
+    <button class="btn btn--sm btn--quiet" id="newBarClose" type="button">تمّ</button>
   </div>
 
   <main class="page" id="view" tabindex="-1"></main>

@@ -192,6 +192,8 @@ test('كل مسار محروس: بـneed() أو بتمرير الفاعل، أو
     'GET /api/public/areas',
     'POST /api/public/order/parse',
     'POST /api/public/order',
+    /* متابعة الزبون لطلبه — يستوثق برمزٍ أُعطي له وحده عند الإرسال */
+    'POST /api/public/order/status',
     /* شكوى الزبون من جوابٍ لم ينفعه — لا حساب له، والحدّ يحرسها */
     'POST /api/public/faq/feedback',
   ]);

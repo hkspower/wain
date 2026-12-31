@@ -566,6 +566,56 @@ test('بوّابة الزبون: التحليل والإنشاء بلا جلسة
   db.prepare("UPDATE orders SET status='new' WHERE id=?").run(row.id);
 });
 
+test('بوّابة الزبون: يتابع حالةَ طلبه من أُعطي رمزَه لا من عرف رقمَه', async () => {
+  const c = await call(null, 'POST', '/api/public/order', {
+    customer_name: 'دانة', customer_phone: '99553311',
+    pickup_area: 'حولي', dropoff_area: 'السالمية',
+  });
+  const { code, track } = c.data.order;
+  assert.ok(track && track.length >= 16, 'لم يُعطَ رمزَ متابعة');
+  const row = db.prepare('SELECT * FROM orders WHERE code = ?').get(code);
+  assert.ok(row.track_hash && !row.track_hash.includes(track), 'الرمز محفوظٌ بنصّه');
+
+  const stage = async (body) => call(null, 'POST', '/api/public/order/status', body);
+  const first = await stage({ code, track });
+  assert.equal(first.status, 200);
+  assert.deepEqual(first.data, { stage: 'received' }, 'يُردّ أكثر من المرحلة');
+
+  /* رقم الطلب متسلسلٌ يُخمَّن: بلا رمزه، أو برمز غيره، لا يُقال شيء */
+  assert.equal((await stage({ code, track: 'x'.repeat(22) })).status, 404);
+  assert.equal((await stage({ code })).status, 400);
+  const other = await call(null, 'POST', '/api/public/order', {
+    customer_name: 'دانة', customer_phone: '99553311',
+    pickup_area: 'حولي', dropoff_area: 'السالمية',
+  });
+  assert.equal((await stage({ code: other.data.order.code, track })).status, 404);
+
+  for (const [status, expected] of [['assigned', 'captain'], ['accepted', 'captain'],
+    ['picked_up', 'onway'], ['on_the_way', 'onway'], ['delivered', 'delivered'], ['cancelled', 'cancelled']]) {
+    db.prepare('UPDATE orders SET status = ? WHERE id = ?').run(status, row.id);
+    assert.equal((await stage({ code, track })).data.stage, expected, status);
+  }
+});
+
+test('تنبيه المكتب: طلبُ الموقع الجديد يُردّ مرّةً، ولا يراه من لا يرى الكلّ', async () => {
+  const base = await call('admin', 'GET', '/api/pulse');
+  assert.equal(base.status, 200);
+  assert.deepEqual(base.data.orders, [], 'ما كان قبل الفتح لا يُنبَّه به');
+
+  const c = await call(null, 'POST', '/api/public/order', {
+    customer_name: 'مشاري', customer_phone: '99442211',
+    pickup_area: 'حولي', dropoff_area: 'الجابرية',
+  });
+  const next = await call('admin', 'GET', `/api/pulse?after=${base.data.latest}`);
+  assert.deepEqual(next.data.orders.map((o) => o.code), [c.data.order.code]);
+  assert.deepEqual(Object.keys(next.data.orders[0]).sort(), ['code', 'dropoff_area', 'id', 'pickup_area']);
+  const after = await call('admin', 'GET', `/api/pulse?after=${next.data.latest}`);
+  assert.deepEqual(after.data.orders, []);
+
+  assert.equal((await call(null, 'GET', '/api/pulse')).status, 401);
+  assert.equal((await call('ag1', 'GET', '/api/pulse')).status, 403);
+});
+
 test('بوّابة الزبون: ما لا حقل له يُحفظ بنصّه لا يُرمى', async () => {
   /* قِيس على أربع رسائل واقعية فسقط من كلٍّ منها ما يحتاجه من يوصّل: رقم
      المنزل، والموعد، و«اتصل قبل ما توصل»، و«الشحنة كيك لا تقلبها». والوكيل

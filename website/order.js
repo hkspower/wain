@@ -32,6 +32,8 @@
   const noteEl = $('voNote');
   const done = $('voDone'), composer = $('voComposer');
   const mic = $('voMic'), form = $('voForm'), input = $('voInput'), hint = $('voHint');
+  const sendLabel = submitBtn.querySelector('span');
+  const SEND = sendLabel.textContent;      // يعود إليه الزرّ مع الطلب التالي
 
   /* البوّابة تطلب أربعة لا غير؛ الباقي إثراء يُذكر إن ذُكر.
    *
@@ -139,7 +141,8 @@
      أوّلًا: سؤالٌ يُجاب، أو كلامُ طلبٍ يُغلَّف — ويردّ في `accepted` ما ضمّه
      فعلًا لنحفظه كما استُعمل. */
 
-  const state = {
+  /* حالةُ طلبٍ لم يبدأ: منها تُبنى الصفحة أوّلًا، وإليها تعود مع «طلبٌ آخر» */
+  const fresh = () => ({
     utterances: [],     // ما ضمّه الخادم إلى **الطلب**، بترتيبه
     /* وما قاله الزبون كلّه — بما فيه أسئلته. وهما ليسا واحدًا: السؤال
        يُجاب ولا يدخل الطلب (وذاك صواب، وإلّا صار «كم السعر؟» عنوانًا)،
@@ -161,7 +164,9 @@
     complete: false,    // قيل «اكتمل الطلب» مرّةً، فلا يُعاد بنصّه
     unsent: [],         // ما سقط إرسالُه، بترتيبه: لا يضيع ولا يُقدَّم عليه لاحقُه
     failNote: null,     // فقاعةُ السقوط وفيها زرُّ الإعادة
-  };
+    stuck: 0,           // كم مرّةً أُعيد السؤال نفسه بلا جديد
+  });
+  const state = fresh();
 
   /* ------------------------------ العرض ------------------------------ */
 
@@ -1031,8 +1036,7 @@
     if (state.sending || state.busy || submitBtn.hidden) return;
     state.sending = true;
     submitBtn.disabled = true;
-    const label = submitBtn.querySelector('span'), idle = label.textContent;
-    label.textContent = 'نرسل طلبك…';
+    sendLabel.textContent = 'نرسل طلبك…';
     const f = state.parsed.fields;
     try {
       const res = await fetch(`${API}/api/public/order`, {
@@ -1067,7 +1071,7 @@
       /* السبب بالعربية هنا أيضًا: كان انقطاع الشبكة عند الإرسال يُعرض
          «Failed to fetch» — في أحرج ضغطةٍ على الصفحة. */
       bubble('agent', `<b>لم يُرسل الطلب.</b> ${reason(err).why}<br>أعد المحاولة، أو أكمل على ${human()}.`);
-      label.textContent = idle;
+      sendLabel.textContent = SEND;
       submitBtn.disabled = false;
       state.sending = false;
     }
@@ -1090,9 +1094,11 @@
         <span class="vo-done__code" id="voCode" dir="ltr">${esc(order.code)}</span>
         <button class="vo-card__edit" type="button" id="voCopy" aria-label="نسخ رمز الطلب">نسخ</button>
       </div>
+      ${order.track ? `<p class="vo-done__stage" id="voStage" data-stage="received">
+        <b>${STAGE.received}</b><span>تتحدّث هذه الحالة وحدها ما دامت الصفحة مفتوحة.</span></p>` : ''}
       <ul class="vo-card__list">${line('الاستلام', order.pickup_address, true)}${
         line('التسليم', order.dropoff_address, true)}${state.time ? line('الوقت', VALUE.time(state)) : ''}</ul>
-      <p>سيتّصل بك المكتب على <b>${esc(phone(state.parsed.fields.customer_phone))}</b>
+      <p id="voCall">سيتّصل بك المكتب على <b>${esc(phone(state.parsed.fields.customer_phone))}</b>
          للتأكيد والتسعير، ثم يتحرّك الكابتن.</p>
       <p class="vo-done__kept">وحديثك كلّه وصل مع الطلب كما قلته — لا تحتاج
          إلى إعادته على الهاتف.</p>
@@ -1100,7 +1106,7 @@
         <a class="vo-choice" href="${about}" target="_blank" rel="noopener">راسلنا عن الطلب</a>
         <button class="vo-choice" type="button" id="voAgain">اطلب توصيلًا آخر</button>
       </div>`;
-    $('voAgain').addEventListener('click', () => location.reload());
+    $('voAgain').addEventListener('click', restart);
     $('voCopy').addEventListener('click', async (e) => {
       try {
         await navigator.clipboard.writeText(order.code);
@@ -1112,7 +1118,95 @@
       }
     });
     done.scrollIntoView({ block: 'center' });
+    follow(order);
   }
+
+  /** **طلبٌ آخر بلا إعادة تحميل**: تعود الصفحة كما فُتحت أوّل مرّة */
+  function restart() {
+    unfollow();
+    Object.assign(state, fresh());
+    open = null; waitingBubble = null;
+    done.hidden = true; done.innerHTML = '';
+    chat.innerHTML = '';
+    card.hidden = true; heardEl.innerHTML = '';
+    missingEl.textContent = ''; missingEl.hidden = true;
+    noteEl.textContent = NOTE; noteEl.hidden = true;
+    submitBtn.hidden = true; submitBtn.disabled = false; sendLabel.textContent = SEND;
+    composer.hidden = false; input.value = ''; baseH();
+    if (!mic.hidden) hint.textContent = IDLE_HINT;
+    hero.hidden = false;
+    if (!GOVS) areasReady = loadAreas();     // تعذّر تحميلها أوّلًا: تُعاد
+    lostFocus = keys;                        // من ضغط بلوحة المفاتيح لا يضيع تركيزه
+    askService(GREETING, true);
+    scrollTo(0, 0);
+  }
+
+  /* ---------------------------- متابعة الطلب ---------------------------- */
+
+  /* بعد الإرسال يبقى الزبون على الإيصال، والمكتب يؤكّد ويعيّن. فيُسأل الخادم
+     عن المرحلة ويتغيّر سطرها وحده: كلّ ١٥ ثانية في العشر دقائق الأولى — وفيها
+     يقع التأكيد — ثمّ كلّ دقيقة. ولا يُسأل والصفحة مخفيّة: يُسأل حين يعود. */
+  const STAGE = {
+    received: 'بانتظار تأكيد المكتب',
+    captain: 'عُيّن كابتن لطلبك',
+    onway: 'طلبك مع الكابتن في الطريق',
+    delivered: 'سُلّم طلبك',
+    failed: 'تعذّر التسليم',
+    returned: 'أُعيدت الشحنة',
+    cancelled: 'أُلغي الطلب',
+  };
+  const CLOSED = ['delivered', 'returned', 'cancelled'];   // لا يتغيّر بعدها
+  const FAST = 15_000, SLOW = 60_000, FAST_FOR = 10 * 60_000;
+  let watch = null;     // { code, track, since, timer, asking }
+
+  function follow(order) {
+    if (!order.track) return;            // لوحةٌ أقدم لا تعطي رمزًا: يبقى الإيصال كما كان
+    watch = { code: order.code, track: order.track, since: Date.now(), timer: 0, asking: false };
+    later();
+  }
+
+  function unfollow() {
+    if (watch) clearTimeout(watch.timer);
+    watch = null;
+  }
+
+  function later() {
+    clearTimeout(watch.timer);
+    watch.timer = setTimeout(checkStage, Date.now() - watch.since < FAST_FOR ? FAST : SLOW);
+  }
+
+  async function checkStage() {
+    const w = watch;
+    if (!w || w.asking || document.hidden) return;
+    w.asking = true;
+    let stage = '', gone = false;
+    try {
+      const res = await fetch(`${API}/api/public/order/status`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code: w.code, track: w.track }),
+      });
+      gone = res.status === 404;
+      if (res.ok) stage = (await res.json()).stage;
+    } catch { /* انقطاعٌ عابر: يُعاد في دوره، والسطر على آخر ما عُرف */ }
+    w.asking = false;
+    if (watch !== w) return;             // بدأ طلبٌ آخر والردّ في الطريق
+    if (STAGE[stage]) paintStage(stage);
+    if (gone || CLOSED.includes(stage)) unfollow();
+    else later();
+  }
+
+  function paintStage(stage) {
+    const box = $('voStage');
+    if (!box || box.dataset.stage === stage) return;   // ما لم يتغيّر لا يُقرأ ثانيةً
+    box.dataset.stage = stage;
+    box.querySelector('b').textContent = STAGE[stage];
+    box.querySelector('span').hidden = CLOSED.includes(stage);
+    /* «سيتّصل بك ثمّ يتحرّك الكابتن» لا تُقال وقد تحرّك أو انتهى الأمر */
+    $('voCall').hidden = !['received', 'captain'].includes(stage);
+  }
+
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkStage(); });
 
   /* ------------------------------ الصوت ------------------------------ */
 
@@ -1330,13 +1424,14 @@
   });
 
   /* تُطلب عند فتح الصفحة لا عند الحاجة: تكون حاضرةً قبل أن يُسأل عنها */
-  const areasReady = fetch(`${API}/api/public/areas`)
+  const loadAreas = () => fetch(`${API}/api/public/areas`)
     .then((r) => (r.ok ? r.json() : null))
     .then((d) => {
       if (!d || !Array.isArray(d.governorates)) return;
       GOVS = d.governorates; SAY = d.say || {};
     })
     .catch(() => { /* بلا القائمة يُسأل نصًّا كما كان */ });
+  let areasReady = loadAreas();
 
   askService(GREETING, true);
 

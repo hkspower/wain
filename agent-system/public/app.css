@@ -217,6 +217,14 @@ code { font-size: .92em; padding: .1em .45em; border-radius: var(--radius-xs); b
   font-size: var(--t-2xs); font-weight: var(--w-bold); line-height: var(--lh-snug);
 }
 .topbar__side { display: flex; align-items: center; gap: var(--s-3); }
+.topbar__sound {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none;
+  color: #eaf6f7; background: transparent; border: var(--bw) solid rgba(255,255,255,.35);
+  border-radius: var(--radius-sm); cursor: pointer;
+}
+.topbar__sound[hidden] { display: none; }
+.topbar__sound .topbar__mute { display: none; }
+.topbar__sound[aria-pressed="false"] .topbar__mute { display: inline; }
 .who { text-align: start; line-height: var(--lh-tight); }
 .who b { display: block; font-size: var(--t-base); color: #fff; font-weight: var(--w-bold); }
 .who span { font-size: var(--t-xs); color: #c3e0e4; }  /* كانت ٤٫٤١ تحت عتبة ٤٫٥ */
@@ -787,6 +795,12 @@ body.is-modal .modal { background: rgba(6,40,46,.62); }
   .toast { max-width: none; }
 }
 
+/* أضيق الهواتف: زرّ صوت التنبيه أخرج «خروج» من الشاشة — قِيس على ٣٢٠px */
+@media (max-width: 360px) {
+  .topbar__inner, .topbar__side { gap: var(--s-2); }
+  .who b { max-width: 72px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .001ms !important; animation-iteration-count: 1 !important;
@@ -811,6 +825,19 @@ body.is-modal .modal { background: rgba(6,40,46,.62); }
 }
 @keyframes geoPulse { 0% { box-shadow: 0 0 0 0 rgba(18,118,131,.5); } 100% { box-shadow: 0 0 0 9px rgba(18,118,131,0); } }
 .geo-bar .btn { margin-inline-start: auto; }
+
+/* تنبيه الطلبات الجديدة: يبقى تحت الشريط العلويّ حتى يُرى */
+.new-bar {
+  position: sticky; top: var(--topbar-h); z-index: 55;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3);
+  color: var(--ink); background: var(--card);
+  border-bottom: var(--bw-thick) solid var(--teal-600);
+  padding: var(--s-2) max(var(--s-4), calc((100% - 1240px) / 2));
+  font-size: var(--t-sm); font-weight: var(--w-bold);
+}
+.new-bar[hidden] { display: none; }
+.new-bar__hint { font-weight: var(--w-medium); color: var(--ink-soft); }
+.new-bar .btn--primary { margin-inline-start: auto; }
 
 /* بطاقة الموافقة */
 .consent { border: var(--bw) solid var(--line-str); border-radius: var(--radius); overflow: hidden; }

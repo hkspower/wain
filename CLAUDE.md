@@ -75,7 +75,7 @@ cd agent-system && npm install && npm test   # npm install في النسخة ا�
 node website/tools/check-arabic.mjs
 node website/tools/make-jsonld.mjs --check
 node website/tools/make-sitemap.mjs --check
-node website/tools/check-flows.mjs   # مسارات الحوار في متصفّحٍ حقيقيّ
+node website/tools/check-flows.mjs   # مسارات الحوار وتنبيه المكتب في متصفّحٍ حقيقيّ
 ```
 
 المعاينة المحلّية (`?api=` لا يُقرأ إلّا على مضيفٍ محلّيّ):
@@ -97,6 +97,10 @@ cd website && python3 -m http.server 8090 --bind 127.0.0.1
   الإملاء يُجرَّب على هاتف.
 
 ### مزالق
+
+- الإيصال يتابع حالة الطلب برمزٍ يُعطى مع الإنشاء (`order.track`) ولا يُحفظ في
+  المتصفّح: من أغلق الصفحة انقطعت متابعته. ولوحةٌ أقدم لا تعطي الرمز فيبقى
+  الإيصال بلا سطر حالة.
 
 - `agent-system/test/api.test.js` يقرأ `website/order.js` نصًّا: `transcript: state.said`
   بين `/api/public/order` و`showDone(data.order)`، و`faq_id: a.id` و`question: asked`.

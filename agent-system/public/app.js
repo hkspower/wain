@@ -34,6 +34,12 @@
     modalBody: document.getElementById('modalBody'),
     toasts: document.getElementById('toasts'),
     geoBar: document.getElementById('geoBar'),
+    soundBtn: document.getElementById('soundBtn'),
+    newBar: document.getElementById('newBar'),
+    newBarText: document.getElementById('newBarText'),
+    newBarHint: document.getElementById('newBarHint'),
+    newBarOpen: document.getElementById('newBarOpen'),
+    newBarClose: document.getElementById('newBarClose'),
     geoBarText: document.getElementById('geoBarText'),
     geoStop: document.getElementById('geoStop'),
   };
@@ -204,9 +210,13 @@
     if (!state.me) return;
     const { head, rest } = parseHash();
     highlightNav(head);
+    state.reload = null;                  // الصفحة التالية تضع ما يُحدَّث فيها
 
     try {
-      if (head === 'orders' && rest[0]) return await renderOrderDetail(rest[0]);
+      if (head === 'orders' && rest[0]) {
+        seen(rest[0]);
+        return await renderOrderDetail(rest[0]);
+      }
       const fn = routes[head];
       if (!fn) { location.hash = '#/'; return; }
       await fn();
@@ -311,8 +321,27 @@
     el.view.innerHTML = `<div class="page-head"><div><h1>لوحة المتابعة</h1></div></div>${skeleton(2)}`;
     await refreshShared();
 
-    const s = state.stats;
     const isAdmin = has('orders.view_all');
+    const statTiles = () => {
+      const s = state.stats;
+      return `
+        <div class="stat"><b class="num">${ar(s.active)}</b><span>طلبات نشطة</span></div>
+        <div class="stat"><b class="num">${ar(s.delivered_today)}</b><span>سُلّمت اليوم</span></div>
+        <div class="stat stat--accent"><b class="num">${money(s.cod_today)}</b><span>تحصيل اليوم (د.ك)</span></div>
+        ${isAdmin
+          ? `<div class="stat"><b class="num">${money(s.commission_today)}</b><span>عمولتنا اليوم (د.ك)</span></div>
+             <div class="stat"><b class="num">${money(s.agent_earning_today)}</b><span>مستحقّ الكباتن اليوم (د.ك)</span></div>`
+          : ''}
+        ${isAdmin
+          ? `<div class="stat"><b class="num">${ar(s.counts.new)}</b><span>بانتظار الإسناد</span></div>
+             <div class="stat stat--dark"><b class="num">${ar(s.agents_online)}</b><span>مندوب متاح الآن</span></div>
+             <a class="stat${s.agents_under_test > 0 ? ' stat--warn' : ''}" href="#/agents">
+               <b class="num">${ar(s.agents_under_test)}</b><span>تحت التجربة</span></a>`
+          : `<div class="stat stat--dark"><b class="num">${ar(s.pending_transfers_in)}</b><span>تحويلات بانتظار ردّك</span></div>`}`;
+    };
+    const activeList = (orders) => (orders.length
+      ? `<div class="orders">${orders.map(orderCard).join('')}</div>`
+      : emptyState('لا توجد طلبات نشطة', isAdmin ? 'كل الطلبات مكتملة حاليًا.' : 'ستظهر هنا الطلبات المسندة إليك.'));
 
     const [active, transfersIn] = await Promise.all([
       api('/orders?scope=active&limit=8'),
@@ -350,21 +379,7 @@
         </div>
       </div>
 
-      <div class="stat-grid">
-        <div class="stat"><b class="num">${ar(s.active)}</b><span>طلبات نشطة</span></div>
-        <div class="stat"><b class="num">${ar(s.delivered_today)}</b><span>سُلّمت اليوم</span></div>
-        <div class="stat stat--accent"><b class="num">${money(s.cod_today)}</b><span>تحصيل اليوم (د.ك)</span></div>
-        ${isAdmin
-          ? `<div class="stat"><b class="num">${money(s.commission_today)}</b><span>عمولتنا اليوم (د.ك)</span></div>
-             <div class="stat"><b class="num">${money(s.agent_earning_today)}</b><span>مستحقّ الكباتن اليوم (د.ك)</span></div>`
-          : ''}
-        ${isAdmin
-          ? `<div class="stat"><b class="num">${ar(s.counts.new)}</b><span>بانتظار الإسناد</span></div>
-             <div class="stat stat--dark"><b class="num">${ar(s.agents_online)}</b><span>مندوب متاح الآن</span></div>
-             <a class="stat${s.agents_under_test > 0 ? ' stat--warn' : ''}" href="#/agents">
-               <b class="num">${ar(s.agents_under_test)}</b><span>تحت التجربة</span></a>`
-          : `<div class="stat stat--dark"><b class="num">${ar(s.pending_transfers_in)}</b><span>تحويلات بانتظار ردّك</span></div>`}
-      </div>
+      <div class="stat-grid" id="dashStats">${statTiles()}</div>
 
       ${transfersIn.transfers.length ? `
       <div class="card">
@@ -380,15 +395,19 @@
           <h2>${isAdmin ? 'أحدث الطلبات النشطة' : 'طلباتي النشطة'}</h2>
           <a class="btn btn--ghost btn--sm" href="#/orders">كل الطلبات</a>
         </div>
-        <div class="card__body">
-          ${active.orders.length
-            ? `<div class="orders">${active.orders.map(orderCard).join('')}</div>`
-            : emptyState('لا توجد طلبات نشطة', isAdmin ? 'كل الطلبات مكتملة حاليًا.' : 'ستظهر هنا الطلبات المسندة إليك.')}
-        </div>
+        <div class="card__body" id="dashActive">${activeList(active.orders)}</div>
       </div>`;
 
     bindTransferActions(el.view);
     bindAsk();
+
+    state.reload = async () => {
+      await refreshShared();
+      const { orders } = await api('/orders?scope=active&limit=8');
+      const stats = document.getElementById('dashStats'), list = document.getElementById('dashActive');
+      if (stats) stats.innerHTML = statTiles();
+      if (list) list.innerHTML = activeList(orders);
+    };
   }
 
   /* ---- وكيل موصول على الصفحة الرئيسية ---- */
@@ -569,20 +588,22 @@
 
       <div id="ordersList">${skeleton(4)}</div>`;
 
-    const load = async () => {
+    const load = async (quiet = false) => {
       const params = new URLSearchParams();
       if (f.scope) params.set('scope', f.scope);
       if (f.q) params.set('q', f.q);
       if (f.governorate) params.set('governorate', f.governorate);
       if (f.agent_id) params.set('agent_id', f.agent_id);
       const list = document.getElementById('ordersList');
+      if (!list) return;
       try {
         const { orders } = await api('/orders?' + params.toString());
         list.innerHTML = orders.length
           ? `<div class="orders">${orders.map(orderCard).join('')}</div>`
           : emptyState('لا توجد طلبات مطابقة', 'جرّب تغيير عوامل التصفية.');
       } catch (err) {
-        list.innerHTML = emptyState('تعذّر تحميل الطلبات', err.message);
+        /* تحديثٌ في الخلفيّة سقط: تبقى القائمة كما كانت لا رسالةُ خطأ مكانها */
+        if (!quiet) list.innerHTML = emptyState('تعذّر تحميل الطلبات', err.message);
       }
     };
 
@@ -604,6 +625,7 @@
       load();
     });
 
+    state.reload = async () => { await refreshShared(); await load(true); };
     await load();
   }
 
@@ -3169,9 +3191,128 @@
     }
   }
 
+  /* ------------------------ تنبيه الطلبات الجديدة ------------------------ */
+
+  /* المكتب يتّصل بالزبون ليؤكّد، وكلُّ دقيقةٍ قبل أن يرى الطلب دقيقةٌ ينتظرها
+     الزبون. وكان الطلب لا يظهر في القائمة حتى يتنقّل الموظّف بين الصفحات. */
+  const SOUND_KEY = 'mawsool-alert-sound';
+  const TITLE = document.title;
+  const pulse = { run: 0, after: null, fresh: [], clock: null, busy: false, audio: null, sound: true };
+  try { pulse.sound = localStorage.getItem(SOUND_KEY) !== 'off'; } catch { /* تصفّحٌ خاصّ */ }
+
+  function startPulse() {
+    stopPulse();
+    el.soundBtn.hidden = !has('orders.view_all');
+    if (el.soundBtn.hidden) return;
+    paintSound();
+    pulse.clock = new Worker('tick.js');
+    pulse.clock.onmessage = checkPulse;
+    checkPulse();
+  }
+
+  function stopPulse() {
+    pulse.run++;                          // ردٌّ في الطريق من جلسةٍ سابقة يُهمَل
+    if (pulse.clock) pulse.clock.terminate();
+    pulse.clock = null; pulse.after = null; pulse.busy = false;
+    clearAlert();
+    el.soundBtn.hidden = true;
+  }
+
+  async function checkPulse() {
+    if (pulse.busy || !state.me) return;
+    pulse.busy = true;
+    const run = pulse.run;
+    try {
+      const r = await api('/pulse' + (pulse.after === null ? '' : `?after=${pulse.after}`));
+      if (run !== pulse.run) return;
+      /* الخادم يردّ عشرين في المرّة: ما زاد بعد انقطاعٍ طويل يُؤخذ في التالية */
+      pulse.after = r.orders.length === 20 ? r.orders[19].id : r.latest;
+      if (r.orders.length) await announce(r.orders);
+    } catch { /* انقطاعٌ عابر: تُعاد في الدورة التالية من الرقم نفسه */ }
+    finally { if (run === pulse.run) pulse.busy = false; }
+  }
+
+  async function announce(orders) {
+    pulse.fresh.push(...orders);
+    paintAlert();
+    chime();
+    await (state.reload || refreshShared)();
+  }
+
+  function paintAlert() {
+    const n = pulse.fresh.length;
+    el.newBar.hidden = !n;
+    document.title = n ? `(${ar(n)}) ${TITLE}` : TITLE;
+    if (!n) return;
+    const last = pulse.fresh[n - 1];
+    el.newBarText.textContent = n === 1
+      ? `طلب جديد من الموقع ${last.code}: من ${last.pickup_area} إلى ${last.dropoff_area}`
+      : `وصل من الموقع ${AR.describe(n, 'order')}`;
+    el.newBarOpen.setAttribute('href', n === 1 ? `#/orders/${last.id}` : '#/orders');
+    el.newBarHint.hidden = !pulse.sound || pulse.audio?.state === 'running';
+  }
+
+  function clearAlert() { pulse.fresh = []; paintAlert(); }
+  function seen(orderId) {
+    pulse.fresh = pulse.fresh.filter((o) => String(o.id) !== String(orderId));
+    paintAlert();
+  }
+
+  /* المتصفّح لا يشغّل صوتًا قبل أن يلمس المستخدم الصفحة، فيُفتح عند أوّل
+     ضغطة — ومنها ضغطة «دخول». */
+  function unlockSound() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx || !pulse.sound) return;
+    if (!pulse.audio) pulse.audio = new Ctx();
+    if (pulse.audio.state === 'suspended') {
+      pulse.audio.resume().then(() => { el.newBarHint.hidden = true; }).catch(() => {});
+    }
+  }
+  document.addEventListener('pointerup', unlockSound, true);
+  document.addEventListener('keydown', unlockSound, true);
+
+  function chime() {
+    const a = pulse.audio;
+    if (!pulse.sound || !a || a.state !== 'running') return;
+    [880, 1320].forEach((hz, i) => {
+      const at = a.currentTime + i * 0.2;
+      const tone = a.createOscillator(), level = a.createGain();
+      tone.frequency.value = hz;
+      level.gain.setValueAtTime(0.0001, at);
+      level.gain.exponentialRampToValueAtTime(0.3, at + 0.03);
+      level.gain.exponentialRampToValueAtTime(0.0001, at + 0.4);
+      tone.connect(level).connect(a.destination);
+      tone.start(at);
+      tone.stop(at + 0.42);
+    });
+  }
+
+  function paintSound() {
+    const text = pulse.sound ? 'صوت تنبيه الطلبات يعمل' : 'صوت تنبيه الطلبات متوقّف';
+    el.soundBtn.setAttribute('aria-pressed', String(pulse.sound));
+    el.soundBtn.setAttribute('aria-label', text);
+    el.soundBtn.title = text;
+  }
+
+  el.soundBtn.addEventListener('click', () => {
+    pulse.sound = !pulse.sound;
+    try { localStorage.setItem(SOUND_KEY, pulse.sound ? 'on' : 'off'); } catch { /* لا يمنع التبديل */ }
+    paintSound();
+    paintAlert();
+    toast(el.soundBtn.title);
+    if (pulse.sound) { unlockSound(); setTimeout(chime, 100); }   // يسمع ما سيسمعه
+  });
+  /* ومن عاد إلى اللسان لا ينتظر الدورة التالية */
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && pulse.clock) checkPulse();
+  });
+  el.newBarOpen.addEventListener('click', clearAlert);
+  el.newBarClose.addEventListener('click', clearAlert);
+
   /* ------------------------------ الجلسة ------------------------------ */
 
   function showLogin() {
+    stopPulse();
     el.app.hidden = true;
     el.login.hidden = false;
     state.me = null;
@@ -3197,6 +3338,7 @@
       try { await refreshConsent(); renderGeoBar(); } catch { /* غير حرج */ }
     }
     await router();
+    startPulse();
   }
 
   async function logout(silent) {

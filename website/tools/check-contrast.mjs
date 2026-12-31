@@ -118,6 +118,8 @@ async function sample(page) {
     text('«ما جاوبني»', '.vo-nothelp', '.vo-msg--agent');
     text('رمز الطلب', '.vo-done__code', '.vo-done');
     text('نصّ التأكيد', '.vo-done p', '.vo-done');
+    text('حالة الطلب', '.vo-done__stage b', '.vo-done__stage');
+    text('شرحُ الحالة', '.vo-done__stage span', '.vo-done__stage');
     text('سطر التلميح', '.vo-composer__hint', '.vo-composer');
     text('زرّ المكالمة', '.vo-hero__call');
     edge('حدّ زرّ المكالمة', '.vo-hero__call', '.vo-main');

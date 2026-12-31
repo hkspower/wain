@@ -1,5 +1,6 @@
 /**
- * فحصُ المسارات: يسوق وكيل الطلب في متصفّحٍ حقيقيّ كما يسوقه الزبون.
+ * فحصُ المسارات: يسوق وكيل الطلب في متصفّحٍ حقيقيّ كما يسوقه الزبون — ومعه
+ * ما يصل الطرفين بعد الإرسال: حالةُ الطلب على الإيصال، وتنبيهُ لوحة المكتب.
  *
  * اختبارات الخادم لا ترى هذه الأعطاب: الخادم يردّ صحيحًا والزبون يرى غير
  * ذلك — رسالةٌ تسقط لأنّها كُتبت والسابقةُ تُقرأ، أو طلبٌ يُرسل بلا آخر
@@ -19,6 +20,7 @@
  * ويخرج بحالةٍ غير صفرية إن سقط فحصٌ واحد.
  */
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -76,6 +78,9 @@ async function startSite(api) {
   return { server, origin: `http://127.0.0.1:${await listen(server)}` };
 }
 
+/* مديرٌ للقاعدة المؤقّتة وحدها: كلمةُ مروره تُولَّد لكلّ تشغيلٍ ولا تُحفظ */
+const ADMIN = { username: 'flows-admin', password: randomBytes(12).toString('hex') };
+
 async function startAgent(port, origin, dir) {
   /* لا يرث ضبط الجهاز: بريدٌ أو خطّافٌ حقيقيّ في البيئة أو في `.env` كان
      سيُرسل من الفحص */
@@ -83,9 +88,14 @@ async function startAgent(port, origin, dir) {
   Object.assign(env, {
     PORT: String(port), HOST: '127.0.0.1', MAWSOOL_TRUST_PROXY: '1', MAWSOOL_SITE_ORIGINS: origin,
     MAWSOOL_ENV_FILE: join(dir, 'none.env'), MAWSOOL_DATA_DIR: dir, MAWSOOL_DB: join(dir, 'flows.db'),
+    MAWSOOL_ADMIN_USERNAME: ADMIN.username, MAWSOOL_ADMIN_PASSWORD: ADMIN.password,
   });
+  const cwd = join(ROOT, 'agent-system');
+  const setup = spawn(process.execPath, ['server/setup.js'], { cwd, env, stdio: 'ignore' });
+  const [code] = await once(setup, 'exit');
+  if (code !== 0) throw new Error('تعذّرت تهيئة اللوحة — أشغّلت «npm install» في agent-system؟');
   const child = spawn(process.execPath, ['server/index.js'],
-    { cwd: join(ROOT, 'agent-system'), env, stdio: ['ignore', 'ignore', 'pipe'] });
+    { cwd, env, stdio: ['ignore', 'ignore', 'pipe'] });
   let errors = '';
   child.stderr.on('data', (d) => { errors += d; });
   for (let i = 0; i < 100 && child.exitCode === null; i++) {
@@ -97,6 +107,39 @@ async function startAgent(port, origin, dir) {
   child.kill();
   throw new Error(`لم تقم اللوحة — أشغّلت «npm install» في agent-system؟\n${errors}`);
 }
+
+/* ------------------------------- المكتب ------------------------------- */
+
+let API = '';                 // تُضبط حين تقوم اللوحة
+const desk = { cookie: '', captain: 0 };
+
+/** نداءٌ على اللوحة المحلّية بحساب المدير — أو بلا حساب كما يناديها الموقع */
+async function office(method, path, body, anonymous = false) {
+  const res = await fetch(API + path, {
+    method,
+    headers: {
+      ...(body ? { 'content-type': 'application/json' } : {}),
+      ...(anonymous ? { 'x-forwarded-for': '10.0.1.1' } : { cookie: desk.cookie }),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${data.error || ''}`);
+  if (path === '/api/auth/login') desk.cookie = res.headers.getSetCookie()[0].split(';')[0];
+  return data;
+}
+
+async function openOffice() {
+  await office('POST', '/api/auth/login', ADMIN);
+  const made = await office('POST', '/api/agents',
+    { name: 'كابتن الفحص', username: 'flows-captain', password: ADMIN.password, approval: 'approved' });
+  desk.captain = made.agent.id;
+}
+
+const orderByCode = async (code) =>
+  (await office('GET', '/api/orders?limit=100')).orders.find((o) => o.code === code);
+const webOrder = async (dropoff) => (await office('POST', '/api/public/order',
+  { customer_name: 'نورة', customer_phone: '99000000', pickup_area: 'حولي', dropoff_area: dropoff }, true)).order;
 
 /* ------------------------------- المسارات ------------------------------- */
 
@@ -349,9 +392,163 @@ flow('receipt', { setup: (p, ctx) => ctx.grantPermissions(['clipboard-read', 'cl
   await t.page.click('#voCopy'); await sleep(200);
   t.ok('ومن مُنع نسخُه حُدّد له', await t.page.evaluate(() => getSelection().toString()) === code
     && (await t.page.innerText('#voCopy')).includes('التحديد'));
-  await Promise.all([t.page.waitForNavigation(), t.page.click('#voAgain')]);
-  await t.ask.waitFor();
-  t.ok('وطلبٌ آخر يبدأ من أوّله', await count(t, '.vo-choice') === 2);
+});
+
+/* ---- بعد الإرسال ---- */
+
+/** يعدّ أسئلةَ الصفحة عن حالة الطلب */
+const statusAsks = (t) => {
+  const seen = { n: 0 };
+  t.page.on('request', (r) => { if (r.url().endsWith('/order/status')) seen.n++; });
+  return seen;
+};
+const stageShows = (t, text) =>
+  t.page.waitForFunction((x) => document.querySelector('#voStage b')?.innerText === x, text);
+
+flow('receipt-status', { clock: true }, async (t) => {
+  const asked = statusAsks(t);
+  await full(t); await send(t);
+  const line = () => t.page.innerText('#voStage b');
+  t.ok('يبدأ بانتظار التأكيد', await line() === 'بانتظار تأكيد المكتب', await line());
+  const { id } = await orderByCode(await t.page.innerText('#voCode'));
+  const move = (status) => office('PATCH', `/api/orders/${id}/status`, { status });
+
+  await office('POST', `/api/orders/${id}/assign`, { agent_id: desk.captain });
+  await t.page.clock.fastForward(15_000); await stageShows(t, 'عُيّن كابتن لطلبك');
+  t.ok('و«سيتّصل بك» باقية', await t.page.locator('#voCall').isVisible());
+
+  /* صفحةٌ مخفيّة لا تسأل، وحين يعود تسأل فورًا */
+  await t.page.evaluate(() => {
+    window.__away = true;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.__away });
+  });
+  await move('on_the_way');
+  const before = asked.n;
+  await t.page.clock.fastForward(60_000); await sleep(300);
+  t.ok('لا تسأل وهي مخفيّة', asked.n === before, asked.n - before);
+  await t.page.evaluate(() => { window.__away = false; document.dispatchEvent(new Event('visibilitychange')); });
+  await stageShows(t, 'طلبك مع الكابتن في الطريق');
+  t.ok('و«سيتّصل بك» تذهب وقد تحرّك الكابتن', await t.page.locator('#voCall').isHidden());
+
+  /* انقطاعٌ لا يمسح ما عُرف ولا يوقف السؤال */
+  await t.page.route('**/order/status', (r) => r.abort());
+  await t.page.clock.fastForward(15_000); await sleep(300);
+  t.ok('الانقطاع يُبقي آخر حالة', await line() === 'طلبك مع الكابتن في الطريق', await line());
+  await t.page.unroute('**/order/status');
+
+  await move('delivered');
+  await t.page.clock.fastForward(15_000); await stageShows(t, 'سُلّم طلبك');
+  t.ok('وسطرُ «تتحدّث وحدها» يذهب', await t.page.locator('#voStage span').isHidden());
+  const after = asked.n;
+  await t.page.clock.fastForward(120_000); await sleep(300);
+  t.ok('ولا سؤال بعد التسليم', asked.n === after, asked.n - after);
+});
+
+flow('receipt-old-panel', { clock: true, setup: (p) => p.route('**/api/public/order', async (r) => {
+  const res = await r.fetch();
+  const body = await res.json();
+  delete body.order.track;
+  await r.fulfill({ response: res, json: body });
+}) }, async (t) => {
+  const asked = statusAsks(t);
+  await full(t); await send(t);
+  await t.page.clock.fastForward(60_000); await sleep(300);
+  t.ok('بلا رمزٍ: الإيصال كما كان ولا سؤال', await count(t, '#voStage') === 0 && asked.n === 0, asked.n);
+});
+
+flow('new-order-in-place', { clock: true }, async (t) => {
+  const asked = statusAsks(t);
+  await full(t);
+  await t.say('اتصل قبل ما توصل'); await t.idle();
+  await send(t);
+  await t.page.evaluate(() => { window.__same = true; });
+  await t.page.click('#voAgain'); await t.ask.waitFor();
+  const now = await t.page.evaluate(() => ({
+    same: window.__same === true,
+    shown: ['voHero', 'voChat', 'voCard', 'voDone', 'voComposer'].filter((id) => !document.getElementById(id).hidden),
+    bubbles: document.querySelectorAll('.vo-msg').length,
+    input: document.getElementById('voInput').value + document.getElementById('voInput').placeholder,
+  }));
+  t.ok('بلا إعادة تحميل', now.same);
+  t.ok('وتعود كما فُتحت', now.shown.join() === 'voHero,voChat,voComposer' && now.bubbles === 1 && !now.input, JSON.stringify(now));
+  t.ok('وزرّا الخدمة', await count(t, '.vo-choice') === 2);
+  const before = asked.n;
+  await t.page.clock.fastForward(120_000); await sleep(300);
+  t.ok('ولا يُسأل عن الطلب السابق', asked.n === before, asked.n - before);
+
+  await full(t, 'أيّ وقت');
+  t.ok('لا ملاحظةَ باقية من السابق', (await quotes(t)).length === 0, (await quotes(t)).join());
+  t.ok('وزرّ الإرسال باسمه', (await t.page.innerText('#voSubmit')).trim() === 'أرسل الطلب إلى موصول', await t.page.innerText('#voSubmit'));
+  await send(t);
+  const second = t.sent[1]?.transcript || [];
+  t.ok('والثاني لا يحمل حديث الأوّل', t.sent.length === 2 && !second.includes('اتصل قبل ما توصل')
+    && second.filter((x) => x.startsWith('نوع الخدمة')).length === 1, second.join(' / '));
+});
+
+flow('new-order-keyboard', { w: 1280, h: 860, touch: false }, async (t) => {
+  await full(t); await send(t);
+  await t.page.focus('#voAgain'); await t.page.keyboard.press('Enter'); await t.ask.waitFor();
+  t.ok('التركيز على أوّل خدمة', await t.page.evaluate(() => document.activeElement.classList.contains('vo-choice')));
+});
+
+/* ---- لوحة المكتب ---- */
+
+flow('office-alert', { panel: true, alone: true, w: 1280, h: 860, touch: false, setup: (p) => p.addInitScript(() => {
+  /* يُعدّ ما يُطلق من نغمات: لا سمّاعة في الفحص */
+  window.__tones = 0;
+  const make = AudioContext.prototype.createOscillator;
+  AudioContext.prototype.createOscillator = function () { window.__tones++; return make.call(this); };
+}) }, async (t) => {
+  const { page } = t;
+  const signIn = async (username) => {
+    await page.fill('#loginForm [name=username]', username);
+    await page.fill('#loginForm [name=password]', ADMIN.password);
+    await page.press('#loginForm [name=password]', 'Enter');
+    await page.waitForSelector('#whoName:visible');
+  };
+  const tones = () => page.evaluate(() => window.__tones);
+  const barSays = (x) => page.waitForFunction((y) => !document.getElementById('newBar').hidden
+    && document.getElementById('newBarText').innerText.includes(y), x, { timeout: 20_000 });
+  const listed = (code) => page.waitForFunction((c) => document.getElementById('view').innerText.includes(c), code);
+  /* العودة إلى اللسان تسأل فورًا، فلا ينتظر الفحصُ الدورة */
+  const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+  const first = page.waitForResponse((r) => r.url().includes('/api/pulse'));
+  await signIn(ADMIN.username); await first;
+  await page.fill('#askText', 'سؤالٌ لم يُرسل');
+  t.ok('لا تنبيه بما كان قبل الدخول', await page.locator('#newBar').isHidden() && await tones() === 0);
+
+  /* الأولى تصل بدورة العامل وحدها */
+  const one = await webOrder('الجابرية');
+  await barSays(one.code); await listed(one.code);
+  t.ok('الشريط يذكر المكانين', (await page.innerText('#newBarText')).includes('من حولي إلى الجابرية'), await page.innerText('#newBarText'));
+  t.ok('ونغمتان', await tones() === 2, await tones());
+  t.ok('والعنوان يعدّه', (await page.title()).startsWith('(١)'), await page.title());
+  t.ok('وما كُتب في المربّع باقٍ', await page.inputValue('#askText') === 'سؤالٌ لم يُرسل');
+  await page.click('#newBarClose');
+  t.ok('«تمّ» تُغلقه', await page.locator('#newBar').isHidden() && !(await page.title()).startsWith('('));
+
+  const two = await webOrder('السالمية'); await comeBack(); await barSays(two.code);
+  await page.click('#newBarOpen');
+  await page.waitForFunction(() => location.hash.startsWith('#/orders/'));
+  await listed(two.code);
+  t.ok('«عرض» تفتح الطلب وتُغلق الشريط', await page.locator('#newBar').isHidden());
+
+  await page.goto(`${API}/#/orders`); await page.waitForSelector('#ordersList .order');
+  await page.click('#soundBtn');                        // يوقف الصوت
+  const quiet = await tones();
+  const three = await webOrder('بيان'); await comeBack(); await barSays(three.code); await listed(three.code);
+  t.ok('قائمةُ الطلبات تتحدّث مكانها', true);
+  t.ok('ومن أوقف الصوت لا يُسمَع', await tones() === quiet, (await tones()) - quiet);
+  t.ok('ويُحفظ اختياره', await page.evaluate(() => localStorage.getItem('mawsool-alert-sound')) === 'off');
+
+  /* الكابتن لا يرى طلبات غيره: لا زرَّ ولا سؤال */
+  await page.click('#logoutBtn'); await page.waitForSelector('#loginForm:visible');
+  t.ok('الخروج يُغلق الشريط', await page.locator('#newBar').isHidden());
+  let asks = 0;
+  page.on('request', (r) => { if (r.url().includes('/api/pulse')) asks++; });
+  await signIn('flows-captain'); await comeBack(); await sleep(500);
+  t.ok('لا تنبيه للكابتن', asks === 0 && await page.locator('#soundBtn').isHidden(), asks);
 });
 
 /* ---- انقطاع الشبكة والإعادة ---- */
@@ -526,7 +723,7 @@ for (const [w, touch] of [[320, true], [360, true], [390, true], [1280, false]])
 let passes = 0, fails = 0;
 
 async function run(browser, url, { name, opts, fn }, n) {
-  const { w = 390, h = 844, touch = true, setup } = opts;
+  const { w = 390, h = 844, touch = true, setup, clock, panel } = opts;
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale: 'ar', hasTouch: touch, isMobile: touch });
   const results = [];
   const ok = (label, cond, extra = '') => results.push({ label, cond: !!cond, extra: String(extra).slice(0, 300) });
@@ -534,7 +731,10 @@ async function run(browser, url, { name, opts, fn }, n) {
   try {
     /* ساعةٌ ثابتة (العاشرة صباحًا في الكويت): «اليوم» يختفي من أزرار الوقت
        بعد الحادية عشرة ليلًا، فكان الفحص يسقط بحسب ساعة تشغيله */
-    await ctx.clock.setFixedTime(new Date('2026-01-15T07:00:00Z'));
+    const at = new Date('2026-01-15T07:00:00Z');
+    /* ولوحة المكتب بساعتها: جلستُها تنتهي بتاريخٍ يحكم عليه الخادم */
+    if (clock) await ctx.clock.install({ time: at });
+    else if (!panel) await ctx.clock.setFixedTime(at);
     /* لا يخرج طلبٌ إلى غير اللوحة المحلّية: لو انكسر `?api=` يومًا لأرسل الفحصُ
        طلباتٍ وهميّة إلى اللوحة المنشورة. ولكلّ مسارٍ عنوانه، وإلّا بلغت
        المساراتُ حدَّ الطلبات معًا */
@@ -572,7 +772,7 @@ async function run(browser, url, { name, opts, fn }, n) {
       ready: () => page.waitForSelector('#voSubmit:not([hidden])'),
     };
     if (setup) await setup(page, ctx);
-    await page.goto(url, { waitUntil: 'load' });
+    await page.goto(panel ? API : url, { waitUntil: 'load' });
     await fn(t);
     ok('لا خطأ في الصفحة', errors.length === 0, errors.join('|'));
     const blocked = await page.evaluate(() => window.__csp);
@@ -603,15 +803,23 @@ try {
   const api = `http://127.0.0.1:${port}`;
   site = await startSite(api);
   agent = await startAgent(port, site.origin, dir);
+  API = api;
+  await openOffice();
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
   const url = `${site.origin}/index.html?api=${api}`;
+  const together = chosen.filter((f) => !f.opts.alone);
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(6, availableParallelism()) }, async () => {
-    while (next < chosen.length) {
+    while (next < together.length) {
       const i = next++;
-      await run(browser, url, chosen[i], i + 1);
+      await run(browser, url, together[i], i + 1);
     }
   }));
+  /* ومن يعدّ الطلبات الجديدة يُشغَّل وحده: المسارات الأخرى ترسل طلباتٍ
+     إلى القاعدة نفسها، فيعدّها معه */
+  for (const [i, f] of chosen.filter((x) => x.opts.alone).entries()) {
+    await run(browser, url, f, together.length + i + 1);
+  }
 } finally {
   await browser?.close();
   if (agent && agent.exitCode === null) { agent.kill(); await once(agent, 'exit'); }

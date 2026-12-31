@@ -359,6 +359,11 @@ addOrderColumn('pickup_lng', 'REAL');
    حفظُ النصّ كما هو ليقرأه الموظّف قبل أن يتّصل. */
 addOrderColumn('transcript', "TEXT NOT NULL DEFAULT ''");
 
+/* بصمةُ رمز المتابعة الذي يُعطى لصاحب الطلب من الموقع مرّةً واحدة. تُحفظ
+   البصمة لا الرمز: صفُّ الطلب يُقرأ في اللوحة كاملًا، ومن قرأه لا يحتاج رمزًا.
+   والفارغة تعني طلبًا لا يُتابَع من الموقع. */
+addOrderColumn('track_hash', "TEXT NOT NULL DEFAULT ''");
+
 /** الوقت الحالي بصيغة ISO — كل الطوابع الزمنية مخزّنة بتوقيت UTC */
 const now = () => new Date().toISOString();
 

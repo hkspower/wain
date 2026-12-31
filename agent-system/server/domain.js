@@ -19,6 +19,14 @@ const STATUSES = {
   cancelled:  'مُلغى',
 };
 
+/* ما يراه الزبون من حالة طلبه: أقلُّ ممّا تراه اللوحة. قبولُ الكابتن واستلامُه
+   حركةٌ داخليّة، وما يعنيه: هل عُيّن له أحد، وهل خرجت شحنته، وكيف انتهت. */
+const CUSTOMER_STAGE = {
+  new: 'received', assigned: 'captain', accepted: 'captain',
+  picked_up: 'onway', on_the_way: 'onway',
+  delivered: 'delivered', failed: 'failed', returned: 'returned', cancelled: 'cancelled',
+};
+
 const VEHICLES = { sedan: 'سيارة سيدان', van: 'فان توصيل', reefer: 'سيارة مبرّدة', bike: 'دراجة' };
 const PRIORITIES = { normal: 'عادي', urgent: 'عاجل' };
 const AVAILABILITY = { available: 'متاح', busy: 'مشغول', offline: 'غير متصل' };
@@ -451,7 +459,7 @@ function cancelTransfer(transferId, actor, note = '') {
 }
 
 module.exports = {
-  STATUSES, VEHICLES, PRIORITIES, AVAILABILITY, ROLES, GOVERNORATES,
+  STATUSES, CUSTOMER_STAGE, VEHICLES, PRIORITIES, AVAILABILITY, ROLES, GOVERNORATES,
   APPROVAL, WORKING_APPROVALS, APPROVAL_BLOCK_REASON, PROBATION_MAX_ORDERS,
   ACTIVE_STATUSES, FINAL_STATUSES, AGENT_TRANSITIONS,
   allowedNextStatuses, getOrder, pendingTransferFor,

@@ -1,5 +1,6 @@
 'use strict';
 /** واجهة برمجة التطبيق — كل المسارات تحت /api */
+const crypto = require('node:crypto');
 const { db, now, nextOrderCode, logEvent, logAgentEvent } = require('./db');
 const auth = require('./auth');
 const D = require('./domain');
@@ -753,6 +754,10 @@ on('POST', '/api/public/order', async (ctx) => {
   const pick = readSide('pickup', 'الاستلام');
   const drop = readSide('dropoff', 'التسليم');
 
+  /* رموز الطلبات متسلسلة، فلا يصلح الرمز وحده مفتاحًا للمتابعة: من عرف رمزه
+     عرف رموز غيره. فيُعطى صاحبُ الطلب رمزًا عشوائيًّا معه. */
+  const track = crypto.randomBytes(16).toString('base64url');
+
   // الرسوم يضعها المكتب بعد التأكيد الهاتفي؛ لقطة العمولة تُؤخذ ساعتها
   const commission = S.commissionFor(0);
   const order = {
@@ -764,6 +769,7 @@ on('POST', '/api/public/order', async (ctx) => {
     pickup_area: pick.area, pickup_block: pick.block,
     dropoff_governorate: drop.gov, dropoff_area: drop.area, dropoff_block: drop.block,
     pickup_lat: null, pickup_lng: null,
+    track_hash: trackHash(track),
   };
   const info = db.prepare(
     `INSERT INTO orders
@@ -771,12 +777,12 @@ on('POST', '/api/public/order', async (ctx) => {
        vehicle, cod_amount, delivery_fee, priority, notes, status, agent_id, created_by,
        commission_type, commission_rate, commission_amount, agent_earning,
        pickup_area, pickup_block, dropoff_governorate, dropoff_area, dropoff_block,
-       pickup_lat, pickup_lng, source, transcript, created_at, updated_at)
+       pickup_lat, pickup_lng, source, transcript, track_hash, created_at, updated_at)
      VALUES (@code, @customer_name, @customer_phone, @pickup_address, @dropoff_address, @governorate,
        @vehicle, @cod_amount, @delivery_fee, @priority, @notes, 'new', NULL, NULL,
        @commission_type, @commission_rate, @commission_amount, @agent_earning,
        @pickup_area, @pickup_block, @dropoff_governorate, @dropoff_area, @dropoff_block,
-       @pickup_lat, @pickup_lng, 'public_ai', @transcript, @ts, @ts)`
+       @pickup_lat, @pickup_lng, 'public_ai', @transcript, @track_hash, @ts, @ts)`
   ).run({ ...order, ...commission, ts: now() });
   const orderId = Number(info.lastInsertRowid);
 
@@ -805,8 +811,26 @@ on('POST', '/api/public/order', async (ctx) => {
       pickup_address: order.pickup_address,
       dropoff_address: order.dropoff_address,
       priority: order.priority,
+      track,
     },
   };
+}, { auth: false });
+
+const trackHash = (token) => crypto.createHash('sha256').update(token).digest('hex');
+
+/* **أين وصل طلبي؟** تسأله صفحة الموقع وهي مفتوحةٌ على الإيصال، فيتغيّر سطر
+   الحالة وحده. يردّ المرحلة لا غير: لا اسم كابتن ولا رقمه ولا رسوم. و`POST`
+   لا `GET` كي لا يُكتب رمز المتابعة في سجلّات الوسيط.
+   والحدّ واسع: شبكات الجوال تجمع زبائن كثيرين على عنوانٍ واحد، والرمز أطول
+   من أن يُخمَّن. */
+on('POST', '/api/public/order/status', async (ctx) => {
+  pubGuard(ctx.ip, 'status', 300, 10 * 60_000);
+  const code = str(ctx.body.code, 'رمز الطلب', { max: 20 });
+  const track = str(ctx.body.track, 'رمز المتابعة', { max: 64 });
+  const row = db.prepare('SELECT status FROM orders WHERE code = ? AND track_hash = ?')
+    .get(code, trackHash(track));
+  if (!row) throw notFound('الطلب غير موجود');
+  return { stage: D.CUSTOMER_STAGE[row.status] };
 }, { auth: false });
 
 /*
@@ -949,6 +973,23 @@ on('PATCH', '/api/me/availability', async (ctx) => {
 });
 
 /* ---- الطلبات ---- */
+
+/* **ما جدّ من طلبات الموقع.** تسأله لوحة المكتب كلّ بضع ثوانٍ فتنبّه بصوتٍ
+   وشريط. `after` آخرُ رقمٍ رأته؛ وبغيره يُردّ الرقم الحاليّ وحده، فلا تُنبَّه
+   بما كان قبل أن تُفتح. */
+on('GET', '/api/pulse', async (ctx) => {
+  need(ctx, 'orders.view_all', 'تنبيه الطلبات الجديدة');
+  const latest = db.prepare('SELECT COALESCE(MAX(id), 0) AS n FROM orders').get().n;
+  const after = Number(ctx.query.after);
+  if (!Object.hasOwn(ctx.query, 'after') || !Number.isInteger(after) || after < 0) {
+    return { latest, orders: [] };
+  }
+  const orders = db.prepare(
+    `SELECT id, code, pickup_area, dropoff_area FROM orders
+      WHERE id > ? AND source = 'public_ai' ORDER BY id LIMIT 20`
+  ).all(after);
+  return { latest, orders };
+});
 
 on('GET', '/api/orders', async (ctx) => {
   const where = [];
