@@ -176,7 +176,7 @@ const NOT_THESE = [
   ["show me your best price items", "recommend", ""],
   ["ابي جيرسي مثل هؤلاء اللاعبين", "search", ""],
   ["something for my workout", "search", ""],
-  ["ابي شي للتمرين", "search", ""],
+  ["ابي شي للتمرين", "recommend", ""],   // 2026-12-31: the live Kuwaiti saying (2026-12-22) reads it as "what do you recommend for the gym"; still its own subject
   ["heavy duty gym bag", "search", ""],
   ["do you have Kuwaiti flag t-shirts", "search", ""],
   ["ابي الارخص، وش ارخصها عندكم؟", "search", ""],

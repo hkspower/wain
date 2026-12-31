@@ -24,7 +24,7 @@ export const BANK = [
   ["عايز بوما عندكو؟", "ar", "search", "brand_other"],
   ["عندكم براند under armour ولا بس ماركات محليه؟", "ar", "search", "brand_other"],
   ["عندكم فانكويش", "ar", "search", ""],
-  ["عندكم جيم شارك", "ar", "search", ""],
+  ["عندكم جيم شارك", "ar", "search", "brand_other"],   // 2026-12-31: the live router marks a brand listed before (2026-12-28)
   ["do you sell vanquish", "en", "search", ""],
   ["شنو خامة التيشيرت", "ar", "info", "fabric"],
   ["is the vanquish tee 100% cotton", "en", "info", "fabric"],
@@ -48,7 +48,7 @@ export const BANK = [
   ["اللون بالصوره نفس الحقيقه؟", "ar", "info", "colour_photo"],
   ["شنو يناسب الجري", "ar", "info", "sport_use"],
   ["what do you recommend for running", "en", "info", "sport_use"],
-  ["ابي ملابس حق الجيم", "ar", "search", ""],
+  ["ابي ملابس حق الجيم", "ar", "recommend", ""],   // 2026-12-31: the live Kuwaiti saying reads it as "what do you recommend for the gym"; same answer
   ["عندكم ملابس بادل", "ar", "info", "sport_use"],
   ["do you have padel clothes", "en", "info", "sport_use"],
   ["عندكم مايوهات سباحه", "ar", "search", ""],
@@ -726,7 +726,7 @@ export const BANK = [
   ["salam, 3ndkm apple pay?", "en", "payment", "pay_wallet"],
   ["hala, ana nseet el password mal el 7sab", "ar", "info", "account_password"],
   ["ممكن refund اذا ال size مو مضبوط؟", "ar", "returns", ""],
-  ["tawseel majani?", "ar", "delivery", ""],
+  ["tawseel majani?", "ar", "delivery", "ship_free"],   // 2026-12-31: the live Arabizi table reads «مجاني»: answered with the free-delivery sentence
   ["3ndkm m8asat kbar 3XL?", "ar", "sizes", "size_range"],
   ["el mandoob y3ty 5rda?", "ar", "payment", "cod_change"],
   ["do you deliver the France jersey to Salmiya?", "en", "delivery", "ship_area"],
@@ -739,7 +739,7 @@ export const BANK = [
   ["the driver did not pick up from me the return parcel", "en", "contact", "no_reply"],
   ["the jersey has the wrong number printed on the back", "en", "contact", "complaint"],
   ["you sent my parcel to the wrong address!", "en", "contact", "complaint"],
-  ["my order is so late and nobody helps, I want to complain", "en", "order_status", ""],
+  ["my order is so late and nobody helps, I want to complain", "en", "contact", "complaint"],   // 2026-12-31: the live engine answers the complaint (apology + WhatsApp)
   ["my payment is not showing in my orders", "en", "contact", "money"],
   ["I transferred the amount but the order is not showing", "en", "contact", "money"],
   ["the refund is not showing in my bank account", "en", "contact", "money"],
@@ -802,7 +802,7 @@ export const BANK = [
   ["ابي ستايل مودرن موردن للجيم", "ar", "search", ""],
   ["when I enter the discount code nothing happens", "en", "contact", "coupon_problem"],
   ["something for my workout", "en", "search", ""],
-  ["ابي شي للتمرين", "ar", "search", ""],
+  ["ابي شي للتمرين", "ar", "recommend", ""],   // 2026-12-31: as «ابي ملابس حق الجيم»
   ["heavy duty gym bag", "en", "search", ""],
   ["send me a copy of my order details", "en", "order_status", ""],
   ["washed grey hoodie", "en", "search", ""],
@@ -985,8 +985,8 @@ export const BANK = [
   ["مساج الخير","ar","greeting",""],
   ["قواكم الله","ar","greeting",""],
   ["halla wallah","ar","greeting",""],
-  ["shakhbarkom","ar","greeting",""],
-  ["shlonk","ar","greeting",""],
+  ["shakhbarkom","ar","greeting","how_are_you"],   // 2026-12-31: the live Arabizi table reads it; answered «بخير الحمد لله»
+  ["shlonk","ar","greeting","how_are_you"],   // 2026-12-31: as above
   ["ya36eek el 3afya","ar","thanks",""],
   ["ابي فنيله حق التمرين","ar","search",""],
   ["شنو اليديد عندكم","ar","recommend","new_arrivals"],

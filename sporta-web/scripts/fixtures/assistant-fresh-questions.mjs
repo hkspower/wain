@@ -198,7 +198,9 @@ export const FRESH = [
   ["trick", ["how much is a ticket to the Denver Nuggets game"], null, "no tickets; the Nuggets cap is what it has", [["H","R","search","en",1]]],
   ["trick", ["عندكم اوتلت؟"], null, "outlet/sale: nothing on sale now (not a jacket search)", [["S","R","search","ar",1]]],
   ["trick", ["جم سعر التانك؟"], null, "how much: Vanquish Tank navy 9 KWD (جم = كم)", [["R","R","search","ar",1]]],
-  ["trick", ["ابي ملابس حق الجم"], null, "gym clothes shown (جم = gym here)", [["H","R","search","ar",1]]],
+  // 2026-12-31: intent was "search". The live Kuwaiti saying (2026-12-22) reads «ابي ملابس حق الجيم» as "what do you recommend for
+  // the gym"; the answer and its pieces are the same.
+  ["trick", ["ابي ملابس حق الجم"], null, "gym clothes shown (جم = gym here)", [["H","R","recommend","ar",1]]],
   ["trick", ["ما عجبني ردك"], null, "apologises for the answer and offers help/person; NOT the returns policy", [["S","R","info","ar",0]]],
   ["trick", ["الجاكيت ما عجبني ابي ارجعه"], null, "returns: 2 days, Returns page", [["R","R","returns","ar",0]]],
   ["trick", ["3ndkm jazmat nike?"], "ar", "no shoes, Nike not carried; Arabic answer", [["R","R","search","ar",0]]],
