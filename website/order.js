@@ -415,7 +415,7 @@
     });
   }
 
-  const WA_LINK = '<a href="https://wa.me/96590000000" target="_blank" rel="noopener">واتساب</a>';
+  const WA_LINK = '<a href="https://wa.me/96550599904" target="_blank" rel="noopener">واتساب</a>';
 
   /**
    * جواب من معرفة موصول. ما وُسم بالإحالة يُذيَّل بطريق الإنسان.
