@@ -318,7 +318,7 @@ export default function SearchMap({
           {/* Only on the app's own list: a shortlist (/pick) is not on that map.
               And only where that map is more than this one. */}
           {f && tall && liveMapEnabled && (
-            <Link href={address.map} className="flex min-h-tap items-center text-xs font-semibold link">
+            <Link href={address.map} className="flex min-h-tap items-center rounded-full border border-line-control bg-white px-3 py-1 text-xs font-semibold text-ink-700 transition hover:border-ink-900 hover:text-ink-900">
               كبّر الخريطة
             </Link>
           )}

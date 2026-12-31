@@ -43,23 +43,19 @@ export default function NowRail({ cards, onAsk }: { cards: readonly NowCard[]; o
           const [, m, d] = (c.from ?? "").split("-");
           return (
             <li key={c.id} className="flex w-60 shrink-0 snap-start">
+              {/* The date is a pill above the title, not a square beside it (31 December,
+                  on the review sheet): the sub-line takes the card's full text width,
+                  and the square's 52px was the tallest thing on the card. */}
               <button
                 type="button"
                 onClick={() => onAsk(c.id)}
-                className="flex w-full items-center gap-3 rounded-3xl border border-line-control bg-white p-3 text-start shadow-xs transition hover:border-ink-900"
+                className="flex w-full flex-col items-start gap-1.5 rounded-3xl border border-line-control bg-white p-3 text-start shadow-xs transition hover:border-ink-900"
               >
-                <span className="grid size-13 shrink-0 place-content-center rounded-2xl bg-sun-300 text-center leading-none text-ink-900">
-                  {started ? (
-                    <span className="text-sm font-bold">الحين</span>
-                  ) : (
-                    <>
-                      <span className="font-display text-xl font-bold">{toArabicDigits(Number(d))}</span>
-                      <span className="mt-0.5 text-2xs font-semibold">{MONTHS[Number(m) - 1]}</span>
-                    </>
-                  )}
+                <span className="inline-flex h-6 items-center rounded-full bg-sun-300 px-2.5 text-xs font-bold leading-none text-ink-900">
+                  {started ? "الحين" : `${toArabicDigits(Number(d))} ${MONTHS[Number(m) - 1]}`}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 font-semibold leading-snug text-ink-900">{c.title}</span>
+                <span className="block w-full min-w-0">
+                  <span className="line-clamp-2 block font-semibold leading-snug text-ink-900">{c.title}</span>
                   <span className="mt-0.5 block truncate text-xs text-ink-600">{c.where}</span>
                 </span>
               </button>

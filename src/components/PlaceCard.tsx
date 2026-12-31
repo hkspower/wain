@@ -195,7 +195,7 @@ export default function PlaceCard({
           {/* On the narrowest phones a distance needs this arrow's room, and
               the pin's, or the area beside it is cut: Rubik is wider than the
               font before it, and «مدينة الكويت» lost its end on 12 cards at 360. */}
-          <IconGo className={`ms-auto size-3.5 shrink-0 text-sand-400 transition duration-300 group-hover:-translate-x-1 group-hover:text-ink-900 ${awayKm === undefined ? "" : "max-[360px]:hidden"}`} />
+          <IconGo className={`ms-auto size-3.5 shrink-0 text-ink-400 transition duration-300 group-hover:-translate-x-1 group-hover:text-ink-900 ${awayKm === undefined ? "" : "max-[360px]:hidden"} ${shareable ? "me-10" : ""}`} />
         </div>
       </div>
     </Link>
@@ -205,18 +205,23 @@ export default function PlaceCard({
   return (
     <div className="relative h-full">
       {card}
-      {/* On the band's end corner: the rating chip holds the start corner and
-          a landmark's «صورة توضيحية» tag the bottom. `size-8` with the tap
-          token so a finger gets 40px and a mouse 32 — the icon would touch a
-          24px button's own edge. `#share` is the panel's anchor on the place
-          page, which scrolls itself into view once drawn. */}
+      {/* On the card's bottom line, beside the arrow, not on the picture (31
+          December, on the review sheet): the picture stays clean. A finger gets
+          40px, so the link is a 40px box whose visible circle is 32px and sits
+          on the arrow's centre. The box reaches 3px below the card and up into
+          the card's padding and the gap above the line, where no words are —
+          the arrow moves 40px inward (`me-10`) to clear it. `#share` is
+          the panel's anchor on the place page, which scrolls itself into view
+          once drawn. */}
       <Link
         href={`/places/${place.slug}/#share`}
         data-share=""
         aria-label={`رسّل ${place.nameAr} للربع`}
-        className="absolute end-1.5 top-1.5 z-10 grid size-8 min-h-tap min-w-tap place-items-center rounded-full bg-white text-ink-900 shadow-sm transition hover:bg-ink-900 hover:text-white"
+        className="group absolute end-2 -bottom-[3px] z-10 grid size-10 place-items-center"
       >
-        <IconSend className="size-4" />
+        <span className="grid size-8 place-items-center rounded-full border border-line-control bg-white text-ink-900 shadow-sm transition group-hover:border-ink-900 group-hover:bg-ink-900 group-hover:text-white">
+          <IconSend className="size-4" />
+        </span>
       </Link>
     </div>
   );

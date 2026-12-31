@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CallKeys from "@/components/CallKeys";
 import ShouqCallButton from "@/components/ShouqCallButton";
-import { IconChat, IconSearch } from "@/components/icons";
+import { IconChat } from "@/components/icons";
 import { IconKeypad, IconRecent, IconRepeat } from "@/components/icons-rare";
 import { askShouq } from "@/lib/call-keys";
 import { callWhen, clearCalls, onCalls, readCalls, type LoggedCall } from "@/lib/call-log";
@@ -126,7 +126,7 @@ export default function ShouqCenter({ onCall }: { onCall?: "search" }) {
                   </>
                 ) : (
                   <>
-                    <IconSearch className="size-3.5" />
+                    <IconChat className="size-3.5" />
                     ترد عليك من دليل وين
                   </>
                 )}
