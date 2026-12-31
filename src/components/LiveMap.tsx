@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import L, { type Map as LeafletMap } from "leaflet";
+import L, { type LatLngBoundsExpression, type Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { MapFrame } from "@/lib/map-frame";
 import { IconMinus, IconPlus } from "@/components/icons";
@@ -239,18 +239,33 @@ export default function LiveMap({
         paddingBottomRight: [edge + right, foot * k] as [number, number],
       };
     };
+    /* A map that is the whole screen has its buttons over its lower corner, 44px
+       wide and 12px in, and a place under them can be neither seen nor tapped:
+       on a 375×667 phone the zoom buttons hid half of a pin, on a 360×640 one two
+       of them sat on it. So the fit keeps that much clear on the right, but never
+       at the cost of a zoom step — at 320 wide the whole town would come out half
+       the size, and most of its pins would turn into dots. Beside the cards the
+       buttons are on the left, and no measured screen had a place under them. */
+    const TOOLS_CLEAR = 44;
+    const fit = (bounds: LatLngBoundsExpression, edge?: number, closest = Infinity) => {
+      const plain = covered(edge);
+      if (!whole || callsRef.current.cover?.right) return plain;
+      const [x, y] = plain.paddingBottomRight;
+      const clear = { ...plain, paddingBottomRight: [x + TOOLS_CLEAR, y] as [number, number] };
+      const zoomAt = (p: typeof plain) =>
+        Math.min(closest, map.getBoundsZoom(bounds, false, L.point(p.paddingTopLeft).add(L.point(p.paddingBottomRight))));
+      return zoomAt(clear) < zoomAt(plain) ? plain : clear;
+    };
 
     // The view the visitor was already looking at. `fitBounds` rather than a
     // centre and a zoom: the static frame's bbox was grown to the frame's
     // aspect precisely so everything fits, and re-deriving a zoom from it
     // would round to Leaflet's integer levels and crop what it fitted.
-    map.fitBounds(
-      [
-        [south, west],
-        [north, east],
-      ],
-      { animate: false, ...covered() }
-    );
+    const opened: LatLngBoundsExpression = [
+      [south, west],
+      [north, east],
+    ];
+    map.fitBounds(opened, { animate: false, ...fit(opened) });
 
     // Typed optional because `getPane` also takes a name that may not exist.
     // This one is built by the map's own constructor, so a missing pane would
@@ -361,25 +376,21 @@ export default function LiveMap({
       if (frameRef.current.bbox !== fitted) {
         fitted = frameRef.current.bbox;
         const [w, s, e, n] = fitted.split(",").map(Number);
-        map.fitBounds(
-          [
-            [s, w],
-            [n, e],
-          ],
-          { animate: false, ...covered() }
-        );
+        const next: LatLngBoundsExpression = [
+          [s, w],
+          [n, e],
+        ];
+        map.fitBounds(next, { animate: false, ...fit(next) });
       }
       project();
     };
 
     fitToRef.current = (pts, closest = 17) => {
       if (!pts.length) return;
-      map.fitBounds(
-        L.latLngBounds(pts.map((p) => [p.lat, p.lng] as [number, number])),
-        // Not all the way down: two places at one address would otherwise zoom
-        // to the tiles' limit and still stand on each other.
-        { ...covered(48), maxZoom: closest, animate: !reduced }
-      );
+      const near = L.latLngBounds(pts.map((p) => [p.lat, p.lng] as [number, number]));
+      // Not all the way down: two places at one address would otherwise zoom to
+      // the tiles' limit and still stand on each other.
+      map.fitBounds(near, { ...fit(near, 48, closest), maxZoom: closest, animate: !reduced });
     };
 
     showRef.current = (p, glide = true) => {
@@ -466,7 +477,8 @@ export default function LiveMap({
     else m.setZoom(m.getZoom() + by);
   };
 
-  const zoomButton = `grid place-items-center text-ink-900 transition hover:bg-sand-100 disabled:opacity-40 ${whole ? "size-11" : "size-8"}`;
+  // 42px inside its 1px border is the 44px of the locate button above it.
+  const zoomButton = `grid place-items-center text-ink-900 transition hover:bg-sand-100 disabled:opacity-40 ${whole ? "h-11 w-10.5" : "size-8"}`;
   const off = { bottom: (cover?.bottom ?? 0) + (whole ? 8 : 12) };
 
   return (

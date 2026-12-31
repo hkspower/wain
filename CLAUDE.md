@@ -6981,3 +6981,11 @@ Asked as «fix htaccess add www». The live site sent a visitor who asked for a 
 Apache 2.4.58, the old file against the new, 23 probes each, diffed. The only lines that change are the directory redirects on www (`/explore` for GET, HEAD and `?q=`, `/search`, `/places/…`, `/_next/static`) and `/shoug`, which now go to https. Unchanged: POST to `/explore`, `/api`, a missing `/nope` (still 404), `/.git/config` (403), the apex 308s with the query kept, and `/api/wain.php` on both hosts.
 
 Not live. The VPS serves the owner's copy of the docroot. The next deploy carries this file, and the zip's `.htaccess` replaces the one on the server. Until then the site still answers `Location: http://…`. The «Low, not changed» note under «The .htaccess check — 30 December» is out of date: the rule it said the audit did not allow is now allowed, and written.
+
+## The map's buttons covered places — 31 December (in the repository; not deployed)
+
+Asked as «improve map css». Every map surface was rendered with a stand-in for OpenStreetMap (tiles and the still maps' embed, intercepted in the browser) and measured: controls over pins and names, marks cut by a frame, small targets.
+
+- **One defect.** On «الخريطة», the pins were framed as if the locate and zoom buttons were not there: at 375×667 the zoom buttons hid half of شاطئ المسيلة, at 360×640 two of them sat on it, at 320×568 the locate button hid the science centre's pin completely. `LiveMap`'s `fit` now keeps the controls' 44px clear on the right whenever that costs no zoom step (every phone from 358px wide). At 320 it would, so 320 keeps the old framing. The zoom stack is as wide as the locate button (it was 46px against 44). `live-map.test.mjs` holds it at three sizes, red before the fix.
+- **A screenshot trap.** At device scale 2, a headless sandboxed iframe's window is half its element's size, so every still map looks a quarter filled. Shoot them at scale 1, or with Chromium's `--force-device-scale-factor=2`. It is not the `map-tone` filter.
+- **Waiting for the owner** (not built; the first three sent as before/after pictures): the /search map filling the screen's height on a computer; a taller chat map (134 → 174px, every place shows); round map buttons; one OpenStreetMap credit instead of two on a place page's live map.

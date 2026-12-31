@@ -34,6 +34,13 @@ would stand half under the cards or the buttons is not written. The picked place
 and a card that picks one slides the map until the name is clear of them. The street picture is
 toned down by `.map-tone` (globals.css): OpenStreetMap's motorways are the pins' own red.
 
+**The buttons are part of the frame.** On «الخريطة» the locate and zoom buttons stand over the
+lower right corner, and the pins were framed as if they were not there: on a 375×667 phone the
+zoom buttons hid half of a pin. `LiveMap`'s `fit` keeps their 44px clear on the right whenever
+that costs no zoom step (every phone from 358px wide); at 320 it would halve the town, so it
+does not. `live-map.test.mjs` holds it at three phone sizes. The zoom buttons are 42px inside
+their border so the stack is as wide as the locate button.
+
 **A still map's frame is a new `<iframe>` for each area** (`key={embedUrl(f)}`). One frame
 sent from area to area adds a step to the browser's history each time: Back then moved the
 streets under the pins and nothing else, and × on a place opened over the list went back

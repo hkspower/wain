@@ -492,6 +492,24 @@ const read = (p) => p.evaluate(() => {
   };
 }).catch(() => null);
 
+await section('no place starts under the map’s buttons', async () => {
+  // The buttons stand over the map's lower corner, and the places were framed
+  // with no room kept for them: on a 375×667 phone the zoom buttons hid half of
+  // one pin, and on a 360×640 one two of them sat on it.
+  for (const [width, height] of [[375, 667], [360, 640], [390, 844]]) {
+    const { ctx, p } = await big({ width, height });
+    const r = await p.evaluate(() => {
+      const hit = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+      const buttons = [...document.querySelectorAll('[data-map-view] button')].map((b) => [b.getAttribute('aria-label'), b.getBoundingClientRect()]);
+      const marks = [...document.querySelectorAll('[data-map-view] [data-mark] > :first-child')];
+      const under = marks.flatMap((m) => buttons.filter(([, b]) => hit(m.getBoundingClientRect(), b) > 12).map(([label]) => `${m.parentElement.dataset.slug} under ${label}`));
+      return { buttons: buttons.length, marks: marks.length, under };
+    });
+    ok(`@${width}×${height}: no pin or dot is under a button`, r.buttons === 3 && r.marks > 40 && r.under.length === 0, JSON.stringify(r));
+    await ctx.close();
+  }
+});
+
 await section('«موقعي» takes the map there, on the first press', async () => {
   // The new order of the cards was a new list to the map, which went back to that
   // list's own view a moment after it had gone to the visitor.
