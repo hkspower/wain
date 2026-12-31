@@ -14,38 +14,53 @@ const products = await get('products')
 const list = Array.isArray(products) ? products : (products.products ?? [])
 const brands = await get('brands')
 const content = await get('content')
+const stock = await get('stock')
+// The stock route lists sizes; count, per slug, how many sizes are in stock (a size is any object with an in_stock flag).
+const stockBySlug = new Map()
+const walk = (node, slug) => {
+  if (!node || typeof node !== 'object') return
+  if (typeof node.slug === 'string') slug = node.slug
+  if (typeof node.in_stock === 'boolean') {
+    const e = stockBySlug.get(slug) ?? { total: 0, inStock: 0 }
+    e.total += 1; if (node.in_stock) e.inStock += 1
+    stockBySlug.set(slug, e)
+  }
+  for (const v of Array.isArray(node) ? node : Object.values(node)) walk(v, slug)
+}
+walk(stock, null)
 
 const rows = list.map((p) => {
-  const desc = String(p.desc_en ?? p.description_en ?? p.desc ?? '').trim()
-  const descAr = String(p.desc_ar ?? p.description_ar ?? '').trim()
-  const sizes = Array.isArray(p.sizes) ? p.sizes : (Array.isArray(p.variants) ? p.variants : [])
-  const inStock = sizes.filter((s) => s.in_stock !== false && s.stock !== 0).length
+  const desc = String(p.desc_en ?? '').trim()
+  const descAr = String(p.desc_ar ?? '').trim()
+  const st = stockBySlug.get(p.slug) ?? { total: 0, inStock: 0 }
   return {
     slug: p.slug,
     descLen: desc.length,
     descArLen: descAr.length,
     fabric: p.fabric ? 'yes' : 'no',
-    brand: p.brand ? 'yes' : 'no',
-    sizesInStock: inStock,
-    sizesTotal: sizes.length,
+    brand: p.brand_slug ? 'yes' : 'no',
+    sizesInStock: st.inStock,
+    sizesTotal: st.total,
     category: p.category ?? '',
   }
 })
 
 const noDesc = rows.filter((r) => r.descLen === 0)
-const shortDesc = rows.filter((r) => r.descLen > 0 && r.descLen < 40)
+const shortDesc = rows.filter((r) => r.descLen > 0 && r.descLen < 60)
 const noFabric = rows.filter((r) => r.fabric === 'no')
 const noBrand = rows.filter((r) => r.brand === 'no')
+const noSizes = rows.filter((r) => r.sizesTotal === 0)
 const noStock = rows.filter((r) => r.sizesInStock === 0)
 const noArabic = rows.filter((r) => r.descArLen === 0)
 
 console.log(`PRODUCTS ${rows.length} (listed on the shop)`)
 console.log(`no description ${noDesc.length}: ${noDesc.map((r) => r.slug).join(', ') || 'none'}`)
-console.log(`short description (<40 characters) ${shortDesc.length}: ${shortDesc.map((r) => r.slug).join(', ') || 'none'}`)
+console.log(`short description (<60 characters) ${shortDesc.length}: ${shortDesc.map((r) => r.slug).join(', ') || 'none'}`)
 console.log(`no Arabic description ${noArabic.length}`)
 console.log(`no material ${noFabric.length} of ${rows.length}`)
 console.log(`no brand tag ${noBrand.length} of ${rows.length}`)
 console.log(`no size in stock ${noStock.length}: ${noStock.map((r) => r.slug).join(', ') || 'none'}`)
+console.log(`no sizes listed at all ${noSizes.length}`)
 console.log(`brands: ${Array.isArray(brands) ? brands.length : (brands.brands ?? []).length}`)
 const c = content && typeof content === 'object' ? content : {}
 const keys = Object.keys(c)
