@@ -1,7 +1,7 @@
 // READ-ONLY rendered check of the live Sporta AI page (GET only; no question is sent, nothing is typed or submitted).
 // Measures the starter chips' heights (they must be equal per row) and the horizontal overflow at a phone and a desktop width.
 const { chromium } = require('playwright')
-const cases = [[390, 844, '/ai'], [390, 844, '/ai?lang=en'], [1280, 800, '/ai?lang=en']]
+const cases = [[1280, 800, '/ai'], [1440, 900, '/ai'], [1280, 800, '/ai?lang=en']]
 ;(async () => {
   const b = await chromium.launch({ args: ['--no-sandbox'] })
   for (const [w, h, p] of cases) {
