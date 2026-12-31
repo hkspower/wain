@@ -74,7 +74,7 @@ export default function Calls() {
     const r = await saveCall(body)
     setSaving(false)
     if (r.error || !r.call) {
-      setFormError(t('The call was not saved. Check the phone number and the other fields.', 'لم تُحفظ المكالمة. تحقق من رقم الهاتف والحقول الأخرى.'))
+      setFormError(r.error ?? t('The call was not saved. Check the phone number and the other fields.', 'لم تُحفظ المكالمة. تحقق من رقم الهاتف والحقول الأخرى.'))
       return
     }
     setForm(BLANK)
@@ -83,8 +83,9 @@ export default function Calls() {
 
   async function done(id) {
     setBusyId(id)
-    await markCallDone(id)
+    const r = await markCallDone(id)
     setBusyId(0)
+    if (r.error) setFormError(r.error)
     load()
   }
 

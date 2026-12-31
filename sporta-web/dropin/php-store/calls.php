@@ -67,6 +67,8 @@ function call_input(array $body): array {
 
 // Writes one call. Returns its id and the saved row (the callback time comes back in UTC).
 function call_save(PDO $db, array $input, string $editor): array {
+    // created_by is varchar(120): a longer admin e-mail is cut here, so a save never fails on length.
+    $editor = mb_substr($editor, 0, 120);
     $st = $db->prepare(
         'insert into call_logs (caller_name, caller_phone, reason, order_ref, outcome, notes, callback_due, callback_done, created_by)
          values (?, ?, ?, ?, ?, ?, ?, 0, ?)'
