@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { byCategory } from '../lib/products'
-import { useCategories } from '../lib/useCategories'
 import { useCatalogue } from '../lib/useCatalogue'
 import ProductCard from '../components/ProductCard'
 import ProductGrid from '../components/ProductGrid'
-import { IconChevronDown, IconViewGrid, IconViewLarge } from '../components/icons'
+import { IconViewGrid, IconViewLarge } from '../components/icons'
 import { useGridLayout } from '../lib/useGridLayout'
 import { playFlip, readPositions } from '../lib/flip'
 import { usePageMeta, itemListJsonLd, breadcrumbJsonLd, graph, collectionPageJsonLd, SITE } from '../lib/seo'
@@ -37,7 +36,6 @@ const CATEGORY_DESCRIPTIONS = {
 // `landing` is one of CATEGORY_PAGES (see src/lib/categoryPages.js) when this is /shop/<slug>; null on /shop itself.
 export default function Shop({ landing = null } = {}) {
   const { lang, t } = useLang()
-  const [sort, setSort] = useState('newest')
   // The grid layout the visitor chose (APP FEEL 1220), remembered on this device. 'compact' is the shop's own grid.
   const [layout, chooseLayout] = useGridLayout()
   const large = layout === 'large'
@@ -62,23 +60,13 @@ export default function Shop({ landing = null } = {}) {
     chooseLayout(next)
     setAnnounce(next === 'large' ? t.shop.layoutNowLarge : t.shop.layoutNowGrid)
   }
-  const changeSort = (e) => { rememberPositions(); setSort(e.target.value) }
-  // /shop?q=... — the search target advertised by the WebSite SearchAction
-  // schema, so it must really filter.
-  const [params] = useSearchParams()
-  const q = (params.get('q') || '').trim().toLowerCase()
-  // /shop?brand=<slug> — the address a brand chip on the home page opens. Only a product tagged with that brand is listed.
-  const brandSlug = (params.get('brand') || '').trim().toLowerCase()
-  // /shop?category=men — the address a category is shared and searched at. It
-  // starts the list on that category; the tabs still change it in place.
-  const fromUrl = params.get('category')
-  // The owner's categories from the backend (the bundled four until it answers).
-  const categories = useCategories()
-  const [cat] = useState(() => (categories.some((c) => c.id === fromUrl) ? fromUrl : 'all'))
-  // A category page names itself: its heading and its title are the category,
-  // so /shop?category=men and /shop?category=women are not the same page to a
-  // searcher. "All" keeps the shop's own heading.
-  const picked = landing ? undefined : categories.find((c) => c.id === cat && c.id !== 'all')
+  // FILTERS REMOVED (owner, 2026-12-31: "all"): the sort menu, the search (?q=), the brand (?brand=) and the category (?category=)
+  // are no longer read. /shop lists every product, in the order the catalogue gives. The category LANDING pages (their own routes)
+  // are not filters and are kept. The constants below keep the rest of this file as it was.
+  const q = ''
+  const brandSlug = ''
+  const cat = 'all'
+  const picked = undefined
 
   // THE LIVE CATALOGUE, not the bundled one. byCategory() reads the bundled
   // list, so a product added in /backends never reached this grid at all —
@@ -89,14 +77,14 @@ export default function Shop({ landing = null } = {}) {
 
   // A brand page names the brand. The name comes from the product list itself (each product carries its brand), so the page makes
   // no extra request; a brand with no listed product yet shows its slug.
-  const brandName = brandSlug ? (catalogue.find((p) => p.brand?.slug === brandSlug)?.brand?.name?.[lang] || brandSlug) : null
+  const brandName = null
   const pageName = landing ? landing[lang].h1 : picked ? picked.name[lang] : brandName
 
   // The products a category landing page lists before the visitor's own filters (the live catalogue, through its rule).
   const listed = useMemo(() => (landing ? catalogue.filter(landing.match) : catalogue), [landing, catalogue])
   // A filtered address (?q=, ?brand=, ?category=, ?sale=) is a search or a view of the shop, not a page to rank. It says noindex and
   // the canonical goes (usePageMeta drops both for a noindex page). The category landing pages are the pages that rank (SEO brief, 2026-12-18).
-  const filtered = Boolean(q || brandSlug || fromUrl || params.get('sale'))
+  const filtered = false
   const jsonLd = useMemo(() => {
     if (landing) {
       return graph(
@@ -133,18 +121,9 @@ export default function Shop({ landing = null } = {}) {
     robots: filtered ? 'noindex, follow' : undefined,
     jsonLd,
   })
-  const products = (landing ? listed : cat === 'all' ? catalogue : catalogue.filter((p) => p.category === cat)).filter((p) => !brandSlug || p.brand?.slug === brandSlug).filter(
-    (p) =>
-      !q ||
-      p.name.en.toLowerCase().includes(q) ||
-      p.name.ar.includes(q) ||
-      p.desc?.en?.toLowerCase().includes(q) ||
-      p.desc?.ar?.includes(q),
-  )
+  const products = landing ? listed : catalogue
 
-  const sorted = [...products].sort((a, b) =>
-    sort === 'priceAsc' ? a.price - b.price : sort === 'priceDesc' ? b.price - a.price : 0,
-  )
+  const sorted = [...products]
 
   // -------------------------------------------------------------------------
   // Progressive rendering, with an infinite-scroll sentinel.
@@ -169,7 +148,7 @@ export default function Shop({ landing = null } = {}) {
   const sentinel = useRef(null)
 
   // A new filter or sort is a new list, so it starts from the top again.
-  useEffect(() => setShown(PAGE), [cat, sort, q])
+  useEffect(() => setShown(PAGE), [landing])
 
   const more = useCallback(() => setShown((n) => Math.min(n + PAGE, sorted.length)), [sorted.length])
 
@@ -218,23 +197,6 @@ export default function Shop({ landing = null } = {}) {
           )}
           <span role="status" aria-live="polite" className="sr-only">{announce}</span>
         </div>
-        <label className={`${landing || picked || brandName ? 'mx-auto w-max' : 'ms-auto'} flex items-center gap-2 text-sm font-semibold text-slate-600`}>
-          {/* On the narrowest phones the word goes (the select says "Newest" and keeps its name for a screen reader), so the
-              count, the layout switch and the sort stay on one line. */}
-          <span className="max-[26rem]:sr-only">{t.sort.label}</span>
-          <span className="relative">
-          <select
-            value={sort}
-            onChange={changeSort}
-            className="min-h-11 appearance-none rounded-xl border border-black/10 bg-white py-2 pe-9 ps-3 text-sm max-[22rem]:w-36 outline-none focus:border-brand-dark"
-          >
-            <option value="newest">{t.sort.newest}</option>
-            <option value="priceAsc">{t.sort.priceAsc}</option>
-            <option value="priceDesc">{t.sort.priceDesc}</option>
-          </select>
-          <IconChevronDown size={20} className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-slate-800" />
-          </span>
-        </label>
       </div>
 
       {landing && <p className="mx-auto -mt-2 mb-8 max-w-2xl text-center text-base leading-relaxed text-slate-600">{landing[lang].intro}</p>}
