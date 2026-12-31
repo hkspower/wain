@@ -146,7 +146,7 @@
   /* ------------------------------ مكوّنات ------------------------------ */
 
   const statusBadge = (s) =>
-    `<span class="badge badge--${s}">${esc(state.meta.statuses[s] || s)}</span>`;
+    `<span class="badge badge--${esc(s)}">${esc(state.meta.statuses[s] || s)}</span>`;
 
   const vehicleName = (v) => state.meta.vehicles[v] || v;
 
@@ -667,7 +667,7 @@
     const bad = ev.type === 'transfer_rejected' || (ev.type === 'status' && ['failed', 'cancelled'].includes(ev.to_value));
     let detail = '';
     if (ev.type === 'status') {
-      detail = `${state.meta.statuses[ev.from_value] || ev.from_value || '—'} ${ARROW} ${state.meta.statuses[ev.to_value] || ev.to_value}`;
+      detail = `${esc(state.meta.statuses[ev.from_value] || ev.from_value || '—')} ${ARROW} ${esc(state.meta.statuses[ev.to_value] || ev.to_value)}`;
     } else if (ev.from_value || ev.to_value) {
       detail = `${esc(ev.from_value || '—')} ${ARROW} ${esc(ev.to_value || '—')}`;
     }
@@ -771,7 +771,7 @@
               <div class="btn-row">
                 ${order.allowed_next.map((s) =>
                   `<button class="btn ${['delivered'].includes(s) ? 'btn--primary' : ['failed', 'cancelled'].includes(s) ? 'btn--danger' : 'btn--ghost'} btn--sm"
-                           data-status="${s}">${esc(state.meta.statuses[s])}</button>`).join('')}
+                           data-status="${esc(s)}">${esc(state.meta.statuses[s])}</button>`).join('')}
                 ${canTransfer ? '<button class="btn btn--accent btn--sm" data-open="transfer">تحويل لزميل</button>' : ''}
                 ${has('orders.assign') ? '<button class="btn btn--quiet btn--sm" data-open="assign">إسناد لمندوب</button>' : ''}
                 ${has('orders.create') && order.delivery_fee === 0 && ['new', 'assigned'].includes(order.status)
@@ -1283,7 +1283,7 @@
 
   /** وسم حالة الاعتماد */
   const approvalBadge = (a) =>
-    `<span class="badge badge--ap-${a.approval}">${esc(state.meta.approval[a.approval] || a.approval)}</span>`;
+    `<span class="badge badge--ap-${esc(a.approval)}">${esc(state.meta.approval[a.approval] || a.approval)}</span>`;
 
   /** هل يستطيع الحساب العمل واستلام الطلبات */
   const canWork = (a) => state.meta.working_approvals.includes(a.approval);
@@ -1379,7 +1379,7 @@
                     <td data-label="المركبة">${esc(vehicleName(a.vehicle))}</td>
                     <td data-label="المنطقة">${esc(a.governorate || '—')}</td>
                     <td data-label="التوفّر">${canWork(a)
-                      ? `<span class="badge badge--${a.availability}">${esc(state.meta.availability[a.availability])}</span>`
+                      ? `<span class="badge badge--${esc(a.availability)}">${esc(state.meta.availability[a.availability])}</span>`
                       : '<span class="muted">—</span>'}</td>
                     <td data-label="طلبات نشطة" class="num">${ar(a.active_orders)}${
                       a.approval === 'under_test' && cap > 0 ? `<small class="muted"> / ${ar(cap)}</small>` : ''}</td>
@@ -3054,7 +3054,7 @@
       <article class="live-row" data-agent="${a.agent_id}"${a.available ? ' tabindex="0"' : ''}>
         <div class="live-row__top">
           <b>${esc(a.agent_name)}</b>
-          <span class="badge badge--${a.availability}">${esc(state.meta.availability[a.availability])}</span>
+          <span class="badge badge--${esc(a.availability)}">${esc(state.meta.availability[a.availability])}</span>
           ${a.available && !a.coarse
             ? '<span class="badge badge--delivered">موقع محدَّث</span>'
             : `<span class="badge badge--${a.coarse ? 'busy' : 'offline'}">${esc(REASONS[a.reason] || 'غير متاح')}</span>`}

@@ -210,7 +210,9 @@ function saveVoiceNote(token, buffer, mime, seconds) {
   /* النوع يُخزَّن مطبَّعًا لا كما وصل: ترويسة `Content-Type` نصّ يكتبه العميل
      كما يشاء، وتخزينها خامًا يُدخل نصًّا غير محدود الطول إلى القاعدة. */
   const baseMime = String(mime || '').split(';')[0].trim().toLowerCase();
-  const ext = VOICE_MIME[baseMime];
+  /* `hasOwn` لا القراءة المباشرة: `constructor` و`__proto__` «موجودان» في كلّ
+     كائن، فكانا يمرّان من القائمة ويُخزَّنان نوعًا للملفّ. */
+  const ext = Object.hasOwn(VOICE_MIME, baseMime) ? VOICE_MIME[baseMime] : '';
   if (!ext) throw badRequest('صيغة صوت غير مدعومة', 'voice_mime');
   if (!buffer || !buffer.length) throw badRequest('التسجيل فارغ', 'voice_empty');
   if (buffer.length > VOICE_MAX_BYTES) throw badRequest('التسجيل أكبر من الحدّ المسموح به', 'voice_too_big');

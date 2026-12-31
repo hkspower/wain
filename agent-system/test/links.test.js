@@ -268,6 +268,31 @@ test('صيغة صوت غير مدعومة تُرفض', async () => {
   assert.equal(r.data.code, 'voice_mime');
 });
 
+test('أسماءٌ موروثة في الكائنات ليست صيغَ صوت', async () => {
+  const order = await makeOrder();
+  const t = tokenOf((await newLink(order)).url);
+  for (const type of ['constructor', '__proto__']) {
+    const r = await call(null, 'POST', `/api/link/${t}/voice`, null, {
+      raw: fakeAudio(), headers: { 'Content-Type': type },
+    });
+    assert.equal(r.status, 400, type);
+    assert.equal(r.data.code, 'voice_mime', type);
+  }
+});
+
+test('ملفّ الصوت يُقدَّم بسياسةٍ تمنع التنفيذ وبلا تخمين نوع', async () => {
+  const order = await makeOrder();
+  const t = tokenOf((await newLink(order)).url);
+  const up = await call(null, 'POST', `/api/link/${t}/voice`, null, {
+    raw: fakeAudio(256), headers: { 'Content-Type': 'audio/webm' },
+  });
+  const r = await fetch(`${base}/api/voice/${up.data.voice_note.id}`, { headers: { Cookie: cookies.get('admin') } });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('content-type'), 'audio/webm');
+  assert.match(r.headers.get('content-security-policy'), /default-src 'none'/);
+  assert.equal(r.headers.get('x-content-type-options'), 'nosniff');
+});
+
 test('التسجيل الفارغ يُرفض', async () => {
   const order = await makeOrder();
   const t = tokenOf((await newLink(order)).url);

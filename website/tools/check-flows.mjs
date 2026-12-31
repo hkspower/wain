@@ -859,13 +859,152 @@ flow('panel-slow-screen', { panel: true }, async (t) => {
   t.ok('تصفية المندوبين تعمل', await shown() === 'المندوبون', await shown());
 });
 
+/* ---- نصٌّ عدائيّ في كلّ حقل (XSS) ---- */
+
+/* يُفلت من سمةٍ بعلامتيها ويزرع عنصرًا. والسياسة **معطَّلة** هنا عمدًا: يُفحص
+   التهريب وحده، فسياسة المحتوى شبكةٌ ثانية لا تُغني عنه. */
+const EVIL = `"'><img src=x data-xss onerror=window.__x=self>`;
+const SHORT = `"'><i data-xss></i>`;
+
+/** كلّ ما يُكتب بيدٍ، من أبوابه الحقيقية. يعيد ما تحتاجه الشاشات */
+async function poison() {
+  const as = async (cookie, method, path, body, headers = {}) => {
+    const raw = Buffer.isBuffer(body);
+    const res = await fetch(API + path, {
+      method, body: raw ? body : body && JSON.stringify(body),
+      headers: { ...(body && !raw ? { 'content-type': 'application/json' } : {}),
+        ...(cookie ? { cookie } : { 'x-forwarded-for': '10.0.9.9' }), ...headers },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${data.error || ''}`);
+    return { data, cookie: res.headers.getSetCookie()[0]?.split(';')[0] };
+  };
+  const cap = (await office('POST', '/api/agents', { name: EVIL, username: 'flows-xss', password: ADMIN.password,
+    phone: '99000001', governorate: SHORT, approval: 'approved' })).agent;
+  await office('PATCH', `/api/agents/${cap.id}/approval`, { approval: 'under_test', note: EVIL });
+  await office('POST', '/api/groups', { name: SHORT, perms: [] });
+  const faq = (await office('POST', '/api/faq', { question: `هل ${EVIL}`, answer: EVIL, keys: SHORT })).item;
+  await as('', 'POST', '/api/public/faq/feedback', { question: `ليش ${EVIL}`, faq_id: faq.id });
+  await as('', 'POST', '/api/public/order/parse', { utterances: [`عندكم ${EVIL}؟`], latest: `عندكم ${EVIL}؟` });
+  const s = await office('GET', '/api/settings');
+  await office('PATCH', '/api/settings', { commission_type: Object.keys(s.commission_types)[0], commission_rate: 1, note: EVIL });
+
+  await as('', 'POST', '/api/public/order', { customer_name: EVIL, customer_phone: '99000000', pickup_area: 'حولي',
+    pickup_street: EVIL, dropoff_area: 'بيان', dropoff_street: EVIL, notes: EVIL, transcript: [EVIL] });
+  const meta = await office('GET', '/api/meta');
+  const made = (await office('POST', '/api/orders', { customer_name: EVIL, customer_phone: '99000000',
+    pickup_address: EVIL, dropoff_address: EVIL, governorate: Object.keys(meta.areas)[0], notes: EVIL })).order;
+  await office('POST', `/api/orders/${made.id}/assign`, { agent_id: cap.id, note: EVIL });
+  const { cookie } = await as('', 'POST', '/api/auth/login', { username: 'flows-xss', password: ADMIN.password });
+  await as(cookie, 'PATCH', `/api/orders/${made.id}/status`, { status: 'accepted', note: EVIL });
+  await as(cookie, 'POST', `/api/orders/${made.id}/transfer`, { to_agent_id: desk.captain, reason: EVIL });
+  const link = (await office('POST', `/api/orders/${made.id}/link`, {})).link;
+  const token = link.url.split('/l/')[1];
+  await as('', 'POST', `/api/link/${token}/consent`, { granted: true, consent: true });
+  await as('', 'POST', `/api/link/${token}/location`, { lat: 29.33, lng: 48.03, accuracy: 20 });
+  await as('', 'POST', `/api/link/${token}/voice`, Buffer.alloc(64, 1), { 'content-type': 'audio/webm' });
+  await as('', 'POST', `/api/link/${token}/outcome`, { outcome: 'not_yet', note: EVIL });
+  return { order: made.id, token };
+}
+
+/** تنتظر هدوء الشاشة ثم تعدّ ما زُرع */
+async function inspect(t, label, seen) {
+  await t.page.waitForFunction(() => !document.querySelector('#view .skeleton, #modalBody .skeleton, .lk-spin'), null, { timeout: 5000 }).catch(() => {});
+  await sleep(250);
+  const r = await t.page.evaluate(() => ({
+    n: document.querySelectorAll('[data-xss]').length, ran: !!window.__x,
+    shown: [document.body.innerText, ...[...document.querySelectorAll('input, textarea')].map((i) => i.value)].join(' ').includes('data-xss'),
+    where: document.querySelector('[data-xss]')?.parentElement?.outerHTML.slice(0, 160) || '',
+  }));
+  await t.page.evaluate(() => { delete window.__x; });   // لكلّ شاشةٍ حكمُها
+  if (r.shown) seen.add(label);
+  if (r.n || r.ran) t.ok(`لا عنصر مزروع في ${label}`, false, `${r.n} ${r.where}`);
+}
+
+/** يزور كلّ شاشةٍ ونافذة يصل إليها هذا الحساب */
+async function tour(t, order, seen) {
+  const { page } = t;
+  const go = async (h) => { await page.evaluate((x) => { document.querySelector('#modal')?.close?.(); location.hash = x; }, h); await sleep(150); await inspect(t, h.slice(0, 40), seen); };
+  const modals = async (label, selector) => {
+    const count = await page.locator(selector).count();
+    for (let i = 0; i < Math.min(count, 4); i++) {
+      await page.locator(selector).nth(i).click(); await inspect(t, `${label} ${i}`, seen);
+      await page.evaluate(() => document.querySelector('#modal')?.close?.()); await sleep(80);
+    }
+    return count;
+  };
+  for (const h of ['#/', '#/orders', '#/transfers', '#/agents', '#/new', '#/location', '#/live', '#/settings', '#/faq',
+    `#/orders?q=${encodeURIComponent(EVIL)}`, `#/orders/${encodeURIComponent(EVIL)}`]) await go(h);
+  let opened = 0;
+  await go(`#/orders/${order}`);
+  for (const k of ['transfer', 'assign', 'pricing', 'link']) opened += await modals(k, `[data-open="${k}"]`);
+  opened += await modals('status', '#view [data-status]');
+  await go('#/agents');
+  opened += await modals('edit-agent', '#view [data-edit]');
+  opened += await modals('approval', '#view [data-approval-for]');
+  opened += await modals('new-agent', '#addAgent');
+  await go('#/settings'); opened += await modals('group', '#view [data-edit-group]');
+  opened += await modals('new-group', '#newGroup');
+  await go('#/faq'); opened += await modals('faq', '#view [data-faq-edit]');
+  opened += await modals('new-faq', '#faqNew');
+  await go('#/');
+  if (await page.locator('#view .ask input, #view .ask textarea').count()) {
+    const box = page.locator('#view .ask input, #view .ask textarea').first();
+    await box.fill(EVIL); await box.press('Enter'); await sleep(400); await inspect(t, 'ask', seen);
+  }
+  await go('#/new');
+  if (await page.locator('#voText').count()) {
+    await page.fill('#voText', `من حولي إلى بيان ${EVIL}`); await sleep(1300); await inspect(t, 'voice-read', seen);   // يقرأ وحده بعد الكتابة
+  }
+  return opened;
+}
+
+flow('panel-xss', { panel: true, alone: true, bypassCSP: true, w: 1280, h: 900, touch: false }, async (t) => {
+  const { order, token } = await poison();
+  const seen = new Set();
+  await enter(t.page, ADMIN.username);
+  const opened = await tour(t, order, seen);
+  t.ok('النصّ وصل الشاشات فعلًا', seen.size >= 8 && opened >= 6, `${seen.size} شاشة، ${opened} نافذة: ${[...seen].join(' · ')}`);
+
+  await t.page.click('#logoutBtn'); await enter(t.page, 'flows-xss');
+  const mine = new Set();
+  await tour(t, order, mine);
+  t.ok('وشاشات الكابتن', mine.size >= 2, [...mine].join(' · '));
+
+  await t.page.goto(`${API}/l/${token}`); await sleep(600);
+  const link = new Set();
+  await inspect(t, 'link', link);
+  t.ok('وصفحة المهمّة', link.has('link'));
+});
+
+/* وكلّ نصٍّ يعيده الخادم قد يكون عدائيًّا: صفٌّ قديم، أو استيراد، أو حقلٌ
+   يُضاف غدًا بلا تحقّق. يُلحق الحمولةُ بكلّ نصٍّ في الردود ثم تُزار الشاشات. */
+flow('panel-xss-tampered', { panel: true, alone: true, bypassCSP: true, w: 1280, h: 900, touch: false }, async (t) => {
+  const { orders } = await office('GET', '/api/orders?limit=100');
+  const order = orders.find((o) => o.agent_name?.includes('data-xss'))?.id || orders[0].id;
+  const KEEP = /^(role|type_key|perms|permissions)$|_at$/;
+  const taint = (v, k) => (Array.isArray(v) ? v.map((x) => taint(x, k))
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, taint(b, a)]))
+    : typeof v === 'string' && !KEEP.test(k) && !/^\d{4}-\d\d-\d\d/.test(v) ? v + SHORT : v);
+  await enter(t.page, ADMIN.username);
+  await t.page.route('**/api/**', async (r) => {
+    if (r.request().method() !== 'GET' || r.request().url().includes('/api/voice/')) return r.continue();
+    const res = await r.fetch();
+    await r.fulfill({ response: res, json: taint(await res.json(), '') });
+  });
+  await t.page.reload(); await t.page.waitForSelector('#logoutBtn:visible');
+  const seen = new Set();
+  const opened = await tour(t, order, seen);
+  t.ok('الردود المعبوثة رُسمت', seen.size >= 10 && opened >= 6, `${seen.size} / ${opened}`);
+});
+
 /* ------------------------------- التشغيل ------------------------------- */
 
 let passes = 0, fails = 0;
 
 async function run(browser, url, { name, opts, fn }, n) {
   const { w = 390, h = 844, touch = true, setup, clock, panel } = opts;
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale: 'ar', hasTouch: touch, isMobile: touch });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale: 'ar', hasTouch: touch, isMobile: touch, bypassCSP: !!opts.bypassCSP });
   const results = [];
   const ok = (label, cond, extra = '') => results.push({ label, cond: !!cond, extra: String(extra).slice(0, 300) });
   let page;

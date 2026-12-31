@@ -260,6 +260,8 @@ const server = http.createServer(async (req, res) => {
         'Content-Length': file.bytes,
         'Cache-Control': 'private, max-age=3600',
         'X-Content-Type-Options': 'nosniff',
+        /* الملفّ رفعه كابتن: ولو فُتح وحده لا يُنفَّذ منه شيء ولا يُحمّل غيرَ نفسه */
+        'Content-Security-Policy': "default-src 'none'; media-src 'self'",
       });
       return fs.createReadStream(file.path).pipe(res);
     }
