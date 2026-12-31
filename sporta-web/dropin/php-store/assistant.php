@@ -663,7 +663,15 @@ function assistant_courier_problem(string $t): ?string
                            'قليل ادب', '^تاخر', '^متاخر', 'never came', "didn't come", 'did not come', "didn't show",
                            'did not show', 'no show', 'never showed', 'never called', "didn't call", 'did not call',
                            'not answering', "doesn't answer", "didn't answer", 'rude', 'is late', 'was late', 'came late',
-                           'very late', 'so late', 'running late', 'late again', 'shouted', 'yelled', 'hung up'])) {
+                           'very late', 'so late', 'running late', 'late again', 'shouted', 'yelled', 'hung up',
+                           // 2026-12-28: «المندوب كان أسلوبه سيئ», «المندوب قليل الأدب» and «المندوب صرخ علي» were answered
+                           // with the delivery times, and «السايق تعامله سيئ» with "nothing in the shop matches".
+                           'قليل الادب', 'قليله ادب', 'بدون ادب', 'مو مودب', 'مب مودب', 'غير مودب', 'مو محترم', 'مب محترم',
+                           'غير محترم', 'ما احترمني', 'ما يحترم', 'اسلوبه سيي', 'اسلوبه مو', 'اسلوبه مب', 'اسلوبه زفت',
+                           'اسلوبه خايس', 'اسلوب سيي', 'اسلوبه وقح', 'تعامله سيي', 'تعامله مو', 'تعامله مب', 'تعامله زفت',
+                           'تعامل سيي', 'معاملته سييه', 'معامله سييه', 'صرخ علي', 'صارخ علي', 'يصارخ', 'عصب علي',
+                           'رفع صوته', '^سبني', '^يسب', 'غلط علي', 'تطاول علي', 'disrespectful', 'impolite', 'bad attitude',
+                           'bad manners', 'unprofessional', 'was mean', 'swore at', 'cursed at', 'insulted'])) {
         return 'courier';
     }
     return null;
@@ -2072,6 +2080,12 @@ function assistant_route_base(string $text): array
     if (!$hypothetical && assistant_has($t, ['not satisfied', 'unsatisfied', 'dissatisfied', 'not happy with', 'unacceptable', 'useless',
                                              'disappointed', 'disappointing', 'ridiculous', 'fed up', 'terrible service', 'awful service',
                                              'horrible service', 'bad service', 'worst service', 'poor service', 'pathetic', 'scam',
+                                             // 2026-12-27: the same complaint said the other way round ("your service is terrible") was
+                                             // searched as a product and answered "I could not find anything".
+                                             'service is terrible', 'service is awful', 'service is horrible', 'service is bad',
+                                             'service is poor', 'service is the worst', 'service was terrible', 'service was awful',
+                                             'service was horrible', 'service was bad', 'service was poor', 'terrible experience',
+                                             'awful experience', 'horrible experience', 'bad experience', 'worst experience',
                                              'scammers', 'rip off', 'ripoff', 'rip-off',
                                              'خدمتكم سيئه', 'خدمتكم زفت', 'خدمتكم ضعيفه', 'خدمه سيئه', 'خدمه زفت', 'خدمه ضعيفه', 'مو راضي',
                                              'مب راضي', 'غير راضي', 'ما رضيت', 'نصابين', 'نصاب', 'احتيال', 'حرامي', 'حراميه', 'زباله',
@@ -2198,6 +2212,8 @@ function assistant_route_base(string $text): array
                             'complete my order', 'complete the order', 'finish my order', 'place my order',
                             'place the order'])
          || preg_match('/^(?:اي |ok |okay )?(?:نكمل|كمل|اكمل|check out)[\s\p{P}]*$/u', $t)
+         // 2026-12-27: "I want to order", said and nothing else, was searched as a product and answered "I could not find anything".
+         || preg_match('/^(?:i (?:want|wanna|need|would like) to|i\'d like to|id like to|can i|how can i|i want) (?:order|buy|place an order|make an order)(?: (?:from (?:you|here|sporta|the site|the website|your site|your website)|online|now|something))?[\s\p{P}]*$/u', $t) === 1
          || (!$c['type'] && assistant_has($t, ['how do i order', 'how do i place', 'how to order', 'how to place',
                                                'how can i order', 'how can i place', 'how do i buy', 'how to buy',
                                                'how can i buy', 'how do you order', 'كيف اطلب', 'كيف اسوي طلب',
@@ -2695,7 +2711,18 @@ function assistant_route_read(string $text): array
         $soft = $base[1] === null && in_array($base[0], ['search', 'greeting', 'recommend', 'sizes', 'delivery', 'payment', 'location', 'order_status', 'thanks'], true)
             && !($base[0] === 'order_status' && assistant_find_track($text) !== null);
         if (!$soft && $base[0] === 'contact' && $base[1] === null && in_array($again[0], ['order_status', 'checkout'], true)) $soft = true;
-        if ($soft && ($again[0] !== 'search' || $base[0] === 'search')) { $base = $again; $read = $spelt; }
+        // «ابي ارد الطلب», «هونت عن الطلب», «طرشتوا الطلب غلط»: the word «الطلب» alone led to a person, and the Kuwaiti verb
+        // beside it says what is wanted. Someone who asked for a person or a number keeps that answer.
+        if (!$soft && $base[0] === 'contact' && $base[1] === null && ($again === ['info', 'jobs'] || assistant_faq_route($spelt, $again) === ['info', 'jobs'])) $soft = true;
+        // «ابي ابدل العنوان»: the verb of an exchange, on the address of an order.
+        if (!$soft && $base === ['returns', null] && str_contains($spelt, 'العنوان') && (assistant_faq_route($spelt, $again) ?? $again) === ['contact', 'order_change']) $soft = true;
+        if (!$soft && $base[0] === 'contact' && $base[1] === null && in_array($again[0], ['returns', 'cancel', 'delivery', 'payment', 'info'], true)
+            && !assistant_has(assistant_normalise($text), ['تواصل', 'اتصل', 'اتصال', 'اكلم', 'كلم', 'رقم', 'واتس', 'موظف', 'خدمه', 'ايميل', 'contact', 'call', 'phone', 'whatsapp', 'human', 'agent'])) $soft = true;
+        // «يوصل لين تحت؟» asks how long the garment is, not when it is delivered.
+        if ($soft && $base[0] === 'delivery' && $again[0] === 'search' && (assistant_faq_route($spelt, $again)[1] ?? '') === 'size_length') { $base = $again; $read = $spelt; }
+        // «موقعكم ثقة؟» asks whether the site can be trusted, not where the shop is: «موقع» is both "site" and "location" (2026-12-27).
+        elseif ($soft && $base[0] === 'location' && $again[0] === 'search' && assistant_faq_route($spelt, $again) === ['info', 'about_company']) { $base = $again; $read = $spelt; }
+        elseif ($soft && ($again[0] !== 'search' || $base[0] === 'search')) { $base = $again; $read = $spelt; }
         elseif ($soft) $read = $spelt;
     }
     // A HELLO IN FRONT OF A QUESTION («السلام عليكم، بضاعتكم اصليه؟», "hi, do you ship to Saudi?"): the question is read
@@ -2919,6 +2946,15 @@ function assistant_prefold(string $f): string
         // A gift card is one thing, and not one the shop sells (unstocked).
         "/{$b}gift[\\s\\-]?(?:cards?|vouchers?|certificates?){$e}/u" => 'giftcard',
         '/(?:بطاق|كرت|قسيم)[اهت]*\s(?:هدي[هة]|هدايا|شرايي[هة])/u' => 'جفتكارد',
+        // Two words for one thing, as Kuwait says it (2026-12-22): a yoga mat, a water bottle, a sports bra, a ball.
+        "/{$b}(?:ال)?سجاد[هة]\\s(?:ال)?(?:يوغا|يوجا|رياض\\p{L}*|تمرين|تمارين|جيم|نادي){$e}/u" => 'mat',
+        "/{$b}(?:ال)?(?:بطل|غرشه|دبه|قنينه|مطاره|قوطي)\\s(?:ال)?(?:ماي|مي|ماء|مويه){$e}/u" => 'bottle',
+        "/{$b}هاف\\s?زي?ب{$e}/u"                  => 'سحاب',
+        "/{$b}سبورت\\s?برا{$e}/u"                  => 'bra',
+        "/{$b}(?:ملابس|هدوم)\\sداخليه{$e}/u"        => 'ملابسداخليه',
+        "/{$b}قميص\\sنوم{$e}/u"                    => 'بجامه',
+        "/{$b}حبل\\s(?:نط|قفز){$e}/u"              => 'حبلنط',
+        "/{$b}(?:عندكم|عندك|ابي|ابغي|بغيت|اشتري|تبيعون|اكو|فيه|في)\\s(?:ال)?كور(?:ه|ات){$e}/u" => 'عندكم طنباخيه',
     ];
     return preg_replace(array_keys($rules), array_values($rules), $f) ?? $f;
 }
@@ -2958,9 +2994,11 @@ function assistant_concept_words(): array
 {
     return [
         'type' => [
-            'short'   => ['short', 'shorts', 'شورت'],
-            'legging' => ['legging', 'leggings', 'leggins', 'tights', 'ليقنز', 'ليجنز', 'لقنز', 'ليغنز'],
-            'tshirt'  => ['tshirt', 'tee', 'shirt', 'تيشيرت', 'تيشرت', 'فانيلة', 'فنايل', 'قميص', 'شيرت'],
+            'short'   => ['short', 'shorts', 'شورت', 'شرت', 'شرتات', 'برمودا', 'هاف', 'هافات'],
+            'legging' => ['legging', 'leggings', 'leggins', 'tights', 'ليقنز', 'ليجنز', 'لقنز', 'ليغنز',
+                          // The same word as Kuwait types it (2026-12-22).
+                          'ليكنز', 'لكنز', 'ليقينز', 'ليجينز', 'ليغينز', 'لقينز', 'لجنز', 'ليقنس', 'ليقن', 'ليجن'],
+            'tshirt'  => ['tshirt', 'tee', 'shirt', 'تيشيرت', 'تيشرت', 'فانيلة', 'فنايل', 'قميص', 'شيرت', 'فنيلة', 'تشيرت', 'تيشورت', 'قمصان'],
             // HOODIES ARE CARRIED: the category is «سبورتا أوتلت» / Hoodies &
             // Jackets (products.js, in src/lib), and the SEO copy advertises them.
             // They were in 'unstocked', so «عندكم هودي؟» was told "we do not
@@ -2972,15 +3010,17 @@ function assistant_concept_words(): array
             // which no suffix rule and no prefix rule can reach. «جواكيت» is in
             // the shop's own category name («سبورتا أوتلت») and found nothing.
             // The outlet is the outerwear category (its storefront name, «سبورتا أوتلت» / Sporta Outlet): a search for the name finds its pieces.
-            'jacket'  => ['jacket', 'جاكيت', 'جاكت', 'جواكيت', 'جواكت', 'hoodie', 'hoodies', 'hoody', 'هودي', 'sporta outlet', 'outlet', 'سبورتا أوتلت', 'أوتلت', 'اوتلت'],
-            'top'     => ['top', 'توب', 'بلوزة', 'بلايز', 'بلوزات'],
-            'bra'     => ['bra', 'ستيان', 'برا', 'صدرية'],
-            'bag'     => ['bag', 'backpack', 'حقيبة', 'شنطة', 'شنط', 'حقائب'],
-            'cap'     => ['cap', 'hat', 'كاب', 'طاقية', 'قبعة'],
+            'jacket'  => ['jacket', 'جاكيت', 'جاكت', 'جواكيت', 'جواكت', 'hoodie', 'hoodies', 'hoody', 'هودي', 'sporta outlet', 'outlet', 'سبورتا أوتلت', 'أوتلت', 'اوتلت',
+                          'جكيت', 'جكت', 'جاكيتات', 'سترة', 'كوت', 'اكوات', 'معطف'],
+            'top'     => ['top', 'توب', 'بلوزة', 'بلايز', 'بلوزات', 'بلوز', 'اتواب', 'توبات'],
+            'bra'     => ['bra', 'ستيان', 'برا', 'صدرية', 'سوتيان', 'سنتيان', 'صديرية', 'صداري'],
+            'bag'     => ['bag', 'backpack', 'حقيبة', 'شنطة', 'شنط', 'حقائب', 'جنطة', 'جناط', 'جنط', 'شناط'],
+            'cap'     => ['cap', 'hat', 'كاب', 'طاقية', 'قبعة', 'قحفية', 'قحافي', 'كابات', 'طواقي', 'كبوس', 'كبابيس'],
             'pant'    => ['pants', 'trousers', 'joggers', 'jogger', 'sweatpants', 'trackpants', 'بنطال', 'بنطلون',
-                          'بناطيل', 'بنطلونات', 'سروال', 'سراويل', 'ترنك'],
-            'tank'    => ['tank', 'vest', 'stringer', 'singlet', 'تانك', 'ستراينجر', 'شيال'],
-            'sweat'   => ['sweatshirt', 'سويتشيرت', 'سويت', 'hoodie', 'hoodies', 'hoody', 'هودي'],
+                          'بناطيل', 'بنطلونات', 'سروال', 'سراويل', 'ترنك',
+                          'بنطرون', 'بناطرين', 'بنطلونه', 'بناطل', 'ترنق', 'ترينق', 'ترينج'],
+            'tank'    => ['tank', 'vest', 'stringer', 'singlet', 'تانك', 'ستراينجر', 'شيال', 'علاقي'],
+            'sweat'   => ['sweatshirt', 'سويتشيرت', 'سويت', 'hoodie', 'hoodies', 'hoody', 'هودي', 'هوديات', 'بلوفر', 'كنزة'],
             'strap'   => ['strap', 'armband', 'حزام'],
             // The CATEGORY, by its storefront name (products.js, in src/lib):
             // Accessories / «إكسسوارات». English found it through the category
@@ -2990,26 +3030,28 @@ function assistant_concept_words(): array
         ],
         'colour' => [
             // Arabizi colours too: "leggings aswad" is black leggings.
-            'black'  => ['black', 'onyx', 'أسود', 'سوداء', 'فاحم', 'aswad', 'sowda', 'swda', 'بلاك'],
-            'navy'   => ['navy', 'كحلي'],
-            'grey'   => ['grey', 'gray', 'steel', 'رمادي', 'رصاصي', 'فولاذي', 'جراي'],
-            'red'    => ['red', 'cherry', 'أحمر', 'حمراء', 'كرزي', 'a7mar', 'ahmar', 'hamra', 'ريد'],
-            'green'  => ['green', 'army', 'olive', 'أخضر', 'خضراء', 'زيتي', 'عسكري', 'قرين'],
-            'brown'  => ['brown', 'taupe', 'coffee', 'بني', 'قهوة'],
-            'white'  => ['white', 'أبيض', 'بيضاء', 'abyad', 'abyadh', 'baidha', 'وايت'],
-            'pink'   => ['pink', 'وردي', 'زهري'],
-            'purple' => ['purple', 'iris', 'بنفسجي', 'موف'],
-            'blue'   => ['blue', 'royal', 'أزرق', 'زرقاء', 'ملكي', 'سماوي', 'بلو'],
+            'black'  => ['black', 'onyx', 'أسود', 'سوداء', 'فاحم', 'aswad', 'sowda', 'swda', 'بلاك',
+                          // The feminine and the plural as Kuwait says them: «سوده», «حمره», «بيضه» (and «سود», «حمر», «بيض», the same stem).
+                          'سودة'],
+            'navy'   => ['navy', 'كحلي', 'نيلي', 'نيفي'],
+            'grey'   => ['grey', 'gray', 'steel', 'رمادي', 'رصاصي', 'فولاذي', 'جراي', 'قراي', 'فيراني'],
+            'red'    => ['red', 'cherry', 'أحمر', 'حمراء', 'كرزي', 'a7mar', 'ahmar', 'hamra', 'ريد', 'حمرة', 'عنبري'],
+            'green'  => ['green', 'army', 'olive', 'أخضر', 'خضراء', 'زيتي', 'عسكري', 'قرين', 'خضرة', 'جيشي', 'فستقي', 'تفاحي'],
+            'brown'  => ['brown', 'taupe', 'coffee', 'بني', 'قهوة', 'قهوائي', 'قهوجي', 'كاكاوي', 'شوكولاتي', 'جملي'],
+            'white'  => ['white', 'أبيض', 'بيضاء', 'abyad', 'abyadh', 'baidha', 'وايت', 'بيضة'],
+            'pink'   => ['pink', 'وردي', 'زهري', 'بمبي', 'فوشي', 'فوشيا'],
+            'purple' => ['purple', 'iris', 'بنفسجي', 'موف', 'ليلكي', 'باذنجاني'],
+            'blue'   => ['blue', 'royal', 'أزرق', 'زرقاء', 'ملكي', 'سماوي', 'بلو', 'زرقة'],
             // COLOURS THE SHOP DOES NOT HAVE TODAY are still colours. As free
             // words, "yellow shorts" found the shorts and said "Here is what I
             // found:" over red and green ones; named as a colour, the reply
             // says that colour is not in (found_colour) and staff hear of it.
-            'yellow' => ['yellow', 'أصفر', 'صفراء'],
-            'orange' => ['orange', 'برتقالي'],
-            'beige'  => ['beige', 'cream', 'بيج', 'بيجي', 'كريمي'],
+            'yellow' => ['yellow', 'أصفر', 'صفراء', 'صفرة', 'ليموني'],
+            'orange' => ['orange', 'برتقالي', 'برتغالي', 'اورنج'],
+            'beige'  => ['beige', 'cream', 'بيج', 'بيجي', 'كريمي', 'سكري', 'لحمي', 'عاجي'],
             'gold'   => ['gold', 'golden', 'ذهبي'],
             'silver' => ['silver', 'فضي'],
-            'maroon' => ['maroon', 'burgundy', 'عنابي', 'خمري'],
+            'maroon' => ['maroon', 'burgundy', 'عنابي', 'خمري', 'ماروني'],
             'turquoise' => ['turquoise', 'teal', 'تركواز', 'تركوازي', 'فيروزي'],
         ],
         'gender' => [
@@ -3019,7 +3061,7 @@ function assistant_concept_words(): array
             'men'   => ['men', 'man', 'male', 'gents', 'رجالي', 'رجال', 'شباب', 'شبابي', 'husband', 'زوجي', 'rjali', 'rijali',
                         'brother', 'father', 'dad', 'boyfriend', 'اخوي', 'ابوي', 'خطيبي'],
             'women' => ['women', 'woman', 'ladies', 'lady', 'female', 'girls', 'نسائي', 'نساء', 'حريمي', 'حريم',
-                        'بنات', 'بناتي', 'wife', 'زوجتي', 'nisai', 'nisa2i', 'harimi',
+                        'بنات', 'بناتي', 'wife', 'زوجتي', 'حريمات', 'nisai', 'nisa2i', 'harimi',
                         'sister', 'mother', 'mom', 'mum', 'girlfriend', 'اختي', 'امي', 'خطيبتي'],
         ],
     ];
@@ -3132,13 +3174,20 @@ function assistant_vocab(): array
             // A courtesy is not a product (assistant_route reads the thanks first).
             'thanks', 'thank', 'thx', 'tnx', 'thnx', 'thanx', 'cheers', 'appreciate', 'shukran', 'shokran', 'mashkoor',
             'شكرا', 'مشكور', 'يعطيك', 'العافيه', 'تسلم', 'يسلمك', 'ماقصرت', 'ثانكس', 'ثانكيو', 'يعافيك',
+            // THE SMALL WORDS OF A KUWAITI SENTENCE (2026-12-22): «خاطري بليقنز حق النادي», «حصلولي جاكيت شوي ثقيل», «عطنا
+            // وحده خوش». None of these names a product, and each was a word no card carries.
+            'خاطري', 'باللون', 'بلون', 'نبي', 'نبغي', 'ودنا', 'ابغاه', 'ابغاها', 'يبيلي', 'ييب', 'ييبلي', 'ييبوا', 'ييبولي', 'حصلي', 'حصلولي', 'دورلي', 'دوروا', 'ادور',
+            'طلعلي', 'طلعولي', 'عطنا', 'عطيني', 'وروني', 'ورونا', 'وريه', 'علمني', 'علموني', 'خبرني', 'خبروني', 'قولي', 'قولوا', 'منكم', 'معاكم',
+            'اكو', 'ماكو', 'حقت', 'مال', 'مالت', 'عشان', 'علشان', 'شوي', 'شويه', 'وايد', 'حيل', 'كلش', 'مره', 'يعني', 'تري', 'تره', 'صج',
+            'يلا', 'يالله', 'انزين', 'خوش', 'زينه', 'حلوين', 'جذي', 'هذاك', 'هذيك', 'ذاك', 'هالحين', 'توني', 'وحده', 'وحدتين', 'ثنتين',
+            'عليك', 'امر', 'هنت', 'يخليك', 'يحفظك', 'حبيبي', 'حبيبتي', 'الغالي', 'سايز', 'السايز', 'مناسب', 'شكثر', 'اشكثر', 'شقد', 'شكد',
         ]),
         // Words that mean "sportswear" and nothing narrower. A message made
         // only of these is a request for the shelf, not a failed search —
         // otherwise the shop would say it does not carry gym clothes.
         'generic' => $set([
             'ملابس', 'لبس', 'رياضي', 'رياضية', 'رياضة', 'جيم', 'تمرين', 'تمارين', 'ركض', 'جري', 'بالغين', 'للبالغين',
-            'كبار', 'clothes', 'clothing', 'wear', 'activewear', 'sportswear', 'sport', 'sports', 'sporting', 'gym', 'workout',
+            'كبار', 'هدوم', 'اهدوم', 'نادي', 'قيم', 'رياضه', 'clothes', 'clothing', 'wear', 'activewear', 'sportswear', 'sport', 'sports', 'sporting', 'gym', 'workout',
             'training', 'outfit', 'fitness', 'exercise', 'running', 'jogging', 'yoga', 'adult', 'adults',
         ]),
         // Things Sporta does not sell today — every word checked against the
@@ -3156,6 +3205,14 @@ function assistant_vocab(): array
             // «بدلة رياضية» is a tracksuit (stemmed «بدل»), never the returns
             // verb — that one is routed long before search.
             'بدلة', 'بدلات',
+            // What Kuwait calls the things the shop does not sell (2026-12-22): «نعال», «زنوبه», «دلاغ» (socks), «نفنوف» (a dress),
+            // «طنباخيه» (a ball), «قلفزات» (gloves), «غرشه» (a bottle). As free words they were "I found nothing", and nobody was
+            // told the shop does not carry them.
+            'نعال', 'نعلة', 'نعل', 'زنوبة', 'زنوبات', 'شحاطة', 'شحاطات', 'شبشب', 'صندل', 'صنادل', 'جوتي', 'جواتي', 'دلاغ', 'دلاغات', 'دلاقات',
+            'دلاغة', 'نفنوف', 'نفانيف', 'فستان', 'فساتين', 'دراعة', 'دراعات', 'تنورة', 'تنانير', 'دشداشة', 'دشاديش', 'بشت', 'غترة', 'شماغ',
+            'عباية', 'عبايات', 'عبي', 'شيلة', 'ملفع', 'ملافع', 'حجاب', 'حجابات', 'نقاب', 'بجامة', 'بجامات', 'بجايم', 'بيجامة', 'بكيني',
+            'ملابسداخليه', 'بوكسر', 'بوكسرات', 'نظارة', 'نظارات', 'عطر', 'عطور', 'دمبل', 'دمبلز', 'دمبلات', 'اثقال', 'تردميل', 'حبلنط', 'طنباخية',
+            'طمباخية', 'قفاز', 'قفازات', 'قلفزات', 'جلفزات', 'غرشة', 'مطارة', 'شيكر', 'مضرب', 'مضارب',
             // Gift cards: folded to one word by assistant_prefold. "do you sell
             // gift cards" was answered with the payment methods.
             'giftcard', 'جفتكارد',
@@ -3180,6 +3237,33 @@ function assistant_other_brand_words(): array
             'نايكي', 'نايك', 'اديداس', 'ريبوك', 'بوما', 'اندر ارمر', 'لولوليمون', 'اسيكس', 'نيو بالانس', 'سكيتشرز',
             'جوردن', '^الهلال', '^هلال', '^النصر', '^الاتحاد', 'ريال مدريد', 'برشلونه', 'برشلونة', 'ليفربول',
             'ارسنال', 'تشيلسي', 'مانشستر', 'يوفنتوس', 'بايرن', 'القادسيه'];
+}
+
+// 2026-12-28: BRANDS THE SHOP HAS LISTED BEFORE. The site's own code still names them, and the catalogue may or may not hold
+// one of their products today. "Do you have Gymshark?" was answered "nothing in the shop matches that", and "gymshark
+// leggings" with "Here is what I found:" over another brand's leggings. Never a fixed "we do not carry it": the catalogue on
+// sale today decides (assistant_brand_gone). The key is the brand's own token in the catalogue, the list is how it is typed.
+function assistant_past_brands(): array
+{
+    return ['gymshark' => ['gymshark', 'gym shark', 'جيم شارك', 'جيمشارك', 'جم شارك', 'جمشارك'],
+            'rheo'     => ['rheo']];
+}
+
+// True when the message names one of those brands and no product on sale today carries it.
+function assistant_brand_gone(array $cat, string $t): bool
+{
+    foreach (assistant_past_brands() as $token => $typed) {
+        if (!isset($cat['brands'][$token]) && assistant_has($t, $typed)) return true;
+    }
+    return false;
+}
+
+// 2026-12-28: HOW A BRAND ON SALE IS TYPED IN ARABIC when the owner entered its Arabic name in Latin letters. AHED's Arabic
+// name in the catalogue is "AHED", so «عهد», «ليقنز عهد» and «شنو عندكم من عهد» found nothing or lost the brand. Only what a
+// shopper types is widened: the name shown on a card stays the owner's. Used only for a brand that has a product on sale.
+function assistant_brand_aliases(): array
+{
+    return ['ahed' => ['عهد']];
 }
 
 // A size the shopper named, as the shop stores it (STORE_SIZES), or null.
@@ -3507,7 +3591,8 @@ function assistant_catalogue(PDO $db): array
         $p['_in_stock'] = (int) $p['nvar'] === 0 || assistant_card_sizes($p['_sizes']) !== [];
         $bt = [];
         if (($p['brand_slug'] ?? null) !== null && $p['brand_en'] !== null) {
-            foreach (assistant_tokens($p['brand_en'] . ' ' . $p['brand_ar']) as $tok) {
+            $alias = implode(' ', assistant_brand_aliases()[(string) $p['brand_slug']] ?? []);
+            foreach (assistant_tokens($p['brand_en'] . ' ' . $p['brand_ar'] . ($alias !== '' ? ' ' . $alias : '')) as $tok) {
                 if (mb_strlen($tok) >= 3 && !isset($stop[$tok])) {
                     $bt[] = $tok;
                     $brands[$tok][$p['brand_slug']] = true;
@@ -3910,7 +3995,7 @@ function assistant_search(PDO $db, array $cfg, string $text, bool $ar, int $skip
     // what sends it to n8n. "Here is what I found:" over non-Nike shorts used
     // to be missed=false, so nobody ever learned it was asked for.
     $colourMiss = $q['colour'] && !array_intersect_key($rows[0]['_colour'], $q['colour']);
-    $otherMiss = assistant_has($q['t'], assistant_other_brand_words());
+    $otherMiss = assistant_has($q['t'], assistant_other_brand_words()) || assistant_brand_gone($cat, $q['t']);
     foreach ($realFree as $w) {
         if (!$otherMiss && isset($cat['lines'][$w]) && !assistant_word_hit($rows[0]['_tok'], $w)
             && assistant_line_named($q, $w)) {
@@ -4135,10 +4220,31 @@ function assistant_card_image(array $p): ?string
             // The file must really be there: a row can name a photo that was moved or never uploaded, and the card would then
             // show a broken picture. Checked against the same folder store_product_photo_urls() scans; otherwise the file-name
             // fallback below is used.
-            && is_file(dirname(__DIR__) . $first)) return $first;
+            && is_file(dirname(__DIR__) . $first)) return assistant_card_image_light($first);
     }
     $file = $p['_photo'] ?? null;
-    return is_string($file) && $file !== '' ? $file : null;
+    return is_string($file) && $file !== '' ? assistant_card_image_light($file) : null;
+}
+
+/**
+ * 2026-12-28: THE LIGHT COPY OF A CARD'S PHOTOGRAPH. The card draws its picture about 104 px wide, and the full-size
+ * photograph was sent for it (260 KB on average, up to 485 KB). The shop already keeps a 640 px WebP copy of most
+ * photographs in /images/products/responsive/<name>-640.webp (22 KB on average): that copy is sent instead, when it is
+ * on disk AND not older than the photograph. A copy older than its photograph is skipped (the photograph was replaced
+ * after the copy was made, and the copy would show the old picture), and so is a missing one: both keep the
+ * photograph itself, exactly as before. Same folder rule as catalogue.php's store_catalogue_small_copy(), plus the age
+ * test that one does not make.
+ */
+function assistant_card_image_light(string $path): string
+{
+    if (preg_match('~^(/images/products)/([A-Za-z0-9_.-]{1,120})\.(?:jpe?g|png|webp)$~Di', $path, $m) !== 1) return $path;
+    $root = dirname(__DIR__);
+    $rel  = $m[1] . '/responsive/' . $m[2] . '-640.webp';
+    if (!is_file($root . $rel) || !is_file($root . $path)) return $path;
+    $copyAt  = @filemtime($root . $rel);
+    $photoAt = @filemtime($root . $path);
+    if ($copyAt === false || $photoAt === false || $copyAt < $photoAt) return $path;
+    return $rel;
 }
 
 /**
@@ -4183,6 +4289,30 @@ function assistant_card_text(string $text, int $max): ?string
     return rtrim($cut, " ,;:.-") . '…';
 }
 
+/**
+ * 2026-12-28: THE CARD'S DESCRIPTION LINE, left off when it says nothing the name does not. Seen on the site: the card for
+ * «تانك فانكويش — كحلي» carried the line «تانك فانكويش، كحلي.» under it, the name a second time. A description whose
+ * letters and digits are all the name's (in either language's name, any punctuation, any order of the same words) is
+ * no description: the card then draws no line, as it does for a product with none. Anything that adds a word is kept.
+ */
+function assistant_card_desc(array $p, bool $ar): ?string
+{
+    $desc = assistant_card_text((string) ($ar ? ($p['desc_ar'] ?? '') : ($p['desc_en'] ?? '')), 240);
+    if ($desc === null) return null;
+    $words = static function (string $s): array {
+        $s = assistant_normalise($s);
+        $s = preg_replace('/[^\p{L}\p{N}]+/u', ' ', $s) ?? $s;
+        return array_values(array_filter(explode(' ', trim($s)), static fn (string $w): bool => $w !== ''));
+    };
+    $d = $words($desc);
+    if (!$d) return null;
+    foreach ([(string) ($p['name_ar'] ?? ''), (string) ($p['name_en'] ?? '')] as $name) {
+        $n = $words($name);
+        if ($n && !array_diff($d, $n)) return null;
+    }
+    return $desc;
+}
+
 // The sizes with stock, in the shop's own order (STORE_SIZES), and only names the shop defines. Never a count.
 function assistant_card_sizes(array $sizes): array
 {
@@ -4224,7 +4354,7 @@ function assistant_products_payload(PDO $db, array $rows, bool $ar): array
                 // the tagged brand. Sizes are the NAMES of the sizes with stock, in the shop's order, never a count.
                 'image'     => assistant_card_image($p),
                 'url'       => '/product/' . $p['slug'],
-                'desc'      => assistant_card_text($ar ? ($p['desc_ar'] ?? '') : ($p['desc_en'] ?? ''), 240),
+                'desc'      => assistant_card_desc($p, $ar),
                 // …and, when the owner has not written one, the fabric line the product page itself shows (assistant-know.php).
                 'fabric'    => assistant_card_fabric_text($p['fabric'] ?? null, $ar)
                                  ?? (function_exists('assistant_know_card_fabric') ? assistant_know_card_fabric($p, $ar) : null),
@@ -4336,6 +4466,59 @@ function assistant_payment_how(?array $c, bool $ar): string
 // One list, read by both. Edit a line here and the warmer warms the new one.
 // The two that depend on settings (delivery, payment) are built from
 // $cfg['_checkout'], which the answer and the warmer resolve the same way.
+// THE OWNER'S DELIVERY-TIME TEXT, READY TO SIT INSIDE A SENTENCE (2026-12-27).
+//
+// /backends -> Shipping holds a free-text time per governorate, in two languages. On 2026-12-27 the live rows were
+// "Delivery within 24 hours of ordering" in English for all six governorates and «خلال ٢٤ ساعه من الطلب» in Arabic for
+// the Capital only. Two things went wrong with that, and both were said to customers:
+//   1. The English label went into the sentences whole: "Delivery inside Kuwait is Delivery within 24 hours of ordering",
+//      "confirmed orders arrive Delivery within 24 hours of ordering". The leading "Delivery" is the label's, not the
+//      sentence's, so it is dropped when a time follows it, and "Within" loses its capital mid-sentence.
+//   2. Every Arabic delivery answer said, for five governorates one after the other, that it had no delivery time "in
+//      Arabic" and to ask on WhatsApp, although the owner had written the very same English text for all six and had
+//      translated it himself on the Capital row.
+// assistant_ship_times() gives each governorate its time in both languages. A row with one language borrows the other
+// ONLY from the owner's own translation of the identical text on another row (and only when that text has exactly one
+// translation). Nothing is translated here and no time is invented: with no such row the answer still says to ask.
+function assistant_ship_time_phrase(string $text, bool $ar): string
+{
+    $t = rtrim(trim($text), " .،");
+    if ($t === '') return '';
+    if ($ar) {
+        $s = preg_replace('/^(?:مد[ةه]\s+التوصيل|يتم\s+التوصيل|التوصيل\s+يكون|التوصيل)\s*:?\s*(?=(?:خلال|في|بعد|من|نفس|اليوم|باجر|بكر[ةه]|غد[اًا]*|[0-9٠-٩])(?![\p{L}]))/u', '', $t);
+        return is_string($s) && $s !== '' ? $s : $t;
+    }
+    $s = preg_replace('/^(?:delivery\s+time|delivery|delivered|we\s+deliver)\s*(?::|\bis\b)?\s*(?=(?:within|in|by|same|next|up\s+to|about|around|from|between|the\s+same|the\s+next|today|tomorrow|less\s+than|under|[0-9])\b)/i', '', $t);
+    if (!is_string($s) || $s === '') $s = $t;
+    if (preg_match('/^(?:Within|In|By|Same|Next|Up|About|Around|From|Between|The|Today|Tomorrow|Less|Under)\b/', $s) === 1) $s = lcfirst($s);
+    return $s;
+}
+
+function assistant_ship_times(array $zones): array
+{
+    $key = static fn (string $s): string => mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $s)));
+    $raw = [];
+    $toAr = [];
+    $toEn = [];
+    foreach ($zones as $gov => $z) {
+        if (!is_array($z)) $z = [];
+        $te = rtrim(trim((string) ($z['time_en'] ?? '')), " .،");
+        $ta = rtrim(trim((string) ($z['time_ar'] ?? '')), " .،");
+        $raw[$gov] = [$te, $ta];
+        if ($te !== '' && $ta !== '') {
+            $toAr[$key($te)][$key($ta)] = $ta;
+            $toEn[$key($ta)][$key($te)] = $te;
+        }
+    }
+    $out = [];
+    foreach ($raw as $gov => [$te, $ta]) {
+        if ($te !== '' && $ta === '' && count($toAr[$key($te)] ?? []) === 1) $ta = (string) reset($toAr[$key($te)]);
+        if ($ta !== '' && $te === '' && count($toEn[$key($ta)] ?? []) === 1) $te = (string) reset($toEn[$key($ta)]);
+        $out[$gov] = ['en' => assistant_ship_time_phrase($te, false), 'ar' => assistant_ship_time_phrase($ta, true)];
+    }
+    return $out;
+}
+
 function assistant_canned(array $cfg, string $intent, bool $ar): ?string
 {
     $phone = (string) ($cfg['shop_phone'] ?? '+965 22091914');
@@ -4382,6 +4565,7 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
         $govNames = ['capital' => ['Capital', 'العاصمة'], 'hawalli' => ['Hawalli', 'حولي'], 'farwaniya' => ['Farwaniya', 'الفروانية'],
                      'mubarak-al-kabeer' => ['Mubarak Al-Kabeer', 'مبارك الكبير'], 'ahmadi' => ['Ahmadi', 'الأحمدي'], 'jahra' => ['Jahra', 'الجهراء']];
         $fees = [];
+        $shipTimes = assistant_ship_times($sh['zones']);
         foreach ($sh['zones'] as $gov => $z) {
             if (($z['enabled'] ?? true) === false) {
                 $everyArea = false;
@@ -4391,8 +4575,10 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
                 $fees[] = max(0, (int) ($z['fee_fils'] ?? $fils));
                 $open++;
                 // A governorate with its own delivery-time text (/backends -> Shipping) is not promised the standard one.
-                $te = rtrim(trim((string) ($z['time_en'] ?? '')), " .،");
-                $ta = rtrim(trim((string) ($z['time_ar'] ?? '')), " .،");
+                // The texts come through assistant_ship_times: the label's leading "Delivery" is dropped, and a row
+                // written in one language takes the owner's own translation of the same text from another row.
+                $te = (string) ($shipTimes[$gov]['en'] ?? '');
+                $ta = (string) ($shipTimes[$gov]['ar'] ?? '');
                 // A time written in ONE language is not printed inside a sentence of the other: there the line says to ask.
                 if ($te === '' && $ta !== '') $askTime['en'][] = $govNames[$gov][0] ?? (string) $gov;
                 if ($ta === '' && $te !== '') $askTime['ar'][] = $govNames[$gov][1] ?? (string) $gov;
@@ -4461,6 +4647,23 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
     $dArNom = $win === 2 ? 'يومان' : $dAr;
     $doEn = $canReturn ? 'return' : 'exchange';
     $doAr = $canReturn ? 'ترجع' : 'تستبدل';
+
+    // HOW TO ORDER, IN ONE ANSWER (2026-12-27). "How do I order?" got one sentence, "add to your bag, then complete your
+    // order from the bag", and the customer had to ask three more questions to learn what an order needs, how it is paid
+    // and what delivery costs. Every fact added is one this assistant already states elsewhere from the owner's own
+    // settings: the guest order (the knowledge layer's order_account), the payment methods (assistant_payment_line) and
+    // the fee and free-delivery threshold (/backends -> Shipping). Nothing new is promised.
+    if ($minFils === $maxFils) {
+        $orderFeeEn = $minFils > 0 ? 'Delivery costs ' . $kwd($minFils) . ' KWD' : 'Delivery is free';
+        $orderFeeAr = $minFils > 0 ? 'رسوم التوصيل ' . $arNum($kwd($minFils)) . ' د.ك' : 'التوصيل مجاني';
+    } else {
+        $orderFeeEn = 'Delivery costs ' . $kwd($minFils) . ' to ' . $kwd($maxFils) . ' KWD depending on the governorate';
+        $orderFeeAr = 'رسوم التوصيل من ' . $arNum($kwd($minFils)) . ' إلى ' . $arNum($kwd($maxFils)) . ' د.ك حسب المحافظة';
+    }
+    if ($freeOver > 0 && $maxFils > 0) {
+        $orderFeeEn .= ', and it is free for orders of ' . $kwd($freeOver) . ' KWD or more';
+        $orderFeeAr .= '، والتوصيل مجاني للطلبات من ' . $arNum($kwd($freeOver)) . ' د.ك وأكثر';
+    }
 
     $t = [
         'delivery' => [
@@ -4838,12 +5041,24 @@ function assistant_canned(array $cfg, string $intent, bool $ar): ?string
         // Both halves are verbs, and no button is named: the live storefront
         // is a build this repo does not have, so its labels are not ours to
         // promise. "How do I order" and "take me to checkout" both land here.
+        // 2026-12-27: it now also says what the order needs, that no account is needed, how it is paid and what delivery
+        // costs (see $orderFeeEn above). The first sentence is unchanged.
         'checkout' => [
             // Every step, not only the first and the last (2026-12-22, owner: "make sporta ai full response").
-            'ar' => 'افتح القطعة واختر مقاسها وأضفها للسلة. بعدين كمّل طلبك من السلة: اكتب اسمك ورقم هاتفك وعنوانك، واختر طريقة الدفع، وأكّد الطلب. ما تحتاج حساب.',
-            'en' => 'Open a piece, choose its size and add it to your bag. Then complete your order from the bag: write your name, phone number and address, choose how to pay, and confirm. You do not need an account.',
+            'ar' => 'افتح القطعة واختر مقاسها وأضفها للسلة. بعدين كمّل طلبك من السلة: اكتب اسمك ورقم هاتفك وعنوانك، واختر طريقة الدفع، وأكّد الطلب. ما تحتاج حساب.'
+                . ' ' . assistant_payment_line($cfg['_checkout'] ?? null, true, $phone) . ' ' . $orderFeeAr . '.',
+            'en' => 'Open a piece, choose its size and add it to your bag. Then complete your order from the bag: write your name, phone number and address, choose how to pay, and confirm. You do not need an account.'
+                . ' ' . assistant_payment_line($cfg['_checkout'] ?? null, false, $phone) . ' ' . $orderFeeEn . '.',
         ],
     ];
+    // A GREETING IS ANSWERED IN KIND (2026-12-27). «السلام عليكم» is how most Kuwaiti customers open a chat, and it got
+    // «أهلًا بك في سبورتا» with no «وعليكم السلام»; «صباح الخير» got no «صباح النور». The welcome itself (the owner's own
+    // line when one is saved) is unchanged and follows the answer. Three fixed lines per language, so they stay warmable.
+    foreach (['greeting_salam' => ['وعليكم السلام. ', 'Wa alaikum assalam. '],
+              'greeting_morning' => ['صباح النور. ', 'Good morning. '],
+              'greeting_evening' => ['مساء النور. ', 'Good evening. ']] as $gk => $gp) {
+        $t[$gk] = ['ar' => $gp[0] . $t['greeting']['ar'], 'en' => $gp[1] . $t['greeting']['en']];
+    }
 
     return $t[$intent][$ar ? 'ar' : 'en'] ?? null;
 }
@@ -4857,7 +5072,21 @@ function assistant_canned_keys(): array
             'stage_received', 'stage_packing', 'stage_shipped', 'stage_delivered', 'stage_delivered_old', 'stage_unpaid',
             'stage_cancelled', 'stage_refunded', 'stage_voided', 'no_order', 'no_idea', 'need_item', 'found', 'found_near', 'found_colour', 'found_other', 'found_more', 'found_apart', 'no_more',
             'not_carried', 'sold_out', 'recommend', 'recommend_sale', 'no_offers', 'offers_auto', 'coupon', 'checkout',
-            'not_received', 'refund', 'order_change', 'restock', 'no_number', 'stage_late', 'ask_track_missing', 'privacy_request'];
+            'not_received', 'refund', 'order_change', 'restock', 'no_number', 'stage_late', 'ask_track_missing', 'privacy_request',
+            'greeting_salam', 'greeting_morning', 'greeting_evening'];
+}
+
+// Which greeting a hello is, so it can be answered in kind (assistant_canned: greeting_salam / _morning / _evening).
+// Null for every other hello («هلا», "hi"), which the welcome line already answers.
+function assistant_greeting_kind(string $message): ?string
+{
+    $t = assistant_normalise($message);
+    if (assistant_has($t, ['السلام عليكم', 'سلام عليكم', 'السلام عليك', 'سلام عليك', '^سلام$', 'salam', 'salamu', 'salaam', 'assalam', 'assalamu',
+                           'asalamu', 'asalam'])) return 'greeting_salam';
+    if (assistant_has($t, ['صباح الخير', 'صباح النور', 'صباح الورد', '^صباحو', 'صبحكم الله بالخير', 'صبحك الله بالخير', 'good morning'])) return 'greeting_morning';
+    if (assistant_has($t, ['مساء الخير', 'مساء النور', 'مساء الورد', 'مسا الخير', 'مسا النور', 'مساج الخير', 'مساج الله بالخير', 'مساكم الله بالخير',
+                           'مساك الله بالخير', 'good evening'])) return 'greeting_evening';
+    return null;
 }
 
 // A connection for the warmer, or null — never store_db()'s exit. The same
@@ -5851,7 +6080,7 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
     // The answers built from settings read them now: the checkout row for the two that name the fee and the methods,
     // the returns policy and the shipping row for every answer that can quote a window, a fee or an area. A hello and
     // a thank-you quote none and do not pay for the lookup.
-    if ($intent === 'payment' || $intent === 'delivery') $cfg['_checkout'] = assistant_checkout_facts($db);
+    if ($intent === 'payment' || $intent === 'delivery' || $intent === 'checkout') $cfg['_checkout'] = assistant_checkout_facts($db);
     if ($intent !== 'greeting' && $intent !== 'thanks') $cfg = assistant_policy_facts($db, $cfg);
 
     // A GREETING THAT ALSO ASKS FOR SOMETHING. «السلام عليكم، عندكم شورت؟» is how
@@ -5952,7 +6181,9 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
                 // Everything else is a fixed sentence — see assistant_canned().
                 // A `contact` with a topic (money, a complaint, a code) has a
                 // sentence of its own.
+                $greetKind = ($intent === 'greeting' && $topic === null) ? assistant_greeting_kind($message) : null;
                 $reply = ($topic !== null ? assistant_canned($cfg, $topic, $ar) : null)
+                    ?? ($greetKind !== null ? assistant_canned($cfg, $greetKind, $ar) : null)
                     ?? assistant_canned($cfg, $intent, $ar)
                     ?? assistant_canned($cfg, 'greeting', $ar);
         }
