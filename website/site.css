@@ -555,6 +555,20 @@ body.vo {
 
 .vo-msg .vo-hintbtn:hover { background: var(--surf-1); border-color: var(--ink-soft); }
 
+/* أزرار الاختيار: الخدمة والمحافظة والمنطقة والوقت — على قياس زرّ الاقتراح */
+.vo-choices { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .6rem; }
+.vo-choice {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem;
+  font-family: var(--font); font-size: var(--fs-sm); font-weight: 700;
+  color: var(--ink); background: var(--surf-2);
+  border: 1px solid var(--line-ctl); border-radius: var(--radius-sm);
+  cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast);
+}
+.vo-choice:hover:not(:disabled) { background: var(--surf-1); border-color: var(--ink-soft); }
+/* الزرّ المختار يبقى ظاهرًا ومعطّلًا معًا، فيُعرف ما اختاره دون أن يُعاد */
+.vo-choice:disabled { cursor: default; color: var(--ink-soft); }
+.vo-choice[aria-pressed="true"] { color: var(--brand-ink); border-color: var(--brand-ink); background: var(--surf-1); }
+
 /* فقاعةُ الانتظار: ثلاث نقاطٍ تقول «سمعتك، أقرأ» بلا كلمة.
    قِيس الصمت على شبكةٍ بطيئة فكان ٢٫٥ ثانية بلا أيّ أثر بعد كلام الزبون،
    فلا يدري: أوصلت ضغطته أم ضاعت؟ فيُعيدها — ومن إعادتها وقع سباقٌ أضاع

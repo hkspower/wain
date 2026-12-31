@@ -71,6 +71,24 @@
   };
   const arDigits = (n) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
+  /* الافتتاح: يحيّي الوكيل أوّلًا ويعرض الخدمة بأزرار، قبل أن يُطلب شيء.
+     والكلام هنا وصفٌ لما يفعله الوكيل لا وعدٌ بوقتٍ أو سعر. */
+  const GREETING = 'أهلًا بك في موصول. أنا وكيل الطلبات، أرتّب توصيلك معك خطوةً بخطوة.<br>' +
+    'نربطك بكابتنٍ بسيارةٍ حديثة داخل الكويت، وموصول وسيطٌ بينكما.<br>' +
+    'اختر نوع الخدمة، أو اكتب طلبك مباشرةً.';
+  const SERVICES = ['توصيل', 'توصيل طلبات'];
+  const TIMES = ['الآن', 'صباحًا', 'ظهرًا', 'عصرًا', 'مساءً', 'أي وقت'];
+  /* الجملة التي تُرسل للخادم حين يُختار الحيّ بالزرّ: هي نفسها ما يكتبه الزبون،
+     فيمرّ على المستخرِج نفسه ولا يُقرّ الخادم ما لا يفهمه. (إضافة اسم المحافظة
+     إليها قِيست فأضافت محافظةً منطقةً ثانية حين يكون اسمها اسم حيّ.) */
+  const AREA_PHRASE = {
+    pickup_area: (a) => `الاستلام من ${a}`,
+    dropoff_area: (a) => `التسليم في ${a}`,
+  };
+  /* المحافظات والمناطق من الخادم (`/api/public/areas`) لا من نسخةٍ في الصفحة.
+     فإن تعذّر تحميلها يُسأل الزبون نصًّا كما كان. */
+  let GOVS = null;
+
   /* حين لا يصل من الدورة شيء: يُقال ذلك صراحةً ومعه المثال — لا يُعاد
      السؤال بنصّه. الزبون الذي يرى سؤاله نفسه خمس مرّات يظنّ الآلة معطوبة،
      والذي يُقال له «ما وصلني رقم» يعرف أنّ عليه أن يكتبه بصيغةٍ أخرى. */
@@ -109,6 +127,12 @@
     sending: false,
     busy: false,        // جولةٌ قائمة: ما يُكتب بعدها ينتظر دورَه
     queue: [],          // ما قيل والجولة قائمة
+    service: '',        // نوع الخدمة كما اختاره الزبون بالزرّ
+    time: '',           // وقت التوصيل كما اختاره بالزرّ
+    areaGov: {},        // المحافظة المختارة لكل طرف، لتُعرض مناطقها
+    chipAsked: {},      // أزرار الحيّ معروضةٌ وفي انتظار ضغطةٍ لكل طرف
+    areaTry: {},        // كم مرّةً اختير حيٌّ بالزرّ لكل طرف — فإن لم يُفهم سُئل نصًّا
+    timeAsked: false,   // أزرار الوقت معروضة وفي انتظار ضغطة
   };
 
   /* ------------------------------ العرض ------------------------------ */
@@ -146,14 +170,26 @@
 
   function renderCard() {
     const p = state.parsed;
-    if (!p) { card.hidden = true; return; }
+    /* الخدمة والوقت يُختاران بالزرّ فلا يصلان من الخادم: يُعرضان هنا مع ما فُهم */
+    const chosen = [state.service && `نوع الخدمة: ${state.service}`, state.time && `الوقت: ${state.time}`]
+      .filter(Boolean);
+    if (!p && !chosen.length) { card.hidden = true; return; }
     const missingReq = gaps();
-    if (!p.heard.length && !missingReq.length) { card.hidden = true; return; }
+    const needTime = needsTime();
+    const heard = [...chosen, ...((p && p.heard) || [])];
+    if (!heard.length && !missingReq.length && !needTime) { card.hidden = true; return; }
     card.hidden = false;
-    heardEl.innerHTML = p.heard.map((h) => `<li>${esc(h)}</li>`).join('');
-    missingEl.innerHTML = missingReq.map((m) => `<li>${esc(m.why)}</li>`).join('');
-    submitBtn.hidden = missingReq.length !== 0;
+    const missing = needTime ? [...missingReq, { why: 'لم يُختر وقت التوصيل' }] : missingReq;
+    heardEl.innerHTML = heard.map((h) => `<li>${esc(h)}</li>`).join('');
+    missingEl.innerHTML = missing.map((m) => `<li>${esc(m.why)}</li>`).join('');
+    submitBtn.hidden = missing.length !== 0;
     noteEl.hidden = submitBtn.hidden;
+  }
+
+  /* الوقت يُسأل بعد المنطقتين: لا يُطلب إلا حين يكون الطلب قد تحدّد مكانه */
+  function needsTime() {
+    const f = (state.parsed && state.parsed.fields) || {};
+    return !!(f.pickup_area && f.dropoff_area) && !state.time;
   }
 
   /**
@@ -187,6 +223,13 @@
 
   function nextQuestion(gained) {
     const missingReq = gaps();
+    /* بعد المنطقتين يأتي الوقت بالأزرار، قبل الاسم والرقم — كما يُرتَّب الطلب على الهاتف */
+    if (needsTime()) {
+      state.pendingField = null;
+      if (state.timeAsked) bubble('agent', 'اختر وقت التوصيل من الأزرار أعلاه.');
+      else askTime();
+      return;
+    }
     if (!missingReq.length) {
       state.pendingField = null;
       bubble('agent', 'اكتمل الطلب. راجع الملخّص ثم اضغط <b>«أرسل الطلب إلى موصول»</b>.');
@@ -202,6 +245,14 @@
     /* سؤالٌ معه اقتراح «هل تقصد؟» يتقدّم: جوابه ضغطة زرّ، وتركُه معلّقًا
        يجعل الزبون يجيب عن غيره والخطأ باقٍ. */
     const m = missingReq.find((x) => x.hint || x.choices) || missingReq[0];
+    /* المنطقة تُسأل بالأزرار: المحافظة ثم الحيّ. ومن اختار حيًّا بالزرّ فلم يُفهم
+       يُسأل نصًّا بعدها — وإلّا دار السؤال على نفسه بأزرارٍ لا تنفع. */
+    const areaField = m.field === 'pickup_area' || m.field === 'dropoff_area';
+    if (areaField && !m.hint && !m.choices && GOVS && !state.areaTry[m.field] && !state.chipAsked[m.field]) {
+      state.pendingField = m.field;
+      askArea(m.field);
+      return;
+    }
     /* سؤالٌ يتكرّر حرفيًّا يُختصر. الزبون الذي يسأل سؤالين قبل أن يُملي
        طلبه كان يرى «ما اسمك؟ قل مثلًا: اسمي نورة» مرّتين بنصّها — والتكرار
        الحرفيّ يقرأ كعطب لا كإلحاح. والنواقص باقية في البطاقة على أي حال. */
@@ -251,6 +302,79 @@
     for (const btn of b.querySelectorAll('.vo-hintbtn')) {
       btn.addEventListener('click', () => applyHint(btn.dataset.from, btn.dataset.hint));
     }
+  }
+
+  /* --------------------------- الاختيار بالأزرار --------------------------- */
+
+  /* أزرارٌ داخل فقاعة الوكيل. بعد أوّل ضغطةٍ تتعطّل كلّها: الاختيار مرّةٌ واحدة،
+     فلا يُضغط غيره والطلب قد ذهب في اتّجاه. */
+  function choiceButtons(labels, onPick) {
+    const wrap = document.createElement('div');
+    wrap.className = 'vo-choices';
+    for (const label of labels) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'vo-choice';
+      btn.textContent = label;
+      btn.addEventListener('click', () => {
+        for (const other of wrap.querySelectorAll('button')) other.disabled = true;
+        btn.setAttribute('aria-pressed', 'true');
+        onPick(label);
+      });
+      wrap.append(btn);
+    }
+    return wrap;
+  }
+
+  function greet() {
+    bubble('agent', GREETING).append(choiceButtons(SERVICES, pickService));
+  }
+
+  function pickService(label) {
+    state.service = label;
+    state.said.push(`نوع الخدمة: ${label}`);
+    hero.hidden = true;
+    bubble('user', esc(label));
+    renderCard();
+    nextQuestion(false);
+  }
+
+  /* المحافظة ثم الحيّ، كلاهما بزرّ. والحيّ يُرسل جملةً كما يكتبها الزبون،
+     فيمرّ على المستخرِج نفسه. */
+  function askArea(field) {
+    const gov = state.areaGov[field];
+    if (gov) { askAreaIn(field, gov); return; }
+    state.chipAsked[field] = true;
+    const q = field === 'pickup_area' ? 'من أي محافظة نستلم؟' : 'إلى أي محافظة نوصّل؟';
+    bubble('agent', q).append(choiceButtons(GOVS.map((g) => g.name), (name) => {
+      state.areaGov[field] = name;
+      bubble('user', esc(name));
+      askAreaIn(field, name);
+    }));
+  }
+
+  function askAreaIn(field, gov) {
+    state.chipAsked[field] = true;
+    const areas = GOVS.find((g) => g.name === gov).areas;
+    const q = field === 'pickup_area' ? `ومن أي منطقة في ${gov}؟` : `وإلى أي منطقة في ${gov}؟`;
+    bubble('agent', q).append(choiceButtons(areas, (area) => {
+      state.chipAsked[field] = false;
+      state.areaTry[field] = (state.areaTry[field] || 0) + 1;
+      turn(AREA_PHRASE[field](area));
+    }));
+  }
+
+  function askTime() {
+    state.timeAsked = true;
+    state.pendingField = null;
+    bubble('agent', 'متى تريد التوصيل؟').append(choiceButtons(TIMES, (t) => {
+      state.timeAsked = false;
+      state.time = t;
+      state.said.push(`الوقت: ${t}`);
+      bubble('user', esc(t));
+      renderCard();
+      nextQuestion(false);
+    }));
   }
 
   /* ----------------------------- الجولات ----------------------------- */
@@ -727,6 +851,14 @@
     turn(t);
   });
   submitBtn.addEventListener('click', submitOrder);
+
+  /* المناطق لا تُنتظَر: إن تأخّر ردّها سُئل الزبون نصًّا لا بالأزرار */
+  fetch(`${API}/api/public/areas`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => { if (d && Array.isArray(d.governorates)) GOVS = d.governorates; })
+    .catch(() => { /* بلا القائمة يُسأل نصًّا كما كان */ });
+
+  greet();
 
   /* ------------------------------ الثيمة ------------------------------ */
   /*
