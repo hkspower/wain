@@ -347,6 +347,8 @@ console.log('\n── a place page gets the same upgrade ──');
 {
   const { ctx, p, map: frame, errors } = await open('/places/kuwait-towers/', '[data-map-frame]');
   ok('it starts static', (await frame.locator('iframe').count()) === 1);
+  const credits = () => p.locator('#map').getByText(/OpenStreetMap/).filter({ visible: true }).count();
+  ok('while still, one OpenStreetMap credit, under it', (await credits()) === 1, `${await credits()}`);
 
   await frame.getByRole('button', { name: /حرّك الخريطة/ }).click();
   await p.locator('.leaflet-container').waitFor({ timeout: 15000 });
@@ -355,6 +357,10 @@ console.log('\n── a place page gets the same upgrade ──');
   // survive the swap or the map stops answering the question the page asks.
   ok('the place it is about is still marked',
     (await frame.getByText('أبراج الكويت — هنا').count()) > 0);
+  // The card under it said it a second time (31 December). What is left links
+  // to the licence, as the card's did.
+  ok('one OpenStreetMap credit while it moves, not two', (await credits()) === 1, `${await credits()}`);
+  ok('and it links to OpenStreetMap', (await frame.locator('a[href="https://www.openstreetmap.org/copyright"]').count()) === 1);
   ok('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
@@ -425,29 +431,63 @@ console.log('\n── asked for less motion, the map does not animate ──');
 }
 
 await section('the map beside the list is told when its frame changes shape', async () => {
-  // Its shape comes from the places, so a category changed its height, and
-  // Leaflet, which hears only of the window, went on fitting to the old one.
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'ar-KW' });
-  const p = await ctx.newPage();
-  p.setDefaultTimeout(8000);
-  await p.route(/openstreetmap\.org/, (r) => r.abort());
-  await p.goto(B + '/', { waitUntil: 'networkidle' });
-  await p.locator(MAP).getByRole('button', { name: /حرّك الخريطة/ }).click();
-  await p.locator(`${MAP} .leaflet-container`).waitFor();
-  const read = () => p.evaluate((sel) => {
+  // Its shape came from the places, so a category changed its height, and
+  // Leaflet, which hears only of the window, went on fitting to the old one. On a
+  // computer the window's height decides the shape now, and on a phone the
+  // places still do.
+  const read = (p) => p.evaluate((sel) => {
     const f = document.querySelector(`${sel} [data-map-frame]`);
     return { h: f.clientHeight, at: [...f.querySelectorAll('[data-mark]')].map((m) => [m.dataset.slug, Math.round(parseFloat(m.style.left)), Math.round(parseFloat(m.style.top))].join(' ')) };
   }, MAP);
-  const all = await read();
-  await p.locator('[data-rail] button', { hasText: 'قهوة' }).click();
-  await p.waitForTimeout(700);
-  const cut = await read();
-  await p.evaluate(() => dispatchEvent(new Event('resize')));
-  await p.waitForTimeout(500);
-  const told = await read();
-  ok('(the frame did change)', cut.h !== all.h && cut.at.length > 1 && cut.at.length < all.at.length, `${all.h} → ${cut.h}`);
-  ok('its places stand where they do once it has been told', JSON.stringify(cut.at) === JSON.stringify(told.at), JSON.stringify([cut.at.slice(0, 2), told.at.slice(0, 2)]));
-  await ctx.close();
+  const told = async (p, cut) => {
+    await p.evaluate(() => dispatchEvent(new Event('resize')));
+    await p.waitForTimeout(500);
+    const now = await read(p);
+    ok('its places stand where they do once it has been told', JSON.stringify(cut.at) === JSON.stringify(now.at), JSON.stringify([cut.at.slice(0, 2), now.at.slice(0, 2)]));
+  };
+  const open = async (context, path = '/') => {
+    const ctx = await browser.newContext({ locale: 'ar-KW', ...context });
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(8000);
+    await p.route(/openstreetmap\.org/, (r) => r.abort());
+    await p.goto(B + path, { waitUntil: 'networkidle' });
+    return { ctx, p };
+  };
+  const live = async (p, act) => {
+    await p.locator(MAP).getByRole('button', { name: /حرّك الخريطة/ })[act]();
+    await p.locator(`${MAP} .leaflet-container`).waitFor();
+    await p.waitForTimeout(500);
+  };
+  {
+    const { ctx, p } = await open({ viewport: { width: 1280, height: 900 } });
+    await live(p, 'click');
+    const all = await read(p);
+    await p.setViewportSize({ width: 1280, height: 700 });
+    await p.waitForTimeout(700);
+    const cut = await read(p);
+    ok('a computer: (the frame did change)', cut.h < all.h && cut.at.length > 1, `${all.h} → ${cut.h}`);
+    // Leaflet keeps what was in the middle in the middle: each place moves by
+    // half the height the frame lost. A map that never heard of it stays put.
+    const at = (s) => new Map(s.at.map((m) => { const [slug, x, y] = m.split(' '); return [slug, [Number(x), Number(y)]]; }));
+    const before = at(all);
+    const off = [...at(cut)].filter(([slug, [x, y]]) => !before.has(slug) || Math.abs(x - before.get(slug)[0]) > 1 || Math.abs(y - before.get(slug)[1] - (cut.h - all.h) / 2) > 1.5);
+    ok('…and its places moved with it', off.length === 0, JSON.stringify(off.slice(0, 3)));
+    await told(p, cut);
+    await ctx.close();
+  }
+  {
+    // A phone's map opens under a search; a filter of it narrows the places.
+    const { ctx, p } = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, `/search/?q=${encodeURIComponent('بحر')}`);
+    await p.getByRole('button', { name: /اعرض الخريطة/ }).tap();
+    await live(p, 'tap');
+    const all = await read(p);
+    await p.locator('[data-rail] button', { hasText: 'الخيران' }).tap();
+    await p.waitForTimeout(700);
+    const cut = await read(p);
+    ok('a phone: (the frame did change)', cut.h !== all.h && cut.at.length > 1 && cut.at.length < all.at.length, `${all.h} → ${cut.h}`);
+    await told(p, cut);
+    await ctx.close();
+  }
 });
 
 /* ── «الخريطة»: the whole screen ─────────────────────────────────────────── */

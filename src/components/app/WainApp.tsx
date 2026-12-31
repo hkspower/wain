@@ -1185,7 +1185,7 @@ export default function WainApp({
               className={`hidden lg:sticky lg:top-[calc(var(--app-top)+0.75rem)] lg:block transition-opacity duration-150 ${settling ? "opacity-60" : ""}`}
             />
             {wide && wideSlot && !away && mapped.length > 0 && StillMap &&
-              createPortal(<StillMap places={mapped} active={activeSlug} onActive={mapActive} tall />, wideSlot)}
+              createPortal(<StillMap places={mapped} active={activeSlug} onActive={mapActive} tall fill />, wideSlot)}
             {!wide && phoneSlot && asking && mapped.length > 0 &&
               createPortal(
                 !mapOpen ? (

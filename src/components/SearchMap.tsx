@@ -57,6 +57,10 @@ const finger = () => window.matchMedia("(hover: none)").matches;
  * one screen (23 December); at the old page's 120 it ran 38px off a 720 screen.
  */
 const TALL_CHROME_PX = 174;
+/** The narrowest shape a frame filling its column is drawn: 432px wide it is
+ *  960px tall, more than a 1080 screen has room for. A phone's tall frame and
+ *  MapView's still one stop at 0.7. */
+const FILL_NARROWEST = 0.45;
 
 
 export default function SearchMap({
@@ -65,6 +69,7 @@ export default function SearchMap({
   onActive,
   compact = false,
   tall = false,
+  fill = false,
   maxHeight,
   onCollapse,
 }: {
@@ -75,6 +80,10 @@ export default function SearchMap({
    *  on a phone. The bbox simply takes more land north and south; every pin is
    *  still projected from the same frame, so nothing about the fitting changes. */
   tall?: boolean;
+  /** With `tall`: as tall as the screen has room for, whatever the results' own
+   *  shape — the computer's map column, which had a third of a 800px window
+   *  empty under it. Down to FILL_NARROWEST. */
+  fill?: boolean;
   /** Draws «إخفاء» in the header. The phone's /search opens this map from a
    *  bar under the result count and gives the visitor the same way back. */
   onCollapse?: () => void;
@@ -145,18 +154,27 @@ export default function SearchMap({
   // bottom — and whatever pins were there — sat under the fold of a column
   // that cannot scroll. The frame's shape is the bbox's, so the cap is an
   // aspect, not a CSS height: no wider ratio than the room allows.
-  // Read in render, with no listener: a frame is only fitted once it has been
-  // measured, which is after mount, and a resize re-measures the width anyway.
-  // A hook with its own listener cost /search 0.1K over its budget.
+  // Read in render: a frame is only fitted once it has been measured, which is
+  // after mount, and a change of width re-measures it anyway. A filled one must
+  // hear the height too: a window made shorter, and not narrower, left the frame
+  // as tall as before, its foot under the screen of a column that cannot scroll.
+  const [, setResized] = useState(0);
+  useEffect(() => {
+    if (!fill) return;
+    const bump = () => setResized((n) => n + 1);
+    addEventListener("resize", bump);
+    return () => removeEventListener("resize", bump);
+  }, [fill]);
   const roomH = tall && typeof window !== "undefined" ? window.innerHeight - TALL_CHROME_PX : 0;
   // سالم's chat on a phone held sideways: no taller than its window, the
   // same way (SalemChat's `sidewaysRoom`). Asked here, at each fit, because
   // this is what re-renders when the phone turns — its width changes.
   const capH = maxHeight?.() ?? 0;
   const minAspect = tall
-    ? Math.max(0.7, roomH > 0 && frameW > 0 ? frameW / roomH : 0)
+    ? Math.max(fill ? FILL_NARROWEST : 0.7, roomH > 0 && frameW > 0 ? frameW / roomH : 0)
     : Math.max(1.2, capH > 0 && frameW > 0 ? frameW / capH : 0);
-  const maxAspectFit = Math.max(maxAspect, minAspect);
+  // Filling, the room decides the shape and the results only the view.
+  const maxAspectFit = fill ? minAspect : Math.max(maxAspect, minAspect);
   const f = useMemo(
     () =>
       framed.length && frameW > 0

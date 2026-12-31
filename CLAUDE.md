@@ -6989,3 +6989,13 @@ Asked as «improve map css». Every map surface was rendered with a stand-in for
 - **One defect.** On «الخريطة», the pins were framed as if the locate and zoom buttons were not there: at 375×667 the zoom buttons hid half of شاطئ المسيلة, at 360×640 two of them sat on it, at 320×568 the locate button hid the science centre's pin completely. `LiveMap`'s `fit` now keeps the controls' 44px clear on the right whenever that costs no zoom step (every phone from 358px wide). At 320 it would, so 320 keeps the old framing. The zoom stack is as wide as the locate button (it was 46px against 44). `live-map.test.mjs` holds it at three sizes, red before the fix.
 - **A screenshot trap.** At device scale 2, a headless sandboxed iframe's window is half its element's size, so every still map looks a quarter filled. Shoot them at scale 1, or with Chromium's `--force-device-scale-factor=2`. It is not the `map-tone` filter.
 - **Waiting for the owner** (not built; the first three sent as before/after pictures): the /search map filling the screen's height on a computer; a taller chat map (134 → 174px, every place shows); round map buttons; one OpenStreetMap credit instead of two on a place page's live map.
+
+## The list's map fills the screen; one credit on a place page — 31 December (in the repository; not deployed)
+
+The owner's «yes» to the offer after «check js»: update `semver`, and map ideas 1, 2 and 4.
+
+- **Built (1):** the computer's side map is as tall as the window has room for (`SearchMap`'s `fill`, `docs/maps.md`). It was a square 432px on most searches.
+- **Built (4):** a place page's live map shows one OpenStreetMap credit, not two, and it is a link now.
+- **`semver` 7.8.6 and 6.3.2** (GHSA-rfgr-cjwv-66j6, build tooling only). `next` stays at 15.5.26 (the owner, 1 November).
+- **Not built (2), on purpose.** The taller chat strip (134 → 174px) was offered with «every place shows», which was wrong: the taller strip zooms a step closer, so «بحر» drew 5 of its 8 places, not 6 (more of them as pins). It also broke «a whole answer on one phone screen» at 360×800, and in an iPhone's Safari tab (390×664) left «رسّلها للربع» and «شوف الكل» 11–51% on screen, from 100%. Measured on built exports, then reverted. **Measure what a mock-up claims before offering it.**
+- **A check that could not fail:** «dispatch `resize` and compare the pins» is silent when Leaflet's `trackResize` is off, because the probe is the event it no longer hears. The computer case checks that each place moved by half the height the frame lost.

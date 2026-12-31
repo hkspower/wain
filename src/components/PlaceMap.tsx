@@ -36,7 +36,7 @@ export default function PlaceMap({
         <IconMap className="size-5 text-ink-900" />
         وينه بالضبط؟
       </h2>
-      <div className="overflow-hidden rounded-3xl border border-line bg-white shadow-xs">
+      <div className="group/map overflow-hidden rounded-3xl border border-line bg-white shadow-xs">
         <PlaceMapFrame place={place} related={related} />
         <div className="flex flex-wrap items-center gap-2 border-t border-line p-4">
           <a
@@ -54,7 +54,9 @@ export default function PlaceMap({
             rel="noopener noreferrer"
             // Its 40px tap height is for the finger, not for the eye: on a
             // phone it has a row to itself, and stood in a hole in the card.
-            className="ms-auto inline-flex min-h-tap items-center text-xs text-ink-500 underline-offset-2 hover:underline max-sm:-my-2"
+            // Gone while the map moves: LiveMap carries the credit itself, and
+            // the card said it a second time under it.
+            className="ms-auto inline-flex min-h-tap items-center text-xs text-ink-500 underline-offset-2 hover:underline max-sm:-my-2 group-has-[.leaflet-container]/map:hidden"
           >
             بيانات الخريطة © OpenStreetMap
           </a>

@@ -41,6 +41,16 @@ that costs no zoom step (every phone from 358px wide); at 320 it would halve the
 does not. `live-map.test.mjs` holds it at three phone sizes. The zoom buttons are 42px inside
 their border so the stack is as wide as the locate button.
 
+**The list's map fills a computer's screen** (31 December). It was a square 432px on most
+searches, with a third of an 800px window empty under it. `SearchMap`'s `fill`, which only the
+computer's column passes, makes the frame as tall as the room under the header, down to a
+shape of 0.45, and it hears the window's height as well as its width: a window made shorter
+and not narrower left it under the screen. A phone's map and `MapView`'s still fallback keep
+their 0.7–1.0. `search-layout.test.mjs` holds it.
+
+**One credit on a place page.** While its map moves, the card under it drops its «©
+OpenStreetMap»; the map's own is a link to the licence.
+
 **A still map's frame is a new `<iframe>` for each area** (`key={embedUrl(f)}`). One frame
 sent from area to area adds a step to the browser's history each time: Back then moved the
 streets under the pins and nothing else, and × on a place opened over the list went back

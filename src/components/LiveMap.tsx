@@ -550,13 +550,10 @@ export default function LiveMap({
         className={`absolute z-30 rounded-full bg-white/90 px-2 py-0.5 text-2xs leading-tight text-ink-600 ${cover?.right ? "left-[calc(3.25rem+max(0.75rem,env(safe-area-inset-left)))]" : "left-2"}`}
         style={{ bottom: (cover?.bottom ?? 0) + 8 }}
       >
-        {whole ? (
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" dir="ltr">
-            © OpenStreetMap
-          </a>
-        ) : (
-          ATTRIBUTION_AR
-        )}
+        {/* Linked, which the licence asks for: in a page it was words only. */}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" dir={whole ? "ltr" : undefined}>
+          {whole ? "© OpenStreetMap" : ATTRIBUTION_AR}
+        </a>
       </p>
 
       {bare && (

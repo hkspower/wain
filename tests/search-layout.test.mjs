@@ -64,6 +64,8 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
   await p.locator('[data-map-frame]').waitFor({ timeout: 8000 });
   const open = await p.evaluate(() => { const r = document.querySelector('[data-map-frame]').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
   ok('opened, the map is taller than it is wide-ish — not the old 218px strip', open.h >= 300, `${open.w}×${open.h}`);
+  // The computer's column fills its screen; a phone's map keeps its shape.
+  ok('and it keeps its shape here, not stretched down the screen', open.h <= open.w + 2, `${open.w}×${open.h}`);
   await p.getByRole('button', { name: 'سكّرها' }).click();
   ok('and it folds back into the bar', (await p.locator('[data-map-frame]').count()) === 0 && (await bar.count()) === 1);
   ok('nothing slides sideways', m.scrollW <= w, `${m.scrollW}px wide`);
@@ -91,6 +93,41 @@ console.log('\n── a desktop, 1280px: the map beside the list ──');
   await p.waitForTimeout(150);
   const top = await p.evaluate(() => document.querySelector('[aria-labelledby="search-map-heading"]')?.getBoundingClientRect().top ?? -1);
   ok('the map stays in view while the list scrolls', top >= 0 && top < 200, `map top ${Math.round(top)}px after scrolling 700px`);
+  await ctx.close();
+}
+
+console.log('\n── a computer: the map beside the list fills the screen ──');
+{
+  // It was a square 432px on most searches, with a third of a 800px window
+  // empty under it (31 December).
+  const frame = (p) => p.evaluate(() => {
+    const r = document.querySelector('aside [data-map-frame]')?.getBoundingClientRect();
+    return r ? { w: Math.round(r.width), h: Math.round(r.height), bottom: Math.round(r.bottom), win: innerHeight } : null;
+  });
+  const reaches = (m) => !!m && m.bottom <= m.win && m.bottom >= m.win - 40;
+  const open = async (w, h) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+    const p = await ctx.newPage();
+    await p.route(/openstreetmap/, (r) => r.abort());
+    await p.goto(`${B}/search/?q=${encodeURIComponent(QUERY)}`);
+    await p.locator('aside [data-map-frame] [data-mark]').first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
+    await p.waitForTimeout(400);
+    return { ctx, p };
+  };
+  for (const [w, h] of [[1280, 720], [1280, 800], [1920, 1080]]) {
+    const { ctx, p } = await open(w, h);
+    const m = await frame(p);
+    ok(`${w}×${h}: the map reaches the foot of the screen, and not past it`, reaches(m), JSON.stringify(m));
+    await ctx.close();
+  }
+  // Made shorter but not narrower, nothing re-measures a width: the map must
+  // still hear it, or its foot goes under the screen in a column that cannot scroll.
+  const { ctx, p } = await open(1280, 900);
+  const before = await frame(p);
+  await p.setViewportSize({ width: 1280, height: 700 });
+  await p.waitForTimeout(600);
+  const after = await frame(p);
+  ok('a window made shorter fits it again', !!before && reaches(after) && after.h < before.h, JSON.stringify({ before, after }));
   await ctx.close();
 }
 
