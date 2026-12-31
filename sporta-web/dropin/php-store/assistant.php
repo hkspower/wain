@@ -6065,7 +6065,7 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
     // the payment was voided, that is the answer. Any other state keeps the refund sentence, which ends with a person.
     if ($intent === 'contact' && ($rfTrack = assistant_find_track($message)) !== null
         && assistant_has(assistant_normalise($message), ['refund', 'refunded', 'money back', 'my money', 'فلوسي', 'فلوس', 'المبلغ', 'مبلغي', 'استرداد', 'استرجاع المبلغ'])) {
-        [$rfLine] = assistant_order($db, $cfg, $rfTrack, $ar);
+        [$rfLine] = assistant_order($db, $cfg, $rfTrack, $ar, false, false, assistant_find_phone($message));
         if (in_array($rfLine, [assistant_canned($cfg, 'stage_refunded', $ar), assistant_canned($cfg, 'stage_voided', $ar)], true)) {
             $reply = $rfLine;
             $intent = 'order_status';
@@ -6076,7 +6076,7 @@ function assistant_answer_one(PDO $db, array $cfg, string $message, string $lang
     // holds the number is told about it), before a phone number is asked for: «طلبي SP… ابي ارجعه» of a cancelled order was asked
     // for the phone and told about the two days, and with both it heard "has not been delivered yet".
     if ($reply === null && $intent === 'returns' && ($goneTrack = assistant_find_track($message)) !== null) {
-        [$goneLine] = assistant_order($db, $cfg, $goneTrack, $ar);
+        [$goneLine] = assistant_order($db, $cfg, $goneTrack, $ar, false, false, assistant_find_phone($message));
         if ($goneLine === assistant_canned($cfg, 'stage_cancelled', $ar)) {
             $gonePhone = (string) ($cfg['shop_phone'] ?? '+965 22091914');
             $reply = $ar

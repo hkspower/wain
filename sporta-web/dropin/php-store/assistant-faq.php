@@ -4081,7 +4081,7 @@ function assistant_faq_answer(PDO $db, array $cfg, string $topic, bool $ar, stri
                         'For privacy, the name, the address and the phone number on an order are not shown in this chat, to anyone: with an order number I can only give its status. To check or correct the delivery details, WhatsApp us on ' . $ph . ' with the order number.');
             $odTrack = assistant_find_track($message);
             if ($odTrack !== null && function_exists('assistant_order')) {
-                [$odLine] = assistant_order($db, $cfg, $odTrack, $ar);
+                [$odLine] = assistant_order($db, $cfg, $odTrack, $ar, false, false, assistant_find_phone($message));
                 if (is_string($odLine) && $odLine !== '') $reply .= "\n\n" . $L('حالة الطلب: ', 'Its status: ') . $odLine;
             }
             break;
