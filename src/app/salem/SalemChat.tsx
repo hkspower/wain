@@ -1570,9 +1570,11 @@ export default function SalemChat() {
         // 2.25rem at the least, a line of it, before the frame scrolls (above).
         className={`min-h-9 flex-1 overflow-y-auto overscroll-contain px-4 py-4 ${COLUMN}`}
       >
-      {/* Short of a screenful, the conversation stands on the box, by the thumb,
-          and not at the far end of an empty page. */}
-      <div ref={contentRef} className="flex min-h-full flex-col gap-3 *:first:mt-auto">
+      {/* The conversation starts at the top, the greeting first, and the box stays
+          at the bottom (31 December, the owner's choice). It stood on the box until
+          then, which put the greeting about 350px down, under an empty screen that
+          read as nothing having loaded. */}
+      <div ref={contentRef} className="flex min-h-full flex-col gap-3">
         {messages.map((m, i) => {
           if (m.role === "system") {
             // `data-line`, so the scroll can find the handoff line. And

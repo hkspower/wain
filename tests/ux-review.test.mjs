@@ -13,12 +13,13 @@ import { chromium } from 'playwright';
  *   4  The place page's voice row has one «اسمع» button. The read-aloud switch
  *      («اقرا لي الجواب») is not on the place page; it lives on /search,
  *      where the answers are.
+ *   7  /salem: the greeting starts at the top of the transcript, and the box
+ *      stays at the bottom (the owner's choice, 31 December).
  *   8  /salem: the read-aloud button in the header says whether it is on, in
  *      words (its tooltip and description) and as a pressed state.
  *
  * Decided, and not checked here: /callcenter is the address (the owner's
- * choice, 31 December; /find redirects to it). Held for the owner: the chat's
- * bottom anchoring (the code's own thumb-reach choice).
+ * choice, 31 December; /find redirects to it).
  */
 const B = process.env.WAIN_URL || 'http://127.0.0.1:4207';
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -103,6 +104,22 @@ await section('finding 1: no rail repeats the list, and each open place is on it
   const homeSet = new Set(homeCards), exploreSet = new Set(exploreCards);
   ok('the home list holds the same places as /explore/', homeSet.size === exploreSet.size && [...homeSet].every((h) => exploreSet.has(h)),
     `home ${homeSet.size}, explore ${exploreSet.size}`);
+});
+
+await section('finding 7: /salem opens with the greeting at the top of the transcript', async () => {
+  const { ctx, p } = await fresh('/salem/');
+  const gap = await p.evaluate(() => {
+    const log = document.querySelector('[role="log"]');
+    if (!log) return null;
+    const visible = (e) => e.getBoundingClientRect().width > 4 && !e.closest('.sr-only,[aria-hidden="true"]');
+    // The greeting itself, not the column around it: the column is as tall as the
+    // transcript, so its top always sits at the top of the log.
+    const greet = [...log.querySelectorAll('p, span, div')].find((e) => e.children.length === 0 && visible(e) && (e.textContent || '').includes('أنا سالم'));
+    if (!greet) return null;
+    return Math.round(greet.getBoundingClientRect().top - log.getBoundingClientRect().top);
+  });
+  ok('the greeting starts within 40px of the top of the transcript', gap !== null && gap <= 40, `gap ${gap}px`);
+  await ctx.close();
 });
 
 await browser.close();

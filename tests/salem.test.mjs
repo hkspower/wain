@@ -2170,7 +2170,7 @@ await section('the chat\'s colours: a light page, his words white, the visitor\'
   await start.ctx.close();
 });
 
-await section('the start: four ways in over the box, and what happens to the words', async () => {
+await section('the start: four ways in under the greeting, and what happens to the words', async () => {
   const { ctx, p } = await at('/salem/');
   const group = p.getByRole('group', { name: 'جرّب تسأل:' });
   await group.locator('button').first().waitFor({ timeout: 4000 }).catch(() => {});
@@ -2181,12 +2181,16 @@ await section('the start: four ways in over the box, and what happens to the wor
       const r = b.getBoundingClientRect();
       return { l: Math.round(r.left), t: Math.round(r.top), h: r.height, icon: !!b.querySelector('svg'), sun: !!b.querySelector('[class*="bg-sun-"]') };
     });
-    const last = document.querySelector('[data-starters]')?.getBoundingClientRect();
-    return { tiles, gap: last ? Math.round(log.bottom - last.bottom) : null };
+    // Under the greeting, at the top (31 December): the gap from the greeting's
+    // bottom to the first starter. The label «جرّب تسأل:» may sit in between.
+    const first = document.querySelector('[data-starters]')?.getBoundingClientRect();
+    const greet = [...log.querySelectorAll ? document.querySelector('[role="log"]').querySelectorAll('p') : []].find((e) => (e.textContent || '').includes('أنا سالم'));
+    const greetBottom = greet ? greet.getBoundingClientRect().bottom : null;
+    return { tiles, under: first && greetBottom !== null ? Math.round(first.top - greetBottom) : null };
   }).catch(() => null);
   ok('four of them, two by two', m?.tiles.length === 4 && new Set(m.tiles.map((x) => x.l)).size === 2 && new Set(m.tiles.map((x) => x.t)).size === 2, JSON.stringify(m));
   ok('…each with its drawing on the sun, a finger tall', !!m && m.tiles.length > 0 && m.tiles.every((x) => x.icon && x.sun && x.h >= 40), JSON.stringify(m?.tiles));
-  ok('…standing right over the box', !!m && m.gap >= 0 && m.gap <= 24, String(m?.gap));
+  ok('…under the greeting, at the top, not down by the box', !!m && m.under >= 0 && m.under <= 80, String(m?.under));
   // What is typed stays on the device: said before anything is, and then the
   // line leaves its room to the answer, with the page one press away.
   const notice = p.locator('[data-notice]');
