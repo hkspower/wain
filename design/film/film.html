@@ -6,10 +6,10 @@
 <!--
   The film is a web page, not a video editor's project.
 
-  Everything the site is made of is here already: the tokens, the drawn sprite,
-  the bundled Cairo, hand-written CSS motion. Building the film the same way
-  means it cannot drift from the product — the boum on the title card is the
-  same path the masthead flies, and the brown is the same brown.
+  Everything the site is made of is here already: build_film.py reads the
+  colours out of the company page, the icons out of design/icons.py, and links
+  the site's own Alexandria and its own logo. Building the film the same way
+  means it cannot drift from the product.
 
   It is driven by ONE timeline. Every animation starts at t=0 with its own
   delay, runs once, and fills both ends; nothing loops and nothing depends on
@@ -23,28 +23,15 @@
   for getAnimations() to seek, and the scene would arrive frozen at frame one.
 -->
 <style>
-  /* the site's own faces, from the site's own folder */
-  @font-face { font-family: "Cairo"; src: url("../fonts/cairo-400.woff2") format("woff2"); font-weight: 400; font-display: block; }
-  @font-face { font-family: "Cairo"; src: url("../fonts/cairo-500.woff2") format("woff2"); font-weight: 500; font-display: block; }
-  @font-face { font-family: "Cairo"; src: url("../fonts/cairo-700.woff2") format("woff2"); font-weight: 700; font-display: block; }
-  @font-face { font-family: "Cairo"; src: url("../fonts/cairo-800.woff2") format("woff2"); font-weight: 800; font-display: block; }
-
-  :root {
-    color-scheme: light;
-    --bg: #ffffff; --panel: #ffffff; --panel-2: #f1f4f8; --panel-3: #e6ebf1;
-    --border: #d0d7e1; --border-input: #858d99;
-    --text: #1b2430; --muted: #586981;
-    --tint: #7a4418; --tint-strong: #6f3f1c;
-    --sand-vivid: #e3a556; --good: #02783d; --info: #1964ce;
-    --sans: "Cairo", system-ui, sans-serif;
-  }
+  @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: block; src: url("../../almuhallab/fonts/alexandria-arabic.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1; }
+  @font-face { font-family: "Alexandria"; font-weight: 400 800; font-display: block; src: url("../../almuhallab/fonts/alexandria-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  :root { color-scheme: light only; --bg: #ffffff; --grey: #f4f5f7; --black: #000000; --amber: #f2b24a; --text: #111317; --muted: #45494f; --rule: #dfe2e6; --border: #adb2b8; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
     width: 1920px; height: 1080px; overflow: hidden;
     background: var(--bg); color: var(--text);
-    font-family: var(--sans); font-weight: 500;
-    -webkit-font-smoothing: antialiased;
+    font-family: "Alexandria", sans-serif; font-weight: 500; line-height: 1.6;
   }
   .stage { position: relative; width: 1920px; height: 1080px; }
 
@@ -52,42 +39,49 @@
   .sc {
     position: absolute; inset: 0; opacity: 0;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 64px 140px 186px;
+    padding: 64px 140px 200px;
     animation: scene 1ms linear both;   /* duration/delay set per scene below */
   }
+  /* The first words and the last stand on black, as the site's order card and its end do.
+     That black is the caption band drawn over the whole picture: it goes down into the band
+     and comes up out of it. Faded, it went through grey, and its amber through cream. */
+  .sc.dark { background: var(--black); color: #fff; opacity: 1; z-index: 1; border-radius: 56px 56px 0 0; }
+  @keyframes lower { from { transform: none; border-radius: 0; } 12% { border-radius: 56px 56px 0 0; } to { transform: translateY(924px); border-radius: 56px 56px 0 0; } }
+  @keyframes lift  { from { transform: translateY(924px); } 88% { border-radius: 56px 56px 0 0; } to { transform: none; border-radius: 0; } }
   @keyframes scene {
     0%, 100% { opacity: 0; }
     6%, 94%  { opacity: 1; }
   }
 
-  .ic { fill: none; stroke: var(--tint); color: var(--tint);
-        stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ic { width: 44px; height: 44px; flex: none; fill: none; stroke: currentColor;
+        stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .disc { width: 88px; height: 88px; border-radius: 50%; background: var(--black); color: var(--amber);
+          display: grid; place-items: center; flex: none; }
 
-  h1 { font-size: 108px; font-weight: 800; line-height: 1.35; margin: 0; letter-spacing: -1px; }
-  h2 { font-size: 62px;  font-weight: 800; line-height: 1.35; margin: 0; }
-  .lede { font-size: 34px; color: var(--muted); line-height: 1.6; margin: 24px 0 0; max-width: 1400px; text-align: center; }
-  .kicker { font-size: 30px; color: var(--tint); font-weight: 700; letter-spacing: 2px; }
+  h2 { font-size: 64px; font-weight: 800; line-height: 1.4; margin: 0; }
+  .lede { font-size: 34px; color: var(--muted); margin: 16px 0 0; text-align: center; }
+  .kicker { display: flex; align-items: center; gap: 22px; font-size: 30px; font-weight: 600; margin-bottom: 14px; }
 
   /* ── the caption band: the narration, written out ───────────────────────
      Burned in on purpose. The film is watched on a phone in a feed with the
      sound off more often than not, and a film that only speaks says nothing
-     there. The band is one colour on white and never moves. */
+     there. The band is the page's end: black, round at the shoulders, and it never moves. */
   .cap {
-    position: absolute; left: 0; right: 0; bottom: 0; height: 150px;
+    position: absolute; left: 0; right: 0; bottom: 0; height: 156px; z-index: 2;
     display: flex; align-items: center; justify-content: center;
-    background: var(--tint-strong); color: #fff;
+    background: var(--black); color: #fff; border-radius: 56px 56px 0 0;
     font-size: 36px; font-weight: 500; line-height: 1.4; text-align: center;
     padding: 0 130px;
   }
   .cap span { position: absolute; opacity: 0; animation: line 1ms linear both; }
   @keyframes line { 0%, 100% { opacity: 0; } 8%, 92% { opacity: 1; } }
 
-  /* the mark, drawn rather than shown */
-  .mark { width: 640px; height: 320px; stroke: var(--tint-strong); color: var(--tint-strong); }
-  .mark.sm { width: 300px; height: 150px; }
-
-  .word { font-size: 130px; font-weight: 800; color: var(--tint-strong); line-height: 1.35; }
-  .sub  { font-size: 42px; color: var(--muted); margin-top: 8px; }
+  /* the name at the prompt, with the logo's own block after it */
+  .word { display: flex; align-items: center; gap: 44px; font-size: 200px; font-weight: 800; line-height: 1.4; }
+  .word .ic { width: 150px; height: 150px; color: var(--amber); stroke-width: 2.4; }
+  .word i { width: 44px; height: 150px; background: var(--amber); }
+  .sub { font-size: 42px; margin-top: 8px; }
+  .logo { width: 896px; display: block; }   /* 36 scan lines: only at such a width does each fall on whole pixels */
 
   /* ── generic motion, all single-shot ───────────────────────────────── */
   @keyframes rise  { from { opacity: 0; transform: translateY(46px); } to { opacity: 1; transform: none; } }
@@ -96,176 +90,162 @@
   @keyframes draw  { from { stroke-dashoffset: var(--len); } to { stroke-dashoffset: 0; } }
   @keyframes grow  { from { transform: scaleY(0); } to { transform: scaleY(1); } }
   @keyframes slidein { from { opacity: 0; transform: translateX(-70px); } to { opacity: 1; transform: none; } }
-  @keyframes scatter { from { transform: none; opacity: 1; }
-                       to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: .6; } }
-  @keyframes settle  { from { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: .3; }
-                       to   { transform: none; opacity: 1; } }
-  @keyframes count { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
-
+  @keyframes scatter { from { transform: none; } to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); } }
+  @keyframes blink { 0%, 24%, 50%, 74%, 100% { opacity: 1; } 25%, 49%, 75%, 99% { opacity: 0; } }
+  @keyframes travel { 0% { offset-distance: 0%; opacity: 0; } 12%, 88% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
 
   /* ── the camera on the flow map ─────────────────────────────────────────
-     The map is the one scene that is a diagram rather than a list, and it
-     was the one scene where nothing moved once the wires had drawn: two
-     cards, two lines, a circle, then eleven seconds of stillness.
-
-     So a camera. It opens wide enough to show that there are two sources,
-     pushes in on the core as the wires reach it — the point being made at
-     exactly that moment — holds there while the second line is spoken, then
-     pulls back out to leave the whole shape standing.
+     It opens wide enough to show that there are two sources, pushes in on the
+     core as the wires reach it, holds there while the second line is spoken,
+     then pulls back out to leave the whole shape standing.
 
      The origin is off-centre towards the core, so the push travels toward
-     the thing it is about instead of just growing. Scale only, on one
-     element: composited, so it costs the same as not moving. And the extent
-     is bounded — 1.06, not 1.2 — because the scene's content already very
-     nearly fills the safe area, and a camera that pushes its own subject off
-     the bottom of the frame is worse than no camera. --stills measures it. */
-  .cam { transform-origin: 34% 50%; will-change: transform; }
+     the thing it is about instead of just growing. The extent is bounded,
+     because a camera that pushes its own subject off the bottom of the frame
+     is worse than no camera. --stills measures it. */
+  .cam { display: flex; align-items: center; gap: 28px; margin-top: 64px; transform-origin: 34% 50%; will-change: transform; }
   @keyframes camera {
     0%   { transform: scale(.92); }
     34%  { transform: scale(1.06); }
     70%  { transform: scale(1.06); }
     100% { transform: scale(.99); }
   }
+  .from { display: grid; gap: 40px; }
+  .from .card { width: 560px; height: 200px; padding: 0 44px; }
+  .from .card b { font-size: 40px; }
+  .from .card p { font-size: 28px; }
+  .wires { fill: none; stroke: var(--text); stroke-width: 4; stroke-linecap: round; }
+  .wires path { stroke-dasharray: var(--len); }
+  .wires circle { fill: var(--amber); stroke: var(--text); }
+  .core { width: 300px; height: 300px; border-radius: 50%; background: var(--black); color: #fff;
+          display: grid; place-items: center; text-align: center; font-size: 38px; font-weight: 700; line-height: 1.45; }
 
-  .cards { display: flex; gap: 32px; margin-top: 40px; }
-  .card {
-    width: 340px; padding: 26px; border: 2px solid var(--border);
-    border-radius: 22px; background: var(--panel); text-align: center;
-    opacity: 0; animation: rise 1ms cubic-bezier(.2,.7,.3,1) both;
-  }
-  .card .tile {
-    width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 22px;
-    background: var(--panel-2); display: grid; place-items: center;
-  }
-  .card .tile svg { width: 38px; height: 38px; }
-  .card b { display: block; font-size: 32px; font-weight: 800; }
-  .card p { margin: 10px 0 0; font-size: 24px; color: var(--muted); line-height: 1.5; }
+  .cards { display: flex; gap: 28px; margin-top: 28px; }
+  .card { display: flex; align-items: center; gap: 24px; width: 528px; padding: 28px;
+          border: 2px solid var(--rule); border-radius: 40px; background: var(--bg); }
+  .card b { display: block; font-size: 32px; font-weight: 700; line-height: 1.4; }
+  .card p { margin: 4px 0 0; font-size: 23px; color: var(--muted); line-height: 1.5; }
 
-  /* the paper pile that scatters, then the same pile settling into one core */
-  .paper { position: absolute; width: 210px; height: 140px; border-radius: 12px;
-           background: var(--panel); border: 2px solid var(--border-input); }
-  .paper i { position: absolute; left: 22px; right: 22px; height: 8px; border-radius: 4px;
-             background: var(--border); display: block; }
+  /* three records that do not know of each other */
+  .papers { position: relative; width: 1600px; height: 480px; margin-top: 40px; }
+  .paper { position: absolute; top: 80px; width: 400px; height: 300px; padding: 32px; border-radius: 40px;
+           background: var(--bg); border: 2px solid var(--border); }
+  .paper b { display: flex; align-items: center; gap: 20px; font-size: 34px; font-weight: 700; }
+  .paper i { display: block; height: 12px; border-radius: 6px; background: var(--rule); margin-top: 24px; }
+  .paper i + i { margin-inline-end: 110px; }
 
-  .drawn { stroke-dasharray: var(--len); stroke-dashoffset: var(--len);
-           animation: draw 1ms ease both; }
+  .bars { display: flex; align-items: flex-end; gap: 20px; height: 240px; }
+  .bars b { flex: 1; background: var(--amber); border-radius: 10px 10px 0 0; transform-origin: bottom; }
 
-  .bars { display: flex; align-items: flex-end; gap: 24px; height: 260px; margin-top: 32px; }
-  .bars b { width: 70px; background: var(--tint); border-radius: 8px 8px 0 0;
-            transform-origin: bottom; transform: scaleY(0); animation: grow 1ms cubic-bezier(.2,.7,.3,1) both; }
+  /* the records in one card, a hairline between them, and what they come to on black */
+  .rows { width: 1120px; margin-top: 28px; }
+  .list { border: 2px solid var(--rule); border-radius: 40px; padding: 0 40px; }
+  .row { display: flex; align-items: center; gap: 24px; min-height: 96px; font-size: 32px; }
+  .row + .row { border-top: 2px solid var(--rule); }
+  .row small { font-size: 25px; background: var(--grey); border-radius: 999px; padding: 6px 24px; }
+  .amt { margin-right: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sum { display: flex; align-items: center; background: var(--black); color: #fff; border-radius: 40px;
+         padding: 0 40px; min-height: 128px; margin-top: 20px; font-size: 34px; }
+  .sum .amt { font-size: 60px; font-weight: 800; }
 
-  .rows { width: 1020px; margin-top: 36px; }
-  .row { display: flex; align-items: center; justify-content: space-between;
-         padding: 20px 30px; border: 2px solid var(--border); border-radius: 18px;
-         background: var(--panel); margin-bottom: 14px; font-size: 30px;
-         opacity: 0; animation: slidein 1ms cubic-bezier(.2,.7,.3,1) both; }
-  .row .amt { font-weight: 800; font-variant-numeric: tabular-nums; }
-  .row.total { border-width: 3px; border-color: var(--tint); background: var(--panel-2); font-size: 34px; }
+  .pair { display: grid; grid-template-columns: 760px 700px; gap: 28px; margin-top: 36px; }
+  .pair .list { display: grid; }
+  .pair .sum { display: block; margin: 0; padding: 36px 40px 0; font-size: 32px; }
+  .pair .sum .amt { display: block; margin: 0 0 24px; font-size: 92px; line-height: 1.35; }
 
-  .core { width: 250px; height: 250px; border-radius: 50%; background: var(--tint-strong);
-          color: #fff; display: grid; place-items: center; text-align: center;
-          font-size: 30px; font-weight: 800; line-height: 1.4; padding: 24px;
-          opacity: 0; animation: pop 1ms cubic-bezier(.2,.7,.3,1) both; }
+  .facts { display: flex; margin-top: 44px; background: var(--black); color: #fff; border-radius: 40px; padding: 48px 0; }
+  .fact { width: 500px; text-align: center; padding: 0 20px; }
+  .fact + .fact { border-inline-start: 2px solid #3a3d42; }
+  .fact b { display: block; font-size: 68px; font-weight: 800; color: var(--amber); line-height: 1.4; }
+  .fact span { display: block; margin-top: 32px; font-size: 28px; }  /* clear of the tails above */
 
-  .facts { display: flex; gap: 56px; margin-top: 48px; }
-  .fact { width: 370px; text-align: center; opacity: 0; animation: count 1ms cubic-bezier(.2,.7,.3,1) both; }
-  .fact b { display: block; font-size: 72px; font-weight: 800; color: var(--tint); }
-  .fact span { font-size: 27px; color: var(--muted); }
-
-  .chans { display: flex; gap: 24px; margin-top: 40px; }
-  .chan { display: flex; align-items: center; gap: 14px; font-size: 30px;
-          padding: 18px 30px; border: 2px solid var(--border); border-radius: 999px;
-          background: var(--panel); opacity: 0; animation: rise 1ms cubic-bezier(.2,.7,.3,1) both; }
-  .chan svg { width: 34px; height: 34px; }
+  .chans { display: flex; gap: 24px; margin-top: 64px; }
+  .chan { display: flex; align-items: center; gap: 18px; font-size: 32px; height: 100px;
+          padding: 0 40px; border: 3px solid #6b7077; border-radius: 999px; }
+  .chan.first { background: var(--amber); border-color: var(--amber); color: var(--black); font-weight: 700; }
   .ltr { unicode-bidi: isolate; direction: ltr; }
 </style>
 </head>
 <body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <symbol id="i-boum" viewBox="0 0 48 24"><path fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" d="M5.5 18.95C15 19.5 32 19.5 43.4 18.85"/><path fill="currentColor" stroke="none" d="M4.6 12.6C6.3 13.9 8 14.8 9.8 15.15 15 16.4 23 16.5 30.4 15.55 34.6 15 37.7 14.2 40.3 13.2L43.35 6.85 44.35 7.3 41.4 14.4C38.4 18.2 33 20 25.8 20.35 18.4 20.75 11 19.4 7.7 16.7Z"/><path fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" d="M9.6 16.05C15 17.3 23 17.4 30.3 16.45 34.5 15.9 37.5 15.1 39.6 14.2"/><path fill="none" stroke="currentColor" stroke-width="1.0" stroke-linecap="butt" d="M13 16 14.1 9.23"/><path fill="none" stroke="currentColor" stroke-width="1.0" stroke-linecap="butt" d="M26.8 16.4 28.63 7.79"/><path fill="none" stroke="currentColor" stroke-width="0.6" stroke-linecap="round" d="M7.6 5.2 18.4 11.9M20.5 2.2 35.6 12.6"/><path fill="currentColor" stroke="none" d="M7.6 5.2 18.4 11.9 9.2 13.4Z"/><path fill="currentColor" stroke="none" d="M20.5 2.2 35.6 12.6 23.6 14.4Z"/></symbol>
-  <symbol id="i-anchor" viewBox="0 0 24 24"><circle cx="12" cy="5.3" r="1.9"/><path d="M12 7.2v12.4"/><path d="M8 10.7h8"/><path d="M5.5 14.6c.7 3.6 3.1 5.5 6.5 5.8 3.4-.3 5.8-2.2 6.5-5.8"/><path fill="currentColor" stroke="none" d="M5 11.9 3.6 15.8l3.5-.6z"/><path fill="currentColor" stroke="none" d="M19 11.9l1.4 3.9-3.5-.6z"/></symbol>
-  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7.5 15.5 11 11l3 2.6 4.2-6"/><circle cx="7.5" cy="15.5" r="1.1"/><circle cx="14" cy="13.6" r="1.1"/><circle cx="18.2" cy="7.6" r="1.1"/></symbol>
-  <symbol id="i-delivery" viewBox="0 0 24 24"><circle cx="5.8" cy="16.8" r="3.4"/><circle cx="18.2" cy="16.8" r="3.4"/><path d="M9.2 16.8h5.6l2-8h-2.4"/><path d="M14.8 8.8 5.8 16.8"/><path d="M4 8.8h4.2"/></symbol>
-  <symbol id="i-report" viewBox="0 0 24 24"><path d="M6 3.6h9l4 4v13H6z"/><path d="M15 3.6v4h4"/><path d="M9.2 17v-3.4M12 17v-5.6M14.8 17v-2.2"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.4"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/><path d="M12 14.4v2.6"/></symbol>
-  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c2.4 2.5 3.6 5.4 3.6 8.6s-1.2 6.1-3.6 8.6c-2.4-2.5-3.6-5.4-3.6-8.6S9.6 5.9 12 3.4Z"/></symbol>
-  <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M8.2 4.5h2.1l1.3 3.2-1.6 1.2a10 10 0 0 0 5.1 5.1l1.2-1.6 3.2 1.3v2.1c0 1.1-.9 2-2 2A14.6 14.6 0 0 1 6.2 6.5c0-1.1.9-2 2-2Z"/></symbol>
-  <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3.4" y="3.4" width="17.2" height="17.2" rx="5"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.1" cy="6.9" r="1.15" fill="currentColor" stroke="none"/></symbol>
-  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.4" width="18" height="13.2" rx="2.2"/><path d="m3.8 7 8.2 6 8.2-6"/></symbol>
-  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 4.8 6.1v6c0 4.3 3 7.3 7.2 8.7 4.2-1.4 7.2-4.4 7.2-8.7v-6z"/><path d="m8.8 12.2 2.2 2.2 4.2-4.4"/></symbol>
-  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.8 5.4 13.4h5L9 21.2l7.6-10.6h-5z"/></symbol>
-  <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.8"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.8"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.8"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.8"/></symbol>
-  <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 7 4.5 12 9 17M15 7l4.5 5L15 17"/></symbol>
+  <symbol id="i-prompt" viewBox="0 0 24 24"><path stroke-linecap="square" stroke-linejoin="miter" d="M4 6l6 6-6 6M13 18h7"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3.5 4v14a2.5 2.5 0 0 0 2.5 2.5h14.5"/><path d="M7.5 15l3.8-4.4 3.3 2.8 5.4-6.4"/><path d="M15.9 6.8H20v4.1"/></symbol>
+  <symbol id="i-delivery" viewBox="0 0 24 24"><path d="M9.5 17V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-.3"/><path d="M14.8 17H9.2"/><path d="M9.5 9H6.6a2 2 0 0 0-1.6.8l-2.1 2.8a2 2 0 0 0-.4 1.2v1.7A1.5 1.5 0 0 0 4 17h.8"/><circle cx="7" cy="17.4" r="2.2"/><circle cx="17" cy="17.4" r="2.2"/></symbol>
+  <symbol id="i-report" viewBox="0 0 24 24"><path d="M13.5 2.5h-6A2.5 2.5 0 0 0 5 5v14a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 19V8Z"/><path d="M13.5 2.5V8H19"/><path d="M9 13h6"/><path d="M9 17h6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="11" rx="3"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><circle cx="12" cy="16" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.7 2.6 4 5.6 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.6-4-9s1.3-6.4 4-9Z"/></symbol>
+  <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M3.96 15.07A9 9 0 1 1 8.93 20.04L3.3 20.7Z"/><path fill="currentColor" stroke-width="1.02" d="M17.49 13.92L16.34 15.07C13.74 16.51 7.59 10.36 9.03 7.76L10.18 6.61L12.11 8.53L11.15 9.68C11.58 10.98 13.12 12.52 14.42 12.95L15.57 11.99Z"/></symbol>
+  <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1.25" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.6l6.3 5a2.7 2.7 0 0 0 3.4 0l6.3-5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.8l7.5 2.6v6c0 4.6-2.8 8-7.5 9.8-4.7-1.8-7.5-5.2-7.5-9.8v-6Z"/><path d="M8.6 12l2.5 2.5 4.4-4.7"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2.5L5 13.5h6L10 21.5l8.5-11.5h-6.5Z"/></symbol>
 </svg>
 
 <div class="stage">
-  <section class="sc" data-scene="title" style="animation: scene 16.18s linear 0.0s both;">
-        <svg class="mark" viewBox="0 0 48 24" style="animation: pop 1.1s cubic-bezier(.2,.7,.3,1) 0.3s both;">
-          <use href="#i-boum"/></svg>
-        <div class="word" style="animation: rise 0.9s cubic-bezier(.2,.7,.3,1) 1.2s both;">النوخذة</div>
-        <div class="sub"  style="animation: fade 0.9s ease 2.0s both;">
-          منصّة تُنجز مهمّات رجال الأعمال — من <b>المهلب كود</b></div></section>
+  <section class="sc dark" data-scene="title" style="animation: lower 1.0s cubic-bezier(.6,0,.2,1) 15.48s both;">
+        <div class="word"><span style="animation: fade 0.5s ease 0.3s both;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-prompt"/></svg></span>
+          <span style="animation: rise 0.9s cubic-bezier(.2,.7,.3,1) 0.7s both;">النوخذة</span>
+          <span style="animation: fade 0.2s linear 1.4s both;"><i style="display:block;animation: blink 2.4s step-end 1.6s both;"></i></span></div>
+        <div class="sub" style="animation: fade 0.9s ease 2.0s both;">
+          منصّة تُنجز مهمّات رجال الأعمال، من <b>المهلب كود</b></div></section>
   <section class="sc" data-scene="problem" style="animation: scene 13.65s linear 16.18s both;">
         <h2 style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 16.58s both;">قبل النوخذة</h2>
         <p class="lede" style="animation: fade 0.8s ease 17.08s both;">
           كل شيء صحيح على حدة، ولا شيء متّفق مع غيره.</p>
-        <div style="position:relative;width:1600px;height:430px;margin-top:28px"><div class="paper" style="left:320px;top:220px;--dx:-230px;--dy:-110px;--rot:-16deg;animation: scatter 1.6s ease-in-out 17.78s both;"><i style="top:26px"></i><i style="top:52px;right:70px"></i><i style="top:78px"></i></div><div class="paper" style="left:580px;top:180px;--dx:-80px;--dy:-150px;--rot:9deg;animation: scatter 1.6s ease-in-out 17.98s both;"><i style="top:26px"></i><i style="top:52px;right:70px"></i><i style="top:78px"></i></div><div class="paper" style="left:840px;top:220px;--dx:60px;--dy:120px;--rot:14deg;animation: scatter 1.6s ease-in-out 18.18s both;"><i style="top:26px"></i><i style="top:52px;right:70px"></i><i style="top:78px"></i></div><div class="paper" style="left:1100px;top:180px;--dx:190px;--dy:-130px;--rot:-11deg;animation: scatter 1.6s ease-in-out 18.38s both;"><i style="top:26px"></i><i style="top:52px;right:70px"></i><i style="top:78px"></i></div><div class="paper" style="left:1360px;top:220px;--dx:250px;--dy:110px;--rot:18deg;animation: scatter 1.6s ease-in-out 18.58s both;"><i style="top:26px"></i><i style="top:52px;right:70px"></i><i style="top:78px"></i></div></div></section>
+        <div class="papers" style="animation: fade 0.8s ease 17.38s both;"><div class="paper" style="left:1000px;--dx:150px;--dy:-30px;--rot:7deg;animation: scatter 1.8s ease-in-out 18.18s both;"><b><span class="disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg></span>المحفظة</b><i></i><i></i><i></i></div><div class="paper" style="left:600px;--dx:0px;--dy:70px;--rot:-5deg;animation: scatter 1.8s ease-in-out 18.38s both;"><b><span class="disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-delivery"/></svg></span>الطلبات</b><i></i><i></i><i></i></div><div class="paper" style="left:200px;--dx:-150px;--dy:-40px;--rot:-9deg;animation: scatter 1.8s ease-in-out 18.58s both;"><b><span class="disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg></span>الميزانية</b><i></i><i></i><i></i></div></div></section>
   <section class="sc" data-scene="xbrl" style="animation: scene 11.59s linear 29.83s both;">
-        <div class="kicker" style="animation: fade 0.6s ease 30.13s both;">المهمّة الأولى</div>
+        <div class="kicker" style="animation: fade 0.6s ease 30.13s both;"><span class="disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg></span>المهمّة الأولى</div>
         <h2 style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 30.43s both;">الميزانية السنوية · ملف XBRL</h2>
-        <div class="rows"><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 31.229999999999997s both;"><span>الإيرادات</span><span class="amt ltr">249.750</span></div><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 31.63s both;"><span>الاستثمارات بالقيمة السوقيّة</span><span class="amt ltr">4,205.750</span></div><div class="row total" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 32.43s both;"><span>مجموع الموجودات</span><span class="amt ltr">4,455.500</span></div></div>
-        <div class="cards" style="margin-top:44px">
-          <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 34.03s both;"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-report"/></svg></span><b>يُحسب ولا يُكتب</b><p>كل مجموع مبني من سطوره</p></div>
-          <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 34.33s both;"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg></span><b>تدقيق قبل الإيداع</b><p>ما يمنع الإيداع، وما ينبّه فقط</p></div>
-          <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 34.629999999999995s both;"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span><b>الإيداع في البوّابة</b><p>عبر بوّابة وزارة التجارة</p></div>
+        <div class="rows"><div class="list" style="animation: fade 0.5s ease 31.029999999999998s both;"><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 31.229999999999997s both;"><span>الإيرادات</span><span class="amt ltr">249.750</span></div><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 31.63s both;"><span>الاستثمارات بالقيمة السوقيّة</span><span class="amt ltr">4,205.750</span></div></div>
+          <div class="sum" style="animation: rise 0.7s cubic-bezier(.2,.7,.3,1) 32.43s both;"><span>مجموع الموجودات</span><span class="amt ltr">4,455.500</span></div></div>
+        <div class="cards">
+          <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 34.03s both;"><span class="disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg></span><div><b>يُحسب ولا يُكتب</b><p>كل مجموع مبني من سطوره</p></div></div>
+          <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 34.33s both;"><span class="disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shield"/></svg></span><div><b>تدقيق قبل الإيداع</b><p>ما يمنع الإيداع، وما ينبّه فقط</p></div></div>
+          <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 34.629999999999995s both;"><span class="disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg></span><div><b>الإيداع في البوّابة</b><p>عبر بوّابة وزارة التجارة</p></div></div>
         </div></section>
   <section class="sc" data-scene="safi" style="animation: scene 12.05s linear 41.42s both;">
-        <div class="kicker" style="animation: fade 0.6s ease 41.72s both;">المهمّة الثانية</div>
+        <div class="kicker" style="animation: fade 0.6s ease 41.72s both;"><span class="disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg></span>المهمّة الثانية</div>
         <h2 style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 42.02s both;">صافي — محفظتك</h2>
-        <div style="display:flex;gap:80px;align-items:flex-end;margin-top:20px">
-          <div class="bars"><b style="height:120px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 42.82s both;"></b><b style="height:168px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 42.94s both;"></b><b style="height:96px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 43.06s both;"></b><b style="height:210px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 43.18s both;"></b><b style="height:250px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 43.3s both;"></b><b style="height:186px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 43.42s both;"></b><b style="height:274px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 43.54s both;"></b></div>
-          <div class="rows" style="width:840px;margin-top:0"><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 44.02s both;"><span>زين</span><span class="amt ltr">1,240.500</span></div><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 44.32s both;"><span>بيت التمويل</span><span class="amt ltr">860.250</span></div><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 44.620000000000005s both;"><span>الوطني</span><span class="amt ltr">2,105.000</span></div><div class="row total" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 45.120000000000005s both;"><span>القيمة السوقيّة</span><span class="amt ltr">4,205.750</span></div></div>
+        <div class="pair">
+          <div class="list" style="animation: fade 0.5s ease 43.82s both;"><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 44.02s both;"><span>زين</span><span class="amt ltr">1,240.500</span></div><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 44.32s both;"><span>بيت التمويل</span><span class="amt ltr">860.250</span></div><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 44.620000000000005s both;"><span>الوطني</span><span class="amt ltr">2,105.000</span></div></div>
+          <div class="sum" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 42.42s both;">القيمة السوقيّة
+            <span class="amt"><span class="ltr" style="display:inline-block;animation: rise 0.6s cubic-bezier(.2,.7,.3,1) 45.120000000000005s both;">4,205.750</span></span>
+            <div class="bars"><b style="height:104px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 42.82s both;"></b><b style="height:146px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 42.94s both;"></b><b style="height:84px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 43.06s both;"></b><b style="height:182px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 43.18s both;"></b><b style="height:216px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 43.3s both;"></b><b style="height:162px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 43.42s both;"></b><b style="height:238px;animation: grow 0.7s cubic-bezier(.2,.7,.3,1) 43.54s both;"></b></div></div>
         </div></section>
   <section class="sc" data-scene="delivery" style="animation: scene 13.34s linear 53.47s both;">
-        <div class="kicker" style="animation: fade 0.6s ease 53.769999999999996s both;">المهمّة الثالثة</div>
+        <div class="kicker" style="animation: fade 0.6s ease 53.769999999999996s both;"><span class="disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-delivery"/></svg></span>المهمّة الثالثة</div>
         <h2 style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 54.07s both;">التوصيل — طلباتك</h2>
-        <div class="rows"><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 55.07s both;"><span>طلب رقم 1042 — سُلِّم</span><span class="amt ltr">78.500</span></div><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 55.47s both;"><span>طلب رقم 1043 — في الطريق</span><span class="amt ltr">126.000</span></div><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 55.87s both;"><span>طلب رقم 1044 — جاهز</span><span class="amt ltr">45.250</span></div><div class="row total" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 56.57s both;"><span>إجمالي الطلبات</span><span class="amt ltr">249.750</span></div></div></section>
+        <div class="rows"><div class="list" style="animation: fade 0.5s ease 54.87s both;"><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 55.07s both;"><span>طلب رقم 1042</span><small>سُلِّم</small><span class="amt ltr">78.500</span></div><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 55.47s both;"><span>طلب رقم 1043</span><small>في الطريق</small><span class="amt ltr">126.000</span></div><div class="row" style="animation: slidein 0.55s cubic-bezier(.2,.7,.3,1) 55.87s both;"><span>طلب رقم 1044</span><small>جاهز</small><span class="amt ltr">45.250</span></div></div>
+          <div class="sum" style="animation: rise 0.7s cubic-bezier(.2,.7,.3,1) 56.57s both;"><span>إجمالي الطلبات</span><span class="amt ltr">249.750</span></div></div></section>
   <section class="sc" data-scene="core" style="animation: scene 16.58s linear 66.81s both;">
         <h2 style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 67.21000000000001s both;">نواة بيانات واحدة</h2>
-        <div class="cam" style="display:flex;align-items:center;gap:80px;
-             margin-top:72px;animation: camera 15.179999999999998s cubic-bezier(.4,0,.2,1) 67.41s both;">
-          <div style="display:flex;flex-direction:column;gap:36px">
-            <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 67.81s both;"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></span><b>صافي</b><p>المحفظة والقيمة السوقيّة</p></div>
-            <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 68.11s both;"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-delivery"/></svg></span><b>التوصيل</b><p>الطلبات والمُسلَّم منها</p></div>
+        <div class="cam" style="animation: camera 15.179999999999998s cubic-bezier(.4,0,.2,1) 67.41s both;">
+          <div class="from">
+            <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 67.81s both;"><span class="disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg></span><div><b>صافي</b><p>المحفظة والقيمة السوقيّة</p></div></div>
+            <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 68.11s both;"><span class="disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-delivery"/></svg></span><div><b>التوصيل</b><p>الطلبات والمُسلَّم منها</p></div></div>
           </div>
-          <svg width="260" height="300" viewBox="0 0 260 300" fill="none"
-               stroke="var(--tint)" stroke-width="4" stroke-linecap="round">
-            <path d="M250 90H150C120 90 120 150 90 150H10" style="--len:420;animation: draw 1.2s ease-in-out 68.81s both;"/>
-            <path d="M250 210H150C120 210 120 150 90 150H10" style="--len:420;animation: draw 1.2s ease-in-out 69.11s both;"/>
-          </svg>
+          <svg class="wires" width="280" height="440" viewBox="0 0 280 440" aria-hidden="true"><path d="M278 100H200C150 100 150 220 100 220H2" style="--len:420;animation: draw 1.2s ease-in-out 68.81s both;"/><circle r="13" style="offset-path:path('M278 100H200C150 100 150 220 100 220H2');animation: travel 1.8s ease-in-out 71.01s both;"/><path d="M278 340H200C150 340 150 220 100 220H2" style="--len:420;animation: draw 1.2s ease-in-out 69.11s both;"/><circle r="13" style="offset-path:path('M278 340H200C150 340 150 220 100 220H2');animation: travel 1.8s ease-in-out 71.51s both;"/></svg>
           <div class="core" style="animation: pop 0.9s cubic-bezier(.2,.7,.3,1) 69.81s both;">نواة<br>بيانات<br>واحدة</div>
         </div></section>
   <section class="sc" data-scene="facts" style="animation: scene 12.13s linear 83.39s both;">
         <h2 style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 83.79s both;">وثلاثة أشياء لا تتغيّر</h2>
-        <div class="facts">
-          <div class="fact" style="animation: count 0.6s cubic-bezier(.2,.7,.3,1) 84.59s both;"><b>مجاني</b><span>كل الوحدات مفتوحة، بلا رسوم</span></div>
-          <div class="fact" style="animation: count 0.6s cubic-bezier(.2,.7,.3,1) 84.89s both;"><b>بلا إنترنت</b><span>يعمل بعد أوّل تشغيل</span></div>
-          <div class="fact" style="animation: count 0.6s cubic-bezier(.2,.7,.3,1) 85.19s both;"><b>في جهازك</b><span>السجلّات لا تغادره</span></div>
+        <div class="facts" style="animation: fade 0.6s ease 84.29s both;">
+          <div class="fact"><div style="animation: rise 0.6s cubic-bezier(.2,.7,.3,1) 84.59s both;"><b>مجاني</b><span>كل الوحدات مفتوحة، بلا رسوم</span></div></div>
+          <div class="fact"><div style="animation: rise 0.6s cubic-bezier(.2,.7,.3,1) 84.89s both;"><b>بلا إنترنت</b><span>يعمل بعد أوّل تشغيل</span></div></div>
+          <div class="fact"><div style="animation: rise 0.6s cubic-bezier(.2,.7,.3,1) 85.19s both;"><b>في جهازك</b><span>السجلّات لا تغادره</span></div></div>
         </div>
-        <div class="cards" style="margin-top:56px">
-          <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 86.79s both;"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span><b>لا حساب على خادم</b><p>الدخول محلي بالكامل</p></div>
-          <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 87.09s both;"><span class="tile"><svg class="ic" aria-hidden="true"><use href="#i-bolt"/></svg></span><b>بلا اعتماديات</b><p>صفحات ثابتة، بلا مكتبات</p></div>
+        <div class="cards">
+          <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 86.79s both;"><span class="disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg></span><div><b>لا حساب على خادم</b><p>الدخول محلي بالكامل</p></div></div>
+          <div class="card" style="animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 87.09s both;"><span class="disc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bolt"/></svg></span><div><b>بلا اعتماديات</b><p>صفحات ثابتة، بلا مكتبات</p></div></div>
         </div></section>
-  <section class="sc" data-scene="close" style="animation: scene 10.49s linear 95.52s both;">
-        <svg class="mark sm" viewBox="0 0 48 24" style="animation: pop 0.9s cubic-bezier(.2,.7,.3,1) 95.82s both;">
-          <use href="#i-boum"/></svg>
-        <div class="word" style="font-size:96px;animation: rise 0.8s cubic-bezier(.2,.7,.3,1) 96.42s both;">المهلب</div>
-        <div class="sub" style="animation: fade 0.7s ease 96.92s both;">شركة برمجة وأنظمة</div>
+  <section class="sc dark" data-scene="close" style="animation: lift 0.9s cubic-bezier(.6,0,.2,1) 95.32s both;">
+        <img class="logo" src="../../almuhallab/almuhallab-code.svg" alt="المهلب كود" style="animation: fade 0.5s ease 96.02s both;">
+        <div class="sub" style="margin-top:56px;animation: fade 0.7s ease 96.92s both;">شركة برمجة وأنظمة</div>
         <div class="chans">
-          <div class="chan" style="animation: rise 0.6s cubic-bezier(.2,.7,.3,1) 97.72s both;"><svg class="ic" aria-hidden="true"><use href="#i-whatsapp"/></svg><span class="ltr">+965 6589 4110</span></div>
-          <div class="chan" style="animation: rise 0.6s cubic-bezier(.2,.7,.3,1) 98.02s both;"><svg class="ic" aria-hidden="true"><use href="#i-instagram"/></svg><span class="ltr">@almuhallab.code</span></div>
-          <div class="chan" style="animation: rise 0.6s cubic-bezier(.2,.7,.3,1) 98.32s both;"><svg class="ic" aria-hidden="true"><use href="#i-mail"/></svg><span class="ltr">hello@almuhallab-code.com</span></div>
+          <div class="chan first" style="animation: rise 0.6s cubic-bezier(.2,.7,.3,1) 97.72s both;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-whatsapp"/></svg><span class="ltr">+965 6589 4110</span></div>
+          <div class="chan" style="animation: rise 0.6s cubic-bezier(.2,.7,.3,1) 98.02s both;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-instagram"/></svg><span class="ltr">@almuhallab.code</span></div>
+          <div class="chan" style="animation: rise 0.6s cubic-bezier(.2,.7,.3,1) 98.32s both;"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg><span class="ltr">hello@almuhallab-code.com</span></div>
         </div></section>
   <div class="cap"><span style="animation: line 6.880000000000001s linear 1.1s both;">النوخذة منصّة تُنجز مهمّات رجال الأعمال.</span>
     <span style="animation: line 6.59s linear 8.59s both;">المهمّة التي تأخذ أسبوعاً، تأخذ هنا ضغطة زر.</span>

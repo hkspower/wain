@@ -2426,13 +2426,13 @@ def film_checks():
     for figure in ("249.750", "4,205.750", "4,455.500"):
         check(S, f"the filing scene still shows {figure}", figure in page)
 
-    # ---- it flies the mark the company had when it was made, not a redrawn one ----
-    sprite = (ROOT.parent / "design" / "old_sprite.svg").read_text()
-    m = re.search(r'<symbol id="i-boum".*?</symbol>', sprite, re.S)
-    check(S, "the film's mark is the company's own path from then, not a copy",
-          bool(m) and m.group(0) in page)
-    check(S, "the film uses its own bundled Cairo, not a webfont CDN",
-          "fonts/cairo-" in page and "fonts.googleapis" not in page)
+    # ---- it wears what the site wears («update the film to the new look», 2026-12-31) ----
+    now = dict(re.findall(r"--(black|amber|text):\s*(#[0-9a-f]{6})", (ROOT / "index.html").read_text()))
+    check(S, "the film shows the site's own logo, and its colours are the site's of today",
+          "/almuhallab/almuhallab-code.svg" in page and "i-boum" not in page
+          and all(f"--{n}: {v};" in page for n, v in now.items()) and len(now) == 3, str(now))
+    check(S, "the film uses the site's own Alexandria, not a webfont CDN",
+          "almuhallab/fonts/alexandria-" in page and "airo" not in page and "fonts.googleapis" not in page)
 
     # ---- the pipeline scripts are all there and all parse ----
     for name in ("build_film.py", "measure_voice.py", "assemble_voice.py",

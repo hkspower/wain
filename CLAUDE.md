@@ -368,6 +368,8 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   other way: the captions are burned in, so a line that overruns speaks one
   sentence under another's caption). Loudness is fixed by measuring, not by
   re-recording — the API offers no target and takes came back 4 LU apart.
+  It wears the site's look («update the film to the new look», 2026-12-31): colours, icons, font
+  and logo are read from the site when it is built, so re-run it after any change to them.
   Pinned by `film_checks()`, whose checks were each proved able to fail.
 
 ## Working practice

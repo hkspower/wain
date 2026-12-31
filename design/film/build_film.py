@@ -26,26 +26,33 @@ numbers, no claim the product cannot make.
 import inspect
 import json
 import pathlib
-import re
+import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-SITE = HERE.parent.parent / "almuhallab"
+sys.path.insert(0, str(HERE.parent))
+from ads import ARABIC, LATIN, token  # the colours and the letters each font file holds, off the company page
+from icons import symbol
 
-# ── the shapes the film was drawn with, as the site had them then ──────────
-WANT = ["i-boum", "i-anchor", "i-chart", "i-delivery", "i-report", "i-lock",
-        "i-globe", "i-whatsapp", "i-instagram", "i-mail", "i-shield", "i-bolt",
-        "i-blocks", "i-code"]
+# ── what the site is made of ──────────────────────────────────────────────
+SITE = "../../almuhallab"          # relative: the committed page opens from any checkout
+WANT = ["prompt", "chart", "delivery", "report", "lock", "globe", "whatsapp",
+        "instagram", "mail", "shield", "bolt"]
 
 
 def sprite():
-    src = (HERE.parent / "old_sprite.svg").read_text()
-    out = []
-    for name in WANT:
-        m = re.search(r'<symbol id="%s".*?</symbol>' % re.escape(name), src, re.S)
-        if not m:
-            raise SystemExit(f"the sprite has no #{name} — the film cannot draw it")
-        out.append(m.group(0))
-    return "\n  ".join(out)
+    return "\n  ".join(symbol(n) for n in WANT)
+
+
+def fonts():
+    return "\n  ".join(
+        f'@font-face {{ font-family: "Alexandria"; font-weight: 400 800; font-display: block; '
+        f'src: url("{SITE}/fonts/alexandria-{part}.woff2") format("woff2"); unicode-range: {letters}; }}'
+        for part, letters in (("arabic", ARABIC), ("latin", LATIN)))
+
+
+def tokens():
+    return " ".join(f"--{n}: {token(n)};" for n in
+                    ("bg", "grey", "black", "amber", "text", "muted", "rule", "border"))
 
 
 # ── helpers ───────────────────────────────────────────────────────────────
@@ -55,26 +62,40 @@ def a(name, start, dur, ease="cubic-bezier(.2,.7,.3,1)", extra=""):
     return f"animation: {name} {dur}s {ease} {start}s both;{extra}"
 
 
-def paper(x, y, dx, dy, rot, start, dur, mode="scatter"):
-    return (f'<div class="paper" style="left:{x}px;top:{y}px;'
+def ic(name):
+    return f'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-{name}"/></svg>'
+
+
+def disc(name):
+    return f'<span class="disc">{ic(name)}</span>'
+
+
+def kicker(icon, text, start):
+    return f'<div class="kicker" style="{a("fade", start, 0.6, "ease")}">{disc(icon)}{text}</div>'
+
+
+def paper(icon, name, x, dx, dy, rot, start):
+    return (f'<div class="paper" style="left:{x}px;'
             f'--dx:{dx}px;--dy:{dy}px;--rot:{rot}deg;'
-            f'{a(mode, start, dur, "ease-in-out")}">'
-            '<i style="top:26px"></i><i style="top:52px;right:70px"></i>'
-            '<i style="top:78px"></i></div>')
+            f'{a("scatter", start, 1.8, "ease-in-out")}">'
+            f'<b>{disc(icon)}{name}</b><i></i><i></i><i></i></div>')
 
 
 def card(icon, title, body, start):
-    return (f'<div class="card" style="{a("rise", start, 0.8)}">'
-            f'<span class="tile"><svg class="ic" aria-hidden="true">'
-            f'<use href="#{icon}"/></svg></span>'
-            f'<b>{title}</b><p>{body}</p></div>')
+    return (f'<div class="card" style="{a("rise", start, 0.8)}">{disc(icon)}'
+            f'<div><b>{title}</b><p>{body}</p></div></div>')
 
 
-def row(label, amount, start, total=False):
-    cls = "row total" if total else "row"
-    return (f'<div class="{cls}" style="{a("slidein", start, 0.55)}">'
-            f'<span>{label}</span>'
+def row(label, amount, start, state=""):
+    state = f"<small>{state}</small>" if state else ""
+    return (f'<div class="row" style="{a("slidein", start, 0.55)}">'
+            f'<span>{label}</span>{state}'
             f'<span class="amt ltr">{amount}</span></div>')
+
+
+def total_row(label, amount, start):
+    return (f'<div class="sum" style="{a("rise", start, 0.7)}">'
+            f'<span>{label}</span><span class="amt ltr">{amount}</span></div>')
 
 
 def fact(big, small, start):
@@ -82,19 +103,23 @@ def fact(big, small, start):
     # Arabic run, and bidi reordering puts the digit on the wrong side of the
     # currency — the same defect that once printed a phone number backwards on
     # the social tab. A word says it without needing a rule to survive.
-    return (f'<div class="fact" style="{a("count", start, 0.6)}">'
-            f'<b>{big}</b><span>{small}</span></div>')
+    return (f'<div class="fact"><div style="{a("rise", start, 0.6)}">'
+            f'<b>{big}</b><span>{small}</span></div></div>')
 
 
-def chan(icon, text, start):
-    return (f'<div class="chan" style="{a("rise", start, 0.6)}">'
-            f'<svg class="ic" aria-hidden="true"><use href="#{icon}"/></svg>'
-            f'<span class="ltr">{text}</span></div>')
+def chan(icon, text, start, first=False):
+    return (f'<div class="chan{" first" if first else ""}" style="{a("rise", start, 0.6)}">'
+            f'{ic(icon)}<span class="ltr">{text}</span></div>')
 
 
 # ── the film ──────────────────────────────────────────────────────────────
 # (id, seconds, narration lines, body-builder). Narration lines are what the
 # voice says AND what the caption band shows, so they cannot disagree.
+
+# the two black screens: the first goes down into the caption band, the last comes up out of it
+DARK = {"title": lambda t, dur: a("lower", t + dur - 0.7, 1.0, "cubic-bezier(.6,0,.2,1)"),
+        "close": lambda t, dur: a("lift", t - 0.2, 0.9, "cubic-bezier(.6,0,.2,1)")}
+
 
 def scenes():
     S = []
@@ -102,11 +127,11 @@ def scenes():
     # 1 ─ the title card
     def title(t):
         return f"""
-        <svg class="mark" viewBox="0 0 48 24" style="{a('pop', t+0.3, 1.1)}">
-          <use href="#i-boum"/></svg>
-        <div class="word" style="{a('rise', t+1.2, 0.9)}">النوخذة</div>
-        <div class="sub"  style="{a('fade', t+2.0, 0.9, 'ease')}">
-          منصّة تُنجز مهمّات رجال الأعمال — من <b>المهلب كود</b></div>"""
+        <div class="word"><span style="{a('fade', t+0.3, 0.5, 'ease')}">{ic('prompt')}</span>
+          <span style="{a('rise', t+0.7, 0.9)}">النوخذة</span>
+          <span style="{a('fade', t+1.4, 0.2, 'linear')}"><i style="display:block;{a('blink', t+1.6, 2.4, 'step-end')}"></i></span></div>
+        <div class="sub" style="{a('fade', t+2.0, 0.9, 'ease')}">
+          منصّة تُنجز مهمّات رجال الأعمال، من <b>المهلب كود</b></div>"""
     S.append(("title", 8.0, [
         (0.6, 6.8, "النوخذة منصّة تُنجز مهمّات رجال الأعمال."),
         (7.0, 12.0, "المهمّة التي تأخذ أسبوعاً، تأخذ هنا ضغطة زر."),
@@ -114,20 +139,18 @@ def scenes():
 
     # 2 ─ what it replaces
     def problem(t):
+        # they part, but stay inside the frame: a sheet that leaves the
+        # picture reads as a rendering fault, not as disorder
         papers = "".join([
-            # they scatter, but stay inside the frame: a card that leaves the
-            # picture reads as a rendering fault, not as disorder
-            paper(320, 220, -230, -110, -16, t + 1.6, 1.6),
-            paper(580, 180, -80, -150, 9, t + 1.8, 1.6),
-            paper(840, 220, 60, 120, 14, t + 2.0, 1.6),
-            paper(1100, 180, 190, -130, -11, t + 2.2, 1.6),
-            paper(1360, 220, 250, 110, 18, t + 2.4, 1.6),
+            paper("chart", "المحفظة", 1000, 150, -30, 7, t + 2.0),
+            paper("delivery", "الطلبات", 600, 0, 70, -5, t + 2.2),
+            paper("report", "الميزانية", 200, -150, -40, -9, t + 2.4),
         ])
         return f"""
         <h2 style="{a('rise', t+0.4, 0.8)}">قبل النوخذة</h2>
         <p class="lede" style="{a('fade', t+0.9, 0.8, 'ease')}">
           كل شيء صحيح على حدة، ولا شيء متّفق مع غيره.</p>
-        <div style="position:relative;width:1600px;height:430px;margin-top:28px">{papers}</div>"""
+        <div class="papers" style="{a('fade', t+1.2, 0.8, 'ease')}">{papers}</div>"""
     S.append(("problem", 11.0, [
         (0.6, 5.4, "محفظتك في ملف، وطلباتك في دفتر، وميزانيتك في جدول ثالث."),
         (5.6, 10.6, "ثلاثة مصادر للحقيقة، ولا يعرف أحدها الآخر."),
@@ -138,16 +161,16 @@ def scenes():
         rows = "".join([
             row("الإيرادات", "249.750", t + 1.4),
             row("الاستثمارات بالقيمة السوقيّة", "4,205.750", t + 1.8),
-            row("مجموع الموجودات", "4,455.500", t + 2.6, total=True),
         ])
         return f"""
-        <div class="kicker" style="{a('fade', t+0.3, 0.6, 'ease')}">المهمّة الأولى</div>
+        {kicker('report', 'المهمّة الأولى', t+0.3)}
         <h2 style="{a('rise', t+0.6, 0.8)}">الميزانية السنوية · ملف XBRL</h2>
-        <div class="rows">{rows}</div>
-        <div class="cards" style="margin-top:44px">
-          {card('i-report', 'يُحسب ولا يُكتب', 'كل مجموع مبني من سطوره', t+4.2)}
-          {card('i-shield', 'تدقيق قبل الإيداع', 'ما يمنع الإيداع، وما ينبّه فقط', t+4.5)}
-          {card('i-globe', 'الإيداع في البوّابة', 'عبر بوّابة وزارة التجارة', t+4.8)}
+        <div class="rows"><div class="list" style="{a('fade', t+1.2, 0.5, 'ease')}">{rows}</div>
+          {total_row('مجموع الموجودات', '4,455.500', t+2.6)}</div>
+        <div class="cards">
+          {card('report', 'يُحسب ولا يُكتب', 'كل مجموع مبني من سطوره', t+4.2)}
+          {card('shield', 'تدقيق قبل الإيداع', 'ما يمنع الإيداع، وما ينبّه فقط', t+4.5)}
+          {card('globe', 'الإيداع في البوّابة', 'عبر بوّابة وزارة التجارة', t+4.8)}
         </div>"""
     S.append(("xbrl", 12.0, [
         (0.5, 5.6, "الميزانية السنوية: تُدخل أرقامك مرّة، وتُحسب الإجماليات من سطورها."),
@@ -156,7 +179,7 @@ def scenes():
 
     # 3 ─ صافي
     def safi(t):
-        heights = [120, 168, 96, 210, 250, 186, 274]
+        heights = [104, 146, 84, 182, 216, 162, 238]
         bars = "".join(
             f'<b style="height:{h}px;{a("grow", t+1.4+i*0.12, 0.7)}"></b>'
             for i, h in enumerate(heights))
@@ -164,14 +187,15 @@ def scenes():
             row("زين", "1,240.500", t + 2.6),
             row("بيت التمويل", "860.250", t + 2.9),
             row("الوطني", "2,105.000", t + 3.2),
-            row("القيمة السوقيّة", "4,205.750", t + 3.7, total=True),
         ])
         return f"""
-        <div class="kicker" style="{a('fade', t+0.3, 0.6, 'ease')}">المهمّة الثانية</div>
+        {kicker('chart', 'المهمّة الثانية', t+0.3)}
         <h2 style="{a('rise', t+0.6, 0.8)}">صافي — محفظتك</h2>
-        <div style="display:flex;gap:80px;align-items:flex-end;margin-top:20px">
-          <div class="bars">{bars}</div>
-          <div class="rows" style="width:840px;margin-top:0">{rows}</div>
+        <div class="pair">
+          <div class="list" style="{a('fade', t+2.4, 0.5, 'ease')}">{rows}</div>
+          <div class="sum" style="{a('rise', t+1.0, 0.8)}">القيمة السوقيّة
+            <span class="amt"><span class="ltr" style="display:inline-block;{a('rise', t+3.7, 0.6)}">4,205.750</span></span>
+            <div class="bars">{bars}</div></div>
         </div>"""
     S.append(("safi", 11.0, [
         (0.5, 5.6, "وصافي يحفظ محفظتك: كل صفقة، وسعر السوق، والربح والخسارة."),
@@ -181,19 +205,19 @@ def scenes():
     # 4 ─ التوصيل
     def delivery(t):
         rows = "".join([
-            row("طلب رقم 1042 — سُلِّم", "78.500", t + 1.6),
-            row("طلب رقم 1043 — في الطريق", "126.000", t + 2.0),
-            row("طلب رقم 1044 — جاهز", "45.250", t + 2.4),
-            # 78.500 + 126.000 + 45.250 = 249.750 — that is every order on the
-            # screen, not only the delivered one. The label has to say so:
-            # "إجمالي المُسلَّم" beside a sum that includes an order still on
-            # its way is a wrong figure with a correct-looking total rule.
-            row("إجمالي الطلبات", "249.750", t + 3.1, total=True),
+            row("طلب رقم 1042", "78.500", t + 1.6, "سُلِّم"),
+            row("طلب رقم 1043", "126.000", t + 2.0, "في الطريق"),
+            row("طلب رقم 1044", "45.250", t + 2.4, "جاهز"),
         ])
+        # 78.500 + 126.000 + 45.250 = 249.750 — that is every order on the
+        # screen, not only the delivered one. The label has to say so:
+        # "إجمالي المُسلَّم" beside a sum that includes an order still on
+        # its way is a wrong figure with a correct-looking total rule.
         return f"""
-        <div class="kicker" style="{a('fade', t+0.3, 0.6, 'ease')}">المهمّة الثالثة</div>
+        {kicker('delivery', 'المهمّة الثالثة', t+0.3)}
         <h2 style="{a('rise', t+0.6, 0.8)}">التوصيل — طلباتك</h2>
-        <div class="rows">{rows}</div>"""
+        <div class="rows"><div class="list" style="{a('fade', t+1.4, 0.5, 'ease')}">{rows}</div>
+          {total_row('إجمالي الطلبات', '249.750', t+3.1)}</div>"""
     S.append(("delivery", 11.0, [
         (0.5, 5.4, "والتوصيل يتابع طلباتك من الطلب إلى التسليم."),
         (5.6, 10.6, "والإجمالي يُجمع من سطوره، فلا يختلف عليه اثنان."),
@@ -201,19 +225,19 @@ def scenes():
 
     # 5 ─ one data core
     def core(t, dur=10.0):
+        wires = "".join(
+            f'<path d="{d}" style="--len:420;{a("draw", t+2.0+i*.3, 1.2, "ease-in-out")}"/>'
+            f'<circle r="13" style="offset-path:path(\'{d}\');{a("travel", t+4.2+i*.5, 1.8, "ease-in-out")}"/>'
+            for i, d in enumerate(("M278 100H200C150 100 150 220 100 220H2",
+                                   "M278 340H200C150 340 150 220 100 220H2")))
         return f"""
         <h2 style="{a('rise', t+0.4, 0.8)}">نواة بيانات واحدة</h2>
-        <div class="cam" style="display:flex;align-items:center;gap:80px;
-             margin-top:72px;{a('camera', t+0.6, dur-1.4, 'cubic-bezier(.4,0,.2,1)')}">
-          <div style="display:flex;flex-direction:column;gap:36px">
-            {card('i-chart', 'صافي', 'المحفظة والقيمة السوقيّة', t+1.0)}
-            {card('i-delivery', 'التوصيل', 'الطلبات والمُسلَّم منها', t+1.3)}
+        <div class="cam" style="{a('camera', t+0.6, dur-1.4, 'cubic-bezier(.4,0,.2,1)')}">
+          <div class="from">
+            {card('chart', 'صافي', 'المحفظة والقيمة السوقيّة', t+1.0)}
+            {card('delivery', 'التوصيل', 'الطلبات والمُسلَّم منها', t+1.3)}
           </div>
-          <svg width="260" height="300" viewBox="0 0 260 300" fill="none"
-               stroke="var(--tint)" stroke-width="4" stroke-linecap="round">
-            <path d="M250 90H150C120 90 120 150 90 150H10" style="--len:420;{a('draw', t+2.0, 1.2, 'ease-in-out')}"/>
-            <path d="M250 210H150C120 210 120 150 90 150H10" style="--len:420;{a('draw', t+2.3, 1.2, 'ease-in-out')}"/>
-          </svg>
+          <svg class="wires" width="280" height="440" viewBox="0 0 280 440" aria-hidden="true">{wires}</svg>
           <div class="core" style="{a('pop', t+3.0, 0.9)}">نواة<br>بيانات<br>واحدة</div>
         </div>"""
     S.append(("core", 10.0, [
@@ -224,14 +248,14 @@ def scenes():
     def facts(t):
         return f"""
         <h2 style="{a('rise', t+0.4, 0.8)}">وثلاثة أشياء لا تتغيّر</h2>
-        <div class="facts">
+        <div class="facts" style="{a('fade', t+0.9, 0.6, 'ease')}">
           {fact('مجاني', 'كل الوحدات مفتوحة، بلا رسوم', t+1.2)}
           {fact('بلا إنترنت', 'يعمل بعد أوّل تشغيل', t+1.5)}
           {fact('في جهازك', 'السجلّات لا تغادره', t+1.8)}
         </div>
-        <div class="cards" style="margin-top:56px">
-          {card('i-lock', 'لا حساب على خادم', 'الدخول محلي بالكامل', t+3.4)}
-          {card('i-bolt', 'بلا اعتماديات', 'صفحات ثابتة، بلا مكتبات', t+3.7)}
+        <div class="cards">
+          {card('lock', 'لا حساب على خادم', 'الدخول محلي بالكامل', t+3.4)}
+          {card('bolt', 'بلا اعتماديات', 'صفحات ثابتة، بلا مكتبات', t+3.7)}
         </div>"""
     S.append(("facts", 9.0, [
         (0.5, 4.4, "والنوخذة مجاني بالكامل، وكل وحداته مفتوحة."),
@@ -241,14 +265,12 @@ def scenes():
     # 8 ─ the close: the company, then how to reach it
     def close(t):
         return f"""
-        <svg class="mark sm" viewBox="0 0 48 24" style="{a('pop', t+0.3, 0.9)}">
-          <use href="#i-boum"/></svg>
-        <div class="word" style="font-size:96px;{a('rise', t+0.9, 0.8)}">المهلب</div>
-        <div class="sub" style="{a('fade', t+1.4, 0.7, 'ease')}">شركة برمجة وأنظمة</div>
+        <img class="logo" src="{SITE}/almuhallab-code.svg" alt="المهلب كود" style="{a('fade', t+0.5, 0.5, 'ease')}">
+        <div class="sub" style="margin-top:56px;{a('fade', t+1.4, 0.7, 'ease')}">شركة برمجة وأنظمة</div>
         <div class="chans">
-          {chan('i-whatsapp', '+965 6589 4110', t+2.2)}
-          {chan('i-instagram', '@almuhallab.code', t+2.5)}
-          {chan('i-mail', 'hello@almuhallab-code.com', t+2.8)}
+          {chan('whatsapp', '+965 6589 4110', t+2.2, first=True)}
+          {chan('instagram', '@almuhallab.code', t+2.5)}
+          {chan('mail', 'hello@almuhallab-code.com', t+2.8)}
         </div>"""
     S.append(("close", 9.0, [
         (0.6, 4.6, "النوخذة من المهلب كود، شركة برمجة وأنظمة."),
@@ -352,8 +374,8 @@ def build():
         # time a line was re-recorded
         want = len(inspect.signature(body).parameters)
         html_scenes.append(
-            f'<section class="sc" data-scene="{name}" '
-            f'style="{a("scene", t, dur, "linear")}">'
+            f'<section class="sc{" dark" if name in DARK else ""}" data-scene="{name}" '
+            f'style="{DARK[name](t, dur) if name in DARK else a("scene", t, dur, "linear")}">'
             f'{body(t, dur) if want == 2 else body(t)}</section>')
         for start, end, text in lines:
             captions.append(
@@ -365,6 +387,8 @@ def build():
     total = round(t, 2)
     tmpl = (HERE / "film.template.html").read_text()
     page = (tmpl
+            .replace("/*FONTS*/", fonts())
+            .replace("/*TOKENS*/", tokens())
             .replace("<!--SPRITE-->", sprite())
             .replace("<!--SCENES-->", "\n  ".join(html_scenes))
             .replace("<!--CAPTIONS-->", "\n    ".join(captions))

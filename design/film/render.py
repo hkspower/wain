@@ -11,24 +11,25 @@ So a frame takes exactly as long as it takes — a slow screenshot cannot drop
 a frame, a fast machine cannot double one, and the same second is the same
 pixels every run. Recording a page in real time gives you none of that.
 
-Frames go straight into ffmpeg over a pipe: 81 seconds at 30fps is 2,430
-frames, and writing them out first would be a gigabyte of PNGs to read back.
-ffmpeg comes from the `imageio-ffmpeg` wheel, so there is nothing to install
-with a package manager.
+Frames go straight into ffmpeg over a pipe: 106 seconds at 30fps is 3,180
+frames, and writing them out first would be gigabytes of PNGs to read back.
+Because any frame can be asked for by its time, the film is cut into one part
+per processor, drawn side by side, and joined without encoding it again.
 
-The film has no voice track. Nothing in this container can synthesise Arabic
-speech — the voice models live on hosts the network policy refuses — so the
-narration ships as text and timecodes beside the video, and `voice.md` sets
-out the two ways to add it. Silence is stated, never disguised: the caption
-band carries every line, so the film says what it means with the sound off.
+The picture comes out silent: assemble_voice.py lays the recorded lines on one
+track and mux.py puts it on. The caption band carries every line, so the film
+says what it means with the sound off.
 """
 
 import argparse
 import io
 import json
+import os
 import pathlib
 import subprocess
 import sys
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -72,18 +73,50 @@ FITS = """() => {
 }"""
 
 
-def frames(page, total, fps, w, h):
+def launch(p):
+    br = p.chromium.launch(
+        executable_path=find_chrome(),
+        args=["--force-color-profile=srgb", "--font-render-hinting=none",
+              "--disable-lcd-text"])
+    page = br.new_page(viewport={"width": 1920, "height": 1080},
+                       device_scale_factor=1)
+    errs = []
+    page.on("pageerror", lambda e: errs.append(str(e)))
+    page.goto((HERE / "film.html").as_uri())
+    page.wait_for_timeout(600)
+    page.evaluate("document.fonts.ready")
+    page.wait_for_timeout(400)
+    return br, page, errs
+
+
+def part(job):
+    """Frames first..last-1 of the film, encoded to their own file."""
+    first, last, fps, w, h, out = job
+    import imageio_ffmpeg
     from PIL import Image
-    n = int(round(total * fps))
-    for i in range(n):
-        page.evaluate(SEEK, i * 1000.0 / fps)
-        shot = page.screenshot(type="png")
-        img = Image.open(io.BytesIO(shot)).convert("RGB")
-        if img.size != (w, h):
-            img = img.resize((w, h), Image.LANCZOS)
-        yield img.tobytes()
-        if i % (fps * 5) == 0:
-            print(f"    {i/fps:5.1f}s / {total:.0f}s", flush=True)
+    from playwright.sync_api import sync_playwright
+    cmd = [imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
+           "-s", f"{w}x{h}", "-r", str(fps), "-i", "-", "-an",
+           "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-threads", "1",
+           "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-pix_fmt", "yuv420p",
+           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", out]
+    with sync_playwright() as p, open(out + ".log", "w+b") as log:
+        br, page, errs = launch(p)
+        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE,
+                                stdout=subprocess.DEVNULL, stderr=log)
+        for i in range(first, last):
+            page.evaluate(SEEK, i * 1000.0 / fps)
+            img = Image.open(io.BytesIO(page.screenshot(type="png"))).convert("RGB")
+            if img.size != (w, h):
+                img = img.resize((w, h), Image.LANCZOS)
+            proc.stdin.write(img.tobytes())
+        proc.stdin.close()
+        if proc.wait():
+            log.seek(0)
+            raise SystemExit("ffmpeg failed\n" + log.read()[-2000:].decode(errors="replace"))
+        br.close()
+    print(f"    {first/fps:5.1f}s to {last/fps:5.1f}s", flush=True)
+    return errs
 
 
 def main():
@@ -93,6 +126,8 @@ def main():
     ap.add_argument("--out", default=str(HERE / "nokhatha-film.mp4"))
     ap.add_argument("--stills", action="store_true",
                     help="one PNG per scene instead of a video — for looking at")
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1,
+                    help="parts drawn side by side")
     a = ap.parse_args()
 
     import imageio_ffmpeg
@@ -108,19 +143,7 @@ def main():
         w, h = w - w % 2, h - h % 2
 
     with sync_playwright() as p:
-        br = p.chromium.launch(
-            executable_path=find_chrome(),
-            args=["--force-color-profile=srgb", "--font-render-hinting=none",
-                  "--disable-lcd-text"])
-        page = br.new_page(viewport={"width": 1920, "height": 1080},
-                           device_scale_factor=1)
-        errs = []
-        page.on("pageerror", lambda e: errs.append(str(e)))
-        page.goto(film.as_uri())
-        page.wait_for_timeout(600)
-        page.evaluate("document.fonts.ready")
-        page.wait_for_timeout(400)
-
+        br, page, errs = launch(p)
         count = page.evaluate(SEEK, 0)
         print(f"  {count} animations on one timeline, {total}s")
         if count == 0:
@@ -129,6 +152,8 @@ def main():
         if a.stills:
             out = HERE / "stills"
             out.mkdir(exist_ok=True)
+            for old in out.glob("*.png"):   # a scene that moved would leave its old frame behind
+                old.unlink()
             # the middle of each scene, where it is fully drawn
             marks = {}
             for ln in meta["lines"]:
@@ -154,28 +179,23 @@ def main():
                 print("  page errors:", errs)
             return 1 if over else 0
 
-        exe = imageio_ffmpeg.get_ffmpeg_exe()
-        cmd = [exe, "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
-               "-s", f"{w}x{h}", "-r", str(a.fps), "-i", "-",
-               "-an",
-               "-c:v", "libx264", "-preset", "slow", "-crf", "18",
-               "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-               a.out]
-        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE,
-                                stdout=subprocess.DEVNULL,
-                                stderr=subprocess.PIPE)
-        try:
-            for buf in frames(page, total, a.fps, w, h):
-                proc.stdin.write(buf)
-        finally:
-            proc.stdin.close()
-            err = proc.stderr.read().decode(errors="replace")
-            rc = proc.wait()
         br.close()
 
-    if rc != 0:
-        print(err[-2000:])
-        raise SystemExit(f"ffmpeg failed ({rc})")
+    n = int(round(total * a.fps))
+    cuts = [n * k // a.jobs for k in range(a.jobs + 1)]
+    with tempfile.TemporaryDirectory() as tmp:
+        jobs = [(x, y, a.fps, w, h, f"{tmp}/{k}.mp4")
+                for k, (x, y) in enumerate(zip(cuts, cuts[1:]))]
+        with ProcessPoolExecutor(a.jobs) as pool:
+            for e in pool.map(part, jobs):
+                errs += e
+        joined = pathlib.Path(tmp, "parts.txt")
+        joined.write_text("".join(f"file '{j[-1]}'\n" for j in jobs))
+        done = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-f", "concat", "-safe", "0",
+                               "-i", str(joined), "-c", "copy", "-movflags", "+faststart", a.out],
+                              capture_output=True, text=True)
+        if done.returncode:
+            raise SystemExit("joining failed\n" + done.stderr[-2000:])
     if errs:
         print("  page errors:", errs)
     size = pathlib.Path(a.out).stat().st_size
