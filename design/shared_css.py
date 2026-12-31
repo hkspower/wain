@@ -119,6 +119,7 @@ GROUND = """
     /* 800 is for titles and figures. At the size of a sentence it closes the eyes of the
        letters, so a name in a list is 700, an h3's own, and a label 600 */
     h1, h2 { font-weight: 800; }
+    b { font-weight: 700; }      /* in a line already bold a browser asks for 900, a weight the font does not have */
     h1, h2, h3 { text-wrap: balance; }
     h2, h3 { line-height: var(--lh-head); }      /* and 1.6 for an h1: at its size the dots of a final ي stood on the word under them */
     li { text-wrap: pretty; }      /* no single word left alone at a line's end (paragraphs have it already) */
@@ -226,7 +227,7 @@ DROP = """
     .drops summary { min-height: 68px; padding: 12px 0; }
     .drops h3 { flex: 1; margin: 0; font-size: var(--t-lead); }
     .drops .body { padding-bottom: 24px; }
-    .drops .body > p { margin: 0; max-width: 64ch; color: var(--muted); line-height: var(--lh-text); }
+    .drops .body > p { margin: 0; max-width: 56ch; color: var(--muted); line-height: var(--lh-text); }
     /* on a wide screen the section's name stands beside its rows, and stays */
     @media (min-width: 1001px) {
       .asked { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 12px; align-items: start; }
@@ -269,9 +270,10 @@ APP = """
     /* a screen's name, in both languages */
     .title small { display: block; margin-top: 8px; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
-    /* a line of about seventy letters: across the whole page it was twice that */
-    .note, .sub { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
-    .note { font-size: var(--t-small); margin: 8px 0 0; }
+    /* a sentence is 16px and 1.75, on every page; 14 is for a label, a date, a small figure.
+       56ch is a line of about seventy letters: a digit is wider here than an Arabic letter */
+    .note, .sub { max-width: 56ch; color: var(--muted); line-height: var(--lh-text); }
+    .note { margin: 8px 0 0; }
     .note a { display: inline-flex; align-items: center; min-height: 44px; }
     .sub { font-size: var(--t-lead); margin: 0 0 24px; }
     .error, .hint { margin: 0; color: var(--danger); font-size: var(--t-small); font-weight: 600; }
@@ -359,7 +361,7 @@ APP = """
 
     /* ── what the page says back ── */
     .check, pre, .status, .plan-badge { --edge: var(--border); }
-    .check, .demo-banner { padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
+    .check, .demo-banner { padding: 12px 16px; line-height: var(--lh-text); }
     .check.ok { --edge: var(--good); color: var(--good); }
     .check.bad { --edge: var(--danger); color: var(--danger); }
     .demo-banner { display: flex; gap: 12px; align-items: flex-start; --line: 1.5px; --edge: var(--amber); }

@@ -128,6 +128,10 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   distance apart, 80px on a desktop and 56 on a phone. The room inside a card is `--in`: 24,
   20 on a phone, 16 on a small one, in big cards and small ones alike, so their words share one
   edge. A thing to press is 44px or more for a finger.
+- **A sentence is 16px at 1.75, on every page**, and a line of it is 56ch at most, about seventy
+  letters. 14px is for a label, a date, a small figure and the page's end, 13 for the least of
+  them; four small cards on a phone keep 14, where 16 left two words to a line. A `b` is 700:
+  inside a bold line a browser asks for 900, a weight the font does not have.
 - **Three line spacings, two speeds, one curve**: 1.6 on `body`, `--lh-head` for headings and
   controls, `--lh-text` for paragraphs; `--fast` and `--slow`, with `--ease`. A page **must** set
   a line spacing on `body`: without one each font uses its own, and a share's symbol stood five

@@ -1617,8 +1617,18 @@ def scan_checks(pg, br):
             const lh = s.lineHeight === 'normal' ? size * 1.2 : parseFloat(s.lineHeight);
             return lh / size < 1.35;
           }).map(e => e.tagName + ':' + e.innerText.trim().slice(0, 18))""")
-        check(S, f"{page}: Arabic display type clears the damma at 1.35",
-              not tight, str(tight[:4]))
+        # «improve text style» (2026-12-31): a sentence of more than one line was 14px in one card
+        # and 16 in the next, spaced 1.6 or 1.75, and up to 98 letters long
+        small = []
+        for u in {"index.html": ("index.html", "موظف-ذكاء-اصطناعي/"), "nokhatha.html": ("nokhatha.html", "nizam.html#/xbrl", "nizam.html#/social")}[page]:
+            lp.goto("about:blank"); lp.goto(f"{BASE}/{u}", wait_until="networkidle"); lp.wait_for_timeout(300)
+            small += lp.evaluate("""[...document.querySelectorAll('body *')].filter(e => e.checkVisibility() && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())).filter(e => {
+                const s = getComputedStyle(e), size = parseFloat(s.fontSize), lh = parseFloat(s.lineHeight);
+                if (+s.fontWeight > 800) return true;
+                return e.tagName === 'P' && !e.closest('footer') && e.offsetHeight > 1.5 * lh && (size < 16 || lh / size < 1.74 || e.offsetWidth / size > 40);
+              }).map(e => e.tagName + ':' + e.textContent.trim().slice(0, 24))""")
+        check(S, f"{page}: Arabic display type clears the damma at 1.35, and a sentence is 16px, 1.75 and no longer than a line can be read",
+              not tight and not small, str(tight[:4] + small[:4]))
         lp.context.close()
 
     # every spacing value belongs to the one scale

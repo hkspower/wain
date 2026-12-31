@@ -68,7 +68,7 @@ OWN = """
     /* what it covers: cells in one card, a hairline between them */
     .cells { --fill: var(--rule); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 1px; margin: 24px 0 0; padding: 0; list-style: none; overflow: hidden; }
     .cells li { padding: 20px var(--in); background: var(--bg); }
-    .cells h3 { margin: 0 0 4px; font-size: var(--t-name); }
+    .cells h3 { margin: 0 0 6px; font-size: var(--t-name); }
     .cells p { margin: 0; color: var(--muted); line-height: var(--lh-text); }
     @media (max-width: 1000px) { .asked .section { margin-bottom: 24px; } }
     /* the four stages, in a card of their own */

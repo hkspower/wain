@@ -102,6 +102,7 @@
     header, footer, .sum, #toast { -webkit-tap-highlight-color: transparent; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: var(--t-body); line-height: 1.6; }
     h1, h2 { font-weight: 800; }
+    b { font-weight: 700; }
     h1, h2, h3 { text-wrap: balance; }
     h2, h3 { line-height: var(--lh-head); }
     li { text-wrap: pretty; }
@@ -173,8 +174,8 @@
     .title { margin: 0 0 20px; font-size: var(--t-title); line-height: var(--lh-head); }
     .title small { display: block; margin-top: 8px; direction: ltr; text-align: right; unicode-bidi: isolate; color: var(--muted); font-size: var(--t-body); font-weight: 500; }
     h2 { font-size: var(--t-head); margin: 56px 0 16px; }
-    .note { max-width: 66ch; color: var(--muted); line-height: var(--lh-text); }
-    .note { font-size: var(--t-small); margin: 8px 0 0; }
+    .note { max-width: 56ch; color: var(--muted); line-height: var(--lh-text); }
+    .note { margin: 8px 0 0; }
     .note a { display: inline-flex; align-items: center; min-height: 44px; }
     .error, .hint { margin: 0; color: var(--danger); font-size: var(--t-small); font-weight: 600; }
     @media (max-width: 640px) {
@@ -234,7 +235,7 @@
       .cards .empty { border: 1.5px dashed var(--border); border-radius: 24px; }
     }
     .check, pre, .status { --edge: var(--border); }
-    .check { padding: 12px 16px; font-size: var(--t-small); line-height: var(--lh-text); }
+    .check { padding: 12px 16px; line-height: var(--lh-text); }
     .check.ok { --edge: var(--good); color: var(--good); }
     .check.bad { --edge: var(--danger); color: var(--danger); }
     .status { padding: 4px 12px; font-size: var(--t-cap); font-weight: 700; }
@@ -573,7 +574,7 @@
     .soc .head > .btn { flex: none; margin-inline-start: auto; }
     .soc .head b { display: block; }
     .soc .val { display: block; color: var(--muted); direction: ltr; text-align: right; unicode-bidi: isolate; overflow-wrap: anywhere; }
-    .soc p, .soc .note { margin: 0; font-size: var(--t-small); line-height: var(--lh-text); white-space: pre-line; }
+    .soc p, .soc .note { margin: 0; line-height: var(--lh-text); white-space: pre-line; }
     .soc .tags { font-size: var(--t-small); color: var(--muted); line-height: var(--lh-text); }
     /* A Latin measurement inside an Arabic sentence or cell: without an
        isolate, «1200×630» reads back as «630×1200» — a different size. */

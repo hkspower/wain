@@ -142,6 +142,7 @@
     header, footer { -webkit-tap-highlight-color: transparent; }
     body { margin: 0; min-height: 100vh; min-height: 100svh; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: var(--t-body); line-height: 1.6; }
     h1, h2 { font-weight: 800; }
+    b { font-weight: 700; }
     h1, h2, h3 { text-wrap: balance; }
     h2, h3 { line-height: var(--lh-head); }
     li { text-wrap: pretty; }
@@ -195,7 +196,7 @@
     .drops summary { min-height: 68px; padding: 12px 0; }
     .drops h3 { flex: 1; margin: 0; font-size: var(--t-lead); }
     .drops .body { padding-bottom: 24px; }
-    .drops .body > p { margin: 0; max-width: 64ch; color: var(--muted); line-height: var(--lh-text); }
+    .drops .body > p { margin: 0; max-width: 56ch; color: var(--muted); line-height: var(--lh-text); }
     @media (min-width: 1001px) {
       .asked { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 12px; align-items: start; }
       .asked > .drops { grid-column: span 3; }
@@ -264,12 +265,12 @@
     @media (max-width: 374px), (min-width: 641px) and (max-width: 760px) {
       .work .dom { grid-column: 1 / -1; justify-self: start; margin: 0 var(--in); }
     }
-    .work p { grid-column: 1 / -1; margin: 0; padding-inline: var(--in); color: var(--muted); }
+    .work p { grid-column: 1 / -1; margin: 0; padding-inline: var(--in); color: var(--muted); line-height: var(--lh-text); }
     .steps { display: grid; gap: 20px 32px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
     .steps > li { counter-increment: step; display: flex; gap: 16px; }
     .steps > li::before { content: counter(step); display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--black); color: var(--amber); font-weight: 700; }
-    .steps b { display: block; margin-top: 4px; line-height: var(--lh-head); }
-    .steps p { margin: 0; color: var(--muted); font-size: var(--t-small); line-height: var(--lh-text); }
+    .steps b { display: block; margin: 4px 0; font-size: var(--t-lead); line-height: var(--lh-head); }
+    .steps p { margin: 0; color: var(--muted); line-height: var(--lh-text); }
     @media (min-width: 641px) {
       .steps { grid-auto-flow: column; grid-template: repeat(4, auto) / repeat(2, minmax(0, 1fr)); }
     }
@@ -425,7 +426,7 @@
     }
     .cells { --fill: var(--rule); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 1px; margin: 24px 0 0; padding: 0; list-style: none; overflow: hidden; }
     .cells li { padding: 20px var(--in); background: var(--bg); }
-    .cells h3 { margin: 0 0 4px; font-size: var(--t-name); }
+    .cells h3 { margin: 0 0 6px; font-size: var(--t-name); }
     .cells p { margin: 0; color: var(--muted); line-height: var(--lh-text); }
     @media (max-width: 1000px) {
       .asked .section { margin-bottom: 24px; }
