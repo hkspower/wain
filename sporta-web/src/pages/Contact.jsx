@@ -9,6 +9,18 @@ import { IconArrowRight, IconMail, IconWhatsApp } from '../components/icons'
 const WHATSAPP_NUMBER = '+965 2209 1914'
 const WHATSAPP_HREF = 'https://wa.me/96522091914'
 const EMAIL = 'cs@sporta.com.kw'
+// The same shop line, dialled directly: a call and a WhatsApp message reach one phone. Not a second number.
+const CALL_HREF = 'tel:+96522091914'
+
+// A handset, drawn here because the generated icon set has no phone glyph.
+function IconCall(props) {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z" />
+    </svg>
+  )
+}
 
 export default function Contact() {
   const { lang, t } = useLang()
@@ -50,6 +62,15 @@ export default function Contact() {
       cta: t.contact.whatsappCta,
       Icon: IconWhatsApp,
       external: true,
+    },
+    {
+      key: 'call',
+      label: lang === 'ar' ? 'اتصال هاتفي' : 'Call us',
+      value: WHATSAPP_NUMBER,
+      href: CALL_HREF,
+      cta: lang === 'ar' ? 'اتصل الآن' : 'Call now',
+      Icon: IconCall,
+      external: false,
     },
     {
       key: 'email',
