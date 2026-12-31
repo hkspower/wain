@@ -804,7 +804,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
           as wide as its half and 44px tall, so the four read as one block and none
           is a sliver beside a long one. */}
       {fresh && (
-        <div className={`grid grid-cols-2 gap-2.5 pb-1 sm:grid-cols-4 ${COLUMN}`}>
+        <div className={`grid grid-cols-2 auto-rows-fr gap-2.5 pb-1 sm:grid-cols-4 ${COLUMN}`}>
           {T.starters.map((s) => (
             <button key={s} type="button" onClick={() => send(s, { from: 'chip' })}
               className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-slate-100 px-3 py-2.5 text-center text-[0.8125rem] font-semibold leading-snug text-slate-800 transition-colors hover:border-brand-bright hover:text-brand-bright dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
