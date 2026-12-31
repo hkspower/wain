@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { fetchCalls, saveCall, markCallDone } from './api'
 import { Notice } from './Notice'
-import { Btn, Empty, PageHead, SkeletonList, useT } from './ui'
+import { Btn, Empty, Field, PageHead, SkeletonList, useT } from './ui'
 
 // The call log: who rang the shop's phone line, why, the order it concerned, and any callback owed.
 //
@@ -98,31 +98,43 @@ export default function Calls() {
     <>
       <PageHead title={t('Calls', 'المكالمات')} sub={t('What the shop phone line was asked, and the callbacks still owed.', 'ما سُئل عنه خط الهاتف، والمكالمات التي لم تُرَدّ بعد.')} />
 
-      <form onSubmit={submit} className="ax-card" style={{ padding: '1rem', display: 'grid', gap: '.75rem' }}>
+      {/* data-sporta-nobar: this form has its own Save button; the shared sticky save bar must not copy it. */}
+      <form onSubmit={submit} data-sporta-nobar="1" className="ax-card" style={{ padding: '1rem', display: 'grid', gap: '1rem' }}>
         <h2 style={{ margin: 0, fontSize: '1.05rem' }}>{t('Log a call', 'سجّل مكالمة')}</h2>
-        <div style={{ display: 'grid', gap: '.75rem', gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))' }}>
-          <label>{t('Phone', 'الهاتف')}<input dir="ltr" inputMode="tel" value={form.caller_phone} onChange={set('caller_phone')} placeholder="9xxxxxxx" required /></label>
-          <label>{t('Name (optional)', 'الاسم (اختياري)')}<input value={form.caller_name} onChange={set('caller_name')} maxLength={80} /></label>
-          <label>{t('Reason', 'السبب')}
-            <select value={form.reason} onChange={set('reason')}>
+        <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit, minmax(13rem, 1fr))', alignItems: 'end' }}>
+          <Field id="call-phone" label={t('Phone', 'الهاتف')}>
+            <input id="call-phone" dir="ltr" inputMode="tel" value={form.caller_phone} onChange={set('caller_phone')} placeholder="9xxxxxxx" required />
+          </Field>
+          <Field id="call-name" label={t('Name (optional)', 'الاسم (اختياري)')}>
+            <input id="call-name" value={form.caller_name} onChange={set('caller_name')} maxLength={80} />
+          </Field>
+          <Field id="call-reason" label={t('Reason', 'السبب')}>
+            <select id="call-reason" value={form.reason} onChange={set('reason')}>
               {REASONS.map(([v, en, ar]) => <option key={v} value={v}>{t(en, ar)}</option>)}
             </select>
-          </label>
-          <label>{t('Order number (optional)', 'رقم الطلب (اختياري)')}<input dir="ltr" value={form.order_ref} onChange={set('order_ref')} maxLength={40} /></label>
-          <label>{t('Outcome', 'النتيجة')}
-            <select value={form.outcome} onChange={set('outcome')}>
+          </Field>
+          <Field id="call-order" label={t('Order number (optional)', 'رقم الطلب (اختياري)')}>
+            <input id="call-order" dir="ltr" value={form.order_ref} onChange={set('order_ref')} maxLength={40} />
+          </Field>
+          <Field id="call-outcome" label={t('Outcome', 'النتيجة')}>
+            <select id="call-outcome" value={form.outcome} onChange={set('outcome')}>
               {OUTCOMES.map(([v, en, ar]) => <option key={v} value={v}>{t(en, ar)}</option>)}
             </select>
-          </label>
+          </Field>
           {form.outcome === 'callback' && (
-            <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '.5rem', gridTemplateColumns: '1fr 1fr' }}>
-              <legend>{t('Call back (Kuwait time)', 'مكالمة المتابعة (توقيت الكويت)')}</legend>
-              <input type="date" value={form.callback_date} onChange={set('callback_date')} aria-label={t('Callback date', 'تاريخ المتابعة')} required />
-              <input type="time" value={form.callback_time} onChange={set('callback_time')} aria-label={t('Callback time', 'وقت المتابعة')} required />
-            </fieldset>
+            <>
+              <Field id="call-date" label={t('Call back on (Kuwait time)', 'مكالمة المتابعة في (توقيت الكويت)')}>
+                <input id="call-date" type="date" value={form.callback_date} onChange={set('callback_date')} required />
+              </Field>
+              <Field id="call-time" label={t('At', 'في الساعة')}>
+                <input id="call-time" type="time" value={form.callback_time} onChange={set('callback_time')} required />
+              </Field>
+            </>
           )}
         </div>
-        <label>{t('Notes', 'ملاحظات')}<textarea rows={3} value={form.notes} onChange={set('notes')} maxLength={1000} /></label>
+        <Field id="call-notes" label={t('Notes', 'ملاحظات')}>
+          <textarea id="call-notes" rows={3} value={form.notes} onChange={set('notes')} maxLength={1000} />
+        </Field>
         {formError && <p role="alert" style={{ color: '#b34d00', margin: 0 }}>{formError}</p>}
         <div><Btn kind="primary" type="submit" disabled={saving}>{saving ? t('Saving…', 'جارٍ الحفظ…') : t('Save call', 'احفظ المكالمة')}</Btn></div>
       </form>
