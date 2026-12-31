@@ -54,6 +54,8 @@ export const SETS = {
   'fit-cut': { files: ['fit.mysql.sql'], backedUp: ['products'] },
   // Instagram auto-post: two new tables, nothing that exists is touched, so there is no table to back up first.
   'instagram': { files: ['instagram.mysql.sql'], backedUp: [] },
+  // Call log (owner: "yes", 2026-12-31): one new table, two new indexes; nothing that exists is touched, so nothing is backed up first.
+  'calls': { files: ['calls.mysql.sql'], backedUp: [] },
 }
 export const FILES = SETS['customers-refunds'].files
 // The only constraints this may drop (each is re-added by the next statement of the same file).
