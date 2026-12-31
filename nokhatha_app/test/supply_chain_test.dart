@@ -81,7 +81,7 @@ void main() {
       final m = RegExp(r'^  ([a-z0-9_]+):').firstMatch(line);
       if (inDeps && m != null) deps.add(m.group(1)!);
     }
-    // flutter, cupertino_icons, crypto, path_provider. Every addition here is
+    // flutter, crypto, material_ui, path_provider. Every addition here is
     // code a customer is trusting on the word of someone they never met.
     expect(deps.length, lessThanOrEqualTo(6),
         reason: 'direct dependencies: ${deps.join(", ")}');

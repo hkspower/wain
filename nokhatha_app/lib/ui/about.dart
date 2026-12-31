@@ -12,7 +12,7 @@
 /// disagrees with the one that was built is worse than none).
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'brand.dart';
 

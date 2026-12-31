@@ -4,7 +4,7 @@
 /// or writes the real user's records is a suite that can destroy them.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nokhatha/core/models.dart';
 import 'package:nokhatha/core/vault.dart';

@@ -19,7 +19,7 @@
 /// touches the disk does not fail — it hangs. auth_test.dart covers the disk.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nokhatha/core/vault.dart';
 import 'package:nokhatha/main.dart';

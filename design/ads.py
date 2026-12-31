@@ -16,18 +16,13 @@ and reels. A square stretched to a story is letterboxed with grey; a story
 cropped to a square loses its ends. They are laid out separately here, from the
 same content, rather than one being resized into the other.
 
-BUILT FROM THE SITE, NOT BESIDE IT. The mark is lifted from the page's own
-<symbol> sprite, the colours are the tokens, the type is the bundled Cairo. An
-advertisement drawn by hand in a design tool drifts from the product the first
-time either changes, and nobody notices until a customer sees two different
-brown. Re-run this after changing the logo and the ads follow.
+BUILT FROM THE SITE, NOT BESIDE IT. The logo is the site's own outlines of the
+owner's picture, the colours are read out of the company page, the icons are
+design/icons.py and the type is Alexandria. An advertisement drawn by hand drifts
+from the product the first time either changes. Re-run this and the ads follow.
 
-WHITE PAPER, BROWN INK — the composition the site already uses: a brown bar at
-the top, white beneath it, a brown bar at the foot carrying the way to reach
-them. The covers in design/instagram/ are filled brown because a white circle
-would dissolve into Instagram's white profile page, and at 64px there is room
-for one shape; an advertisement is read at full width and has room to be the
-brand's own way round.
+WHITE, BLACK AND AMBER, the way round the site has them: the logo on a black bar,
+the words on white, and a black foot with the one amber button.
 
 EVERY CLAIM IS ONE THE COMPANY CAN MAKE. النوخذة is free, it runs offline, the
 records stay on the device, the XBRL file is filed through the Ministry of
@@ -39,28 +34,30 @@ import re
 import sys
 from pathlib import Path
 
+from icons import symbol
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "almuhallab"
 OUT = ROOT / "design" / "ads"
 
-# the site's own tokens, not approximations of them
-TINT = "#7a4418"
-TINT_STRONG = "#6f3f1c"
-TEXT = "#1b2430"
-MUTED = "#586981"
-PANEL_2 = "#f1f4f8"
-BORDER = "#d0d7e1"
+PAGE = (SITE / "index.html").read_text(encoding="utf-8")
+
+
+def token(name: str) -> str:
+    """A colour as the company page declares it, so an ad cannot keep an old one."""
+    return re.search(r"--%s:\s*(#[0-9a-f]{6})" % name, PAGE).group(1)
+
+
+BLACK, AMBER, TEXT, MUTED = map(token, ("black", "amber", "text", "muted"))
+ARABIC, LATIN = re.findall(r"unicode-range:\s*([^;]+);", PAGE)[:2]
 
 POST = (1080, 1080)
 STORY = (1080, 1920)
 
 
-def sprite_symbol(html: str, sid: str):
-    m = re.search(r'<symbol id="%s" viewBox="([^"]+)">(.*?)</symbol>'
-                  % re.escape(sid), html, re.S)
-    if not m:
-        raise SystemExit(f"the sprite has no #{sid}")
-    return m.group(1), m.group(2)
+def shape(name: str) -> str:
+    """The drawing itself, out of the site's own family (design/icons.py)."""
+    return re.search(r"<symbol[^>]*>(.*)</symbol>", symbol(name), re.S).group(1)
 
 
 # ── the advertisements themselves ─────────────────────────────────────────
@@ -70,149 +67,99 @@ ADS = [
      ["المحفظة والقيمة السوقية",
       "الميزانية السنوية وملف XBRL",
       "الطلبات من الطلب حتى التسليم"],
-     "يعمل بلا إنترنت · سجلاتك لا تغادر جهازك", "i-anchor"),
+     "يعمل بلا إنترنت · سجلاتك لا تغادر جهازك", "anchor"),
 
     ("xbrl", "الميزانية السنوية", "ملف <b>XBRL</b> جاهز للبوابة.",
      ["الإجماليات تُحسب من سطورها",
       "تدقيق يريك ما يمنع الإيداع",
       "قبل أن تودعه لا بعده"],
-     "الإيداع عبر بوابة وزارة التجارة", "i-report"),
+     "الإيداع عبر بوابة وزارة التجارة", "report"),
 
-    ("company", "شركة برمجة وأنظمة", "نبني الأنظمة التي <b>تُشغّل</b> عملك.",
+    ("company", "شركة برمجة وأنظمة", "نبني الأنظمة التي<br><b>تُشغّل</b> عملك.",
      ["مواقع · تطبيقات · برمجيات مخصّصة",
       "ذكاء اصطناعي · UI/UX",
       "حلول سحابية · تطوير ألعاب"],
-     "سبع خدمات تحت سقف واحد", "i-blocks"),
+     "سبع خدمات تحت سقف واحد", "blocks"),
 ]
 
 WHATSAPP = "+965 6589 4110"
 SITE_URL = "www.almuhallab-code.com"
 
 
-def page(w, h, kicker, headline, lines, proof, vb, body, story):
+def page(w, h, kicker, headline, lines, proof, mark, story):
     """One creative. Sizes are absolute px against a fixed canvas, so the
     layout cannot reflow differently on another machine."""
-    # Relative, not (SITE / "fonts").as_uri(): that baked the generating
-    # machine's absolute path (file:///home/user/wain/...) into every
-    # committed .html here, which is exactly the class of bug already fixed
-    # in the design/ scripts themselves — except this one lived in the
-    # generated OUTPUT, so it survived that sweep. OUT (design/ads/) sits a
-    # in design/fonts, beside this folder: the site itself moved on to Alexandria
-    # layout, so the relative path is stable and the committed files open
-    # correctly from any checkout, not only this container's.
-    fonts = "../fonts"
+    # Relative, never an absolute path of the machine that ran this: the committed
+    # .html files must open from any checkout.
+    site = "../../almuhallab"
     # A story is read at arm's length on a phone and a post inside a feed, so
-    # the story is not the post scaled up — it is set larger and breathes more.
-    head = 92 if story else 76
-    lead = 40 if story else 34
-    mark = 200 if story else 150
-    bar = 210 if story else 160
-    pad = 96 if story else 76
-    gap = 34 if story else 22
+    # the story is not the post scaled up: it is set larger and breathes more.
+    head = 96 if story else 72
+    lead = 42 if story else 32
+    bar = 300 if story else 176
+    pad = 88 if story else 72
+    gap = 44 if story else 26
+    disc = 176 if story else 104
+    # the logo is 36 scan lines tall; only at these widths does each fall on whole pixels
+    logo = 640 if story else 384
 
-    items = "".join(
-        f'<li><span class="dot"></span>{t}</li>' for t in lines)
+    items = "".join(f"<li>{t}</li>" for t in lines)
 
     return f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <style>
-  @font-face {{ font-family:"Cairo"; src:url("{fonts}/cairo-400.woff2") format("woff2"); font-weight:400; font-display:block; }}
-  @font-face {{ font-family:"Cairo"; src:url("{fonts}/cairo-500.woff2") format("woff2"); font-weight:500; font-display:block; }}
-  @font-face {{ font-family:"Cairo"; src:url("{fonts}/cairo-700.woff2") format("woff2"); font-weight:700; font-display:block; }}
-  @font-face {{ font-family:"Cairo"; src:url("{fonts}/cairo-800.woff2") format("woff2"); font-weight:800; font-display:block; }}
+  @font-face {{ font-family:"Alexandria"; src:url("{site}/fonts/alexandria-arabic.woff2") format("woff2"); font-weight:400 800; font-display:block; unicode-range:{ARABIC}; }}
+  @font-face {{ font-family:"Alexandria"; src:url("{site}/fonts/alexandria-latin.woff2") format("woff2"); font-weight:400 800; font-display:block; unicode-range:{LATIN}; }}
   * {{ box-sizing:border-box; margin:0; padding:0; }}
-  /* The decorative mark is meant to bleed off the edge, so it must be
-     clipped, not merely allowed to hang. Without this it widened the document
-     to 1160px — and because the document is RTL, the scroll origin is the
-     right edge, so the screenshot's window slid and every element was cut off
-     on the right. The picture looked wrong in a way that pointed at the type,
-     not at an eighty-pixel decoration behind it. Measured, not guessed:
-     scrollWidth 1160 against a clientWidth of 1080. */
   html,body {{ width:{w}px; height:{h}px; overflow:hidden; }}
-  body {{ font-family:"Cairo",system-ui,sans-serif; background:#fff; color:{TEXT};
-          display:flex; flex-direction:column; -webkit-font-smoothing:antialiased; }}
+  body {{ font-family:"Alexandria",sans-serif; background:#fff; color:{TEXT}; line-height:1.6;
+          display:flex; flex-direction:column; }}
+  svg {{ fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none; }}
 
-  /* the masthead, the same brown bar the site wears */
-  .top {{ height:{bar}px; background:{TINT_STRONG}; color:#fff;
-          display:flex; align-items:center; gap:26px; padding:0 {pad}px; flex:none; }}
-  .top svg {{ width:{mark}px; height:{mark//2}px; color:#fff; }}
-  .top .name {{ font-weight:800; font-size:{lead + 6}px; line-height:1.35; }}
-  .top .name small {{ display:block; font-weight:500; font-size:{lead - 10}px; opacity:.92; }}
+  .top {{ height:{bar}px; background:{BLACK}; flex:none; display:flex; align-items:center; padding:0 {pad}px; }}
+  .top img {{ width:{logo}px; display:block; }}
 
-  .body {{ flex:1; padding:{pad}px; display:flex; flex-direction:column;
-           position:relative; overflow:hidden;
-           justify-content:center; gap:{gap}px; }}
-  .kicker {{ color:{TINT}; font-weight:700; font-size:{lead - 6}px; letter-spacing:2px; }}
-  h1 {{ font-size:{head}px; font-weight:500; line-height:1.35; letter-spacing:-1px; }}
-  h1 b {{ font-weight:800; color:{TINT}; }}
-  ul {{ list-style:none; display:flex; flex-direction:column; gap:{gap - 8}px;
-        margin-top:{gap//2}px; }}
-  li {{ display:flex; align-items:center; gap:18px; font-size:{lead}px; color:{TEXT}; }}
-  .dot {{ width:14px; height:14px; border-radius:50%; background:{TINT};
-          flex:none; }}
-  .proof {{ margin-top:{gap}px; align-self:flex-start; background:{PANEL_2};
-            border:2px solid {BORDER}; border-radius:999px;
-            padding:{gap//2}px {gap + 8}px; font-size:{lead - 8}px; color:{MUTED}; }}
-  /* The sprite's icons are DRAWN, not filled: the site sets fill:none and
-     strokes them with currentColor. Dropped in without that, each one renders
-     as a solid silhouette — the anchor became a grey bowl and the document a
-     grey rectangle, both of which read as a failed image rather than as a
-     watermark. Same treatment as .ic on the site, at a weight that survives
-     being blown up to 600px. */
-  .art {{ position:absolute; opacity:.10; color:{TINT};
-          fill:none; stroke:currentColor; stroke-width:0.9;
-          stroke-linecap:round; stroke-linejoin:round;
-          {"bottom:" + str(bar + 40) + "px; left:-90px; width:620px; height:620px"
-           if story else "top:" + str(bar + 30) + "px; left:-80px; width:430px; height:430px"}; }}
+  .body {{ flex:1; padding:0 {pad}px; display:flex; flex-direction:column; justify-content:center; gap:{gap}px; }}
+  .what {{ display:flex; align-items:center; gap:{gap - 6}px; font-weight:600; font-size:{lead}px; }}
+  .disc {{ width:{disc}px; height:{disc}px; border-radius:50%; background:{BLACK}; color:{AMBER}; display:grid; place-items:center; flex:none; }}
+  .disc svg {{ width:{disc // 2}px; height:{disc // 2}px; }}
+  h1 {{ font-size:{head}px; font-weight:800; line-height:1.4; }}
+  /* amber is a fill with black on it: as a word on white it is 1.9:1 */
+  h1 b {{ font-weight:800; background:{AMBER}; color:{BLACK}; border-radius:20px; padding:.2em .22em .04em;
+           display:inline-block; line-height:1.4; margin-top:.3em; }}  /* clear of the tails of the line above */
+  ul {{ list-style:none; display:grid; gap:{gap // 3}px; }}
+  li {{ font-size:{lead}px; font-weight:500; }}
+  .proof {{ font-size:{lead - 6}px; color:{MUTED}; }}
 
-  /* the way to answer, which is the point of an advertisement */
-  .cta {{ height:{bar}px; background:{TINT_STRONG}; color:#fff; flex:none;
-          display:flex; align-items:center; justify-content:space-between;
-          padding:0 {pad}px; }}
-  .cta .wa {{ display:flex; align-items:center; gap:16px;
-              font-size:{lead + 2}px; font-weight:800; }}
-  .cta .wa svg {{ width:{lead + 10}px; height:{lead + 10}px; stroke:#fff;
-                  fill:none; stroke-width:1.8; stroke-linecap:round; }}
-  .cta .site {{ font-size:{lead - 8}px; opacity:.92; }}
-  .ltr {{ unicode-bidi:isolate; direction:ltr; }}
+  .cta {{ height:{bar}px; background:{BLACK}; color:#fff; flex:none; display:flex; align-items:center;
+          justify-content:space-between; padding:0 {pad}px; border-radius:64px 64px 0 0; }}
+  .wa {{ display:flex; align-items:center; gap:16px; background:{AMBER}; color:{BLACK}; border-radius:999px;
+         padding:0 {38 if story else 34}px; height:{116 if story else 92}px; font-weight:700; font-size:{lead}px; white-space:nowrap; }}
+  .wa svg {{ width:{lead + 12}px; height:{lead + 12}px; }}
+  .site {{ font-size:{27 if story else 26}px; }}
+  .ltr {{ direction:ltr; unicode-bidi:isolate; }}
 </style></head><body>
-  <div class="top">
-    <svg viewBox="0 0 48 24" aria-hidden="true">{BOUM}</svg>
-    <div class="name">المهلب<small>Almuhallab Code</small></div>
-  </div>
+  <div class="top"><img src="{site}/almuhallab-code.svg" alt="المهلب كود"></div>
   <div class="body">
-    <svg class="art" viewBox="{vb}" aria-hidden="true">{body}</svg>
-    <div class="kicker">{kicker}</div>
+    <div class="what"><span class="disc"><svg viewBox="0 0 24 24">{shape(mark)}</svg></span>{kicker}</div>
     <h1>{headline}</h1>
     <ul>{items}</ul>
     <div class="proof">{proof}</div>
   </div>
   <div class="cta">
-    <div class="wa"><svg viewBox="0 0 24 24">{WA}</svg>
-      <span class="ltr">{WHATSAPP}</span></div>
+    <div class="wa"><svg viewBox="0 0 24 24">{shape("whatsapp")}</svg><span class="ltr">{WHATSAPP}</span></div>
     <div class="site ltr">{SITE_URL}</div>
   </div>
 </body></html>"""
 
 
-BOUM = ""   # filled in main()
-WA = ""
-
-
 def main() -> int:
-    global BOUM, WA
-    html = (ROOT / "design" / "old_sprite.svg").read_text()   # the look they were drawn in
-    _, BOUM = sprite_symbol(html, "i-boum")
-    _, WA = sprite_symbol(html, "i-whatsapp")
-
     OUT.mkdir(parents=True, exist_ok=True)
     written = []
     for name, kicker, headline, lines, proof, sid in ADS:
-        vb, body = sprite_symbol(html, sid)
         for kind, (w, h) in (("post", POST), ("story", STORY)):
-            src = page(w, h, kicker, headline, lines, proof, vb, body,
-                       kind == "story")
+            src = page(w, h, kicker, headline, lines, proof, sid, kind == "story")
             f = OUT / f"{name}-{kind}.html"
-            f.write_text(src)
+            f.write_text(src, encoding="utf-8")
             written.append((f"{name}-{kind}", w, h))
 
     try:
@@ -232,6 +179,12 @@ def main() -> int:
             pg.wait_for_timeout(150)
             pg.evaluate("document.fonts.ready")
             pg.wait_for_timeout(150)
+            # what does not fit pushes the foot off the picture, and nothing says so
+            room = pg.evaluate("""() => { const b = document.querySelector('.body').getBoundingClientRect(), k = [...document.querySelector('.body').children].map(e => e.getBoundingClientRect());
+              return [k[0].top - b.top, b.bottom - k.at(-1).bottom, innerHeight - document.querySelector('.cta').getBoundingClientRect().bottom,
+                      ...[...document.querySelectorAll('h1, li, .what, .proof, .cta')].map(e => e.clientWidth - e.scrollWidth)] }""")
+            if min(room[:2]) < 32 or min(room[2:]) < 0:
+                raise SystemExit(f"{name}: the words do not fit, {room}")
             pg.screenshot(path=str(OUT / f"{name}.png"))
             pg.close()
             print(f"  {name}.png  {w}×{h}")
@@ -245,8 +198,8 @@ def main() -> int:
           padding:36px; background:#fff; font-family:system-ui; display:flex;
           flex-wrap:wrap; gap:28px; align-items:flex-end">
           <style>figure{{margin:0;text-align:center}}
-                 img{{border:1px solid #d0d7e1;display:block}}
-                 figcaption{{font-size:12px;color:#586981;margin-top:8px}}</style>
+                 img{{border:1px solid #dfe2e6;display:block}}
+                 figcaption{{font-size:12px;color:#45494f;margin-top:8px}}</style>
           {cells}</body>"""
         (OUT / "contact-sheet.html").write_text(sheet)
         pg = br.new_context(viewport={"width": 1180, "height": 900}).new_page()

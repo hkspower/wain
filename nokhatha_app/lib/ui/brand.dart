@@ -7,7 +7,7 @@
 /// device, by decision.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class Brand {
   static const black = Color(0xFF000000); // the masthead bar

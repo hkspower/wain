@@ -25,9 +25,9 @@ environment:
   # it printed the range straight back and still failed. The action resolves a
   # single version or nothing. An exact pin is the posture anyway — this is the
   # repo that builds with --enforce-lockfile so the binary is reproducible.
-  # Bump it deliberately; latest stable at the time of writing is 3.47.0.
-  sdk: ^3.12.2
-  flutter: 3.44.9
+  # Bump it deliberately; 3.50.4 was the latest stable on 2026-12-31.
+  sdk: ^3.14.4
+  flutter: 3.50.4
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -39,11 +39,11 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-  crypto: ^3.0.7
-  path_provider: ^2.1.6
+  crypto: ^3.0.8
+  # Material's widgets left the framework for a package of their own, by the Flutter team
+  # (deprecated in place after 3.47): the same widgets, from their new address.
+  material_ui: ^1.14.0
+  path_provider: ^2.1.7
 
 dev_dependencies:
   flutter_test:
