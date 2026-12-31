@@ -248,8 +248,9 @@ export default function ShareHangout({
           chips. Not a live region: on /search it would be a second announcer
           beside شوق's answer (shouq-search counts them), and a chip already
           says it was chosen through aria-pressed. */}
-      <div className="mt-3 flex items-start justify-between gap-3 rounded-2xl bg-sand-100 p-3" data-plan-line="">
-        <div className="min-w-0">
+      {/* Wraps for large text, or «غيّر» leaves the plan 40px. */}
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-2xl bg-sand-100 p-3" data-plan-line="">
+        <div className="min-w-[min(9rem,100%)] flex-1">
           <p className="flex items-center gap-1.5 font-semibold text-ink-900">
             <IconPinSolid className="size-4 shrink-0 text-coral-600" />
             <span className="truncate" data-plan-what="">

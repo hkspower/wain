@@ -362,7 +362,17 @@ export default function MapView({
       )}
 
       {trouble && (
-        <p role="status" className="absolute z-30 mx-auto w-fit max-w-sm rounded-2xl bg-ink-900 px-4 py-2.5 text-center text-sm font-semibold text-white shadow-lg" style={{ bottom: (cover.bottom ?? 0) + 8, left: 16, right: column + 16 }}>
+        // Kept off the buttons, on whichever side they stand (LiveMap): it
+        // covered the zoom buttons on a phone, and they took no tap under it.
+        <p
+          role="status"
+          className="absolute z-30 mx-auto w-fit max-w-sm rounded-2xl bg-ink-900 px-4 py-2.5 text-center text-sm font-semibold text-white shadow-lg"
+          style={{
+            bottom: (cover.bottom ?? 0) + 8,
+            left: column ? "calc(3.25rem + max(0.75rem, env(safe-area-inset-left)))" : 16,
+            right: column ? column + 16 : "4rem",
+          }}
+        >
           {trouble}
         </p>
       )}

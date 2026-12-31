@@ -25,12 +25,14 @@ const monthAr = (checked: string) => {
 
 function Row({ icon, name, children }: { icon: ReactNode; name: string; children: ReactNode }) {
   return (
-    <div className="flex items-start gap-3 py-2.5 text-sm">
+    // Wraps: at 200% text the label took the row and its words were left 45px,
+    // running past the box and taking the page sideways with them.
+    <div className="flex flex-wrap items-start gap-3 py-2.5 text-sm">
       <dt className="flex shrink-0 items-center gap-2 font-semibold text-ink-900">
         {icon}
         {name}
       </dt>
-      <dd className="min-w-0 flex-1 text-pretty text-end leading-relaxed text-ink-700">{children}</dd>
+      <dd className="min-w-[min(8rem,100%)] flex-1 text-pretty text-end leading-relaxed text-ink-700">{children}</dd>
     </div>
   );
 }
@@ -75,9 +77,9 @@ export function FactLinks({ facts, name }: { facts: Facts; name: string }) {
 /** «مسكّر», in front of everything else the page says. */
 export function ClosedNotice({ closed, noteAr }: { closed: string; noteAr?: string }) {
   return (
-    <div data-closed="" className="mt-3 flex items-start gap-3 rounded-3xl border border-line bg-white p-4 shadow-xs sm:p-5">
+    <div data-closed="" className="mt-3 flex flex-wrap items-start gap-3 rounded-3xl border border-line bg-white p-4 shadow-xs sm:p-5">
       <ClosedPill className="px-3 py-1 text-sm" />
-      <div className="min-w-0 text-sm leading-relaxed text-ink-900">
+      <div className="min-w-[min(10rem,100%)] flex-1 text-sm leading-relaxed text-ink-900">
         <p className="font-semibold">{closed}</p>
         {noteAr && <p className="mt-0.5 text-ink-700">{noteAr}</p>}
       </div>
@@ -94,7 +96,7 @@ export default function PlaceFacts({ facts, name }: { facts: Facts; name: string
   const status = facts.status === "open" ? null : STATUS_AR[facts.status];
   return (
     <section data-place-facts="" aria-labelledby="before-heading" className="mt-3 rounded-3xl border border-line bg-white p-4 shadow-xs sm:p-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="before-heading" className="font-display text-lg font-bold text-ink-900">
           قبل لا تطلع
         </h2>

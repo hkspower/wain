@@ -386,6 +386,32 @@ for (const [slug, width] of [['al-shaheed-park', 1280], ['al-fanar-mall', 320]])
   await ctx.close();
 }
 
+console.log('\n── 9. letters twice the size do not push a place page sideways ──');
+{
+  // «قبل لا تطلع» held its label at full width, so at 200% its words were left
+  // 45px and ran past the box, and the page and its bar scrolled 18px
+  // sideways on a 320 phone. Its status, «مسكّر», and the share panel's plan
+  // did the same: 17 of the 52 pages.
+  const slugs = (await import('node:fs')).readdirSync(new URL('../out/places/', import.meta.url)).filter((n) => !n.startsWith('[') && !n.includes('.'));
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true, locale: 'ar-KW' });
+  const p = await ctx.newPage();
+  await p.route('**openstreetmap.org**', (r) => r.abort());
+  await p.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    const s = document.createElement('style');
+    s.textContent = 'html{font-size:200% !important}';
+    document.head.appendChild(s);
+  }));
+  const sideways = [];
+  for (const slug of slugs) {
+    await p.goto(`${B}/places/${slug}/`, { waitUntil: 'load' });
+    await p.waitForTimeout(150);
+    const w = await p.evaluate(() => document.documentElement.scrollWidth);
+    if (w > 320) sideways.push(`${slug} ${w}`);
+  }
+  ok(`none of the ${slugs.length} place pages scrolls sideways`, slugs.length > 40 && sideways.length === 0, sideways.join(', '));
+  await ctx.close();
+}
+
 await browser.close();
 console.log(fails.length ? `\n${fails.length} failed` : '\nكل شي تمام');
 console.log(`${counts.pass} passed, ${fails.length} failed`);

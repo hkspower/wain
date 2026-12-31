@@ -84,9 +84,20 @@ html[data-standalone="true"] body {
   }
 }
 
-/* Visible keyboard focus for all interactive elements */
+/* Visible keyboard focus for all interactive elements. `outline-hidden`, not
+   `outline-none`: Windows high contrast draws no box-shadow, so the ring is
+   gone there, and only this leaves an outline in the system's colour. */
 :where(a, button, input, select, textarea):focus-visible {
-  @apply outline-none ring-2 ring-ink-900 ring-offset-2 ring-offset-sand-50;
+  @apply outline-hidden ring-2 ring-ink-900 ring-offset-2 ring-offset-sand-50;
+}
+
+/* The same mode drops the sun behind the chosen tab and the black of a chosen
+   chip, so nothing said which was chosen. */
+@media (forced-colors: active) {
+  :where([aria-pressed="true"], [aria-current="page"], [aria-current="true"], [aria-checked="true"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 /* <main> takes focus only as a fallback: after the call sheet closes on a page

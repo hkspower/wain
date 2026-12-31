@@ -41,6 +41,11 @@ that costs no zoom step (every phone from 358px wide); at 320 it would halve the
 does not. `live-map.test.mjs` holds it at three phone sizes. The zoom buttons are 42px inside
 their border so the stack is as wide as the locate button.
 
+**Its messages stand beside the buttons** (31 December). Where the cards are beside the map the
+buttons are on the left, and the note that the streets did not arrive hid zoom-out there. On an
+upright phone «موقعي» refused put its message over the zoom buttons for seven seconds, and they
+took no tap. `live-map.test.mjs` holds both at five sizes.
+
 **The list's map fills a computer's screen** (31 December). It was a square 432px on most
 searches, with a third of an 800px window empty under it. `SearchMap`'s `fill`, which only the
 computer's column passes, makes the frame as tall as the room under the header, down to a

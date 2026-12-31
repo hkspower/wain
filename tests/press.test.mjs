@@ -139,6 +139,34 @@ console.log('\n── a mouse keeps its transitions and its hover ──');
   await ctx.close();
 }
 
+console.log('\n── in Windows high contrast, the keyboard can see where it is ──');
+{
+  // The focus ring is a box-shadow, which forced colours drop, and the rule
+  // took the outline away as well: nothing showed where the keyboard was. The
+  // chosen tab's sun pill is dropped the same way.
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'ar-KW', forcedColors: 'active' });
+  const p = await ctx.newPage();
+  await p.goto(`${B}/search/?q=${encodeURIComponent('قهوة')}`, { waitUntil: 'networkidle' });
+  await p.waitForSelector('[role="option"]', { timeout: 8000 }).catch(() => {});
+  const stops = [];
+  for (let i = 0; i < 8; i++) {
+    await p.keyboard.press('Tab');
+    stops.push(await p.evaluate(() => {
+      const s = getComputedStyle(document.activeElement);
+      return { at: (document.activeElement.getAttribute('aria-label') || document.activeElement.textContent || '').trim().slice(0, 16), ring: s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2 };
+    }));
+  }
+  ok('every stop of the keyboard has an outline round it', stops.every((x) => x.ring), JSON.stringify(stops.filter((x) => !x.ring)));
+  await ctx.close();
+
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ar-KW', forcedColors: 'active' });
+  const q = await phone.newPage();
+  await q.goto(`${B}/explore/`, { waitUntil: 'networkidle' });
+  const marked = await q.evaluate(() => [...document.querySelectorAll('nav[aria-label="تنقّل التطبيق"] a')].map((a) => ({ on: a.getAttribute('aria-current') === 'page', ring: getComputedStyle(a).outlineStyle !== 'none' })));
+  ok('and the chosen tab is still told apart', marked.filter((m) => m.on).length === 1 && marked.every((m) => m.on === m.ring), JSON.stringify(marked));
+  await phone.close();
+}
+
 console.log(`\n${counts.pass} passed, ${fails.length} failed`);
 await browser.close();
 process.exit(fails.length ? 1 : 0);

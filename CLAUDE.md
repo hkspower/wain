@@ -6999,3 +6999,13 @@ The owner's «yes» to the offer after «check js»: update `semver`, and map id
 - **`semver` 7.8.6 and 6.3.2** (GHSA-rfgr-cjwv-66j6, build tooling only). `next` stays at 15.5.26 (the owner, 1 November).
 - **Not built (2), on purpose.** The taller chat strip (134 → 174px) was offered with «every place shows», which was wrong: the taller strip zooms a step closer, so «بحر» drew 5 of its 8 places, not 6 (more of them as pins). It also broke «a whole answer on one phone screen» at 360×800, and in an iPhone's Safari tab (390×664) left «رسّلها للربع» and «شوف الكل» 11–51% on screen, from 100%. Measured on built exports, then reverted. **Measure what a mock-up claims before offering it.**
 - **A check that could not fail:** «dispatch `resize` and compare the pins» is silent when Leaflet's `trackResize` is off, because the probe is the event it no longer hears. The computer case checks that each place moved by half the height the frame lost.
+
+## Five CSS faults — 31 December (in the repository; not deployed)
+
+Asked as «improve css»: every page was measured from 320 to 1920, and only what was broken was changed. At normal text size the two builds are pixel-identical on phones (61 pages), and on a computer every box is where it was.
+
+- **The map's two messages stood on its buttons.** The note that the streets did not arrive hid zoom-out wherever the cards are beside the map; «موقعي» refused covered the zoom buttons of an upright phone for 7s, and they took no tap (`docs/maps.md`).
+- **Keyboard focus was invisible in Windows high contrast**: a box-shadow ring with `outline-none`. That mode drops shadows. `outline-hidden` now, and the chosen tab or chip gets a `Highlight` outline there.
+- **A shared search link jumped** on a slow line: the footer came up into the empty page while the engine loaded (CLS 0.27). Its room is held (`min-h-dvh`) until the engine arrives.
+- **At 200% text, 17 of the 52 place pages scrolled sideways** at 320px: the «قبل لا تطلع» label, its status pill, «مسكّر» and the share plan's «غيّر» left their words 40px. They wrap now.
+- A probe's trap: **the corners of a round button miss it**, so hit-testing four corners reports every circle as covered. Test the centre, or check the radius.

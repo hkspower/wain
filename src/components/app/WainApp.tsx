@@ -1115,6 +1115,12 @@ export default function WainApp({
                        replaced it). The page and the box still work; this asks for it
                        again. */
                     <Again what="البحث ما فتح — تأكد من النت" onClick={() => setEngineTry((n) => n + 1)} />
+                  ) : !engine ? (
+                    /* Still on the wire. Its room is held: with nothing here the
+                       footer came up into the middle of the screen and went down
+                       again when the rows landed, on a shared link and a slow
+                       line (CLS 0.27). */
+                    <div aria-hidden="true" className="min-h-dvh" />
                   ) : settling || !sought || special?.kind === "social" || told ? (
                     /* «Not finished» is not «nothing there»: announcing a dead end
                        mid-word is the single most annoying thing a live search box can

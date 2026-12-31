@@ -41,6 +41,17 @@ await section('a shared /search?q= link answers, with no dead end on the way', a
   });
   await p.addInitScript((dead) => {
     window.__deadEnd = false;
+    // Every frame until the answer: did the footer come up into the screen?
+    // With nothing under the box yet it did, and dropped again when the rows
+    // landed — a jump of most of the screen on a shared link (CLS 0.27).
+    window.__footerUp = false;
+    const look = () => {
+      if (document.querySelector('[role="option"]')) return;
+      const f = document.querySelector('.site-footer')?.getBoundingClientRect();
+      if (f && f.height && f.top < innerHeight - 1) window.__footerUp = true;
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
     new MutationObserver(() => {
       if (document.querySelector(dead)) window.__deadEnd = true;
     }).observe(document, { subtree: true, childList: true, characterData: true });
@@ -50,6 +61,7 @@ await section('a shared /search?q= link answers, with no dead end on the way', a
   const row = await p.waitForSelector('[role="option"]', { timeout: 15000 }).then(() => true, () => false);
   ok('the link answers with result rows', row);
   ok('the dead end was never on screen while the engine loaded', !(await p.evaluate(() => window.__deadEnd)));
+  ok('nor did the footer jump up into the empty screen', !(await p.evaluate(() => window.__footerUp)));
   await ctx.close();
 });
 

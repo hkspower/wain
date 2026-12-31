@@ -559,10 +559,15 @@ export default function LiveMap({
       {bare && (
         // At the foot, over the credit for a picture that is not there: at the
         // top it covered «رجّع التمرير للصفحة», the way out of a map in a page.
+        // Beside the buttons where they stand on this side too (the cards beside
+        // the map): there it hid the zoom-out button, on every computer.
         <p
           role="status"
-          className="pointer-events-none absolute left-2 z-30 max-w-[70%] rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-sm"
-          style={{ bottom: (cover?.bottom ?? 0) + 8 }}
+          className={`pointer-events-none absolute z-30 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-sm ${cover?.right ? "left-[calc(3.25rem+max(0.75rem,env(safe-area-inset-left)))]" : "left-2 max-w-[70%]"}`}
+          style={{
+            bottom: (cover?.bottom ?? 0) + 8,
+            maxWidth: cover?.right ? `calc(100% - ${cover.right + 8}px - 3.25rem - max(0.75rem, env(safe-area-inset-left)))` : undefined,
+          }}
         >
           صورة الشوارع ما وصلت، بس الدبابيس بمكانها
         </p>

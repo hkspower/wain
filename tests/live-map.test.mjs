@@ -674,6 +674,35 @@ await section('coming back to the map finds the place that was picked', async ()
   await ctx.close();
 });
 
+await section('the map’s two messages cover no button', async () => {
+  // Without the street picture the note saying so stands at the foot of the
+  // map, where the buttons are too when the cards are beside it: the zoom-out
+  // button was hidden on every computer and sideways phone. And «موقعي» refused
+  // put its message over the zoom buttons of an upright phone, which for those
+  // seven seconds took no tap.
+  const over = (p, words) => p.evaluate((words) => {
+    const note = [...document.querySelectorAll('[data-map-view] [role="status"]')].find((e) => e.textContent.includes(words));
+    if (!note) return null;
+    const a = note.getBoundingClientRect();
+    return [...document.querySelectorAll('[data-map-view] button')]
+      .filter((b) => {
+        const r = b.getBoundingClientRect();
+        return Math.min(a.right, r.right) - Math.max(a.left, r.left) > 1 && Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) > 1;
+      })
+      .map((b) => b.getAttribute('aria-label'));
+  }, words);
+  for (const [width, height] of [[390, 844], [320, 568], [667, 375], [844, 390], [1280, 800]]) {
+    const { ctx, p } = await big({ width, height });
+    const streets = await over(p, 'صورة الشوارع');
+    ok(`${width}×${height}: the note that the streets did not arrive covers no button`, streets?.length === 0, JSON.stringify(streets));
+    await locate(p).click();
+    await p.waitForSelector('text=ما عندنا إذن الموقع', { timeout: 5000 });
+    const refused = await over(p, 'ما عندنا إذن');
+    ok(`${width}×${height}: «موقعي» refused says so without covering one`, refused?.length === 0, JSON.stringify(refused));
+    await ctx.close();
+  }
+});
+
 await section('a phone held sideways', async () => {
   // The room kept for pins was more than the map is tall: Leaflet answered with
   // its closest zoom and no place on it, or the furthest and one heap.
