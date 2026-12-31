@@ -230,7 +230,8 @@
   const VALUE = {
     pickup_area: (f) => f.pickup_area + (f.pickup_block ? `، قطعة ${arDigits(f.pickup_block)}` : ''),
     dropoff_area: (f) => f.dropoff_area + (f.dropoff_block ? `، قطعة ${arDigits(f.dropoff_block)}` : ''),
-    time: (f) => f.time,
+    /* الساعة وفترتها لا يفترقان عند طيّ السطر: «٥» وحدها في آخره لا تُقرأ */
+    time: (f) => f.time.replace(/([0-9٠-٩]) (?=\S+$)/, '$1\u00A0'),
     service: () => state.service,
     customer_name: (f) => f.customer_name,
     /* معزولٌ كما في `GOT`، وإلّا وقعت «+» في غير طرفها */
