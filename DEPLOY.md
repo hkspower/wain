@@ -12,7 +12,7 @@ Node تحتاج خادمًا. تعملان منفصلتين تمامًا — ي�
 | | |
 |---|---|
 | العنوان | `https://ops.mawsoool.com` — سجلّ A ← 187.7.78.123 |
-| الكود | التزامٌ مُثبَّت (`PANEL_REF`، الآن `65bc2c7f`) يُجلب أرشيفه من GitHub عند الإقلاع |
+| الكود | التزامٌ مُثبَّت (`PANEL_REF`، الآن `3fa83590`) يُجلب أرشيفه من GitHub عند الإقلاع |
 | التثبيت | `npm ci` من `package-lock.json`، مع `python3 make g++` لـ`better-sqlite3` |
 | البيانات | الحجم `mawsoool-panel_panel-data` ← `/data`: قاعدة `mawsool.db` والملاحظات الصوتية |
 | الفحص | `GET /api/meta` داخل الحاوية — `healthy` = الخادم يجيب |
