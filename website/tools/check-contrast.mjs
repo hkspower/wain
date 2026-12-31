@@ -21,7 +21,10 @@
  * يحتاج متصفّحًا: `CHROMIUM_PATH` أو ما يجده Playwright. ويخرج بحالة
  * غير صفرية إن سقط زوجٌ واحد، فيصلح أن يُوضع في مسار نشرٍ آليّ.
  */
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+
+/* `require` لا `import`: المكتبة المثبّتة على مستوى الجهاز لا يراها `import` */
+const { chromium } = createRequire(import.meta.url)('playwright');
 
 const URL = process.argv[2] || 'http://127.0.0.1:8080/';
 const EXEC = process.env.CHROMIUM_PATH || undefined;

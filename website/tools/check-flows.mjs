@@ -1,0 +1,619 @@
+/**
+ * فحصُ المسارات: يسوق وكيل الطلب في متصفّحٍ حقيقيّ كما يسوقه الزبون.
+ *
+ * اختبارات الخادم لا ترى هذه الأعطاب: الخادم يردّ صحيحًا والزبون يرى غير
+ * ذلك — رسالةٌ تسقط لأنّها كُتبت والسابقةُ تُقرأ، أو طلبٌ يُرسل بلا آخر
+ * تنبيه، أو إملاءٌ يُرسل مرّتين.
+ *
+ *   cd agent-system && npm install       # مرّةً واحدة
+ *   node website/tools/check-flows.mjs   # أو بجزءٍ من اسم المسار: … retry
+ *
+ * يشغّل اللوحة والموقع بنفسه على منفذين حرّين وقاعدةٍ مؤقّتة تُحذف بعده، فلا
+ * يمسّ المنشور ولا يرسل بريدًا. ويقدّم الصفحة **بسياسة المحتوى التي في ملفّ
+ * النشر**، فسكربتٌ مضمَّن تغيّر ولم تُحدَّث بصمته يسقط هنا لا على الموقع.
+ *
+ * التعرّف على الكلام **محاكًى**: لا ميكروفون في الفحص، فلا يغني عن تجربةٍ
+ * على هاتفٍ حقيقيّ. والمتصفّح Chromium وحده.
+ *
+ * يحتاج Playwright ومتصفّحه، و`CHROMIUM_PATH` إن كان المتصفّح في غير موضعه.
+ * ويخرج بحالةٍ غير صفرية إن سقط فحصٌ واحد.
+ */
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { availableParallelism, tmpdir } from 'node:os';
+import { extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/* `require` لا `import`: المكتبة المثبّتة على مستوى الجهاز لا يراها `import` */
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+const SITE = fileURLToPath(new URL('..', import.meta.url));
+const ROOT = resolve(SITE, '..');
+const only = process.argv[2] || '';
+
+/* ------------------------------- الخادمان ------------------------------- */
+
+const listen = (server) => new Promise((ok) => {
+  server.listen(0, '127.0.0.1', () => ok(server.address().port));
+});
+
+async function freePort() {
+  const s = createServer();
+  const port = await listen(s);
+  await new Promise((ok) => s.close(ok));
+  return port;
+}
+
+const TYPE = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
+  '.woff2': 'font/woff2', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml',
+};
+
+async function startSite(api) {
+  const deploy = await readFile(join(ROOT, 'deploy/vps/mawsoool-static.yml'), 'utf8');
+  const live = /add_header Content-Security-Policy "([^"]+)"/.exec(deploy);
+  if (!live) throw new Error('لم أجد سياسة المحتوى في deploy/vps/mawsoool-static.yml');
+  /* اللوحة المحلّية على منفذٍ آخر، وليس في المعاينة HTTPS يُرقّى إليه */
+  const csp = live[1].replace('connect-src ', `connect-src ${api} `)
+    .replace(/;\s*upgrade-insecure-requests/, '');
+  const server = createServer(async (req, res) => {
+    try {
+      const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      const file = resolve(SITE, `.${path === '/' ? '/index.html' : path}`);
+      if (!file.startsWith(SITE)) throw new Error('outside');
+      const body = await readFile(file);
+      res.writeHead(200, {
+        'content-type': TYPE[extname(file)] || 'application/octet-stream',
+        'content-security-policy': csp,
+        'cache-control': 'no-store',
+      });
+      res.end(body);
+    } catch { res.writeHead(404).end(); }
+  });
+  return { server, origin: `http://127.0.0.1:${await listen(server)}` };
+}
+
+async function startAgent(port, origin, dir) {
+  /* لا يرث ضبط الجهاز: بريدٌ أو خطّافٌ حقيقيّ في البيئة أو في `.env` كان
+     سيُرسل من الفحص */
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('MAWSOOL_')));
+  Object.assign(env, {
+    PORT: String(port), HOST: '127.0.0.1', MAWSOOL_TRUST_PROXY: '1', MAWSOOL_SITE_ORIGINS: origin,
+    MAWSOOL_ENV_FILE: join(dir, 'none.env'), MAWSOOL_DATA_DIR: dir, MAWSOOL_DB: join(dir, 'flows.db'),
+  });
+  const child = spawn(process.execPath, ['server/index.js'],
+    { cwd: join(ROOT, 'agent-system'), env, stdio: ['ignore', 'ignore', 'pipe'] });
+  let errors = '';
+  child.stderr.on('data', (d) => { errors += d; });
+  for (let i = 0; i < 100 && child.exitCode === null; i++) {
+    try {
+      if ((await fetch(`http://127.0.0.1:${port}/api/public/areas`)).ok) return child;
+    } catch { /* لم تقم بعد */ }
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
+  child.kill();
+  throw new Error(`لم تقم اللوحة — أشغّلت «npm install» في agent-system؟\n${errors}`);
+}
+
+/* ------------------------------- المسارات ------------------------------- */
+
+const flows = [];
+const flow = (name, a, b) => flows.push(b ? { name, opts: a, fn: b } : { name, opts: {}, fn: a });
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+const users = (t) => t.page.locator('.vo-msg--user').allInnerTexts();
+const count = (t, sel) => t.page.locator(sel).count();
+/** يبطئ قراءة الرسائل، أو يقطعها بعد المهلة */
+const slow = (page, ms, fail = false) => page.route('**/order/parse', async (r) => {
+  await sleep(ms);
+  await (fail ? r.abort() : r.fallback());
+});
+const cut = (page) => page.route('**/order/parse', (r) => r.abort());
+const mend = (page) => page.unroute('**/order/parse');
+
+const toTime = async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين');
+  await t.say('من السالمية قطعة ٤'); await t.asks('إلى أين');
+  await t.say('الجابرية'); await t.asks('متى');
+};
+const full = async (t, time = 'الآن') => {
+  await toTime(t); await t.pick(time); await t.asks('اسمك');
+  await t.say('اسمي نورة'); await t.asks('هاتفك');
+  await t.say('رقمي ٩٩٠٠٠٠٠٠'); await t.ready();
+};
+const send = async (t) => {
+  await t.page.click('#voSubmit');
+  await t.page.waitForSelector('#voDone:not([hidden])');
+};
+const quotes = (t) => t.page.locator('.vo-card__note:not([hidden]) q').allInnerTexts();
+
+/* ---- الوقت والتغيير ---- */
+
+flow('typed-time', async (t) => {
+  await toTime(t);
+  let c = await t.card();
+  t.ok('القطعة في البطاقة', c['الاستلام'] === 'السالمية، قطعة ٤', JSON.stringify(c));
+  await t.say('كم السعر؟'); await t.idle();
+  t.ok('السؤال لا يصير وقتًا', !(await t.card())['الوقت'], JSON.stringify(await t.card()));
+  t.ok('وأزرار الوقت ما زالت', await count(t, '.vo-choice') === 4);
+  await t.say('طيب'); await t.idle();
+  t.ok('«طيب» ليست وقتًا', !(await t.card())['الوقت']);
+  await t.say('الساعة ٥ العصر'); await t.asks('اسمك');
+  t.ok('الوقت المكتوب قُبل', (await t.card())['الوقت'] === 'الساعة ٥ العصر');
+  await t.say('اسمي نورة'); await t.asks('هاتفك'); await t.say('٩٩٠٠٠٠٠٠'); await t.ready();
+  await t.say('المحل يسكر الساعة ١٠'); await t.idle();
+  t.ok('تنبيهٌ فيه ساعة لا يبدّل الموعد', (await t.card())['الوقت'] === 'الساعة ٥ العصر', JSON.stringify(await t.card()));
+  await t.say('لا، الساعة ٦ المغرب'); await t.idle();
+  c = await t.card();
+  t.ok('والتصحيح يبدّله', c['الوقت'] === 'الساعة ٦ المغرب', JSON.stringify(c));
+  await send(t);
+  const tr = t.sent[0].transcript;
+  t.ok('الحديث فيه وقتٌ واحد هو الأخير', tr.filter((x) => x.startsWith('الوقت: ')).join() === 'الوقت: الساعة ٦ المغرب', tr.join(' / '));
+  t.ok('ونوع الخدمة', tr.includes('نوع الخدمة: توصيل'));
+  t.ok('والتأكيد يذكر الوقت', (await t.page.innerText('#voDone')).replace(/\u00A0/g, ' ').includes('الساعة ٦ المغرب'));
+});
+
+flow('edit-everything', async (t) => {
+  await full(t);
+  await t.edit('pickup_area'); await t.asks('من أين');
+  t.ok('التغيير يفتح أزراره', await count(t, '.vo-choice') === 6);
+  await t.pick('حولي');
+  await t.page.waitForFunction(() => document.querySelectorAll('.vo-choice').length > 6);
+  await t.page.click('.vo-ask__back');
+  t.ok('الرجوع إلى المحافظات', await count(t, '.vo-choice') === 6);
+  await t.pick('حولي'); await t.pick('بيان'); await t.asks('جاهز للإرسال');
+  let c = await t.card();
+  t.ok('الاستلام تبدّل وقطعتُه القديمة ذهبت', c['الاستلام'] === 'بيان', JSON.stringify(c));
+  t.ok('والتسليم كما هو', c['التسليم'] === 'الجابرية', JSON.stringify(c));
+  await t.edit('customer_name'); await t.asks('اسمك'); await t.say('فهد'); await t.asks('جاهز للإرسال');
+  t.ok('الاسم تبدّل', (await t.card())['الاسم'] === 'فهد', JSON.stringify(await t.card()));
+  await t.edit('customer_phone'); await t.asks('هاتفك'); await t.say('٦٦٠٠٠٠٠٠'); await t.asks('جاهز للإرسال');
+  t.ok('الهاتف تبدّل', (await t.card())['الهاتف'].replace(/\s/g, '') === '٦٦٠٠٠٠٠٠', JSON.stringify(await t.card()));
+  await t.edit('time'); await t.asks('متى'); await t.pick('غدًا');
+  await t.page.click('.vo-choice[aria-label="٨ صباحًا"]'); await t.asks('جاهز للإرسال');
+  t.ok('الوقت تبدّل', /^غدًا .+، ٨ صباحًا$/.test((await t.card())['الوقت']), (await t.card())['الوقت']);
+  await t.edit('service'); await t.asks('ما الخدمة'); await t.pick('توصيل طلبات'); await t.asks('جاهز للإرسال');
+  c = await t.card();
+  t.ok('وكلّ تغييرٍ ثبت إلى الآخر', c['الاستلام'] === 'بيان' && c['الاسم'] === 'فهد' && /٨/.test(c['الوقت'])
+    && c['الخدمة'] === 'توصيل طلبات', JSON.stringify(c));
+  await t.edit('dropoff_area'); await t.edit('time');
+  t.ok('سؤالٌ واحد مفتوح', await count(t, '.vo-ask') === 1);
+  await send(t);
+  const s = t.sent[0];
+  t.ok('المُرسل هو الأخير', s.pickup_area === 'بيان' && s.customer_name === 'فهد'
+    && s.transcript.filter((x) => x.startsWith('نوع الخدمة')).length === 1, JSON.stringify(s));
+});
+
+flow('hours', async (t) => {
+  await toTime(t); await t.pick('غدًا'); await t.page.waitForSelector('.vo-hours');
+  const g = await t.page.$$eval('.vo-hours', (x) => x.map((y) => `${y.getAttribute('aria-label')}:${y.querySelectorAll('button').length}`));
+  t.ok('ثلاث فترات بستٍّ', g.join('|') === 'صباحًا:6|ظهرًا وعصرًا:6|مساءً:6', g.join('|'));
+  const a = await t.page.$$eval('.vo-hours button', (x) => x.map((b) => b.getAttribute('aria-label')));
+  t.ok('والاسم كامل لقارئ الشاشة', a[0] === '٦ صباحًا' && a[6] === '١٢ ظهرًا' && a[9] === '٣ عصرًا' && a[17] === '١١ مساءً', a.join());
+  await t.page.click('.vo-choice[aria-label="٦ مساءً"]'); await t.asks('اسمك');
+  t.ok('والقيمة بفترتها', /٦ مساءً$/.test((await t.card())['الوقت']), (await t.card())['الوقت']);
+});
+
+for (const w of [320, 360, 390]) flow(`hours-size-${w}`, { w, h: 700 }, async (t) => {
+  await toTime(t); await t.pick('غدًا'); await t.page.waitForSelector('.vo-hours');
+  const m = await t.page.evaluate(() => {
+    const r = [...document.querySelectorAll('.vo-hours button')].map((b) => b.getBoundingClientRect());
+    return { w: Math.min(...r.map((x) => x.width)), h: Math.min(...r.map((x) => x.height)), over: document.documentElement.scrollWidth > innerWidth };
+  });
+  t.ok('هدف اللمس ≥ ٤٤ ولا فيض', m.w >= 44 && m.h >= 44 && !m.over, JSON.stringify(m));
+});
+
+/* ---- الأماكن ---- */
+
+flow('similar-areas', async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('السالمية'); await t.asks('إلى أين');
+  await t.pick('الجهراء'); await t.pick('السالمي'); await t.asks('متى');
+  const c = await t.card();
+  t.ok('السالمية ← السالمي بلا سؤال', c['الاستلام'] === 'السالمية' && c['التسليم'] === 'السالمي', JSON.stringify(c));
+  t.ok('وفقاعته باسمها وحده', (await t.chat()).includes('التسليم في السالمي\n'), await t.chat());
+  t.ok('ولا إقرار مكرّر', !(await t.chat()).includes('تمام'), await t.chat());
+});
+
+flow('one-sentence', async (t) => {
+  await t.say('أبغى توصيل من حولي إلى السالمية الساعة ٥ العصر اسمي نورة ورقمي ٩٩٠٠٠٠٠٠'); await t.ready();
+  const c = await t.card();
+  t.ok('كلّه من جملةٍ واحدة', c['الوقت'] === 'الساعة ٥ العصر' && c['الاسم'] === 'نورة', JSON.stringify(c));
+  t.ok('والخدمة تُختار من البطاقة', c['الخدمة'] === 'لم تُختر' && (await t.page.innerText('[data-edit="service"]')) === 'اختيار');
+  t.ok('لا أزرار معلّقة', await count(t, '.vo-choice') === 0);
+  await sleep(500);
+  const visible = await t.page.evaluate(() => {
+    const r = document.getElementById('voSubmit').getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= document.getElementById('voComposer').getBoundingClientRect().top;
+  });
+  t.ok('زرّ الإرسال ظاهر فوق الملتقط', visible);
+});
+
+flow('typing-filters-areas', async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين');
+  const opts = () => t.page.locator('.vo-choice').allInnerTexts();
+  const type = async (x) => { await t.page.fill('#voInput', ''); await t.page.type('#voInput', x); };
+  await type('جاب'); t.ok('«جاب» تجد الجابرية', (await opts()).includes('الجابرية'), await opts());
+  await type('الاحمدي'); t.ok('بلا همزة', (await opts()).some((x) => x.includes('أحمدي')), await opts());
+  await type('السالميه'); t.ok('بهاءٍ بدل التاء', (await opts())[0] === 'السالمية', await opts());
+  await type('كم السعر'); t.ok('ما لا يطابق يُبقي المحافظات', (await opts()).length === 6, await opts());
+  await type('جاب'); await t.page.fill('#voInput', ''); t.ok('والمسح يعيدها', (await opts()).length === 6, await opts());
+  await type('جاب'); await t.pick('الجابرية'); await t.asks('إلى أين');
+  t.ok('والمساحة فرغت بعد الاختيار', (await t.page.inputValue('#voInput')) === '');
+  t.ok('والاختيار وقع', (await t.card())['الاستلام'] === 'الجابرية');
+});
+
+flow('areas-unavailable', { setup: (p) => p.route('**/api/public/areas', (r) => r.fulfill({ status: 404, body: '{}' })) }, async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين نستلم');
+  t.ok('يُسأل نصًّا', await count(t, '.vo-choice') === 0);
+  await t.say('السالمية'); await t.asks('إلى أين'); await t.say('الجابرية'); await t.asks('متى');
+  t.ok('والوقت بأزراره', await count(t, '.vo-choice') === 4);
+});
+
+flow('areas-slow', { setup: (p) => p.route('**/api/public/areas', async (r) => { await sleep(1500); await r.fallback(); }) }, async (t) => {
+  await t.pick('توصيل');
+  t.ok('نقاط انتظار', await count(t, '.vo-msg--waiting') === 1);
+  await t.asks('من أين');
+  t.ok('ثم أزرار', await count(t, '.vo-choice') === 6);
+  t.ok('وذهبت النقاط', await count(t, '.vo-msg--waiting') === 0);
+});
+
+/* ---- «هل تقصد؟» ---- */
+
+flow('suggestion-other-area', async (t) => {
+  await t.say('ابغى توصيل من السالمي'); await t.page.waitForSelector('.vo-choice small');
+  const o = (await t.page.locator('.vo-choice').allInnerTexts()).join('|');
+  t.ok('المحافظة تحت الاسم', /السالمية\s+حولي/.test(o) && /السالمي\s+الجهراء/.test(o), o);
+  await t.pick('منطقة أخرى'); await t.asks('من أين'); await t.pick('العاصمة');
+  await t.page.locator('.vo-choice').first().click(); await t.asks('إلى أين');
+  const c = await t.card();
+  t.ok('ومنطقةٌ أخرى تملأ الاستلام وحده', !!c['الاستلام'] && !/السالمي/.test(JSON.stringify(c)), JSON.stringify(c));
+});
+
+flow('suggestion-pick', async (t) => {
+  await t.say('ابغى توصيل من السالمي'); await t.page.waitForSelector('.vo-choice small');
+  await t.page.locator('.vo-choice', { hasText: 'الجهراء' }).click(); await t.asks('إلى أين');
+  t.ok('السالمي في الجهراء', (await t.card())['الاستلام'] === 'السالمي', JSON.stringify(await t.card()));
+});
+
+flow('suggestion-fails', async (t) => {
+  await t.say('ابغى توصيل من السالمي'); await t.page.waitForSelector('.vo-choice small');
+  const n = await count(t, '.vo-choice');
+  t.ok('خياران ومنطقة أخرى', n === 3, n);
+  await cut(t.page); await t.page.locator('.vo-choice', { hasText: 'السالمي' }).last().click(); await t.asks('أعد المحاولة');
+  await mend(t.page); await t.page.locator('.vo-choice--inline').last().click(); await t.asks('إلى أين');
+  t.ok('والإعادة تملأ الحقل', /^السالمي/.test((await t.card())['الاستلام']), JSON.stringify(await t.card()));
+});
+
+flow('message-during-suggestion', async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين'); await t.say('من حوالي'); await t.asks('هل تقصد');
+  await slow(t.page, 800);
+  await t.page.locator('.vo-ask .vo-choice').first().click(); await t.say('إلى الجابرية'); await t.idle();
+  t.ok('ما كُتب أثناء «أقصد» يُقرأ', (await t.card())['التسليم'] === 'الجابرية', JSON.stringify(await t.card()));
+});
+
+/* ---- البطاقات ---- */
+
+flow('address-lines', async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين');
+  await t.say('من السالمية قطعة ٤ شارع ١٢ منزل ٨'); await t.asks('إلى أين');
+  t.ok('العنوان بلفظه في البطاقة', (await quotes(t)).join() === 'من السالمية قطعة ٤ شارع ١٢ منزل ٨', JSON.stringify(await quotes(t)));
+  await t.edit('pickup_area'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('بيان'); await t.asks('إلى أين');
+  t.ok('ومن بدّل المنطقة ذهب عنوانها', (await quotes(t)).length === 0 && (await t.card())['الاستلام'] === 'بيان', JSON.stringify([await quotes(t), await t.card()]));
+  await t.say('التسليم: الجابرية قطعة ٧ شارع ١٠١ منزل ٥'); await t.asks('متى');
+  t.ok('والمعنون في سطر مكانه', (await t.card())['التسليم'] === 'الجابرية، قطعة ٧، شارع ١٠١ منزل ٥', JSON.stringify(await t.card()));
+  t.ok('ولا يُكرَّر', (await quotes(t)).length === 0 && !(await t.card())['شارع التسليم'], JSON.stringify([await quotes(t), await t.card()]));
+});
+
+flow('remarks', async (t) => {
+  await full(t);
+  t.ok('الهاتف مجموعتان', (await t.card())['الهاتف'] === '٩٩٠٠ ٠٠٠٠', JSON.stringify(await t.card()));
+  t.ok('التلميح قبل أيّ تنبيه', (await t.page.innerText('#voNote')).includes('بحروفه'));
+  await t.say('اتصل قبل ما توصل'); await t.asks('أضفته إلى طلبك');
+  t.ok('التنبيه في البطاقة', (await quotes(t)).includes('اتصل قبل ما توصل'), JSON.stringify(await quotes(t)));
+  await t.say('كم سعر التوصيل؟'); await t.asks('طلبك جاهز للإرسال');
+  t.ok('والسؤال لا يُضاف', (await quotes(t)).length === 1 && !(await t.last()).includes('أضفته'), JSON.stringify(await quotes(t)));
+  await t.edit('time'); await t.asks('متى'); await t.pick('الآن'); await t.asks('طلبك جاهز');
+  t.ok('والاختيار نفسه لا يُقال إنّه أُضيف', !(await t.last()).includes('أضفته'), await t.last());
+  await t.say('<b>شارع</b> ٥ منزل ٣'); await t.idle();
+  t.ok('ولا يُنفَّذ وسمٌ كتبه', await count(t, '.vo-card__note b') === 0);
+  await send(t);
+  t.ok('ويصل المكتب', t.sent[0].transcript.includes('اتصل قبل ما توصل'));
+});
+
+flow('answer-and-complaint', async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين'); await t.say('كم سعر التوصيل؟'); await t.page.waitForSelector('.vo-nothelp');
+  const b = await t.page.$$eval('.vo-msg__foot > *', (x) => x.map((e) => {
+    const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)];
+  }));
+  t.ok('الفعلان في سطرٍ واحد وبهدفٍ كامل', b.length === 2 && b[0][0] === b[1][0] && b.every((x) => x[1] >= 44), JSON.stringify(b));
+  const foot = (text) => t.page.waitForFunction((x) => document.querySelector('.vo-msg__foot').innerText.includes(x), text);
+  await t.page.route('**/faq/feedback', (r) => r.abort()); await t.page.click('.vo-nothelp'); await foot('لم تصل');
+  await t.page.unroute('**/faq/feedback'); await t.page.click('.vo-nothelp'); await foot('وصلت');
+  t.ok('وواتساب مرّةً واحدة', await count(t, '.vo-msg__foot a') === 1);
+});
+
+flow('receipt', { setup: (p, ctx) => ctx.grantPermissions(['clipboard-read', 'clipboard-write']) }, async (t) => {
+  await full(t); await send(t);
+  const code = await t.page.innerText('#voCode');
+  const txt = (await t.page.innerText('#voDone')).replace(/[\u2066\u2069]/g, '').replace(/\u00A0/g, ' ');
+  t.ok('الرقم الذي سيُتّصل به', txt.includes('٩٩٠٠ ٠٠٠٠'), txt);
+  t.ok('والمكانان والوقت', txt.includes('السالمية، قطعة ٤') && txt.includes('الجابرية') && txt.includes('الآن'), txt);
+  await t.page.click('#voCopy'); await t.page.waitForFunction(() => document.getElementById('voCopy').innerText === 'نُسخ');
+  t.ok('النسخ يقع فعلًا', await t.page.evaluate(() => navigator.clipboard.readText()) === code);
+  const href = await t.page.getAttribute('#voDone a.vo-choice', 'href');
+  t.ok('واتساب يحمل الرمز', decodeURIComponent(href).endsWith(code) && href.startsWith('https://wa.me/96550599904'), href);
+  await t.page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('x')); });
+  await t.page.click('#voCopy'); await sleep(200);
+  t.ok('ومن مُنع نسخُه حُدّد له', await t.page.evaluate(() => getSelection().toString()) === code
+    && (await t.page.innerText('#voCopy')).includes('التحديد'));
+  await Promise.all([t.page.waitForNavigation(), t.page.click('#voAgain')]);
+  await t.ask.waitFor();
+  t.ok('وطلبٌ آخر يبدأ من أوّله', await count(t, '.vo-choice') === 2);
+});
+
+/* ---- انقطاع الشبكة والإعادة ---- */
+
+flow('offline-then-send', async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي');
+  await cut(t.page); await t.pick('بيان'); await t.asks('أعد المحاولة');
+  t.ok('السبب بالعربية', (await t.last()).includes('تعذّر الوصول إلى موصول'), await t.last());
+  await mend(t.page); await t.page.click('[data-retry]'); await t.asks('إلى أين');
+  t.ok('والإعادة تنجح', (await t.card())['الاستلام'] === 'بيان');
+  await t.say('الجابرية'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.say('اسمي نورة'); await t.asks('هاتفك'); await t.say('٩٩٠٠٠٠٠٠'); await t.ready();
+  await t.page.route('**/api/public/order', (r) => r.abort()); await t.page.click('#voSubmit'); await t.asks('لم يُرسل');
+  t.ok('فشل الإرسال بالعربية', !/[A-Za-z]{4}/.test(await t.last()), await t.last());
+  t.ok('والزرّ يعود', await t.page.isEnabled('#voSubmit') && (await t.page.innerText('#voSubmit')).includes('أرسل الطلب إلى موصول'));
+  await t.page.unroute('**/api/public/order'); await send(t);
+});
+
+flow('retry-tapped', async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي');
+  await cut(t.page); await t.pick('بيان'); await t.asks('أعد المحاولة');
+  t.ok('ما ضغطه لا يُوضع في المساحة', (await t.page.inputValue('#voInput')) === '', await t.page.inputValue('#voInput'));
+  await t.page.click('[data-retry]'); await t.asks('أعد المحاولة'); await t.idle();
+  t.ok('وسقوطٌ ثانٍ لا يكرّر', (await users(t)).length === 2 && await count(t, '[data-retry]') === 1, (await users(t)).join(' / '));
+  await mend(t.page); await t.page.click('[data-retry]'); await t.asks('إلى أين');
+  t.ok('رسالةٌ واحدة لا اثنتان', (await users(t)).length === 2 && await count(t, '[data-retry]') === 0, (await users(t)).join(' / '));
+  t.ok('ولا إقرارَ بما ضغطه', !(await t.chat()).includes('تمام'), await t.chat());
+  t.ok('والحقل امتلأ', (await t.card())['الاستلام'] === 'بيان', JSON.stringify(await t.card()));
+});
+
+flow('retry-typed', async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين');
+  await cut(t.page); await t.say('من السالمية'); await t.asks('أعد المحاولة');
+  t.ok('ما كتبه يُردّ إلى المساحة', (await t.page.inputValue('#voInput')) === 'من السالمية');
+  await mend(t.page); await t.page.press('#voInput', 'Enter'); await t.asks('إلى أين');
+  t.ok('وإرسالُه بزرّ الإرسال لا يكرّر', (await users(t)).length === 2 && await count(t, '[data-retry]') === 0, (await users(t)).join(' / '));
+});
+
+flow('retry-then-new-message', async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين');
+  await cut(t.page); await t.say('من السالمية'); await t.asks('أعد المحاولة');
+  await mend(t.page); await t.say('من حولي'); await t.asks('إلى أين'); await t.idle();
+  t.ok('رسالةٌ أخرى تُكتب ويذهب زرّ القديمة', (await users(t)).length === 3 && await count(t, '[data-retry]') === 0
+    && (await t.card())['الاستلام'] === 'حولي', (await users(t)).join(' / '));
+});
+
+flow('two-messages-offline', async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين');
+  await slow(t.page, 800, true); await t.say('من السالمية'); await t.say('إلى الجابرية'); await t.asks('أعد المحاولة'); await t.idle();
+  t.ok('زرُّ إعادةٍ واحد', await count(t, '[data-retry]') === 1, await count(t, '[data-retry]'));
+  await mend(t.page); await t.page.locator('[data-retry]').last().click(); await t.idle();
+  const c = await t.card();
+  t.ok('الرسالتان قُرئتا', c['الاستلام'] === 'السالمية' && c['التسليم'] === 'الجابرية', JSON.stringify(c));
+  t.ok('بلا تكرار', (await users(t)).length === 3, (await users(t)).join(' / '));
+});
+
+flow('retry-keeps-draft', async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين');
+  await slow(t.page, 1000, true); await t.say('من السالمية'); await t.page.fill('#voInput', 'إلى الجابرية'); await t.asks('أعد المحاولة');
+  await mend(t.page); await t.page.click('[data-retry]'); await t.idle();
+  t.ok('الرسالة الساقطة أُعيدت', (await t.card())['الاستلام'] === 'السالمية', JSON.stringify(await t.card()));
+  t.ok('وما يُكتب باقٍ', (await t.page.inputValue('#voInput')) === 'إلى الجابرية', await t.page.inputValue('#voInput'));
+});
+
+/* ---- تزاحم الرسائل ---- */
+
+flow('messages-overlap', async (t) => {
+  await slow(t.page, 700);
+  await t.say('من السالمية'); await t.pick('توصيل طلبات'); await t.say('إلى الجابرية'); await t.asks('متى');
+  const c = await t.card();
+  t.ok('لا يضيع شيء مع التداخل', c['الاستلام'] === 'السالمية' && c['التسليم'] === 'الجابرية' && c['الخدمة'] === 'توصيل طلبات', JSON.stringify(c));
+  t.ok('سؤالٌ واحد مفتوح', await count(t, '.vo-ask') === 1);
+});
+
+flow('send-waits-for-reading', async (t) => {
+  await full(t, 'أيّ وقت');
+  await slow(t.page, 1500); await t.say('اتصل قبل ما توصل');
+  t.ok('الزرّ معطَّل والرسالة تُقرأ', await t.page.locator('#voSubmit').isDisabled());
+  await send(t); await sleep(500);
+  t.ok('الرسالة الأخيرة وصلت مع الطلب', t.sent.length === 1 && t.sent[0].transcript.includes('اتصل قبل ما توصل'), JSON.stringify(t.sent[0]?.transcript));
+  t.ok('ولا تظهر البطاقة تحت الإيصال', await t.page.locator('#voCard').isHidden());
+});
+
+flow('unsent-in-transcript', async (t) => {
+  await full(t, 'أيّ وقت');
+  await slow(t.page, 200, true); await t.say('اتصل قبل ما توصل'); await t.asks('أعد المحاولة'); await mend(t.page);
+  await send(t);
+  t.ok('ما لم يُقرأ يصل بلفظه', t.sent[0]?.transcript.includes('اتصل قبل ما توصل'), JSON.stringify(t.sent[0]?.transcript));
+});
+
+/* ---- الصوت ---- */
+
+/* محاكاةُ التعرّف على الكلام: نتائجُ الجلسة تتراكم كما في المتصفّح */
+const voice = {
+  setup: (page) => page.addInitScript(() => {
+    class Rec extends EventTarget {
+      constructor() { super(); window.__rec = this; this.active = false; this.heard = []; }
+      start() { if (this.active) throw new Error('InvalidStateError'); this.active = true; this.heard = []; }
+      say(x) { if (!this.active) return; this.heard.push([{ transcript: x }]); this.fire('result', { results: this.heard }); }
+      stop() { this.end(); }
+      abort() { setTimeout(() => this.fire('error', { error: 'aborted' }), 10); this.end(); }
+      end() { if (!this.active) return; this.active = false; setTimeout(() => this.fire('end'), 30); }
+      fire(type, props = {}) { this.dispatchEvent(Object.assign(new Event(type), props)); }
+    }
+    window.SpeechRecognition = Rec;
+  }),
+};
+const hear = (t, x) => t.page.evaluate((y) => window.__rec.say(y), x);
+const micOpen = (t) => t.page.evaluate(() => window.__rec.active);
+
+flow('dictation-then-send', voice, async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين');
+  await t.page.click('#voMic'); await hear(t, 'من السالمية');
+  await t.page.click('.vo-typebar__send'); await t.asks('إلى أين');
+  await hear(t, ' إلى الجابرية');
+  if (await micOpen(t)) await t.page.click('#voMic');
+  await sleep(300); await t.idle();
+  t.ok('ما أُرسل لا يُرسل ثانية', (await users(t)).filter((x) => x.includes('السالمية')).length === 1, (await users(t)).join(' / '));
+  await t.page.click('#voMic'); await hear(t, 'إلى الجابرية'); await t.page.click('#voMic'); await t.asks('متى');
+  t.ok('والصوت يعمل بعدها', (await t.card())['التسليم'] === 'الجابرية', JSON.stringify(await t.card()));
+});
+
+flow('mic-closes-with-order', voice, async (t) => {
+  await full(t, 'أيّ وقت');
+  await t.page.click('#voMic'); await send(t); await sleep(300);
+  t.ok('الميكروفون يُغلق مع الطلب', !(await micOpen(t)));
+});
+
+/* ---- لوحة المفاتيح والعرض ---- */
+
+flow('keyboard-desktop', { w: 1280, h: 860, touch: false }, async (t) => {
+  await t.ask.waitFor(); await t.page.locator('.vo-choice').first().focus(); await t.page.keyboard.press('Enter'); await t.asks('من أين');
+  const act = () => t.page.evaluate(() => `${document.activeElement.className}:${document.activeElement.innerText}`);
+  t.ok('التركيز ينتقل إلى السؤال التالي', (await act()).startsWith('vo-choice'), await act());
+  await t.page.keyboard.press('Enter'); await sleep(150);
+  t.ok('وإلى المناطق', (await act()).startsWith('vo-choice'), await act());
+  await t.page.keyboard.press('Enter'); await t.asks('إلى أين');
+  t.ok('وبعد ردّ الخادم', (await act()).startsWith('vo-choice'), await act());
+  await t.page.keyboard.press('Enter'); await t.page.keyboard.press('Enter'); await t.asks('متى');
+  await t.page.keyboard.press('Enter'); await t.asks('اسمك');
+  t.ok('والاسم في المساحة', await t.page.evaluate(() => document.activeElement.id === 'voInput'), await act());
+});
+
+for (const [w, touch] of [[320, true], [360, true], [390, true], [1280, false]]) flow(`fits-${w}`, { w, touch }, async (t) => {
+  const overflowing = () => t.page.$$eval('.vo-choice', (x) => x.filter((b) => {
+    const r = document.createRange(); r.selectNodeContents(b);
+    const a = r.getBoundingClientRect(), o = b.getBoundingClientRect();
+    return a.width > o.width - 3 || a.height > o.height;
+  }).map((b) => b.innerText));
+  const bad = [];
+  await t.ask.waitFor(); bad.push(...await overflowing());
+  await t.pick('توصيل'); await t.asks('من أين'); bad.push(...await overflowing());
+  const govs = await t.page.$$eval('.vo-choice', (x) => x.map((y) => y.innerText.replace(/\n/g, ' ')));
+  for (const g of govs) { await t.pick(g); bad.push(...await overflowing()); await t.page.click('.vo-ask__back'); }
+  t.ok(`لا اسم يفيض عن زرّه (${govs.length} محافظات)`, bad.length === 0, bad.join(' | '));
+  const wrapped = await t.page.evaluate(() => {
+    const i = document.getElementById('voInput'), h = i.clientHeight;
+    return ['أو اكتب المنطقة', 'أو اكتب وقتًا آخر', 'أضف أيّ تنبيه', 'رقم هاتفك']
+      .filter((p) => { i.placeholder = p; return i.scrollHeight > h + 1; });
+  });
+  t.ok('النصّ النائب في سطر', wrapped.length === 0, wrapped.join(' | '));
+  await t.page.fill('#voInput', 'سالم');
+  const height = await t.page.evaluate(() => document.getElementById('voComposer').offsetHeight);
+  t.ok('الملتقط لا يقفز بكلمة', height <= 76, height);
+  const gap = await t.page.evaluate(() => Math.round(document.getElementById('voChat').getBoundingClientRect().width
+    - document.querySelector('.vo-msg--ask').getBoundingClientRect().width));
+  t.ok('فقاعة السؤال بعرض الحديث', gap === 0, gap);
+});
+
+/* ------------------------------- التشغيل ------------------------------- */
+
+let passes = 0, fails = 0;
+
+async function run(browser, url, { name, opts, fn }, n) {
+  const { w = 390, h = 844, touch = true, setup } = opts;
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale: 'ar', hasTouch: touch, isMobile: touch });
+  const results = [];
+  const ok = (label, cond, extra = '') => results.push({ label, cond: !!cond, extra: String(extra).slice(0, 300) });
+  let page;
+  try {
+    /* ساعةٌ ثابتة (العاشرة صباحًا في الكويت): «اليوم» يختفي من أزرار الوقت
+       بعد الحادية عشرة ليلًا، فكان الفحص يسقط بحسب ساعة تشغيله */
+    await ctx.clock.setFixedTime(new Date('2026-01-15T07:00:00Z'));
+    /* لكلّ مسارٍ عنوانه، وإلّا بلغت المساراتُ حدَّ الطلبات معًا */
+    await ctx.route('**/api/public/**', (r) => r.continue({ headers: { ...r.request().headers(), 'x-forwarded-for': `10.0.0.${n}` } }));
+    await ctx.addInitScript(() => {
+      window.__csp = [];
+      document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
+    });
+    page = await ctx.newPage();
+    page.setDefaultTimeout(10_000);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    const sent = [];
+    page.on('request', (r) => {
+      if (r.url().endsWith('/api/public/order') && r.method() === 'POST') sent.push(r.postDataJSON());
+    });
+    const last = () => page.evaluate(() => [...document.querySelectorAll('#voChat .vo-msg--agent')].pop()?.innerText || '');
+    const t = {
+      page, ok, sent, last,
+      ask: page.locator('.vo-msg--ask'),
+      pick: (l) => page.locator('.vo-choice', { hasText: new RegExp(`^${l}$`) }).click(),
+      say: async (x) => { await page.fill('#voInput', x); await page.press('#voInput', 'Enter'); },
+      asks: (x) => page.waitForFunction((y) => [...document.querySelectorAll('#voChat .vo-msg--agent:not(.vo-msg--waiting)')]
+        .pop()?.innerText.includes(y), x),
+      /** حتى تُقرأ الرسائل كلّها */
+      idle: () => page.waitForFunction(() => !document.querySelector('.vo-msg--waiting')),
+      chat: () => page.evaluate(() => document.getElementById('voChat').innerText),
+      card: () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.vo-card__list li')].map((li) => [
+        li.querySelector('.vo-card__label').innerText,
+        li.querySelector('.vo-card__value').innerText.replace(/[\u2066\u2069]/g, '').replace(/\u00A0/g, ' '),
+      ]))),
+      edit: (k) => page.click(`[data-edit="${k}"]`),
+      ready: () => page.waitForSelector('#voSubmit:not([hidden])'),
+    };
+    if (setup) await setup(page, ctx);
+    await page.goto(url, { waitUntil: 'load' });
+    await fn(t);
+    ok('لا خطأ في الصفحة', errors.length === 0, errors.join('|'));
+    const blocked = await page.evaluate(() => window.__csp);
+    ok('لا شيء تمنعه سياسة المحتوى', blocked.length === 0, blocked.join('|'));
+  } catch (e) {
+    const said = page ? await page.evaluate(() => [...document.querySelectorAll('#voChat .vo-msg--agent')].pop()?.innerText).catch(() => '') : '';
+    ok('اكتمل المسار', false, `${e.message.split('\n')[0]} | آخر ما قيل: ${said}`);
+  }
+  await ctx.close();
+  const bad = results.filter((r) => !r.cond);
+  passes += results.length - bad.length;
+  fails += bad.length;
+  console.log(bad.length
+    ? [`✗ ${name}`, ...bad.map((r) => `    ${r.label}  ← ${r.extra}`)].join('\n')
+    : `✓ ${name} (${results.length})`);
+}
+
+const chosen = flows.filter((f) => f.name.includes(only));
+if (!chosen.length) {
+  console.error(`لا مسارَ باسمٍ فيه «${only}». الأسماء: ${flows.map((f) => f.name).join(' · ')}`);
+  process.exit(2);
+}
+
+const dir = await mkdtemp(join(tmpdir(), 'mawsool-flows-'));
+let site, agent, browser;
+try {
+  const port = await freePort();
+  const api = `http://127.0.0.1:${port}`;
+  site = await startSite(api);
+  agent = await startAgent(port, site.origin, dir);
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+  const url = `${site.origin}/index.html?api=${api}`;
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(6, availableParallelism()) }, async () => {
+    while (next < chosen.length) {
+      const i = next++;
+      await run(browser, url, chosen[i], i + 1);
+    }
+  }));
+} finally {
+  await browser?.close();
+  if (agent && agent.exitCode === null) { agent.kill(); await once(agent, 'exit'); }
+  site?.server.close();
+  await rm(dir, { recursive: true, force: true });
+}
+
+console.log(`\n${fails ? '✗' : '✓'} ${passes} passed, ${fails} failed`);
+process.exitCode = fails ? 1 : 0;

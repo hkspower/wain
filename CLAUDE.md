@@ -75,6 +75,7 @@ cd agent-system && npm install && npm test   # npm install في النسخة ا�
 node website/tools/check-arabic.mjs
 node website/tools/make-jsonld.mjs --check
 node website/tools/make-sitemap.mjs --check
+node website/tools/check-flows.mjs   # مسارات الحوار في متصفّحٍ حقيقيّ
 ```
 
 المعاينة المحلّية (`?api=` لا يُقرأ إلّا على مضيفٍ محلّيّ):
@@ -87,13 +88,13 @@ cd website && python3 -m http.server 8090 --bind 127.0.0.1
 # http://127.0.0.1:8090/index.html?api=http://127.0.0.1:4100
 ```
 
-- التباين: `node website/tools/check-contrast.mjs "<رابط المعاينة>"`. وفي جلسة
-  السحابة يفشل `import 'playwright'` فيه، فأشر في نسخةٍ خارج المستودع إلى
-  حزمةٍ مثبّتة، وإلى المتصفّح بـ`CHROMIUM_PATH`.
+- التباين: `node website/tools/check-contrast.mjs "<رابط المعاينة>"`. يُنشئ طلبًا
+  حقيقيًّا في اللوحة التي يشير إليها الرابط، فلا تشغّله على المنشور.
 - حدود كلّ IP: القراءة ٩٠ في ١٠ دقائق، إرسال الطلب ١٠ في الساعة، الشكوى ٢٠
   في الساعة. في المسارات الآليّة بدّل `X-Forwarded-For`.
-- لا اختبارَ متصفّحٍ لمسارات `order.js` في المستودع: بعد تعديله سُقِ الحوار في
-  متصفّحٍ حقيقيّ، ومعه بطء الشبكة وانقطاعها والإملاء الصوتي.
+- بعد تعديل `order.js` أو `site.css` أو `index.html` شغّل `check-flows.mjs` (يشغّل
+  خادميه بنفسه)، وأضف له مسارًا لكلّ عطبٍ تصلحه. والصوت فيه محاكًى: يبقى
+  الإملاء يُجرَّب على هاتف.
 
 ### مزالق
 
@@ -101,7 +102,7 @@ cd website && python3 -m http.server 8090 --bind 127.0.0.1
   بين `/api/public/order` و`showDone(data.order)`، و`faq_id: a.id` و`question: asked`.
 - `docs.test.js` يطابق أعداد الاختبارات في `agent-system/README.md`.
 - تغيّر سكربتٌ مضمَّن في `index.html`؟ حدّث بصمته في CSP داخل
-  `deploy/vps/mawsoool-static.yml` — لا اختبار يلتقط ذلك.
+  `deploy/vps/mawsoool-static.yml` — يلتقطها `check-flows.mjs` لا `npm test`.
 - ملفٌّ جديد في `website/` لا يصل الموقع حتى يُضاف إلى قائمة النسخ في الملفّ نفسه.
 - النطاق `mawsoool.com` بثلاث o، والعلامة MAWSOOL باثنتين.
 - المستودع **عامّ**: لا تكتب فيه سرًّا. وبيئة مشروع اللوحة على الـVPS فيها
