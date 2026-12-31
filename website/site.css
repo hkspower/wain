@@ -841,5 +841,13 @@ body.vo {
   .vo-typebar { flex: 1 1 100%; order: 1; }
   .vo-mic { order: 2; width: 56px; height: 56px; }
 
+  /* والملتقط ما زال نازلًا كما وُصف أعلاه، والقاعدة لم تتغيّر: الحقل يبدأ
+     بثلاثة أسطر والميكروفون كما هو. التقليص من الحشو وحده: حشوُ الحافّة
+     والحقل نزولًا من .8rem و.85rem إلى .6rem، وتلميحٌ فارغٌ لا يحجز هامشه
+     (.45rem) ما لم يكن فيه نصّ. ٢٠٩px ← ١٨٧px في الشاشة الضيّقة. */
+  .vo-composer { padding-block: .6rem calc(.6rem + env(safe-area-inset-bottom, 0px)); }
+  .vo-typebar textarea { padding-block: .6rem; }
+  .vo-composer__hint:empty { display: none; }
+
 }
 
