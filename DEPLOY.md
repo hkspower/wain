@@ -131,6 +131,12 @@ npm start                      # تجربة سريعة على المنفذ ٤٠�
 بدون ضبط البريد **لا تضيع التقارير**: تُحفظ في «الإعدادات ← صادر البريد»
 بحالتها وسبب فشلها، وتُرسل عند الضغط على «إعادة المحاولة» بعد الضبط.
 
+> **ملاحظة:** ما يلي دليلُ تثبيتٍ لخادمٍ بلا Docker. الـVPS الفعلي لا يستعمل
+> systemd ولا nginx: يشغّل اللوحة حاويةٌ واحدة، والوكيل العكسي هو Traefik عبر
+> وسوم الحاوية في [`deploy/vps/mawsoool-panel.yml`](deploy/vps/mawsoool-panel.yml).
+> وTraefik يمرّر `X-Forwarded-Proto` و`X-Forwarded-Host` بنفسه، و`MAWSOOL_TRUST_PROXY=1`
+> مضبوطة هناك. فلا تطبّق قسم nginx أدناه على الـVPS.
+
 ### التشغيل الدائم — systemd
 
 `/etc/systemd/system/mawsool.service`:
