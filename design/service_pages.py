@@ -317,7 +317,7 @@ SCRIPT = """
         var full = b.closest(".menu");
         b.textContent = l === "ar" ? (full ? "English" : "EN") : (full ? "العربية" : "AR");
         b.lang = l === "ar" ? "en" : "ar";
-        b.setAttribute("aria-label", l === "ar" ? "Show this page in English" : "اعرض الصفحة بالعربية");
+        b.setAttribute("aria-label", l === "ar" ? "EN · Show this page in English" : "AR · اعرض الصفحة بالعربية");
       });
     }
     speak(saved === "en" ? "en" : "ar");

@@ -112,8 +112,8 @@ def page():
     one(f'<link rel="canonical" href="{base}" />', f'<link rel="canonical" href="{base}en/" />')
     one(f'property="og:url" content="{base}"', f'property="og:url" content="{base}en/"')
     one('content="ar_KW"', 'content="en_US"')
-    one('<a class="btn lang" href="/en/" lang="en" hreflang="en" aria-label="Show this page in English">EN</a>',
-        '<a class="btn lang" href="/" lang="ar" hreflang="ar" aria-label="اعرض الصفحة بالعربية">AR</a>')
+    one('<a class="btn lang" href="/en/" lang="en" hreflang="en" aria-label="EN · Show this page in English">EN</a>',
+        '<a class="btn lang" href="/" lang="ar" hreflang="ar" aria-label="AR · Show this page in Arabic">AR</a>')
     one('<a href="/en/" lang="en" hreflang="en" dir="ltr">English</a>', '<a href="/" lang="ar" hreflang="ar">العربية</a>')
     if missing:
         sys.exit("no English in design/en_page.json for:\n  " + "\n  ".join(dict.fromkeys(missing)))
