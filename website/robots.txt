@@ -1,5 +1,4 @@
 # موصول — https://www.mawsoool.com
-# النطاق يُستبدل آليًا عند البناء: node tools/build-release.mjs --domain=نطاقك
 
 User-agent: *
 Allow: /
