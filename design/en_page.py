@@ -99,7 +99,8 @@ def page():
     whole = head + "<style>\n" + cut(css, *vocabulary(head + tail)) + "\n  </style>" + tail
     whole = re.sub(r"(?s)<script\b([^>]*)>(.*?)</script>", script, whole)
     # links into the sentence's own message, and everything asked for from one folder down
-    whole = re.sub(r'(https://wa\.me/96565894110)\?text=[^"]*', lambda m: f'{m[1]}?text={ASK}', whole)
+    # the links alone: the script adds its own sentence to the same address, and greeted twice
+    whole = re.sub(r'(href="https://wa\.me/96565894110)\?text=[^"]*', lambda m: f'{m[1]}?text={ASK}', whole)
     whole = re.sub(r'\b(href|src)="(?=(?:fonts|work|almuhallab-code|favicon|apple-touch-icon)[/.\w-])', r'\1="/', whole)
     whole = whole.replace('url("fonts/', 'url("/fonts/').replace('register("sw.js")', 'register("/sw.js")')
 

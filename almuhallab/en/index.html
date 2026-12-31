@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MffcjEG9bx9HvhOxRxxKLqfJOHu3/7IbzE8hTVTbHXU=' 'sha256-IOTnPdDN2zLcEU+lbZRT3zaI601m2ahi68/16PiKYyY='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MffcjEG9bx9HvhOxRxxKLqfJOHu3/7IbzE8hTVTbHXU=' 'sha256-GcS6uqR9Z8Kqi27pgd10J5kf7A1Lsr7IZ7rcG62FhsA='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#000000" />
   <link rel="preload" as="font" type="font/woff2" href="/fonts/alexandria-arabic.woff2" crossorigin />
@@ -1153,7 +1153,7 @@
         clearInterval(timer);
         tip.hidden = words.length > 0;
         told.textContent = words.length ? all + "." : "";
-        send.href = "https://wa.me/96565894110?text=Hello%2C%20I%27d%20like%20to%20talk%20to%20you%20about%20a%20project." + encodeURIComponent(HELLO + (words.length ? all : OPEN) + ".");
+        send.href = "https://wa.me/96565894110?text=" + encodeURIComponent(HELLO + (words.length ? all : OPEN) + ".");
         ways.forEach(function (w) { w[0].href = words.length ? send.href : w[1]; });
         write(words, all.length);
         said.parentNode.style.fontSize = "";

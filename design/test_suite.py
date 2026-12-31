@@ -816,7 +816,7 @@ def english_checks(br):
         p.locator(".chip").nth(i).click()
     p.wait_for_timeout(250)
     said = unquote(p.get_attribute("#order .send", "href"))
-    check(S, "the order it writes is an English sentence", said.endswith("I need a website and a custom system.") and not re.search("[\u0600-\u06ff]", said), said)
+    check(S, "the order it writes is one English sentence, greeting and all", said == "https://wa.me/96565894110?text=Hello, I need a website and a custom system.", said)
     same = p.evaluate("[...document.querySelectorAll('.svc, .work, .stat, .drop, .channel, .chip')].length")
     p.evaluate("scrollTo({top: 0, behavior: 'instant'})"); p.wait_for_timeout(300)
     p.click(".bar-actions .lang"); p.wait_for_load_state("networkidle")
