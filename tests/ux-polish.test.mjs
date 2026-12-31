@@ -9,9 +9,9 @@ import { makeCheck, makeSection } from './harness/check.mjs';
  *      better on its card. It was sand-400, 1.73:1 on white.
  *   2  The two map controls on a desktop search are bordered pills, one style.
  *      «كبّر الخريطة» was underlined text beside «حرّك الخريطة».
- *   3  HELD, not built: the answer's read-aloud word on a phone would wrap the
- *      answer's one row, which ux-pass requires (the owner's 22 December
- *      request). Waiting for the owner's choice, so no section here.
+ *   3  Decided by the owner (31 December): keep the one row. The answer's
+ *      read-aloud button stays an icon on a phone, as ux-pass requires, so
+ *      there is no section for it here.
  *   4  The call centre's «ترد عليك من دليل وين» pill uses the chat-bubble icon
  *      the call centre already uses, not the search magnifier.
  *   5  The share button sits on the card's bottom line, beside the arrow, not

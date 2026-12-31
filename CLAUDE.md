@@ -5697,14 +5697,14 @@ focus decision above is the owner's.
 
 ## The UX review, round two — 31 December (in the repository; not deployed)
 
-Asked as «improve ux ui». Measured first on the free build at `535a6018f`, ten routes at 390 and 1280: no route scrolls sideways, no text is under 11px, and one phone target is under 40px (a 27px sentence link in a search answer). Sent as six findings with options; the owner's «all» took the recommended options. Five are built and one is held.
+Asked as «improve ux ui». Measured first on the free build at `535a6018f`, ten routes at 390 and 1280: no route scrolls sideways, no text is under 11px, and one phone target is under 40px (a 27px sentence link in a search answer). Sent as six findings with options; the owner's «all» took the recommended options. Five are built. The sixth, the answer's read-aloud word on a phone, was decided by the owner as «keep the one row» (31 December), so it stays as it was.
 
 - **1 The explore cards' go-arrow** is `ink-400`, the search rows' colour. It was `sand-400`, 1.73:1 on white.
 - **2 The desktop search map:** «كبّر الخريطة» is a bordered pill like «حرّك الخريطة», not underlined text.
 - **4 The call centre's pill** «ترد عليك من دليل وين» shows the chat-bubble icon the call centre already uses, not the search magnifier.
 - **5 The share button** is on the card's bottom line, beside the arrow, not on the picture (`PlaceCard`). It is a 40px box, and its 32px circle is centred on the arrow. The arrow moves 40px inward (`me-10`) to clear it. Card heights are unchanged: the explore page is still 4168px at 390.
 - **6 A trend card's date** is a pill above its title, so the sub-line takes the card's full text width. The home page grew by 8px. Longer sub-lines still end in an ellipsis.
-- **3 held:** the answer's read-aloud button keeps its word on a phone would wrap the answer's one row. `ux-pass` requires that row at 375 and 390, from the owner's 22 December request. The owner decides whether the row or the word wins.
+- **3 decided:** the owner chose to keep the answer's one row (31 December). `ux-pass` requires that row at 375 and 390, from the 22 December request, so the read-aloud button stays an icon on a phone and its word shows from `sm`, as before. Showing the word on a phone would wrap the row.
 
 Proof: `tests/ux-polish.test.mjs` (15 checks), written before the change and failing against HEAD first, then green on the rebuilt site. It is registered in `test:hangout`. Gates on the same build: `test:hangout` exit 0, `test:journey` 47 of 47, `scan` 0 errors, `test:shouq` all suites passed. The first run of `test:hangout` caught the conflict behind finding 3: `ux-pass` failed its one-row check, which is how the hold was made.
 
