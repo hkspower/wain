@@ -1138,7 +1138,7 @@ async function runChecks({ www, hashes, indexHtml }) {
   await run('static llms.txt (no llms.php)', '/llms.txt', { s: 200, body: /Sporta/, nobody: /LLMS-STUB/, h: { 'content-type': /^text\/plain/i } })
   for (const p of ['/backends', '/backends/orders']) {
     const r = await req(p)
-    check(/noindex/.test(h1(r, 'x-robots-tag')), `${p} (static shell) says noindex in a header, not only in robots.txt`, h1(r, 'x-robots-tag') || 'no X-Robots-Tag', 'htaccess-12')
+    check(/noindex/.test(h1(r, 'x-robots-tag')), `${p} (static shell) says noindex in a header, not only in robots.txt`, h1(r, 'x-robots-tag') || 'no X-Robots-Tag')
   }
 }
 

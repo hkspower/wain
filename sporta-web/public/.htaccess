@@ -187,6 +187,9 @@ Options -Indexes
   RewriteRule ^backends(/.*)?$ /api/seo-page.php [END]
   RewriteRule ^backends/?$ /index.html [END]
   RewriteRule ^backends/.*$ /index.html [END]
+  # The admin is never indexed: a header on every /backends answer, the static shell included (robots.txt alone does not keep a
+  # page out of search). expr= on the request path, the same form the rules above use for other headers.
+  Header always set X-Robots-Tag "noindex, nofollow" "expr=%{THE_REQUEST} =~ m#^[A-Z]+ /backends#"
 
   # Real files and directories always win (assets, sitemap.xml, robots.txt…).
   RewriteCond %{REQUEST_FILENAME} -f [OR]
