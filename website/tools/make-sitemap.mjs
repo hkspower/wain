@@ -32,32 +32,22 @@ function lastModified(rel) {
   return fs.statSync(path.join(SITE, rel)).mtime.toISOString().slice(0, 10);
 }
 
-/* الواجهة أوّلًا وأعلى أولوية، ثم بقيّة الصفحات بترتيبها */
+/* الواجهة أوّلًا، ثم بقيّة الصفحات بترتيبها */
 const PAGES = [
-  { file: 'index.html', loc: '/', priority: '1.0', freq: 'weekly' },
+  { file: 'index.html', loc: '/' },
   ...fs.readdirSync(SITE).filter((f) => f.endsWith('.html') && f !== 'index.html').sort()
-    .map((f) => ({ file: f, loc: `/${f}`, priority: '0.7', freq: 'monthly' })),
+    .map((f) => ({ file: f, loc: `/${f}` })),
 ];
 const entries = PAGES.map((p) => `  <url>
     <loc>https://www.mawsoool.com${p.loc}</loc>
     <lastmod>${lastModified(p.file)}</lastmod>
-    <changefreq>${p.freq}</changefreq>
-    <priority>${p.priority}</priority>
   </url>`).join('\n');
 
+/* **ما يُنشر عنوانٌ وتاريخه لا غير.** صفحةٌ واحدة: وكيل الطلب، وأقسامها
+   داخلية فلا تُدرج مرابطها (#fragments) — محرّكات البحث لا تفهرسها عناوين
+   مستقلّة. و`priority` و`changefreq` تتجاهلهما جوجل، وملاحظاتُنا مكانها هنا لا
+   في ملفٍّ يقرؤه الناس. */
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<!--
-  صفحةٌ واحدة: وكيل الطلب. وأقسامها داخلية،
-  فلا تُدرج المرابط (#fragments) — محرّكات البحث لا تفهرسها عناوين مستقلّة،
-  وإدراجها يضخّم الخريطة بلا أثر.
-
-  lastmod لكل صفحة من آخر تعديل عليها في سجلّ git لا من تاريخ البناء —
-  إعادة بناء لا تغيّر المحتوى يجب ألّا تدّعي تحديثًا، وتاريخٌ واحد لصفحتين
-  يكذب على إحداهما.
-  يُحدَّث بـ: node website/tools/make-sitemap.mjs
-
-  النطاق يُستبدل آليًا عند البناء: domain=نطاقك
--->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${entries}
 </urlset>
