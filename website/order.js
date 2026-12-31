@@ -53,10 +53,10 @@
 
   /* السؤال بصيغةٍ يفهمها المستخرِج إذا أُجيب بمثلها — القالب جزء من العقد */
   const ASK = {
-    customer_name: 'ما اسمك؟ <b>قل مثلًا: اسمي نورة</b>',
-    customer_phone: 'ما رقم هاتفك؟ <b>قل مثلًا: رقمي ٩٩٠٠٠٠٠٠</b>',
-    pickup_area: 'من أين نستلم؟ <b>قل مثلًا: الاستلام من السالمية قطعة ٤</b>',
-    dropoff_area: 'إلى أين نوصّل؟ <b>قل مثلًا: التسليم في الجابرية قطعة ٧</b>',
+    customer_name: '<b>ما اسمك؟</b><span class="vo-msg__aside">قل مثلًا: اسمي نورة</span>',
+    customer_phone: '<b>ما رقم هاتفك؟</b><span class="vo-msg__aside">قل مثلًا: رقمي ٩٩٠٠٠٠٠٠</span>',
+    pickup_area: '<b>من أين نستلم؟</b><span class="vo-msg__aside">قل مثلًا: الاستلام من السالمية قطعة ٤</span>',
+    dropoff_area: '<b>إلى أين نوصّل؟</b><span class="vo-msg__aside">قل مثلًا: التسليم في الجابرية قطعة ٧</span>',
     time: 'متى تريد التوصيل؟',
   };
   /* الهاتف يُعرض كما يقوله صاحبه: ثمانيةُ أرقامٍ في مجموعتين. و«+٩٦٥٩٩٠٠٠٠٠٠»
@@ -159,6 +159,7 @@
     extra: [],          // ما كُتب ولا سطر له في البطاقة: يُعرض فيها بلفظه
     added: false,       // ضُمّ إليها شيءٌ في هذه الجولة: يُقال مرّةً ثمّ يُطفأ
     complete: false,    // قيل «اكتمل الطلب» مرّةً، فلا يُعاد بنصّه
+    failed: null,       // جولةٌ سقطت وزرُّ إعادتها على الشاشة
   };
 
   /* ------------------------------ العرض ------------------------------ */
@@ -462,7 +463,9 @@
     wrap.setAttribute('aria-label', LABEL[field || kind]);
     open = { kind, field, wrap, bubble: null };
     paint();
-    open.bubble = bubble('agent', html, wrap, still);
+    /* السؤال أثقل ما في بطاقته. التحيّة تُثقّل سؤالها بنفسها، وما عداها كان
+       بوزن الكلام العاديّ تحت أزرارٍ أثقل منه. */
+    open.bubble = bubble('agent', html.includes('<b>') ? html : `<b>${html}</b>`, wrap, still);
     open.bubble.classList.add('vo-msg--ask');
     expect(field);
     /* من يختار بلوحة المفاتيح تُرفع الأزرار من تحته، فيُحمل تركيزه إلى
@@ -489,7 +492,7 @@
   addEventListener('pointerdown', () => { keys = false; }, true);
 
   /** يملأ لوح الأزرار: سطرُ رجوعٍ وعنوانٌ إن وُجدا، ثم الخيارات */
-  function fill({ back = null, title = '', options, cols = 3, pick }) {
+  function fill({ back = null, title = '', options, cols = 3, groups = [], pick }) {
     const parts = [];
     const make = (cls, text, fn) => {
       const b = document.createElement('button');
@@ -508,24 +511,41 @@
       }
       parts.push(head);
     }
-    const grid = document.createElement('div');
-    grid.className = 'vo-ask__grid';
-    grid.dataset.cols = cols;
-    for (const o of options) {
-      const b = make('vo-choice', o.label || o, () => { if (!state.sending) pick(o); });
-      /* `gov` لا `sub`: الخيارات أغلبها نصوص، و`sub` دالّةٌ قديمة في كلّ نصّ،
-         فكان مصدرُها يُطبع تحت كلّ زرّ. */
-      if (o.gov) {
-        const s = document.createElement('small');
-        s.textContent = o.gov;
-        b.append(s);
+    const gridOf = (list, n) => {
+      const grid = document.createElement('div');
+      grid.className = 'vo-ask__grid';
+      grid.dataset.cols = n;
+      for (const o of list) {
+        const b = make('vo-choice', o.label || o, () => { if (!state.sending) pick(o.value || o); });
+        /* الزرّ يعرض الساعة وحدها وفترتُها فوق مجموعتها، وقارئ الشاشة يسمعها
+           كاملة. */
+        if (o.value) b.setAttribute('aria-label', o.value);
+        /* `gov` لا `sub`: الخيارات أغلبها نصوص، و`sub` دالّةٌ قديمة في كلّ نصّ،
+           فكان مصدرُها يُطبع تحت كلّ زرّ. */
+        if (o.gov) {
+          const s = document.createElement('small');
+          s.textContent = o.gov;
+          b.append(s);
+        }
+        grid.append(b);
       }
-      grid.append(b);
+      return grid;
+    };
+    parts.push(gridOf(options, cols));
+    for (const g of groups) {
+      const box = document.createElement('div');
+      box.className = 'vo-hours';
+      box.setAttribute('role', 'group');
+      box.setAttribute('aria-label', g.label);
+      const name = document.createElement('span');
+      name.className = 'vo-hours__label';
+      name.textContent = g.label;
+      box.append(name, gridOf(g.options, 6));
+      parts.push(box);
     }
-    parts.push(grid);
     const held = open.wrap.contains(document.activeElement);
     open.wrap.replaceChildren(...parts);
-    if (held && keys) grid.firstChild.focus({ preventScroll: true });
+    if (held && keys) open.wrap.querySelector('.vo-ask__grid .vo-choice').focus({ preventScroll: true });
     if (open.bubble) reveal(open.bubble);
   }
 
@@ -604,7 +624,7 @@
     if (found.length) {
       open.found = true;
       const { gov } = open;
-      fill({ title: 'هل تقصد؟', options: found, pick: pickArea });
+      fill({ title: 'هل تقصد؟', options: found, cols: 2, pick: pickArea });
       open.gov = gov;
     } else if (open.found) {
       if (open.gov) paintAreas(open.gov); else paintGovs();
@@ -624,6 +644,7 @@
   /* من السادسة صباحًا إلى الحادية عشرة ليلًا. وليست ساعات عملٍ تُوعد: ما
      عداها يُكتب، والمكتب يؤكّد في كلّ حال. */
   const FIRST = 6, LAST = 23;
+  const PERIODS = [['صباحًا', FIRST, 11], ['ظهرًا وعصرًا', 12, 17], ['مساءً', 18, LAST]];
 
   function askTime(html) {
     openAsk(html, { kind: 'time', field: 'time' }, paintDays);
@@ -638,14 +659,22 @@
   function paintHours(day) {
     const days = day === 'غدًا' ? 1 : 0;
     const from = days ? FIRST : Math.max(FIRST, kuwait().getUTCHours() + 1);
-    const hours = [];
-    for (let h = from; h <= LAST; h++) hours.push(hourName(h));
+    /* **تسع عشرة ساعةً في شبكةٍ واحدة كانت جدارًا يدفع سؤاله خارج الشاشة.**
+       ثلاث فتراتٍ بستٍّ في السطر: ثلاثة أسطرٍ لا سبعة، وموضع الساعة يدلّ
+       على وقتها من اليوم. */
+    const groups = PERIODS.map(([label, first, last]) => {
+      const options = [];
+      for (let h = Math.max(first, from); h <= last; h++) {
+        options.push({ label: arDigits(h % 12 || 12), value: hourName(h) });
+      }
+      return { label, options };
+    }).filter((g) => g.options.length);
     /* اسمُ اليوم وتاريخُه مع «غدًا»: المكتب قد يقرأ الطلب بعد منتصف الليل */
     const full = `${day} ${dayName(days)}`;
     fill({
       back: { label: 'الأيّام', go: paintDays },
       title: full,
-      options: ['أيّ وقت', ...hours], cols: 'many',
+      options: ['أيّ وقت'], cols: 1, groups,
       pick: (h) => pickTime(`${full}، ${h}`),
     });
   }
@@ -748,7 +777,13 @@
     const raw = text.trim();
     if (!raw || state.sending) return;
     hero.hidden = true;
-    bubble('user', esc(picked ? PLACE[picked.field].say(picked.area) : raw));
+    /* **رسالةٌ سقطت ثمّ أُعيدت لا تُكتب مرّتين.** فقاعتُها على الشاشة، ومن
+       اختارها بزرٍّ يبقى اختيارًا فلا يُعاد إقرارًا. وزرُّ الإعادة يذهب بأيّ
+       رسالةٍ بعده، وإلّا أرسل لاحقًا كلامًا تجاوزه الحديث. */
+    const again = state.failed && state.failed.raw === raw ? state.failed : null;
+    if (state.failed) { state.failed.note.remove(); state.failed = null; }
+    if (again) picked = picked || again.picked;
+    else bubble('user', esc(picked ? PLACE[picked.field].say(picked.area) : raw));
     if (state.busy) { state.queue.push([raw, picked]); return; }
     state.busy = true;
     try {
@@ -767,7 +802,7 @@
       await parseAll(raw);
     } catch (err) {
       hideWaiting();
-      failedTurn(raw, err);
+      failedTurn(raw, err, picked);
       return;
     }
     hideWaiting();
@@ -855,20 +890,23 @@
     return WA_LINK + (tel ? ` أو <a href="${esc(tel.getAttribute('href'))}">اتصل بنا</a>` : '');
   };
 
-  function failedTurn(raw, err) {
+  function failedTurn(raw, err, picked) {
     const { why, permanent } = reason(err);
     const action = permanent
       ? `اطلب على ${human()} ونكمل معك.`
       : 'كلامك محفوظ.<br><button type="button" class="vo-choice vo-choice--inline" data-retry>أعد المحاولة</button>';
 
     const b = bubble('agent', `${why} ${action}`);
-    if (!input.value.trim()) { input.value = raw; grow(); }
+    /* ما كتبه يُردّ إلى المساحة ليعدّله. وما ضغطه لم يكتبه، فلا يُوضع فيها
+       جملةٌ لا يعرفها. */
+    if (!picked && !input.value.trim()) { input.value = raw; grow(); }
     const retry = b.querySelector('[data-retry]');
-    if (retry) retry.addEventListener('click', () => {
-      b.remove();
-      const t = input.value;
-      input.value = ''; baseH();
-      turn(t);
+    if (!retry) return;
+    state.failed = { raw, picked, note: b };
+    retry.addEventListener('click', () => {
+      const t = picked ? raw : input.value.trim() || raw;
+      if (input.value.trim() === t) { input.value = ''; baseH(); }
+      turn(t, t === raw ? picked : null);
     });
   }
 

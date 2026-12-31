@@ -48,7 +48,7 @@ const SCRIPT = [
   'الاستلام من السالمية قطعة ٤ شارع ١٢',   // والشارع يُعرض بلفظه
   'التسليم في الجابرية',
   { pick: 'غدًا' },                  // تُفتح ساعاته، ومعها الرجوع والعنوان
-  { pick: '٥ عصرًا' },
+  { click: '.vo-choice[aria-label="٥ عصرًا"]' },
   'اسمي نورة ورقمي ٩٩٠٠١١٢٢',
 ];
 
@@ -111,6 +111,7 @@ async function sample(page) {
     text('واتساب تحت الجواب', '.vo-msg__act', '.vo-msg--agent');
     text('سطرُ الشكوى', '.vo-msg__foot > span', '.vo-msg--agent');
     text('كلامُه بلفظه', '.vo-card__note q', '.vo-card');
+    text('فترةُ الساعات', '.vo-hours__label', '.vo-msg--ask');
     text('«ما جاوبني»', '.vo-nothelp', '.vo-msg--agent');
     text('رمز الطلب', '.vo-done__code', '.vo-done');
     text('نصّ التأكيد', '.vo-done p', '.vo-done');
