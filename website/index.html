@@ -206,6 +206,9 @@
 
 <!-- الملتقط: زرّ الصوت والكتابة — الطريقان الوحيدان في الصفحة -->
 <div class="vo-composer" id="voComposer">
+  <!-- لوحةُ أرقام الآيفون بلا زرّ إدخال، ولا تضيفه صفحة: يحلّ هذا محلّه عند سؤال
+       الرقم على اللمس (site.css). فوق الحقل لا تحته كي لا تغطّيه اللوحة. -->
+  <button class="btn btn--primary vo-composer__go" id="voGo" type="submit" form="voForm">إرسال</button>
   <div class="vo-composer__inner">
     <button class="vo-mic" id="voMic" type="button" aria-pressed="false" aria-label="تكلّم بطلبك">
       <svg class="ic ic--lg" aria-hidden="true"><use href="#i-mic"></use></svg>

@@ -264,6 +264,7 @@
     /* التركيز ينتقل قبل الإخفاء، وإلّا انطوت لوحة المفاتيح */
     if (document.activeElement === from) to.focus({ preventScroll: true });
     from.hidden = true;
+    publishHeight();          // زرُّ «إرسال» يظهر مع حقل الرقم فيطول الملتقط
   }
   function expect(field, focus = false) {
     keyboard(field);
@@ -1523,8 +1524,9 @@
      تحت الطيّة. قِيس ذلك: مساحةٌ بسقف ٤٠vh جعلت أسفل الملتقط عند ٨٩٨ في
      شاشةٍ طولها ٨٤٤. فيُطرح ما ليس مساحةً من الحساب. */
   /** ارتفاع الملتقط الحاليّ إلى الأنماط: عليه تُحسب هوامش التمرير */
-  const publishHeight = () =>
+  function publishHeight() {
     document.documentElement.style.setProperty('--composer-h', composer.offsetHeight + 'px');
+  }
 
   /* **زرّ الإرسال يقول إن كان له ما يرسله.**
      المساحة بلا نائبٍ نصّيّ (الصفحة كلمةٌ واحدة)، فكان الملتقط صندوقًا
@@ -1565,7 +1567,7 @@
   for (const b of Object.values(OWN)) b.addEventListener('input', markReady);
   /* **زرّ الإرسال لا يأخذ التركيز.** كان يأخذه فتنطوي لوحة المفاتيح بعد كلّ
      جواب، ويضغط الزبون المساحة من جديد ليكتب التالي. */
-  sendBtn.addEventListener('mousedown', (e) => e.preventDefault());
+  for (const b of [sendBtn, $('voGo')]) b.addEventListener('mousedown', (e) => e.preventDefault());
 
   /* **المساحة لا تُرسل بـEnter من نفسها**، بخلاف حقل السطر الواحد. فلو
      تُرك الأمر لها لكتب الزبون طلبه وضغط Enter فنزل سطرٌ ولم يُرسل شيء،

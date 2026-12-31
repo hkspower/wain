@@ -935,6 +935,21 @@ a.vo-choice { text-decoration: none; }
   text-align: center;
 }
 
+/* **زرُّ الإدخال للوحة الأرقام**: عند سؤال الرقم وحده وعلى اللمس وحده. ومن له
+   لوحةُ مفاتيح فله زرُّها. ويهدأ ما دام الحقل فارغًا كزرّ الورقة. */
+.vo-composer__go { display: none; }
+@media (pointer: coarse) {
+  .vo-composer:has(#voTel:not([hidden])) .vo-composer__go {
+    display: flex; width: min(640px, 100%); min-height: 48px; margin: 0 auto .55rem;
+  }
+  .vo-composer:has(#voTel:placeholder-shown) .vo-composer__go { opacity: .55; box-shadow: none; }
+}
+/* على اللوح العريض يقف فوق عمود الحديث لا في وسط الشاشة */
+@media (min-width: 1020px) and (pointer: coarse) {
+  /* بـ`#voTel` كقاعدة الإظهار، وإلّا غلبتها هي بخصوصيّة المعرّف فوقف في الوسط */
+  .vo:has(.vo-hero[hidden]) .vo-composer:has(#voTel) .vo-composer__go { width: calc(980px - 330px - 1.6rem); margin-inline: calc((100% - 980px) / 2) auto; }
+}
+
 /* **والالتقاط قائم: يُقال بالحبر لا بالنصّ وحده.**
    `order.js` يضيف هذا الصنف عند بدء الاستماع ويرفعه عند انتهائه، ولم تكن
    له قاعدةٌ أصلًا — فالسطر يتغيّر نصُّه ولونه واحد. والاشتقاق أسقطه لأنّه

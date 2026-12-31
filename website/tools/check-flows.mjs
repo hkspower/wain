@@ -209,6 +209,29 @@ for (const still of [false, true]) flow(still ? 'chat-still' : 'chat-glides', { 
   t.ok('والبطاقة تُضغط بعد وصولها', await t.page.evaluate(() => getComputedStyle(document.getElementById('voCard')).pointerEvents !== 'none'));
 });
 
+/* لوحةُ أرقام الآيفون بلا زرّ إدخال: «إرسال» عند سؤال الرقم وحده، وعلى اللمس وحده */
+for (const [w, h, touch] of [[390, 844, true], [320, 568, true], [1180, 820, true], [1280, 800, false]]) flow(`tel-enter-${w}`, { w, h, touch }, async (t) => {
+  const go = t.page.locator('#voGo');
+  await t.ask.waitFor();
+  const early = await go.isVisible();
+  await toTime(t); await t.pick('الآن'); await t.asks('اسمك');
+  t.ok('لا زرّ قبل سؤال الرقم', !early && !(await go.isVisible()));
+  await t.say('اسمي نورة'); await t.asks('هاتفك'); await sleep(700);
+  if (!touch) { t.ok('ولا يظهر لمن له لوحة مفاتيح', !(await go.isVisible())); return; }
+  const at = await t.page.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const ask = [...document.querySelectorAll('#voChat .vo-msg--agent')].pop().getBoundingClientRect();
+    return { go: r('#voGo'), tel: r('#voTel'), mic: r('#voMic'), form: r('#voForm'), composer: r('#voComposer'), ask, h: innerHeight };
+  });
+  t.ok('على عرض الميكروفون والحقل معًا', Math.abs(at.go.right - at.mic.right) <= 2 && Math.abs(at.go.left - at.form.left) <= 2,
+    JSON.stringify([at.go.left, at.form.left, at.go.right, at.mic.right]));
+  t.ok('«إرسال» فوق حقل الرقم وعلى الشاشة', at.go.height >= 44 && at.go.bottom <= at.tel.top && at.go.top >= 0, JSON.stringify([at.go.top, at.go.bottom, at.tel.top]));
+  t.ok('ولا يغطّي السؤال', at.ask.bottom <= at.composer.top + 1, `${at.ask.bottom} / ${at.composer.top}`);
+  await t.page.fill('#voTel', '99000000'); await go.tap(); await t.ready();
+  t.ok('وضغطته ترسل الرقم', (await t.card())['الهاتف'].length > 0);
+  t.ok('ويذهب بعدها', !(await go.isVisible()));
+});
+
 /* نقطتا الياء الأخيرة كانتا تُقصّان في سطر الرحلة فتُقرأ «السالمى» */
 flow('bar-descenders', { w: 390 }, async (t) => {
   await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('السالمية');
