@@ -1481,8 +1481,8 @@ export default function SalemChat() {
         {/* In the header, not floating: this page is one fixed frame, so the
             header never scrolls away and a floating circle would sit on his
             portrait. Opened from a shared link, there is no page of ours
-            behind it, and /find is where he is offered. */}
-        <BackButton floating={false} fallback="/find" />
+            behind it, and /callcenter is where he is offered. */}
+        <BackButton floating={false} fallback="/callcenter" />
         {/* 144px for a 44px circle: three device pixels to the CSS pixel and a
             little over. It was the 320px portrait, 24KB, competing with the
             page's scripts for the link before the socket opens — leaving it

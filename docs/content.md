@@ -194,7 +194,7 @@ The meaning of an empty cell is in the last column and is not always «no».
 | `closed` | 6 | nobody can go there; never offered, still found by name |
 | `summerOk` | 1 | outdoors that summer does not ruin |
 | `shisha` | 3 | absent = unknown, never «no» |
-| `featured` | 6 | shown on the home page rail |
+| `featured` | 6 | sorts first in the search index, and is kept for the offline shell |
 | `logoUrl` | 0 | business profile — set when an owner registers |
 | `bioAr` | 0 | the business in its own words |
 | `imageUrls` | 0 | admin-approved photos |
@@ -327,7 +327,7 @@ MCP server as `list_actions`, so both surfaces name the same moves.
 
 | id | عربي | english | kind | href |
 | --- | --- | --- | --- | --- |
-| `call_shouq` | شوق | Call Shouq, the guide, and ask out loud | call | `/find/` |
+| `call_shouq` | شوق | Call Shouq, the guide, and ask out loud | call | `/callcenter/` |
 | `explore` | شوف كل الأماكن | Browse the whole catalogue | route | `/explore/` |
 | `add_place` | سجّل مكانك مجاناً | Register a Kuwait business on wain, free | route | `/add/` |
 

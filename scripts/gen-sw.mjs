@@ -37,9 +37,9 @@ const files = [];
  * charged every visitor for a page almost none of them would open. That is
  * the wrong thing to scale — the site is meant to grow.
  *
- * The featured places are the ones the home page puts in front of a first-time
- * visitor, so they are the pages most likely to be opened, and they stay a
- * fixed handful however large the catalogue gets. Everything else is cached
+ * The featured places are the ones the site recommends first, so they are the
+ * pages most likely to be opened, and they stay a fixed handful however large
+ * the catalogue gets. Everything else is cached
  * the moment it is actually visited: the navigation handler below is
  * network-first and writes each successful response into the same cache, so a
  * place a visitor has opened is available offline afterwards regardless.

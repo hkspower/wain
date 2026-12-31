@@ -222,7 +222,10 @@ await section('3. a slow line', async () => {
     await ctx.close();
   }
   {
-    const { ctx, p } = await open('/', { before: (p) => slow(p, 4000) });
+    // 'load', not networkidle: with place payloads held for four seconds, the home
+    // page reaches networkidle only after ~8.7s (measured 31 December), past this
+    // helper's 6s limit. The page itself is ready at load (134ms, measured).
+    const { ctx, p } = await open('/', { before: (p) => slow(p, 4000), wait: 'load' });
     await card(p, 3).scrollIntoViewIfNeeded();
     await card(p, 3).tap();
     await p.waitForSelector(SHEET);

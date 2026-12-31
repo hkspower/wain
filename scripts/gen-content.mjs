@@ -122,7 +122,7 @@ const COVERAGE = [
   ["closed", (p) => p.closed, "nobody can go there; never offered, still found by name"],
   ["summerOk", (p) => p.summerOk, "outdoors that summer does not ruin"],
   ["shisha", (p) => p.shisha, "absent = unknown, never «no»"],
-  ["featured", (p) => p.featured, "shown on the home page rail"],
+  ["featured", (p) => p.featured, "sorts first in the search index, and is kept for the offline shell"],
   ["logoUrl", (p) => p.logoUrl, "business profile — set when an owner registers"],
   ["bioAr", (p) => p.bioAr, "the business in its own words"],
   ["imageUrls", (p) => p.imageUrls?.length, "admin-approved photos"],

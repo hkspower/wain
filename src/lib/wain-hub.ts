@@ -71,7 +71,7 @@ export const HUB_ACTIONS: HubAction[] = [
     // and the owner asked for one, 1 October: a call offered in three places is
     // one offer drawn three times. The hub's own row is now a link to that
     // button rather than a second one.
-    href: "/find/",
+    href: "/callcenter/",
     icon: "shouq",
   },
   {

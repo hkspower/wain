@@ -182,9 +182,9 @@ for (const [width, height] of VIEWPORTS) {
     const sun = sec.querySelector("a[data-hero-sun]");
     const spans = sun ? [...sun.querySelectorAll("span")].filter((s) => s.children.length === 0 && s.textContent.trim()) : [];
     const field = document.querySelector("[data-app-top] input[type=search]");
-    const rail = document.querySelector("[data-featured], [data-list]");
+    const list = document.querySelector("[data-list]");
     return {
-      img: box(img), band: box(sec), column: rail && box(rail.closest("section")), loaded: img.complete && img.naturalWidth > 0,
+      img: box(img), band: box(sec), column: list && box(list.closest("section")), loaded: img.complete && img.naturalWidth > 0,
       sun: sun && box(sun),
       labels: spans.map((s) => {
         const cs = getComputedStyle(s);

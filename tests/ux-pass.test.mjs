@@ -126,10 +126,10 @@ console.log('\n── 3. the empty spots ──');
 }
 {
   const { ctx, p } = await open('/');
-  const h = await p.locator('h2', { hasText: 'أماكن ما ينقال لها لا' }).evaluateAll((es) => es[0]
+  const h = await p.locator('h2', { hasText: 'كل الأماكن' }).evaluateAll((es) => es[0]
     ? { sr: es[0].className.includes('sr-only'), w: es[0].getBoundingClientRect().width }
     : { sr: true, w: 0 });
-  ok('the home page\'s picks have a heading you can see, beside «شوف الكل»', !h.sr && h.w > 40, JSON.stringify(h));
+  ok('the home page\'s list has a heading you can see', !h.sr && h.w > 40, JSON.stringify(h));
   await ctx.close();
 }
 {

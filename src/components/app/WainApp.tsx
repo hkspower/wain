@@ -904,7 +904,6 @@ export default function WainApp({
     () => places.filter((p) => !p.closed && (category === "all" || p.category === category)),
     [places, category]
   );
-  const featured = useMemo(() => places.filter((p) => p.featured && !p.closed).slice(0, 6), [places]);
   /** What the map beside the list, and the map tab, stand on. */
   const mapped = asking ? hitPlaces : listed;
 
@@ -1148,25 +1147,9 @@ export default function WainApp({
                     </>
                   )}
                   {spot === "/search" && category === "all" && <Suggestions onPick={type} />}
-                  {spot === "/" && featured.length > 0 && (
-                    <section className="mt-4">
-                      <h2 className="mb-2.5 font-display text-xl font-bold text-ink-900">أماكن ما ينقال لها لا</h2>
-                      {/* A rail at every width. Six cards stacked were 1901px, nearly
-                          half the page, to pass six suggestions with the whole list
-                          right under them. proximity snapping so a small nudge is not
-                          corrected into a whole-card jump, and overscroll-x-contain so
-                          a flick past the end cannot trigger the browser's back
-                          gesture; it bleeds into the gutter and pads by the same, or
-                          the page slides sideways. */}
-                      <ul role="list" data-featured="" className="-mx-2.5 flex snap-x snap-proximity gap-2.5 overflow-x-auto overscroll-x-contain scroll-px-2.5 px-2.5 pb-2 [scrollbar-width:none] sm:-mx-4 sm:scroll-px-4 sm:px-4 [&::-webkit-scrollbar]:hidden">
-                        {featured.map((p) => (
-                          <li key={p.slug} className="w-56 shrink-0 snap-start">
-                            <PlaceCard place={p} shareable />
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
+                  {/* No rail of featured places above this list: each of them is in
+                      the list below, so the home page showed six places twice (31
+                      December, the owner's choice). The list holds every place once. */}
                   <section className={spot === "/explore" ? "" : "mt-4"}>
                     <div className="mb-2.5 flex items-baseline justify-between gap-3">
                       <h2 className="font-display text-xl font-bold text-ink-900">{chosen?.ar ?? "كل الأماكن"}</h2>

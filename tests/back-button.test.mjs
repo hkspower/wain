@@ -113,8 +113,8 @@ console.log('\n── it goes back, or somewhere sensible ──');
 {
   const { ctx, p } = await open('/salem/');
   await p.locator('[data-back-button]').click({ timeout: 5000 }).catch(() => {});
-  await p.waitForURL('**/find/', { timeout: 5000 }).catch(() => {});
-  ok('/salem opened from a link goes to /find', new URL(p.url()).pathname === '/find/', p.url());
+  await p.waitForURL('**/callcenter/', { timeout: 5000 }).catch(() => {});
+  ok('/salem opened from a link goes to /callcenter, the address the site uses', new URL(p.url()).pathname === '/callcenter/', p.url());
   await ctx.close();
 }
 {

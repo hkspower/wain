@@ -186,7 +186,7 @@ for (const p of places) {
 }
 
 const featured = places.filter((p) => p.featured).length;
-if (featured < 3) err(`only ${featured} featured places — the home page and the offline shell both need them`);
+if (featured < 3) err(`only ${featured} featured places — the search index and the offline shell both need them`);
 
 /* ── report ──────────────────────────────────────────────────────────── */
 console.log(`audit-places: ${places.length} places, ${tagUse.size} distinct tags\n`);

@@ -63,7 +63,7 @@ await section('1. the screen', async () => {
   ok('the box is at the top of the screen', (await p.locator('[data-app-top] input[type=search]').boundingBox())?.y < 60);
   ok('nine ways to narrow in one row', (await p.locator('[data-rail] button').count()) === 9);
   ok('every open place is in the list', (await p.locator('[data-list] a[href^="/places/"]:not([data-share])').count()) === OPEN, String(OPEN));
-  const first = await p.locator('[data-featured] a').first().boundingBox();
+  const first = await p.locator('[data-list] a[href^="/places/"]:not([data-share])').first().boundingBox();
   ok('the first places are on the first screen, over the bar', !!first && first.y + 100 < 844 - 68, JSON.stringify(first));
   const tabs = await p.locator('nav[aria-label="تنقّل التطبيق"] a').evaluateAll((els) => els.map((e) => `${e.textContent}${e.getAttribute('aria-current') ? '*' : ''}`));
   ok('four tabs, and the places one is current', tabs.join(' ') === 'الأماكن* الخريطة شوق سالم', tabs.join(' '));
@@ -312,7 +312,7 @@ await section('5. a place from a link', async () => {
   await p.locator('nav[aria-label="تنقّل التطبيق"] a', { hasText: 'الأماكن' }).tap();
   await p.waitForSelector('[data-list]');
   ok('one tap from the list', (await at(p)) === '/');
-  await p.locator('[data-featured] a').nth(1).tap();
+  await p.locator('[data-list] a[href^="/places/"]:not([data-share])').nth(1).tap();
   await p.waitForSelector(`${SHEET} h1`);
   ok('from which a place slides up', true);
   await ctx.close();

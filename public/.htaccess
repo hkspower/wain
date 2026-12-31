@@ -105,10 +105,17 @@ DirectoryIndex index.html
 # the owner's word on 14 October: the page and both scripts were moved into
 # <domain>/storage/, and this sends anything still pointing at /shoug/ — the
 # hub's own «كلّم شوق» links, a search engine's copy of the indexed page — to
-# her real page, /find/, rather than to a 404. 301 because it is permanent.
+# her real page, /callcenter/, rather than to a 404. 301 because it is permanent.
 # The target is absolute: Apache builds a relative Location as http behind the
 # proxy, and this line is what answers wherever the proxy does not.
-RedirectMatch 301 ^/shoug(/.*)?$ https://www.wainkw.com/find/
+RedirectMatch 301 ^/shoug(/.*)?$ https://www.wainkw.com/callcenter/
+
+# /find/ is the same screen as /callcenter/, which is the address the site uses
+# (the owner's choice, 31 December). Only the page itself is redirected: the face
+# pictures live under /find/ too (/find/shouq-face.jpg, /find/salem-face.jpg) and
+# every call screen draws them, so a rule for the whole directory would break
+# them. Absolute for the same reason as /shoug.
+RedirectMatch 301 ^/find(/index\.html)?/?$ https://www.wainkw.com/callcenter/
 
 # Never serve this file itself.
 <Files ".htaccess">

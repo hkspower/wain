@@ -116,18 +116,28 @@ const rules = denyPatterns(readFileSync(HTACCESS, "utf8"));
   }
 }
 
-/* ── /shoug ──────────────────────────────────────────────────────────────────
-   The proxy answers /shoug on the VPS, but this line is what Apache answers
-   wherever the proxy does not, and an Apache-built Location is http behind it.
-   So the target is absolute https, and an edit that makes it relative again fails
-   here. */
+/* ── /shoug and /find ─────────────────────────────────────────────────────────
+   The proxy answers /shoug and /find on the VPS, but these lines are what Apache
+   answers wherever the proxy does not, and an Apache-built Location is http
+   behind it. So every target is absolute https, and an edit that makes one
+   relative again fails here.
+   /find redirects its own page and nothing under it: the face pictures live at
+   /find/…jpg and every call screen draws them, so a rule for the directory would
+   break them. The rule is run against those pictures, not only read as text. */
 {
   const src = readFileSync(HTACCESS, "utf8");
-  if (!/^RedirectMatch 301 \^\/shoug\(\/\.\*\)\?\$ https:\/\/www\.wainkw\.com\/find\/\s*$/m.test(src))
-    errors.push(
-      "the /shoug redirect is not an absolute https://www.wainkw.com/find/ — Apache builds a relative Location as http behind the proxy"
-    );
-  else notes.push("allowed: /shoug goes to https://www.wainkw.com/find/ (absolute, so never http)");
+  if (!/^RedirectMatch 301 \^\/shoug\(\/\.\*\)\?\$ https:\/\/www\.wainkw\.com\/callcenter\/\s*$/m.test(src))
+    errors.push("the /shoug redirect is not an absolute https://www.wainkw.com/callcenter/ — Apache builds a relative Location as http behind the proxy");
+  else notes.push("allowed: /shoug goes to https://www.wainkw.com/callcenter/ (absolute, so never http)");
+
+  const FIND_LINE = /^RedirectMatch 301 \^\/find\(\/index\\\.html\)\?\/\?\$ https:\/\/www\.wainkw\.com\/callcenter\/\s*$/m;
+  const FIND = /^\/find(\/index\.html)?\/?$/;
+  if (!FIND_LINE.test(src))
+    errors.push("the /find redirect is missing, or is not exactly the page-only rule with an absolute https://www.wainkw.com/callcenter/ target");
+  else if (["/find", "/find/", "/find/index.html"].every((u) => FIND.test(u))
+    && ["/find/shouq-face.jpg", "/find/salem-face.jpg", "/find/index.txt"].every((u) => !FIND.test(u)))
+    notes.push("allowed: /find goes to /callcenter/ — the page only; the face pictures under /find/ are not redirected");
+  else errors.push("the /find redirect matches a picture under /find/, or misses the page itself");
 }
 
 /** Every file the export ships, as repo-relative paths. */

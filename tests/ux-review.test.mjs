@@ -3,6 +3,9 @@ import { chromium } from 'playwright';
 /**
  * The 31 December UX review, the findings that were built:
  *
+ *   1  The home page's rail of six featured places repeated six places already
+ *      in the list below. The rail is gone (the owner's choice, 31 December):
+ *      every open place is on the home page once.
  *   2  /find — سالم's row says he answers in writing or by voice, because his
  *      free call is on that row.
  *   3  A place page has one «الاتجاهات» (the hero's), not two. The map keeps
@@ -13,9 +16,9 @@ import { chromium } from 'playwright';
  *   8  /salem: the read-aloud button in the header says whether it is on, in
  *      words (its tooltip and description) and as a pressed state.
  *
- * Held for the owner, and not checked here: the home page's one-screen list
- * (the 23 December design), /callcenter's canonical address (the code's own
- * choice), and the chat's bottom anchoring (the code's own thumb-reach choice).
+ * Decided, and not checked here: /callcenter is the address (the owner's
+ * choice, 31 December; /find redirects to it). Held for the owner: the chat's
+ * bottom anchoring (the code's own thumb-reach choice).
  */
 const B = process.env.WAIN_URL || 'http://127.0.0.1:4207';
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -76,6 +79,30 @@ await section('finding 8: the read-aloud button in the chat header says whether 
   const title = (await b.first().getAttribute('title')) || '';
   ok('its tooltip says the state in words', title.includes('مطفي') || title.includes('مشغّل'), title);
   await ctx.close();
+});
+
+await section('finding 1: no rail repeats the list, and each open place is on it once', async () => {
+  const cards = (p) => p.evaluate(() => [...document.querySelectorAll('a[href^="/places/"]')]
+    .map((a) => a.getAttribute('href'))
+    .filter((h) => /^\/places\/[^/#?]+\/$/.test(h)));
+  const home = await fresh('/');
+  const homeCards = await cards(home.p);
+  await home.ctx.close();
+  const seen = {};
+  for (const h of homeCards) seen[h] = (seen[h] || 0) + 1;
+  const repeated = Object.keys(seen).filter((h) => seen[h] > 1);
+  ok('no place is on the home page twice', repeated.length === 0, repeated.join(' '));
+  const again = await fresh('/');
+  ok('no rail of featured places above the list', (await again.p.locator('[data-featured]').count()) === 0);
+  ok('no «أماكن ما ينقال لها لا» heading', (await again.p.locator('h2', { hasText: 'أماكن ما ينقال لها لا' }).count()) === 0);
+  await again.ctx.close();
+  // The same places as /explore/: the list lost none of them.
+  const ex = await fresh('/explore/');
+  const exploreCards = await cards(ex.p);
+  await ex.ctx.close();
+  const homeSet = new Set(homeCards), exploreSet = new Set(exploreCards);
+  ok('the home list holds the same places as /explore/', homeSet.size === exploreSet.size && [...homeSet].every((h) => exploreSet.has(h)),
+    `home ${homeSet.size}, explore ${exploreSet.size}`);
 });
 
 await browser.close();
