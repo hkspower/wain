@@ -196,23 +196,54 @@
     div.className = `vo-msg vo-msg--${kind}`;
     div.innerHTML = html;
     if (extra) div.append(extra);
+    if (!still) hold();
     chat.append(div);
     if (!still) reveal(div);
     return div;
   }
 
   /* ما يسعه ما فوق الملتقط يُؤتى به كاملًا، وما يطول عنه يُبدأ من أوّله:
-     السؤال قبل أزراره. */
+     السؤال قبل أزراره.
+
+     **والحديث ينزلق ولا يقفز.** كان ما يتبدّل (أزرارٌ تذهب، قائمةٌ تطول، بطاقةٌ
+     تظهر) ينقل الفقاعات في إطارٍ واحد: قِيس ٣٢٥px عند اختيار منطقة و٦٣٥ عند
+     اكتمال الطلب. فيُحفظ موضع كلٍّ **قبل** التبديل (`hold`)، ثم يُمرَّر دفعةً
+     واحدة، ثم يُحرَّك كلٌّ من موضعه القديم إلى الجديد. */
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  function reveal(el) {
-    requestAnimationFrame(() => {
-      if (!el.isConnected) return;
+  let held = null, target = null;
+  const movers = () => [...chat.children, composer, card]
+    .filter((el) => el.offsetParent && !el.classList.contains('is-bar'));
+  function hold() {
+    if (held) return;
+    held = new Map(movers().map((el) => [el, el.getBoundingClientRect().top]));
+    requestAnimationFrame(glide);
+  }
+  function reveal(el) { hold(); target = el; }
+  function glide() {
+    const was = held, el = target;
+    held = target = null;
+    if (el?.isConnected) {
       const room = innerHeight - composer.offsetHeight - barHeight() - 24;
-      el.scrollIntoView({
-        block: el.offsetHeight > room ? 'start' : 'nearest',
-        behavior: calm.matches ? 'auto' : 'smooth',
-      });
-    });
+      el.scrollIntoView({ block: el.offsetHeight > room ? 'start' : 'nearest', behavior: 'instant' });
+    }
+    /* وصل ردٌّ والانزلاق جارٍ: يُلغى قبل القياس، وإلّا قِيس الموضع بإزاحته.
+       و`held` أُخذ من موضعها المرئيّ فيكمل منه. */
+    for (const m of movers()) m.getAnimations().forEach((a) => { if (a.id === 'glide') a.cancel(); });
+    if (calm.matches) return;
+    let shift = 0;                              // الجديدُ يدخل مع ما فوقه
+    for (const m of movers()) {
+      const d = was.has(m) ? was.get(m) - m.getBoundingClientRect().top : m === composer ? 0 : shift;
+      if (m.parentNode === chat) shift = d;
+      if (Math.abs(d) < 2) continue;
+      const a = m.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }],
+        { duration: Math.min(380, 220 + Math.abs(d) * 0.25), easing: 'cubic-bezier(.3,0,.2,1)' });
+      a.id = 'glide';
+      /* البطاقةُ لا تُضغط وهي تتحرّك: من قصد «أرسل» قبل وصوله وقع على سطرٍ فيها */
+      if (m === card) {
+        card.style.pointerEvents = 'none';
+        a.onfinish = a.oncancel = () => { card.style.pointerEvents = ''; };
+      }
+    }
   }
 
   /* النصّ النائب يتبع السؤال، والتركيز معه على جهازٍ له لوحة مفاتيح. وعلى
@@ -307,6 +338,7 @@
   }
 
   function renderCard() {
+    hold();
     const p = state.parsed, f = facts();
     /* لا بطاقة حتى يُعرف شيءٌ من الطلب: قبلها ليس فيها إلّا ما ينقصها */
     if (!STEPS.some((k) => f[k])) { card.hidden = true; syncCard(); return; }
@@ -438,9 +470,7 @@
          ٣٢٠px وجد الزرّ خلفه تمامًا (٩١٧–٩٧٢ تحت ملتقطٍ يبدأ عند ٨٨٧):
          يقول الوكيل «اضغط أرسل» والزرّ غير مرئيّ ولا مضغوط، ولا يعرف
          الزبون أنّ عليه أن يمرّر. و‎scroll-margin يوقفه فوق الملتقط. */
-      /* قفزةٌ لا انزلاق: الانزلاق يُبقي الزرّ يتحرّك تحت الإصبع لحظةً بعد
-         أن صار مرئيًّا، فتقع الضغطة على ما تحته. */
-      requestAnimationFrame(() => submitBtn.scrollIntoView({ block: 'nearest', behavior: 'instant' }));
+      reveal(submitBtn);
       return;
     }
     /* سؤالٌ معه اقتراح «هل تقصد؟» يتقدّم: جوابه ضغطة زرّ، وتركُه معلّقًا
@@ -556,6 +586,7 @@
   function settle() {
     if (!open) return;
     lostFocus = keys && open.wrap.contains(document.activeElement);
+    hold();
     open.wrap.remove();
     open.bubble.classList.remove('vo-msg--ask');
     open = null;
@@ -640,10 +671,11 @@
       box.append(name, gridOf(g.options, 6));
       parts.push(box);
     }
-    const held = open.wrap.contains(document.activeElement);
+    const focused = open.wrap.contains(document.activeElement);
     open.wrap.dataset.move = move;
+    if (open.bubble) hold();
     open.wrap.replaceChildren(...parts);
-    if (held && keys) open.wrap.querySelector('.vo-ask__grid .vo-choice').focus({ preventScroll: true });
+    if (focused && keys) open.wrap.querySelector('.vo-ask__grid .vo-choice').focus({ preventScroll: true });
     if (open.bubble) reveal(open.bubble);
   }
 
@@ -662,6 +694,7 @@
   async function pickService(label) {
     state.service = label;
     record('نوع الخدمة', label);
+    hold();
     hero.hidden = true;
     settle();
     bubble('user', esc(label));
@@ -863,7 +896,7 @@
     waitingBubble.classList.add('vo-msg--waiting');
     waitingBubble.setAttribute('aria-label', 'الوكيل يقرأ ما قلت');
   };
-  const hideWaiting = () => { if (waitingBubble) { waitingBubble.remove(); waitingBubble = null; } };
+  const hideWaiting = () => { if (waitingBubble) { hold(); waitingBubble.remove(); waitingBubble = null; } };
 
   /**
    * **جولةٌ واحدة في كلّ مرّة.**
@@ -892,6 +925,7 @@
   function turn(text, picked = null) {
     const raw = text.trim();
     if (!raw || state.sending) return;
+    hold();
     hero.hidden = true;
     const old = takeUnsent();
     state.queue.push(...old);

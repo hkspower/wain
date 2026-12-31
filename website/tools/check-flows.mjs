@@ -187,6 +187,28 @@ const send = async (t) => {
 };
 const quotes = (t) => t.page.locator('.vo-card__note:not([hidden]) q').allInnerTexts();
 
+/* الحديث ينزلق من موضعه ولا يقفز، ومن طلب تقليل الحركة لا يُحرَّك له شيء */
+for (const still of [false, true]) flow(still ? 'chat-still' : 'chat-glides', { w: 390 }, async (t) => {
+  if (still) await t.page.emulateMedia({ reducedMotion: 'reduce' });
+  await t.ask.waitFor(); await sleep(500);
+  /* كم انزلاقًا بدأ خلال نصف ثانيةٍ من الضغطة */
+  const seen = t.page.evaluate(() => new Promise((done) => {
+    const all = new Set(), t0 = performance.now();
+    const tick = () => {
+      document.getAnimations().forEach((a) => { if (a.id === 'glide') all.add(a); });
+      if (performance.now() - t0 < 900) requestAnimationFrame(tick); else done(all.size);
+    };
+    tick();
+  }));
+  await t.pick('توصيل');
+  const n = await seen;
+  t.ok(still ? 'لا شيء ينزلق' : 'الحديث ينزلق', still ? n === 0 : n > 0, n);
+  await t.asks('من أين'); await t.pick('حولي'); await t.pick('بيان'); await t.asks('إلى أين');
+  await t.pick('حولي'); await t.pick('السالمية'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.say('اسمي نورة'); await t.asks('هاتفك'); await t.say('رقمي ٩٩٠٠٠٠٠٠'); await t.ready(); await sleep(700);
+  t.ok('والبطاقة تُضغط بعد وصولها', await t.page.evaluate(() => getComputedStyle(document.getElementById('voCard')).pointerEvents !== 'none'));
+});
+
 /* نقطتا الياء الأخيرة كانتا تُقصّان في سطر الرحلة فتُقرأ «السالمى» */
 flow('bar-descenders', { w: 390 }, async (t) => {
   await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('السالمية');

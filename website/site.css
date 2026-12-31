@@ -512,6 +512,13 @@ body.vo {
 
 .vo-msg, .vo-card, .vo-done { animation: rise var(--t) var(--ease-out) both; }
 
+/* **إيقاعُ حديث**: تقع رسالتُك ثم يأتي الردّ بعدها بلحظة. ظهورٌ لا تأخير: الردّ
+   في الصفحة من فوره، فلا يبطؤ الطلب. */
+@media (prefers-reduced-motion: no-preference) {
+  .vo-msg--user + .vo-msg--agent { animation-delay: .14s; }
+  .vo-msg--user + .vo-msg--agent + .vo-msg--agent { animation-delay: .28s; }
+}
+
 .vo-msg {
   max-width: 85%; padding: .7rem 1rem; border-radius: var(--radius);
   font-size: var(--fs-md); line-height: var(--lh-body);
@@ -528,6 +535,11 @@ body.vo {
   align-self: flex-end;
   background: var(--surf-1); color: var(--ink);
   border: 1px solid var(--line); border-start-end-radius: var(--radius-sm);
+}
+
+/* المتتاليتان من طرفٍ واحد مجموعة: تتقاربان، والزاويةُ المسنّنة لأولاهما */
+.vo-msg--agent + .vo-msg--agent, .vo-msg--user + .vo-msg--user {
+  margin-block-start: -.35rem; border-radius: var(--radius);
 }
 
 /* المشدَّد في ردّ الوكيل: وزنٌ لا لون. كان بلون الهوية فصار في كلّ فقاعةٍ
