@@ -7,7 +7,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/seo-runtime.php';
 
 function sporta_sitemap_index_dates(): array {
-    $dates = ['sitemap-pages.xml' => '', 'sitemap-products.xml' => ''];
+    $dates = ['sitemap-pages.xml' => '', 'sitemap-products.xml' => '', 'sitemap-categories.xml' => ''];
     $pages = sporta_seo_public_path('sitemap-pages.xml');
     if ($pages !== null && preg_match_all('#<lastmod>(\d{4}-\d{2}-\d{2})#', (string)file_get_contents($pages), $m)) {
         $dates['sitemap-pages.xml'] = max($m[1]);
