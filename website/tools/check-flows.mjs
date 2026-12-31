@@ -535,8 +535,12 @@ async function run(browser, url, { name, opts, fn }, n) {
     /* ساعةٌ ثابتة (العاشرة صباحًا في الكويت): «اليوم» يختفي من أزرار الوقت
        بعد الحادية عشرة ليلًا، فكان الفحص يسقط بحسب ساعة تشغيله */
     await ctx.clock.setFixedTime(new Date('2026-01-15T07:00:00Z'));
-    /* لكلّ مسارٍ عنوانه، وإلّا بلغت المساراتُ حدَّ الطلبات معًا */
-    await ctx.route('**/api/public/**', (r) => r.continue({ headers: { ...r.request().headers(), 'x-forwarded-for': `10.0.0.${n}` } }));
+    /* لا يخرج طلبٌ إلى غير اللوحة المحلّية: لو انكسر `?api=` يومًا لأرسل الفحصُ
+       طلباتٍ وهميّة إلى اللوحة المنشورة. ولكلّ مسارٍ عنوانه، وإلّا بلغت
+       المساراتُ حدَّ الطلبات معًا */
+    await ctx.route('**/api/public/**', (r) => (new URL(r.request().url()).hostname === '127.0.0.1'
+      ? r.continue({ headers: { ...r.request().headers(), 'x-forwarded-for': `10.0.0.${n}` } })
+      : r.abort()));
     await ctx.addInitScript(() => {
       window.__csp = [];
       document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
