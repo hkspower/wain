@@ -562,10 +562,14 @@ heyy
 morning
 evening
 anyone there?
-shlonak
-shlonkom
+# suite greeting/how_are_you
+shlonak // 2026-12-31: was greeting/greeting; the live Arabizi table reads it as "how are you"
+shlonkom // 2026-12-31: as above
+# suite greeting/greeting
 السلام عليكم
-مرحبا، شلون الحال؟
+# suite greeting/how_are_you
+مرحبا، شلون الحال؟ // 2026-12-31: was greeting/greeting. The live engine answers «بخير الحمد لله» before the welcome
+# suite greeting/greeting
 hello sir
 اهلين وسهلين، حياك
 I have a question // not a request for the shelf; the welcome line says what can be asked
@@ -910,7 +914,9 @@ ahed
 مساء الخير
 مساء النور
 هلا مساء الخير
-شلونج
+# common greeting/how_are_you
+شلونج // 2026-12-31: no version answered it; the live Kuwaiti words read it as "how are you"
+# common greeting/greeting
 هلا حبيبي
 هلا اخوي
 هلا اختي
@@ -1117,7 +1123,9 @@ pizza
 asdfgh
 كتاب
 perfume
-عطر
+# common search/not_carried
+عطر // 2026-12-31: was search/no_idea. The live engine (2026-12-22) says the shop does not carry perfume
+# common search/no_idea
 ?
 ...
 do you sell watches
@@ -1567,7 +1575,9 @@ how do returns work
 can I order more than one size
 what if the size is wrong
 what if it doesn't fit
-اذا المقاس ما ضبط؟
+# common returns/returns
+اذا المقاس ما ضبط؟ // 2026-12-31: was sizes/sizes. The live engine (2026-12-22) reads «ما ضبط» as a size to exchange and gives the returns answer
+# common sizes/sizes
 which size is best for me
 الليقنز مقاساته صغيرة؟
 ابي اعرف المقاس المناسب

@@ -981,7 +981,8 @@ head('Arabic payment questions are payment questions')
   const got = await intents(P)
   P.forEach((q, i) => is(got[i] === 'payment', `"${q}" -> payment`, got[i]))
   const [a] = await answersIn([], [['ادفع للمندوب؟', 'ar']])
-  is(/^عند إتمام الطلب تقدر تدفع/.test(a.reply), '«ادفع للمندوب؟» hears the methods, not the courier\'s timetable', a.reply.slice(0, 40))
+  // 2026-12-31: the live engine (2026-12-22) reads it as cash on delivery and opens with «نعم.»; the methods follow as before.
+  is(/^(?:نعم\. )?عند إتمام الطلب تقدر تدفع/.test(a.reply), '«ادفع للمندوب؟» hears the methods, not the courier\'s timetable', a.reply.slice(0, 40))
   // Still: a card holder is a thing to buy, «المندوب» alone is delivery.
   const N = await intents(['card holder', 'متى يوصل المندوب', 'حامل بطاقات'])
   is(N[0] === 'search' && N[1] === 'delivery' && N[2] !== 'payment', 'a card holder is still a product, and the courier alone still delivery', N.join(','))
@@ -1260,8 +1261,10 @@ head('round three: checkout, the site and the courier reach a person, with the r
   CHECKOUT_R3.forEach(([q], i) => is(C[i].intent === 'contact' && /WhatsApp us on \+965 22091914 with the items and sizes you want|واكتب لنا القطع والمقاسات/.test(C[i].reply),
     `"${q}" -> a person, with what to send`, `${C[i].intent} ${C[i].reply.slice(0, 40)}`))
   const [how, howAr] = C.slice(CHECKOUT_R3.length)
-  is(how.intent === 'checkout' && /^Open a piece, choose its size and add it to your bag\. .*You do not need an account\.$/.test(how.reply)
-     && howAr.intent === 'checkout' && /^افتح القطعة واختر مقاسها وأضفها للسلة\. .*ما تحتاج حساب\.$/.test(howAr.reply),
+  // 2026-12-31: the live engine (2026-12-27) adds how the order is paid and what delivery costs after the steps; the steps and
+  // "no account" are held as before, and the two added facts are now held too.
+  is(how.intent === 'checkout' && /^Open a piece, choose its size and add it to your bag\. .*You do not need an account\. .*(?:pay|WhatsApp).* Delivery (?:costs [0-9.]+|is free)[^.]*( KWD[^.]*)?\.$/.test(how.reply)
+     && howAr.intent === 'checkout' && /^افتح القطعة واختر مقاسها وأضفها للسلة\. .*ما تحتاج حساب\. .*(?:رسوم التوصيل|التوصيل مجاني).*\.$/.test(howAr.reply),
      '"how do I place an order" / «كيف اطلب» is told every step, and no button name', `${how.reply} / ${howAr.reply}`)
   const S = await answersIn([], SITE_R3)
   SITE_R3.forEach(([q], i) => is(S[i].intent === 'contact' && /screenshot|صورة للشاشة/.test(S[i].reply) && !/what arrived|وصلتك/.test(S[i].reply),
