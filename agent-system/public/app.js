@@ -710,6 +710,8 @@
     const canTransfer = (isAdmin || mine)
       && state.meta.active_statuses.includes(order.status)
       && order.agent_id && !pending;
+    const unassigned = has('orders.assign') && !order.agent_id
+      && !state.meta.final_statuses.includes(order.status);
 
     el.view.innerHTML = `
       <div class="page-head">
@@ -799,6 +801,12 @@
             </div>
           </div>` : ''}
 
+          ${unassigned ? `
+          <div class="card">
+            <div class="card__head"><h2>كباتن مقترحون</h2></div>
+            <div class="card__body"><div class="near" id="suggest"></div></div>
+          </div>` : ''}
+
           ${(canAct || canTransfer || isAdmin) ? `
           <div class="card">
             <div class="card__head"><h2>الإجراءات</h2></div>
@@ -857,6 +865,25 @@
     if (rBtn) rBtn.addEventListener('click', () => sendReport(order));
     const pBtn = el.view.querySelector('[data-open="pricing"]');
     if (pBtn) pBtn.addEventListener('click', () => promptPricing(order));
+
+    const suggest = el.view.querySelector('#suggest');
+    if (suggest) fillNearest(suggest, order, {
+      action: 'إسناد',
+      onPick: async (agentId) => {
+        const buttons = suggest.querySelectorAll('.near__go');
+        buttons.forEach((b) => { b.disabled = true; });          // ضغطةٌ واحدة تُسنِد مرّة
+        try {
+          await api(`/orders/${order.id}/assign`, { method: 'POST', body: { agent_id: agentId } });
+          toast('تم إسناد الطلب', 'ok');
+          await refreshShared();
+          await router();
+        } catch (err) {
+          toast(err.message, 'error');
+          buttons.forEach((b) => { b.disabled = false; });
+        }
+      },
+      onPinned: () => router(),
+    });
   }
 
   /* طلبات البوّابة تصل برسوم صفر — الزبون لا يسعّر. التسعير هنا يُعيد أخذ
@@ -1099,38 +1126,13 @@
   };
 
   /**
-   * صندوق «الأقرب» داخل نافذة الإسناد. يقترح ولا يسند: الضغط على مرشّح يملأ
-   * القائمة أسفله، والقرار والزرّ يبقيان للمدير.
+   * «من يأخذ هذا الطلب؟» — من يُعرف موقعه بالأقرب، ثمّ من يصلح ولا يُعرف
+   * موقعه (المتاحون، ومحافظةُ الاستلام قبل غيرها)، فلا تخلو القائمة ما دام
+   * كابتنٌ يصلح.
+   * تُرسم على صفحة الطلب («إسناد» بضغطة) وفي نافذة الإسناد («اختيار» يملأ
+   * القائمة أسفلها). `onPick` لما يفعله الزرّ، و`onPinned` بعد حفظ موقع الزبون.
    */
-  async function fillNearest(box, order, select) {
-    const setPin = () => `
-      <p class="near__hint">
-        ألصق موقع الزبون (رابط خرائط أو إحداثيتين) ليقترح النظام الأقرب:
-      </p>
-      <div class="near__pin">
-        <input type="text" id="pinInput" placeholder="29.3759, 47.9774 أو رابط خرائط"
-           autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
-        <button type="button" class="btn btn--quiet btn--sm" id="pinSave">احفظ الموقع</button>
-      </div>
-      <p class="form-msg" id="pinMsg"></p>`;
-
-    if (order.pickup_lat == null) {
-      box.innerHTML = setPin();
-      box.querySelector('#pinSave').addEventListener('click', async () => {
-        const msg = box.querySelector('#pinMsg');
-        const pin = box.querySelector('#pinInput').value.trim();
-        if (!pin) return;
-        msg.textContent = 'جارٍ الحفظ…'; msg.className = 'form-msg';
-        try {
-          const res = await api(`/orders/${order.id}/pickup-pin`, { method: 'PUT', body: { pin } });
-          await fillNearest(box, res.order, select);
-        } catch (err) {
-          msg.textContent = err.message; msg.className = 'form-msg is-bad';
-        }
-      });
-      return;
-    }
-
+  async function fillNearest(box, order, { action, onPick, onPinned }) {
     box.innerHTML = '<p class="near__hint">جارٍ ترتيب الكباتن…</p>';
     let data;
     try {
@@ -1140,34 +1142,60 @@
       return;
     }
 
-    if (!data.candidates.length) {
-      const why = data.skipped.slice(0, 4)
-        .map((c) => `${esc(c.agent_name)}: ${esc(NEAR_REASON[c.reason] || c.reason_text || '')}`)
-        .join(' · ');
-      box.innerHTML = `
-        <p class="near__hint">لا يوجد كابتن يشارك موقعه الآن ويصلح لهذا الطلب.</p>
-        ${why ? `<p class="near__skipped">${why}</p>` : ''}`;
-      return;
-    }
+    const near = data.candidates;
+    const rest = data.others.slice(0, Math.max(0, 5 - near.length));
+    const row = (c, about) => `
+      <li class="near__item">
+        <b>${esc(c.agent_name)}</b>
+        <button type="button" class="btn btn--primary btn--sm near__go" data-agent="${Number(c.agent_id)}">${action}</button>
+        <span class="near__meta">${about} · ${AR.describe(c.active_orders, 'order', 'active')}</span>
+      </li>`;
+    const list = (title, rows) => (rows.length
+      ? `<p class="near__hint">${title}</p><ul class="near__list">${rows.join('')}</ul>` : '');
+    const seen = (m) => (m < 1 ? 'موقعه الآن' : `موقعه قبل ${AR.number(Math.round(m))} د`);
 
-    box.innerHTML = `
-      <p class="near__hint">الأقرب إلى موقع الزبون — مسافة مستقيمة لا مسافة سياقة:</p>
-      <div class="near__list">
-        ${data.candidates.map((c) => `
-          <button type="button" class="near__item" data-agent="${c.id || c.agent_id}">
-            <b>${esc(c.agent_name)}</b>
-            <span class="near__km">${AR.number(c.straight_km, 1)} كم</span>
-            <span class="near__meta">${AR.describe(c.active_orders, 'order', 'active')} · ${c.age_minutes < 1 ? 'موقعه الآن' : `موقعه قبل ${AR.number(Math.round(c.age_minutes))} د`}</span>
-          </button>`).join('')}
+    const found = list('بالأقرب إلى موقع الزبون — مسافة مستقيمة لا مسافة سياقة:',
+      near.map((c) => row(c, `<span class="near__km">${AR.number(c.straight_km, 1)} كم</span> · ${seen(c.age_minutes)}`)))
+      /* بلا موقعٍ للزبون لا يُقال عنهم «بلا موقع»: قد يكون الكابتن يشاركه */
+      + list(near.length ? 'وهؤلاء بلا موقعٍ حيّ:'
+        : `${data.pickup ? 'لا يُعرف موقع أحدٍ منهم الآن — ' : ''}المتاحون أوّلًا، ومحافظةُ الاستلام قبل غيرها:`,
+        rest.map((c) => row(c, `${esc(c.governorate || 'بلا منطقة')}${c.availability === 'available' ? ''
+          : ` · <span class="near__off">${esc(state.meta.availability[c.availability] || c.availability)}</span>`}`)));
+
+    const out = data.skipped.filter((c) => ['vehicle', 'not_eligible'].includes(c.reason));
+    const why = out.slice(0, 4)
+      .map((c) => `${esc(c.agent_name)}: ${esc(NEAR_REASON[c.reason] || c.reason_text || '')}`).join(' · ');
+    const body = found
+      ? `${found}${out.length ? `<p class="near__skipped">استُبعد ${AR.describe(out.length, 'agent')}</p>` : ''}`
+      : `<p class="near__hint">لا كابتن يصلح لهذا الطلب الآن.</p>
+         ${why ? `<p class="near__skipped">${why}</p>` : ''}`;
+
+    const pin = order.pickup_lat != null || !has('orders.create') ? '' : `
+      <p class="near__hint">لا موقع للزبون على الطلب. ألصقه (رابط خرائط أو إحداثيتين) ليُرتَّبوا بالمسافة:</p>
+      <div class="near__pin">
+        <input type="text" class="near__input" aria-label="موقع الزبون" placeholder="29.3759, 47.9774 أو رابط خرائط"
+           autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        <button type="button" class="btn btn--quiet btn--sm near__save">احفظ الموقع</button>
       </div>
-      ${data.skipped.length ? `<p class="near__skipped">استُبعد ${AR.describe(data.skipped.length, 'agent')}</p>` : ''}`;
+      <p class="form-msg near__msg" role="status"></p>`;
 
-    box.querySelectorAll('.near__item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        select.value = btn.dataset.agent;
-        box.querySelectorAll('.near__item').forEach((b) => b.classList.remove('is-picked'));
-        btn.classList.add('is-picked');
-      });
+    box.innerHTML = body + pin;
+
+    box.querySelectorAll('.near__go').forEach((btn) => {
+      btn.addEventListener('click', () => onPick(Number(btn.dataset.agent), btn));
+    });
+    const save = box.querySelector('.near__save');
+    if (save) save.addEventListener('click', async () => {
+      const msg = box.querySelector('.near__msg');
+      const value = box.querySelector('.near__input').value.trim();
+      if (!value) return;
+      msg.textContent = 'جارٍ الحفظ…'; msg.className = 'form-msg near__msg';
+      try {
+        const res = await api(`/orders/${order.id}/pickup-pin`, { method: 'PUT', body: { pin: value } });
+        await onPinned(res.order);
+      } catch (err) {
+        msg.textContent = err.message; msg.className = 'form-msg near__msg is-bad';
+      }
     });
   }
 
@@ -1190,7 +1218,17 @@
         <p class="form-msg" id="assignMsg"></p>
         <button class="btn btn--primary btn--block" type="submit">إسناد</button>
       </form>`, (body) => {
-      fillNearest(body.querySelector('#nearBox'), order, body.querySelector('[name="agent_id"]'));
+      const box = body.querySelector('#nearBox');
+      const select = body.querySelector('[name="agent_id"]');
+      const picking = {
+        action: 'اختيار',
+        onPick: (agentId, btn) => {
+          select.value = String(agentId);
+          box.querySelectorAll('.near__item').forEach((li) => li.classList.toggle('is-picked', li.contains(btn)));
+        },
+        onPinned: (fresh) => fillNearest(box, fresh, picking),
+      };
+      fillNearest(box, order, picking);
       body.querySelector('#assignForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = body.querySelector('#assignMsg');

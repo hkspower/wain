@@ -141,6 +141,22 @@ const orderByCode = async (code) =>
 const webOrder = async (dropoff) => (await office('POST', '/api/public/order',
   { customer_name: 'نورة', customer_phone: '99000000', pickup_area: 'حولي', dropoff_area: dropoff }, true)).order;
 
+/** كابتنٌ معتمد دخل لوحته (فصار متاحًا)، ويشارك موقعه إن أُعطي نقطة */
+async function onDuty(username, name, at) {
+  await office('POST', '/api/agents', { name, username, password: ADMIN.password, governorate: 'حولي', approval: 'approved' });
+  let cookie = '';
+  const as = async (path, body) => {
+    const res = await fetch(API + path, { method: 'POST', body: JSON.stringify(body),
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.0.7.7', cookie } });
+    if (!res.ok) throw new Error(`${path} → ${res.status}`);
+    cookie = res.headers.getSetCookie()[0]?.split(';')[0] || cookie;
+  };
+  await as('/api/auth/login', { username, password: ADMIN.password });
+  if (!at) return;
+  await as('/api/me/location-consent', { granted: true });
+  await as('/api/me/location', at);
+}
+
 /** يدخل اللوحةَ من صفحتها بحسابٍ من حسابَي الفحص */
 async function enter(page, username) {
   await page.fill('#loginForm [name=username]', username);
@@ -367,14 +383,18 @@ for (const [w, h] of [[390, 844], [320, 568]]) flow(`quick-bar-${w}`, { w, h }, 
   await t.ask.waitFor();
   t.ok('لا شيء منهما على الشاشة الأولى', !(await quickShown(t)));
   await t.pick('توصيل'); await t.asks('من أين');
-  /* الملتقطُ ينزلق من وسط الشاشة إلى أسفلها: يُقاس بعد أن يستقرّ */
-  await t.page.waitForFunction(() => document.getElementById('voComposer').getBoundingClientRect().bottom >= innerHeight - 1, null, { timeout: 5000 }).catch(() => {});
+  /* الملتقطُ ينزلق من وسط الشاشة إلى أسفلها: يُقاس بعد أن يستقرّ، وحركةٌ لم
+     تنتهِ على جهازٍ مشغول ليست موضعَه */
+  await t.page.waitForFunction(() => {
+    const bar = document.getElementById('voComposer');
+    return !bar.getAnimations().length && bar.getBoundingClientRect().bottom >= innerHeight - 1;
+  }, null, { timeout: 8000 }).catch(() => {});
   const at = await t.page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const b = [r('#voQuick a'), r('#voCancel')];
     return { tall: Math.min(...b.map((x) => x.height)), inside: b.every((x) => x.bottom <= innerHeight && x.left >= 0 && x.right <= innerWidth),
       row: b[0].top === b[1].top, href: document.querySelector('#voQuick a').getAttribute('href'),
-      stuck: r('#voComposer').bottom >= innerHeight - 1 };
+      stuck: r('#voComposer').bottom >= innerHeight - 1, gap: innerHeight - r('#voComposer').bottom };
   });
   t.ok('زرّان في سطرٍ لاصقٍ بأسفل الشاشة', at.row && at.inside && at.stuck && at.tall >= 44, JSON.stringify(at));
   t.ok('والأوّل يتّصل بالمكتب', at.href === 'tel:+96550599904', at.href);
@@ -1249,6 +1269,47 @@ flow('voice-unsupported', { w: 390, setup: (p) => p.addInitScript(() => { delete
 
 /* ---- لوحة المكتب ---- */
 
+flow('office-suggest', { panel: true, alone: true, w: 390, h: 844 }, async (t) => {
+  const { page } = t;
+  await onDuty('flows-sug-near', 'كابتن قريب', { lat: 29.3326, lng: 48.0289, accuracy: 20 });
+  await onDuty('flows-sug-dark', 'كابتن بلا موقع');
+  const made = await webOrder('الجابرية');
+  const { id } = await orderByCode(made.code);
+  const listed = () => page.waitForSelector('#suggest .near__item');
+  const item = (name) => page.locator('#suggest .near__item', { hasText: name });
+
+  await enter(page, ADMIN.username);
+  await page.goto(`${API}/#/orders/${id}`); await listed();
+  const plain = await page.innerText('#suggest');
+  t.ok('ولا يوسّع حقلُ الموقع الصفحة', await page.evaluate(() => document.documentElement.scrollWidth <= 390),
+    await page.evaluate(() => document.documentElement.scrollWidth));
+  t.ok('بلا موقعٍ للزبون يُقترح الكباتن لا قائمةٌ فارغة', plain.includes('كابتن بلا موقع') && plain.includes('كابتن قريب') && !plain.includes('كم'), plain);
+  t.ok('ولا يُنسب انعدامُ الموقع إلى من يشاركه', !plain.includes('بلا موقعٍ حيّ'), plain);
+  await page.fill('#suggest .near__input', '29.3326, 48.0300');
+  await page.click('#suggest .near__save');
+  await page.waitForFunction(() => document.querySelector('#suggest .near__km'));
+  const first = await page.locator('#suggest .near__item').first().innerText();
+  t.ok('وبعد لصق موقعه يتقدّم الأقرب بمسافته', first.includes('كابتن قريب') && first.includes('كم'), first);
+  t.ok('ولا يُسأل عن موقعه ثانيةً', await page.locator('#suggest .near__input').count() === 0);
+  t.ok('ومن لا موقع له يبقى', await item('كابتن بلا موقع').count() === 1);
+  const fits = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth <= innerWidth,
+    tall: Math.min(...[...document.querySelectorAll('#suggest .near__go')].map((b) => b.offsetHeight)) }));
+  t.ok('ولا تمريرَ أفقيّ، والزرّ يُلمس', fits.wide && fits.tall >= 44, JSON.stringify(fits));
+
+  await item('كابتن قريب').locator('.near__go').click();
+  await page.waitForFunction(() => !document.getElementById('suggest') && document.getElementById('view').innerText.includes('إسناد لمندوب'));
+  const { order } = await office('GET', `/api/orders/${id}`);
+  t.ok('وضغطةٌ تُسنِد', order.agent_name === 'كابتن قريب' && order.status === 'assigned', `${order.agent_name} ${order.status}`);
+
+  /* ونافذة الإسناد (لإعادة التوزيع) تختار ولا تُسنِد */
+  await page.click('[data-open="assign"]');
+  const pick = page.locator('#nearBox .near__item', { hasText: 'كابتن بلا موقع' });
+  await pick.locator('.near__go').click();
+  const chosen = await page.evaluate(() => document.querySelector('#assignForm select').selectedOptions[0].textContent);
+  t.ok('«اختيار» يملأ القائمة', chosen.includes('كابتن بلا موقع') && await pick.evaluate((li) => li.classList.contains('is-picked')), chosen);
+  t.ok('ولا يُسنِد وحده', (await office('GET', `/api/orders/${id}`)).order.agent_name === 'كابتن قريب');
+});
+
 flow('office-alert', { panel: true, alone: true, w: 1280, h: 860, touch: false, setup: (p) => p.addInitScript(() => {
   /* يُعدّ ما يُطلق من نغمات: لا سمّاعة في الفحص */
   window.__tones = 0;
@@ -2063,7 +2124,8 @@ async function poison() {
   await as('', 'POST', `/api/link/${token}/location`, { lat: 29.33, lng: 48.03, accuracy: 20 });
   await as('', 'POST', `/api/link/${token}/voice`, Buffer.alloc(64, 1), { 'content-type': 'audio/webm' });
   await as('', 'POST', `/api/link/${token}/outcome`, { outcome: 'not_yet', note: EVIL });
-  return { order: made.id, token };
+  const loose = (await office('GET', '/api/orders?limit=100')).orders.find((o) => !o.agent_id && o.customer_name.includes('data-xss'))?.id;
+  return { order: made.id, token, loose };
 }
 
 /** تنتظر هدوء الشاشة ثم تعدّ ما زُرع */
@@ -2081,7 +2143,7 @@ async function inspect(t, label, seen) {
 }
 
 /** يزور كلّ شاشةٍ ونافذة يصل إليها هذا الحساب */
-async function tour(t, order, seen) {
+async function tour(t, order, seen, loose) {
   const { page } = t;
   const go = async (h) => { await page.evaluate((x) => { document.querySelector('#modal')?.close?.(); location.hash = x; }, h); await sleep(150); await inspect(t, h.slice(0, 40), seen); };
   const modals = async (label, selector) => {
@@ -2095,6 +2157,7 @@ async function tour(t, order, seen) {
   for (const h of ['#/', '#/orders', '#/transfers', '#/agents', '#/new', '#/location', '#/live', '#/settings', '#/faq',
     `#/orders?q=${encodeURIComponent(EVIL)}`, `#/orders/${encodeURIComponent(EVIL)}`]) await go(h);
   let opened = 0;
+  if (loose) { await go(`#/orders/${loose}`); await page.waitForSelector('#suggest :is(.near__list, .near__pin)').catch(() => {}); await inspect(t, 'suggest', seen); }
   await go(`#/orders/${order}`);
   for (const k of ['transfer', 'assign', 'pricing', 'link']) opened += await modals(k, `[data-open="${k}"]`);
   opened += await modals('status', '#view [data-status]');
@@ -2119,11 +2182,11 @@ async function tour(t, order, seen) {
 }
 
 flow('panel-xss', { panel: true, alone: true, bypassCSP: true, w: 1280, h: 900, touch: false }, async (t) => {
-  const { order, token } = await poison();
+  const { order, token, loose } = await poison();
   const seen = new Set();
   await enter(t.page, ADMIN.username);
-  const opened = await tour(t, order, seen);
-  t.ok('النصّ وصل الشاشات فعلًا', seen.size >= 8 && opened >= 6, `${seen.size} شاشة، ${opened} نافذة: ${[...seen].join(' · ')}`);
+  const opened = await tour(t, order, seen, loose);
+  t.ok('النصّ وصل الشاشات فعلًا', seen.size >= 8 && opened >= 6 && seen.has('suggest'), `${seen.size} شاشة، ${opened} نافذة: ${[...seen].join(' · ')}`);
 
   await t.page.click('#logoutBtn'); await enter(t.page, 'flows-xss');
   const mine = new Set();
@@ -2141,6 +2204,7 @@ flow('panel-xss', { panel: true, alone: true, bypassCSP: true, w: 1280, h: 900, 
 flow('panel-xss-tampered', { panel: true, alone: true, bypassCSP: true, w: 1280, h: 900, touch: false }, async (t) => {
   const { orders } = await office('GET', '/api/orders?limit=100');
   const order = orders.find((o) => o.agent_name?.includes('data-xss'))?.id || orders[0].id;
+  const loose = orders.find((o) => !o.agent_id)?.id;
   const KEEP = /^(role|type_key|perms|permissions)$|_at$/;
   await enter(t.page, ADMIN.username);
   await t.page.route('**/api/**', async (r) => {
@@ -2150,8 +2214,8 @@ flow('panel-xss-tampered', { panel: true, alone: true, bypassCSP: true, w: 1280,
   });
   await t.page.reload(); await t.page.waitForSelector('#logoutBtn:visible');
   const seen = new Set();
-  const opened = await tour(t, order, seen);
-  t.ok('الردود المعبوثة رُسمت', seen.size >= 10 && opened >= 6, `${seen.size} / ${opened}`);
+  const opened = await tour(t, order, seen, loose);
+  t.ok('الردود المعبوثة رُسمت', seen.size >= 10 && opened >= 6 && seen.has('suggest'), `${seen.size} / ${opened}`);
 });
 
 /* وصفحة الزبون: ما يكتبه، وكلّ نصٍّ تعيده اللوحة — طلبٌ كاملٌ إلى الإيصال.

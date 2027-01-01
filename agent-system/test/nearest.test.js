@@ -170,15 +170,42 @@ test('كل كابتن يظهر في النتيجة يُسجَّل الاطّلا
   assert.equal(views, 1, 'الاقتراح اطّلاعٌ على الموقع، فيُسجَّل كما تُسجَّل اللوحة المباشرة');
 });
 
-test('طلب بلا دبّوس يردّ سببًا مفهومًا لا قائمة فارغة', async () => {
+test('طلب بلا دبّوس يقترح من يصلح بمحافظته، بلا موضعٍ ولا اطّلاع', async () => {
   const mk = await call('admin', 'POST', '/api/orders', {
     customer_name: 'بدر', customer_phone: '+96599000111',
     pickup_address: 'الفروانية قطعة ١', dropoff_address: 'الجهراء شارع ٥',
     governorate: 'الفروانية', delivery_fee: 2,
   });
+  db.exec('DELETE FROM location_views');
+  db.prepare("UPDATE agents SET governorate='الفروانية' WHERE username='quiet'").run();
   const res = await call('admin', 'GET', `/api/orders/${mk.data.order.id}/nearest`);
-  assert.equal(res.status, 400);
-  assert.match(res.data.error, /بلا موقع للزبون/);
+  assert.equal(res.status, 200);
+  assert.equal(res.data.pickup, null);
+  assert.deepEqual(res.data.candidates, []);
+  const names = res.data.others.map((c) => c.agent_name);
+  assert.equal(names[0], 'كتوم', 'أهلُ محافظة الاستلام أوّلًا');
+  assert.deepEqual([...names].sort(), ['بعيد', 'قريب', 'كتوم'].sort(), 'المحظور والشاحنة لا يُقترحان');
+  assert.ok(res.data.others.every((c) => !('lat' in c) && !('lng' in c) && !('straight_km' in c)));
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM location_views').get().n, 0);
+
+  /* من خرج من اللوحة يبقى آخرًا بحالته ولو كان من أهل المحافظة */
+  db.prepare("UPDATE agents SET availability='offline' WHERE username='quiet'").run();
+  const later = (await call('admin', 'GET', `/api/orders/${mk.data.order.id}/nearest`)).data.others;
+  assert.deepEqual([later.at(-1).agent_name, later.at(-1).availability], ['كتوم', 'offline']);
+  db.prepare("UPDATE agents SET governorate='حولي', availability='available' WHERE username='quiet'").run();
+});
+
+test('من لا يُعرف موقعه الآن يبقى مقترحًا بلا مسافة', async () => {
+  const oid = db.prepare('SELECT id FROM orders WHERE pickup_lat IS NOT NULL ORDER BY id LIMIT 1').get().id;
+  db.prepare('DELETE FROM locations WHERE agent_id=?').run(agentId('near'));
+  place('near', HAWALLI, 45);
+  const res = await call('admin', 'GET', `/api/orders/${oid}/nearest`);
+  const rest = res.data.others.map((c) => c.agent_name);
+  assert.ok(rest.includes('قريب') && rest.includes('كتوم'), rest.join('، '));
+  assert.ok(!res.data.candidates.some((c) => c.agent_name === 'قريب'));
+  assert.ok(res.data.others.every((c) => !('lat' in c)), 'نقطةٌ قديمة لا تُعرض');
+  db.prepare('DELETE FROM locations WHERE agent_id=?').run(agentId('near'));
+  place('near', HAWALLI);
 });
 
 test('الدبّوس يُضاف على طلب قائم — يصل غالبًا بعد إنشائه', async () => {

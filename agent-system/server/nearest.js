@@ -21,6 +21,13 @@
  * موقع، وكل كابتن يُقرأ موقعه هنا **يُسجَّل الاطّلاع عليه** ويظهر له في سجلّه
  * كما لو فتح المدير لوحته المباشرة. الأتمتة لا تشتري تخفيفًا في الخصوصية.
  *
+ * ── بلا موقعٍ حيّ ───────────────────────────────────────────────────
+ * الموقعان لا يحضران دائمًا: الزبون لم يرسل موقعه، أو الكابتن أغلق اللوحة.
+ * وقائمةٌ فارغة لا تعين أحدًا. فمن يصلح للطلب ولا مسافةَ له يعود في `others`
+ * بلا أيّ إحداثية: المتاحون أوّلًا، ثمّ أهلُ محافظة الاستلام، ثمّ الأخفّ حِملًا.
+ * ومن ليس متاحًا (مشغول أو خرج من اللوحة) يأتي آخرًا بحالته: للمكتب أن يتّصل
+ * به. والمحافظةُ المسجّلة في حسابه لا موضعُه، فلا اطّلاعَ يُسجَّل.
+ *
  * ── الأهلية ─────────────────────────────────────────────────────────
  * شرط قبول الطلب يُستفتى من `assertCanReceiveOrders` نفسها لا من نسخة منها،
  * فلا تفترق قواعد الاقتراح عن قواعد الإسناد لو تغيّرت إحداهما. الكابتن الذي
@@ -135,13 +142,10 @@ const REASONS = {
  */
 function rankForOrder(viewer, order, options = {}) {
   P.require(viewer, 'orders.assign', 'اقتراح أقرب كابتن');
-  if (order.pickup_lat == null || order.pickup_lng == null) {
-    throw badRequest('الطلب بلا موقع للزبون — أضف دبّوس الاستلام أولًا');
-  }
-
   const limit = Math.min(Math.max(Number(options.limit) || 5, 1), 25);
   const includeUnavailable = !!options.includeUnavailable;
-  const target = { lat: order.pickup_lat, lng: order.pickup_lng };
+  const target = order.pickup_lat == null || order.pickup_lng == null
+    ? null : { lat: order.pickup_lat, lng: order.pickup_lng };
 
   L.purgeExpired();
 
@@ -150,6 +154,7 @@ function rankForOrder(viewer, order, options = {}) {
   ).all();
 
   const ranked = [];
+  const others = [];
   const skipped = [];
 
   for (const a of agents) {
@@ -178,14 +183,18 @@ function rankForOrder(viewer, order, options = {}) {
     /* الجيبُ يحمل طلبَ الصالون ولا ينعكس */
     const fits = a.vehicle === order.vehicle || (order.vehicle === 'sedan' && a.vehicle === 'suv');
     if (!fits) { skip('vehicle'); continue; }
-    if (a.availability !== 'available' && !includeUnavailable) { skip('unavailable'); continue; }
+    /* يصلح للطلب: إن لم تُعرف مسافتُه بقي في القائمة بمحافظته لا بموضعه */
+    const aside = () => others.push({
+      ...base,
+      same_governorate: !!a.governorate && a.governorate === order.governorate,
+    });
+    if (a.availability !== 'available' && !includeUnavailable) { skip('unavailable'); aside(); continue; }
+    if (!target) { aside(); continue; }
 
-    if (!a.location_consent) { skip('no_consent'); continue; }
-    if (!a.location_sharing) { skip('sharing_off'); continue; }
-
-    const point = L.latestFor(a.id);
-    if (!point) { skip('no_data'); continue; }
-    if (point.stale) { skip('stale'); continue; }
+    const point = a.location_consent && a.location_sharing ? L.latestFor(a.id) : null;
+    const why = !a.location_consent ? 'no_consent' : !a.location_sharing ? 'sharing_off'
+      : !point ? 'no_data' : point.stale ? 'stale' : '';
+    if (why) { skip(why); aside(); continue; }
 
     // قراءة الموقع اطّلاعٌ عليه — يُسجَّل ويظهر للكابتن
     L.logView(viewer.id, a.id);
@@ -204,9 +213,16 @@ function rankForOrder(viewer, order, options = {}) {
     x.straight_km - y.straight_km || x.active_orders - y.active_orders || x.agent_id - y.agent_id
   );
 
+  const free = (c) => Number(c.availability === 'available');
+  others.sort((x, y) =>
+    free(y) - free(x) || y.same_governorate - x.same_governorate
+    || x.active_orders - y.active_orders || x.agent_id - y.agent_id
+  );
+
   return {
     pickup: target,
     candidates: ranked.slice(0, limit),
+    others: others.slice(0, limit),
     considered: agents.length,
     skipped,
     note: 'المسافة مستقيمة لا مسافة سياقة',
