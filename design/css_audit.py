@@ -44,6 +44,15 @@ FILING = """const f = document.getElementById('xbrl-form'), put = (n, v) => { f.
   document.getElementById('xbrl-validate').click(); document.getElementById('xbrl-preview').click(); """ + OPEN
 service = lambda name: quote(name) + "/"
 
+# a list past its first five or six records, a Latin courier name, and positive figures
+MANY = """(() => { const put = (k, v) => localStorage.setItem('nokhatha-' + k + '-v1', JSON.stringify(v));
+  put('safi', [['NBK', 'بنك الكويت الوطني', 1200, 950, 1020], ['ZAIN', 'زين', 3000, 520, 480], ['KFH', 'بيت التمويل', 900, 740, 740], ['AGLTY', 'أجيليتي', 500, 300, 410], ['BURG', 'بورجان', 700, 600, 650], ['MABANEE', 'المباني', 400, 350, 380], ['NBKK', 'بنك', 250, 240, 260]].map(a => ({ticker: a[0], name: a[1], qty: a[2], cost: a[3], price: a[4]})));
+  put('delivery-couriers', [{name: 'Salem', phone: '99990000'}, {name: 'سالم', phone: '99990001'}]);
+  put('delivery-orders', [0, 2, 3, 4, 1, 0, 2, 3].map((status, i) => ({id: 'N-20' + i, customer: 'عميل ' + i, phone: '9999000' + i, items: 'طلب', address: 'السالمية', amount: 4.5 + i, status, courier: i % 2 ? 'Salem' : '', createdAt: '2026-12-20T09:00:00Z'})));
+  put('xbrl-reports', [{entity: 'شركة', crn: '123456', period: 'FY', periodEnd: '2026-12-31', assets: 1000, equity: 500, revenue: 300, netIncome: 20, totalAssets: 1000}]); })()"""
+# the admin console's own log, as it is written by its actions
+AUDIT = "localStorage.setItem('almuhallab-admin-audit-v1', JSON.stringify([{ts: '2026-12-20T09:00:00Z', action: 'تحديث', detail: 'a@example.com'}, {ts: '2026-12-21T09:00:00Z', action: 'حذف', detail: 'b@example.com'}]));"
+
 # page: its states, each an address, what is in storage, and what is done once it has loaded
 STATES = {
     "index": [("index.html", "", ""), ("index.html", "", OPEN),
@@ -54,10 +63,17 @@ STATES = {
     "nokhatha": [("nokhatha.html", "", "document.getElementById('install').hidden = false;"), ("nokhatha.html#/register", "", "document.getElementById('form-register').requestSubmit();"),
                  ("nokhatha.html#/login", "", ""), ("nokhatha.html#/pricing", "", OPEN), ("nokhatha.html#/dashboard", RECORDS + ";" + SIGNED, "")],
     "nizam": [(f"nizam.html#/{t}", "", "") for t in ("position", "safi", "delivery")]
+             + [("nizam.html#/safi", MANY, ""), ("nizam.html#/position", MANY, OPEN), ("nizam.html#/delivery", MANY, OPEN),
+                ("nizam.html#/safi", RECORDS, "document.getElementById('safi-form').requestSubmit();"),
+                ("nizam.html#/xbrl", RECORDS, "document.getElementById('xbrl-validate').click();"),
+                ("nizam.html#/xbrl", RECORDS, "document.getElementById('xbrl-form').requestSubmit();" + OPEN)]
              + [(f"nizam.html#/{t}", RECORDS, OPEN) for t in ("position", "safi", "delivery", "xbrl", "social")]
              + [("nizam.html#/safi", RECORDS, "document.getElementById('safi-form').requestSubmit(); const t = document.getElementById('toast'); t.innerHTML = 'تم <button>تراجع</button>'; t.classList.add('on', 'act');"),
                 ("nizam.html#/position", RECORDS, "document.getElementById('plus').open = true;"), ("nizam.html#/xbrl", RECORDS, FILING)],
-    "admin": [("admin.html", "", "")] + [("admin.html", RECORDS, GATE + f"document.querySelectorAll('#tabs button')[{i}].click();") for i in range(5)],
+    "admin": [("admin.html", "", "")] + [("admin.html", RECORDS, GATE + f"document.querySelectorAll('#tabs button')[{i}].click();") for i in range(5)]
+             + [("admin.html", "", GATE), ("admin.html", RECORDS + ";" + AUDIT, GATE),
+                ("admin.html", RECORDS, GATE + "document.querySelector('th[data-sort=name] button').click();"),
+                ("admin.html", RECORDS, GATE + "document.querySelector('[data-tip]').dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: 200, clientY: 200}));")],
     "coming-soon": [("coming-soon.html", "", "")],
 }
 
