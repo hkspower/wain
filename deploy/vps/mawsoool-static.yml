@@ -10,7 +10,7 @@ services:
     image: alpine:3.20
     restart: "no"
     environment:
-      SITE_REF: f5c243990e74db897e2e7d74276881a211ae6d0c
+      SITE_REF: f627a66c3696b97b00d5b96320c8dd1ccb6e0061
     command:
       - sh
       - -c
