@@ -7019,15 +7019,16 @@ Asked as «fix map». The still maps (place pages, the list, سالم's chat, th
 - **The still maps are street pictures now** (`StillMap.tsx`, `still-tiles.ts`): the page asks for the tiles itself with `crossorigin="anonymous"` (no cookie) and this site as referrer, lays them by the pins' own projection, and draws «© OpenStreetMap» on them (a place page keeps the card's). `frame-src` is `'none'`; the live Traefik policy already allows the tile host in `img-src`.
 - **Tests:** `map-pin` reads each picture's address to say where every place on it must be (red against the old build); `map-frame.test` holds the tile arithmetic; `live-map`, `salem` and `app-shell` look for pictures instead of a frame.
 
-## www shows the old staging copy since about 30 December — found 1 January (nothing changed on the server)
+## www showed the old staging copy, about 30 December to 1 January — the route is fixed
 
-«fix map», a second time. Read-only, measured:
+Found while answering «fix map» a second time; the owner said yes to the change.
 
-- `www.wainkw.com` serves a late-September build: its CSP is exactly `8912c4ce`'s `.htaccess`, there is no `/map/`, `/api/wain.php` is 404, and agent calls are on (widget from unpkg). Its still maps are the sandboxed embed with `no-referrer`.
-- It is the `wain-web` (staging) container: a uniquely named request to `www` landed in that container's log.
-- **Why:** the `wain-golive` router asks for `wain-security@docker`, and the `apache` project (recreated on the evening of 30 December) defines `wsec` instead. Traefik drops the go-live router, and `wain-live` (priority 2000, project `wain-web`) catches `www`.
-- So **an upload to the deployer's inbox changes nothing visible** until the route is fixed: the deployer rebuilds `wain` only.
-- Proposed, waiting for the owner's yes: set that one label in project `wain-golive` to `wsec@docker` (only its dummy container is recreated). `www` then shows what `wain` holds (the 9 December build when read on 30 December), whose maps are the old frame too. The build of `134662bf` (digest `fab6e4aef1836163`, checked under the `wsec` headers: tiles drawn, no CSP violation) fixes them and brings the 23 December design.
+- **What visitors got:** the `wain-web` (staging) container, a late-September build: no `/map/`, no `/build.json`, `/api/wain.php` 404, agent calls on. Proved by a uniquely named request to `www` landing in that container's log.
+- **Why:** the `wain-golive` router asked for `wain-security@docker`, and the `apache` project (recreated on the evening of 30 December) defines `wsec` instead. Traefik drops a router whose middleware does not exist, and `wain-live` (priority 2000, project `wain-web`) catches `www`.
+- **Fixed 1 January, 08:58 UTC:** that one label is `wsec@docker`, sent with `vps_docker_create` and the project's own compose. Only `wain-golive`'s dummy container was recreated. To undo it, send the same compose with `wain-security@docker`.
+- **Read afterwards through the edge:** `/build.json` is `f493bb2d` (9 December, a free build), the API ping answers, `/shoug/` goes to `/find/`, and five pages open in a browser with no error and no CSP violation. `/map/` stays 404 until a newer build is uploaded.
+- **It can come back.** `wain-live` is still there, so a renamed middleware sends `www` to the old copy again. **`/build.json` answering 404 is the sign.** Taking the `wain-live` labels off `wain-web` ends it, and needs the owner's yes.
+- **Waiting for the owner's upload:** `wain.zip` of `9b48f9a4` (digest `4dc2ac35b1dec461`), served here with `www`'s own headers: 11 pages, no CSP violation, map tiles drawn.
 
 ## The place cards — 1 January (in the repository; not deployed)
 
