@@ -1255,6 +1255,68 @@ flow('panel-slow-screen', { panel: true }, async (t) => {
   t.ok('تصفية المندوبين تعمل', await shown() === 'المندوبون', await shown());
 });
 
+/* ---- اسمُ المنطقة يُكمَّل وهو يُكتب ---- */
+
+const pills = (t) => t.page.$$eval('#voSuggest:not([hidden]) button', (a) => a.map((b) => b.textContent));
+const typed = (t) => t.page.inputValue('#voInput');
+
+for (const w of [320, 390, 1280]) {
+  flow(`area-suggest-${w}`, { w, ...(w === 1280 ? { h: 800, touch: false } : {}) }, async (t) => {
+    const { page } = t;
+    const fill = async (x) => { await page.fill('#voInput', x); return pills(t); };
+    const top = () => page.$eval('#voInput', (e) => Math.round(e.getBoundingClientRect().top));
+    await page.waitForResponse('**/areas').catch(() => {});
+    await page.click('#voInput');
+    let list = await fill('من السا');
+    t.ok('«من السا» تعرض السالمية', list[0] === 'السالمية' && !list.includes('المنقف'), list);
+    /* النصُّ نفسه بالأزرار ودونها: نموُّ المساحة شأنٌ غيرُ شأنها */
+    const shown = await top(); await page.keyboard.press('Escape');
+    t.ok('ولا يتحرّك الحقل', await top() === shown && !(await pills(t)).length, `${shown} → ${await top()}`);
+    await fill('من السا');
+    const fits = await page.evaluate(() => {
+      const bar = document.getElementById('voSuggest').getBoundingClientRect();
+      const a = document.querySelector('#voSuggest button').getBoundingClientRect();
+      return { in: bar.left >= 0 && bar.right <= innerWidth && bar.top >= 0, first: a.left >= bar.left && a.right <= bar.right,
+        over: bar.bottom <= document.getElementById('voInput').getBoundingClientRect().top };
+    });
+    t.ok('والشريط داخل الشاشة وفوق المساحة', fits.in && fits.first && fits.over, JSON.stringify(fits));
+    t.ok('ولا يعرض ما ليس أوّلَه', !list.includes('صباح السالم'), list);
+    await page.click('#voSuggest button:has-text("السالمية")');
+    t.ok('والضغطة تكمل الكلمة', await typed(t) === 'من السالمية ' && !(await pills(t)).length, await typed(t));
+    t.ok('ويبقى التركيز في المساحة', await page.evaluate(() => document.activeElement.id === 'voInput'));
+    t.ok('«من» و«في» وحدهما لا تقترحان', !(await fill('من')).length && !(await fill('أنا في')).length);
+    await fill('من السا'); await page.click('#voSuggest button:text-is("السالمي")');
+    t.ok('والملتبسُ يُكتب بمحافظته', await typed(t) === 'من السالمي الجهراء ', await typed(t));
+    await fill('أبي توصيل للسا'); await page.click('#voSuggest button >> nth=0');
+    t.ok('واللام تلتصق', await typed(t) === 'أبي توصيل للسالمية ', await typed(t));
+    await fill('من بالسا'); await page.click('#voSuggest button >> nth=0');
+    t.ok('والباء كذلك', await typed(t) === 'من بالسالمية ', await typed(t));
+    list = await fill('من صباح ');
+    t.ok('والاسمُ من كلمتين', list.includes('صباح السالم') && list.includes('صباح الأحمد'), list);
+    t.ok('وسطرٌ واحد', new Set(await page.$$eval('#voSuggest button', (a) => a.map((b) => b.offsetTop))).size === 1);
+    t.ok('وما في كلمةٍ منه حين لا أوّل', (await fill('من البحر')).includes('الشعب البحري'), await pills(t));
+    await fill('من صباح ');
+    await page.click('#voSuggest button:text-is("صباح السالم")');
+    t.ok('يحلّ محلّ ما كُتب منه', await typed(t) === 'من صباح السالم ', await typed(t));
+    t.ok('ومن أتمّ الاسم لا يُعرض عليه غيره', !(await fill('من حولي')).length, await pills(t));
+    t.ok('واسمُ الشارع لا يُكمَّل', !(await fill('شارع سالم')).length, await pills(t));
+    await fill('من الس الى حولي');
+    await page.$eval('#voInput', (e) => e.setSelectionRange(6, 6)); await page.keyboard.type('ا');
+    await page.click('#voSuggest button >> nth=0');
+    t.ok('وفي وسط الجملة بلا مسافتين', await typed(t) === 'من السالمية الى حولي', await typed(t));
+    await fill('من السا'); await page.keyboard.press('Escape');
+    t.ok('و«Esc» يخفيه', !(await pills(t)).length);
+    await fill('من السا'); await page.press('#voInput', 'Enter');
+    t.ok('والإرسال يخفيه', !(await pills(t)).length && await typed(t) === '');
+    /* وسؤالُ المكان المعلَّق: قائمتُه في الحديث تكفي ولا تُكرَّر */
+    await page.reload(); await page.waitForSelector('.vo-msg--ask .vo-choice');
+    await page.locator('.vo-msg--ask .vo-choice').first().click(); await t.asks('من أين');
+    await page.waitForSelector('.vo-msg--ask .vo-choice >> text=حولي');
+    t.ok('مع سؤال المكان لا يتكرّر', !(await fill('السا')).length && await count(t, '.vo-msg--ask .vo-choice >> text=السالمية') === 1, await pills(t));
+    t.ok('وفي جملةٍ معه يُقترح', (await fill('أنا ساكن بالسا'))[0] === 'السالمية', await pills(t));
+  });
+}
+
 /* ---- شبكةٌ تنقطع أو تَعلق: صفحةُ الكابتن واللوحة ---- */
 
 /* كان خطأ المتصفّح بالإنجليزيّة يُعرض («Failed to fetch»)، والمعلَّق لا ينتهي */

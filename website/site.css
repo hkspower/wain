@@ -924,6 +924,7 @@ a.vo-choice { text-decoration: none; }
      افتراضًا، و`<textarea>` بلا `cols` عرضه الأصيل عشرون محرفًا — فدفع
      الشريطَ إلى ٣٦٩px في شاشة ٣٢٠ وأخرج الصفحة عن حدّها. */
   flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: .5rem;
+  position: relative;                 /* موضعُ `.vo-suggest` فوقه */
   background: var(--surf-1); border: 1px solid var(--line-ctl);
   border-radius: var(--radius-lg); padding-inline-start: 1.1rem;
   box-shadow: var(--shadow-sm);
@@ -994,6 +995,24 @@ a.vo-choice { text-decoration: none; }
 
 /* **زرُّ الإدخال للوحة الأرقام**: عند سؤال الرقم وحده وعلى اللمس وحده. ومن له
    لوحةُ مفاتيح فله زرُّها. ويهدأ ما دام الحقل فارغًا كزرّ الورقة. */
+/* اقتراحُ المنطقة **شريطٌ واحد يطفو فوق المساحة ولا يزيحها**: ما يظهر ويختفي
+   مع كلّ حرفٍ لا يحرّك الحقلَ تحت الإصبع. ومصمتٌ في سطرٍ واحد: حبّاتٌ
+   متفرّقة كانت تُقرأ من أزرار الحديث التي تحتها. وما زاد يُسحب. */
+.vo-suggest {
+  position: absolute; inset-inline: 0; bottom: calc(100% + .45rem); z-index: 2;
+  display: flex; gap: .4rem; overflow-x: auto; padding: .35rem;
+  background: var(--surf-1); border: 1px solid var(--line-ctl); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow); scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.vo-suggest button {
+  flex: none; min-height: 44px; padding: .3rem 1rem; white-space: nowrap;
+  font-family: var(--font); font-size: var(--fs-md); font-weight: 600; line-height: var(--lh-tight);
+  color: var(--ink); background: var(--surf-2); border: 0; border-radius: var(--radius-pill);
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) { .vo-suggest button:hover { background: var(--line); } }
+.vo-suggest button:active { background: var(--line); }
+
 .vo-composer__go { display: none; }
 @media (pointer: coarse) {
   .vo-composer:has(#voTel:not([hidden])) .vo-composer__go {

@@ -43,6 +43,7 @@
   const wide = matchMedia('(min-width: 1020px)');   // البطاقة فيها عمودٌ جانبيّ
   const done = $('voDone'), composer = $('voComposer');
   const mic = $('voMic'), form = $('voForm'), input = $('voInput'), hint = $('voHint');
+  const pills = $('voSuggest');
   const sendLabel = submitBtn.querySelector('span');
   const SEND = sendLabel.textContent;      // يعود إليه الزرّ مع الطلب التالي
 
@@ -301,6 +302,7 @@
     /* التركيز ينتقل قبل الإخفاء، وإلّا انطوت لوحة المفاتيح */
     if (document.activeElement === from) to.focus({ preventScroll: true });
     from.hidden = true;
+    unsuggest();
     publishHeight();          // زرُّ «إرسال» يظهر مع حقل الرقم فيطول الملتقط
   }
   function expect(field, focus = false) {
@@ -811,6 +813,72 @@
     } else if (open.found) {
       if (open.gov) paintAreas(open.gov); else paintGovs();
     }
+  }
+
+  /* **اسمُ المنطقة يُكمَّل وهو يُكتب**، في أيّ موضعٍ من الجملة وقبل أيّ سؤال:
+     «من السا» ← «السالمية». و`narrow` لا تعمل إلّا وسؤالُ المكان معلَّق وما في
+     المساحة اسمٌ وحده، فإذا عرضت قائمتها سكت هذا كي لا يتكرّر. ولا يُكتب شيءٌ
+     من نفسه: الضغطةُ وحدها تكتب. */
+  /* ما يلتصق بأوّل الاسم. مع أداة التعريف يكفي حرفان بعدها، ودونها ثلاثة:
+     بحرفين تصير «من» المنقف. */
+  const STUCK = ['', 'و', 'ل', 'ب', 'ع', 'ال', 'وال', 'لل', 'ولل', 'بال', 'عال'];
+  /* وما بعد هذه اسمُ شارعٍ أو شخصٍ لا منطقة */
+  const NOT_AREA = /(^|\s)(ش|شارع|طريق|جاده|اسمي)\s+$/;
+  const stick = (p, name) => (p.replace(/لل$/, 'ل').replace(/ال$/, '') + name).replace(/^(و?)لال/, '$1لل');
+  function completions(head) {
+    const words = [...head.matchAll(/[^\s،,.؟?!:()]+/g)];
+    const areas = GOVS.flatMap((g) => g.areas);
+    /* الأطول أوّلًا: «صباح السا» اسمٌ من كلمتين لا «السا» وحدها */
+    for (let k = Math.min(3, words.length); k > 0; k--) {
+      const from = words[words.length - k].index;
+      if (NOT_AREA.test(plain(head.slice(0, from)) + ' ')) continue;
+      const spaced = /\s$/.test(head);
+      const typed = plain(head.slice(from)).replace(/\s+/g, ' ') + (spaced ? ' ' : '');
+      const starts = new Map(), inside = new Map();
+      let whole = false;
+      for (const p of STUCK) {
+        if (!typed.startsWith(p)) continue;
+        const stem = typed.slice(p.length), article = /ال|لل/.test(p);
+        if (stem.trim().length < (article ? 2 : 3)) continue;
+        for (const name of areas) {
+          const full = plain(name), core = full.replace(/^ال/, '');
+          /* والملتبسُ يُكتب كما يُرسل من زرّه («السالمي الجهراء») */
+          const hit = { name, text: stick(p, SAY[name] || name) };
+          if (core === stem || (!article && full === stem)) whole = true;
+          else if (core.startsWith(stem) || (!article && full.startsWith(stem))) starts.set(name, hit);
+          else if (!spaced && full.split(' ').slice(1).some((w) => w.replace(/^ال/, '').startsWith(stem))) inside.set(name, hit);
+        }
+      }
+      /* ما يبدأ بما كُتب. فإن لم يبدأ به اسمٌ فما في كلمةٍ منه («البحر»)، ومن
+         أتمّ اسمًا لا يُعرض عليه ما يحويه («حولي» ← «ميدان حولي») */
+      const list = [...(starts.size || whole ? starts : inside).values()].slice(0, 4);
+      if (whole || list.length) return { from, list };
+    }
+    return { from: 0, list: [] };
+  }
+  function unsuggest() { pills.hidden = true; }
+  function suggest() {
+    unsuggest();
+    const to = input.selectionStart;
+    /* في منتصف كلمةٍ لا يُكمَّل */
+    if (!GOVS || input.hidden || /^\S/.test(input.value.slice(to))
+      || (open && open.kind === 'place' && open.found)) return;
+    const { from, list } = completions(input.value.slice(0, to));
+    if (!list.length) return;
+    pills.replaceChildren(...list.map(({ name, text }) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = name;
+      b.addEventListener('click', () => {
+        input.setRangeText(text + (/^\s/.test(input.value.slice(to)) ? '' : ' '), from, to, 'end');
+        unsuggest();
+        input.focus({ preventScroll: true });
+        grow();
+        narrow();
+      });
+      return b;
+    }));
+    pills.hidden = false;
   }
 
   /* -------------------------------- الوقت -------------------------------- */
@@ -1620,9 +1688,11 @@
   if ('ResizeObserver' in window) new ResizeObserver(publishHeight).observe(composer);
   /* العودة إلى ثلاثة أسطر — وتُقرأ حالة الزرّ معها، فالمساحة تُفرَّغ هنا
      بعد الإرسال ولولا ذلك لبقي الزرّ مستويًا وما عاد فيه ما يُرسل. */
-  const baseH = () => { input.style.height = ''; publishHeight(); markReady(); };
+  const baseH = () => { input.style.height = ''; unsuggest(); publishHeight(); markReady(); };
 
-  input.addEventListener('input', () => { grow(); narrow(); });
+  input.addEventListener('input', () => { grow(); narrow(); suggest(); });
+  /* الاقتراحُ يزول مع تركِ المساحة، وضغطتُه لا تأخذ التركيز فلا تنطوي اللوحة */
+  form.addEventListener('focusout', (e) => { if (!form.contains(e.relatedTarget)) unsuggest(); });
   /* من لمس المساحة يكتب: تأخذ السطر كلّه على الهاتف القصير (site.css). ولا يُعاد
      عند خروج التركيز، وإلّا تحرّكت الأزرار تحت الإصبع. */
   input.addEventListener('focus', () => composer.classList.add('was-focused'));
@@ -1630,13 +1700,14 @@
   for (const b of Object.values(OWN)) b.addEventListener('input', markReady);
   /* **زرّ الإرسال لا يأخذ التركيز.** كان يأخذه فتنطوي لوحة المفاتيح بعد كلّ
      جواب، ويضغط الزبون المساحة من جديد ليكتب التالي. */
-  for (const b of [sendBtn, $('voGo')]) b.addEventListener('mousedown', (e) => e.preventDefault());
+  for (const b of [sendBtn, $('voGo'), pills]) b.addEventListener('mousedown', (e) => e.preventDefault());
 
   /* **المساحة لا تُرسل بـEnter من نفسها**، بخلاف حقل السطر الواحد. فلو
      تُرك الأمر لها لكتب الزبون طلبه وضغط Enter فنزل سطرٌ ولم يُرسل شيء،
      ولا شيء يقول له لماذا. فـEnter يُرسل، وShift+Enter ينزل سطرًا لمن
      أراد أن يفصل جملتين. */
   input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') unsuggest();
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
     e.preventDefault();
     form.requestSubmit();
