@@ -8,6 +8,8 @@
 - Mawsoool (موصول) is a delivery ordering service serving Kuwait, run through one page: https://www.mawsoool.com/
 - You place an order by speaking or typing one sentence. Everything you say goes with the order exactly as written — the time, the house number, and any note — and the office reads it before calling you to confirm.
 - Mawsoool connects the customer with a certified captain (driver) with a modern car: نربط الزبون بكابتن معتمد بسيارة حديثة.
+- The customer chooses a saloon car (صالون) or an SUV (جيب), and pays in cash (كاش) or by a KNET link (رابط كي نت) that the office sends.
+- The customer can share their location with the order, call the office, or cancel the order from the page.
 - Service: توصيل الطلبات بالسيارات في الكويت — delivery of orders by car across Kuwait.
 - Languages: Arabic and English.
 
