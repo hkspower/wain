@@ -216,9 +216,9 @@
     <form class="vo-typebar" id="voForm">
       <label class="sr-only" for="voInput">اكتب طلبك</label>
       <textarea id="voInput" name="text" rows="3" autocomplete="off"
-                enterkeyhint="send"></textarea>
+                enterkeyhint="send" aria-controls="voSuggest"></textarea>
       <!-- أسماءُ المناطق تُكمَّل وهي تُكتب (`suggest` في order.js) -->
-      <div class="vo-suggest" id="voSuggest" role="group" aria-label="مناطق مقترحة" hidden></div>
+      <div class="vo-suggest" id="voSuggest" role="listbox" aria-label="مناطق مقترحة" hidden></div>
       <!-- كلٌّ منهما يحلّ محلّ المساحة عند سؤاله وحده (`keyboard` في order.js) -->
       <input id="voName" name="name" type="text" autocomplete="name" enterkeyhint="send"
              autocapitalize="words" autocorrect="off" spellcheck="false" dir="auto" aria-label="اسمك" hidden>

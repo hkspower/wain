@@ -1317,6 +1317,119 @@ for (const w of [320, 390, 1280]) {
   });
 }
 
+/* ---- لوحة المفاتيح ---- */
+
+/* يُقرأ التركيز **في الضغطة نفسها**: ما بعدها لا يفتح لوحةَ آيفون */
+const tapNow = (t, label) => t.page.evaluate((x) => {
+  [...document.querySelectorAll('.vo-msg--ask .vo-choice')].find((b) => b.textContent === x).click();
+  return document.activeElement.id;
+}, label);
+const focused = (t) => t.page.evaluate(() => document.activeElement.id);
+
+flow('keys-open-by-itself', async (t) => {
+  await t.ask.waitFor();
+  t.ok('لا تُفتح لسؤالٍ جوابُه أزرار', await tapNow(t, 'توصيل') === '', await focused(t));
+  await t.asks('من أين'); await t.say('من السالمية'); await t.asks('إلى أين'); await t.say('الجابرية'); await t.asks('متى');
+  await t.page.evaluate(() => document.activeElement.blur());
+  t.ok('ولا لزرٍّ تتلوه ساعات', await tapNow(t, 'غدًا') === '', await focused(t));
+  await t.page.waitForSelector('.vo-hours');
+  t.ok('وتُفتح في ضغطة الوقت', await tapNow(t, 'أيّ وقت') === 'voInput', await focused(t));
+  await t.asks('اسمك');
+  t.ok('وتنتقل إلى حقل الاسم', await focused(t) === 'voName', await focused(t));
+});
+
+/* والاسمُ قد يأتي بعد ردّ الخادم: منطقةٌ أخيرةٌ تُختار بعد أن قيل الوقت */
+flow('keys-open-after-server', async (t) => {
+  await t.ask.waitFor(); await t.pick('توصيل'); await t.asks('من أين');
+  await t.say('من السالمية الساعة ٥ العصر'); await t.asks('إلى أين');
+  await t.page.evaluate(() => document.activeElement.blur());
+  await t.pick('حولي');
+  await t.page.waitForSelector('.vo-msg--ask .vo-choice >> text=بيان');
+  t.ok('تُفتح عند آخر منطقة', await tapNow(t, 'بيان') === 'voInput', await focused(t));
+  await t.asks('اسمك');
+  t.ok('ثمّ حقلُ الاسم', await focused(t) === 'voName', await focused(t));
+});
+
+flow('keys-desktop', { w: 1280, h: 800, touch: false }, async (t) => {
+  await toTime(t);
+  await t.page.evaluate(() => document.activeElement.blur());
+  t.ok('على المكتب كما كان', await tapNow(t, 'الآن') === '', await focused(t));
+  await t.asks('اسمك');
+  t.ok('ويُركَّز الحقلُ مع سؤاله', await focused(t) === 'voName', await focused(t));
+});
+
+/* لوحةُ آيفون محاكاةٌ: يقصر «المنفذ البصريّ» ولا تقصر الصفحة */
+const fakeViewport = (p) => p.addInitScript(() => {
+  window.__vv = {};
+  for (const k of ['height', 'offsetTop', 'scale']) {
+    const real = Object.getOwnPropertyDescriptor(VisualViewport.prototype, k);
+    Object.defineProperty(visualViewport, k, { configurable: true, get: () => window.__vv[k] ?? real.get.call(visualViewport) });
+  }
+});
+const keypad = async (t, v) => {
+  await t.page.evaluate((x) => { window.__vv = x; visualViewport.dispatchEvent(new Event('resize')); }, v);
+  await sleep(150);
+};
+const layout = (t) => t.page.evaluate(() => {
+  const last = document.getElementById('voChat').lastElementChild.getBoundingClientRect();
+  const c = document.getElementById('voComposer').getBoundingClientRect();
+  return { kb: parseFloat(document.documentElement.style.getPropertyValue('--kb')) || 0,
+    bottom: Math.round(c.bottom), top: Math.round(c.top), lastTop: Math.round(last.top), lastBottom: Math.round(last.bottom),
+    head: document.querySelector('.vo-top').getBoundingClientRect().bottom,
+    words: Math.round(document.getElementById('voChat').lastElementChild.querySelector('b')?.getBoundingClientRect().bottom || 0) };
+});
+
+for (const [w, h] of [[390, 844], [320, 568]]) flow(`keys-lift-${w}`, { w, h, setup: fakeViewport }, async (t) => {
+  const { page } = t;
+  const open = h - 300;
+  await toTime(t); await t.pick('الآن'); await t.asks('اسمك'); await sleep(600);
+  await page.evaluate(() => document.activeElement.blur());
+  await keypad(t, { height: open });
+  t.ok('بلا تركيزٍ لا يُرفع شيء', (await layout(t)).kb === 0, JSON.stringify(await layout(t)));
+  await keypad(t, {});
+  await page.focus('#voName'); await keypad(t, { height: open });
+  let s = await layout(t);
+  t.ok('الملتقطُ فوق اللوحة', s.kb === 300 && s.bottom <= open + 1, JSON.stringify(s));
+  t.ok('والسؤالُ ظاهرٌ فوقه', s.lastTop >= s.head - 1 && s.lastBottom <= s.top + 1, JSON.stringify(s));
+  await keypad(t, { height: open, offsetTop: 100 });
+  t.ok('ويتبع ما مُرّر من المنفذ', (await layout(t)).kb === 200, JSON.stringify(await layout(t)));
+  await keypad(t, { height: open, scale: 2 });
+  t.ok('والتكبيرُ ليس لوحة', (await layout(t)).kb === 0, JSON.stringify(await layout(t)));
+  await keypad(t, { height: h - 60 });
+  t.ok('وشريطُ المتصفّح ليس لوحة', (await layout(t)).kb === 0, JSON.stringify(await layout(t)));
+  /* وسؤالٌ يأتي واللوحةُ مفتوحة يُمرَّر إلى ما فوقها */
+  await keypad(t, { height: open });
+  await t.say('اسمي نورة'); await t.asks('هاتفك'); await sleep(700);
+  s = await layout(t);
+  /* على الأصغر تزيد الفقاعةُ على الفسحة بحشوها: يُقاس نصُّ السؤال */
+  t.ok('والسؤالُ التالي كذلك', s.words > 0 && s.words <= s.top && s.lastTop >= 0 && s.bottom <= open + 1 && await focused(t) === 'voTel', JSON.stringify(s));
+  t.ok('و«إرسال» فوق اللوحة', await page.$eval('#voGo', (b, y) => b.getBoundingClientRect().bottom <= y, open));
+  await page.evaluate(() => document.activeElement.blur()); await sleep(100);
+  await keypad(t, {});
+  t.ok('وبإغلاقها يعود', (await layout(t)).kb === 0, JSON.stringify(await layout(t)));
+});
+
+flow('keys-pick-area', { w: 1280, h: 800, touch: false }, async (t) => {
+  const { page } = t;
+  await page.waitForResponse('**/areas').catch(() => {});
+  const on = () => page.evaluate(() => [...document.querySelectorAll('#voSuggest:not([hidden]) [aria-selected="true"]')].map((b) => b.textContent).join());
+  const press = (k) => page.press('#voInput', k);
+  await page.fill('#voInput', 'من السا');
+  t.ok('لا شيء معلَّمٌ أوّلًا', await on() === '');
+  await press('ArrowUp');
+  t.ok('↑ يعلّم الأوّل', await on() === 'السالمية' && await page.getAttribute('#voInput', 'aria-activedescendant') === 'voSuggest-0', await on());
+  await press('ArrowLeft'); t.ok('← التالي', await on() === 'السالمي', await on());
+  await press('ArrowRight'); t.ok('→ السابق', await on() === 'السالمية', await on());
+  await press('ArrowDown');
+  t.ok('↓ يعود إلى الكتابة', await on() === '' && await page.getAttribute('#voInput', 'aria-activedescendant') === null, await on());
+  await press('ArrowUp'); await press('Enter');
+  t.ok('Enter يختار ولا يُرسل', await typed(t) === 'من السالمية ' && !(await count(t, '.vo-msg--user')), await typed(t));
+  await page.fill('#voInput', 'من السا'); await press('ArrowUp'); await press('Tab');
+  t.ok('وTab يختار', await typed(t) === 'من السالمية ' && await focused(t) === 'voInput', await typed(t));
+  await page.fill('#voInput', 'من السا'); await press('Enter');
+  t.ok('وبلا علامةٍ Enter يُرسل', await typed(t) === '' && await count(t, '.vo-msg--user') === 1, await typed(t));
+});
+
 /* ---- شبكةٌ تنقطع أو تَعلق: صفحةُ الكابتن واللوحة ---- */
 
 /* كان خطأ المتصفّح بالإنجليزيّة يُعرض («Failed to fetch»)، والمعلَّق لا ينتهي */

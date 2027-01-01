@@ -249,6 +249,7 @@
      واحدة، ثم يُحرَّك كلٌّ من موضعه القديم إلى الجديد. */
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let held = null, target = null;
+  let kb = 0;                           // ما غطّته لوحةُ المفاتيح من الصفحة (`lift`)
   const movers = () => [...chat.children, composer, card]
     .filter((el) => el.offsetParent && !el.classList.contains('is-bar'));
   function hold() {
@@ -261,7 +262,7 @@
     const was = held, el = target;
     held = target = null;
     if (el?.isConnected) {
-      const room = innerHeight - topHeight() - composer.offsetHeight - barHeight() - 24;
+      const room = innerHeight - kb - topHeight() - composer.offsetHeight - barHeight() - 24;
       el.scrollIntoView({ block: el.offsetHeight > room ? 'start' : 'nearest', behavior: 'instant' });
     }
     /* وصل ردٌّ والانزلاق جارٍ: يُلغى قبل القياس، وإلّا قِيس الموضع بإزاحته.
@@ -657,11 +658,22 @@
   function chosen(card, go) {
     if (picking || state.sending) return;
     navigator.vibrate?.(8);                  // نقرةٌ تُحَسّ حيث يدعمها الجهاز
+    /* **والسؤالُ التالي جوابُه يُكتب؟ تُفتح اللوحةُ الآن**، في الضغطة نفسها: آيفون
+       لا يفتحها لتركيزٍ يأتي بعد مهلةٍ أو بعد ردّ الخادم. ثمّ ينتقل التركيز
+       إلى حقل الاسم أو الرقم (`keyboard`) وهي مفتوحة. */
+    if (!desk.matches && typedNext(card)) input.focus({ preventScroll: true });
     if (calm.matches) { go(); return; }
     picking = true;
     card.classList.add('is-picked');
     /* سؤالٌ أُغلق أو أُعيد رسمُه في أثنائها: ذهبت البطاقة وذهب اختيارها */
     setTimeout(() => { picking = false; if (card.isConnected && !state.sending) go(); }, BEAT);
+  }
+
+  function typedNext(card) {
+    if ('more' in card.dataset || open?.kind === 'meant') return false;   // تتلوه أزرار
+    const rest = gaps().filter((m) => m.field !== open?.field);
+    const next = rest.find((m) => m.hint || m.choices) || rest[0];   // كترتيب `nextQuestion`
+    return !!next && next.field in OWN && !next.hint && !next.choices;
   }
 
   /** يملأ لوح الأزرار: سطرُ رجوعٍ وعنوانٌ إن وُجدا، ثم الخيارات.
@@ -856,7 +868,32 @@
     }
     return { from: 0, list: [] };
   }
-  function unsuggest() { pills.hidden = true; }
+  let lit = -1;                         // المعلَّمُ بالأسهم، ولا شيء ما لم يُطلب
+  function light(i) {
+    const all = [...pills.children];
+    lit = i < 0 || !all.length ? -1 : i % all.length;
+    all.forEach((b, n) => b.setAttribute('aria-selected', String(n === lit)));
+    if (lit < 0) { input.removeAttribute('aria-activedescendant'); return; }
+    input.setAttribute('aria-activedescendant', all[lit].id);
+    all[lit].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function unsuggest() { pills.hidden = true; light(-1); }
+  /* **بلوحة المفاتيح**: ↑ يدخل الشريط، و← → يتنقّلان (← هو التالي)، وEnter أو
+     Tab يختار، و↓ يعود. وما لم يُعلَّم شيءٌ فـEnter يُرسل كما كان. */
+  function steer(e) {
+    if (pills.hidden || e.isComposing || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return false;
+    const n = pills.children.length;
+    if (lit < 0) {
+      if (e.key !== 'ArrowUp') return false;
+      light(0);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') light(lit + 1);
+    else if (e.key === 'ArrowRight') light(lit + n - 1);
+    else if (e.key === 'ArrowDown') light(-1);
+    else if (e.key === 'Enter' || e.key === 'Tab') pills.children[lit].click();
+    else return false;
+    e.preventDefault();
+    return true;
+  }
   function suggest() {
     unsuggest();
     const to = input.selectionStart;
@@ -865,9 +902,12 @@
       || (open && open.kind === 'place' && open.found)) return;
     const { from, list } = completions(input.value.slice(0, to));
     if (!list.length) return;
-    pills.replaceChildren(...list.map(({ name, text }) => {
+    pills.replaceChildren(...list.map(({ name, text }, n) => {
       const b = document.createElement('button');
       b.type = 'button';
+      b.id = `voSuggest-${n}`;
+      b.setAttribute('role', 'option');
+      b.setAttribute('aria-selected', 'false');
       b.textContent = name;
       b.addEventListener('click', () => {
         input.setRangeText(text + (/^\s/.test(input.value.slice(to)) ? '' : ' '), from, to, 'end');
@@ -1707,11 +1747,41 @@
      ولا شيء يقول له لماذا. فـEnter يُرسل، وShift+Enter ينزل سطرًا لمن
      أراد أن يفصل جملتين. */
   input.addEventListener('keydown', (e) => {
+    if (steer(e)) return;
     if (e.key === 'Escape') unsuggest();
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
     e.preventDefault();
     form.requestSubmit();
   });
+
+  /* **لوحةُ مفاتيح آيفون لا تقصّر الصفحة، تغطّيها**: الملتقطُ الملتصق بأسفلها
+     كان يقع تحت اللوحة. فيُقاس ما غطّته (‎--kb) ويُرفع فوقه، ويُؤتى بآخر ما
+     قيل إلى ما بقي ظاهرًا. وأندرويد يقصّر الصفحة من نفسه (`interactive-widget`)
+     فيخرج الفرق صفرًا. والتكبيرُ بإصبعين ليس لوحة. */
+  const vv = window.visualViewport;
+  let keypad = false;
+  function lift() {
+    const root = document.documentElement;
+    const short = root.clientHeight - vv.height;
+    const now = composer.contains(document.activeElement) && document.activeElement.matches('input, textarea')
+      && vv.scale < 1.05 && short > 80;          // أقلُّ منها شريطُ المتصفّح لا لوحة
+    const covered = now ? Math.max(0, Math.round(short - vv.offsetTop)) : 0;
+    if (covered !== kb) { kb = covered; root.style.setProperty('--kb', `${kb}px`); }
+    const opened = now && !keypad;
+    keypad = now;
+    const last = chat.lastElementChild;
+    if (!opened || !last || !hero.hidden) return;
+    const r = last.getBoundingClientRect();
+    const over = r.bottom + 8 - composer.getBoundingClientRect().top;
+    const spare = r.top - vv.offsetTop - topHeight() - barHeight() - 8;   // ولا يُدفع أوّلُه خارجًا
+    if (over > 0 && spare > 0) scrollBy({ top: Math.min(over, spare), behavior: 'instant' });
+  }
+  if (vv) {
+    vv.addEventListener('resize', lift);
+    vv.addEventListener('scroll', lift);
+    composer.addEventListener('focusin', lift);
+    composer.addEventListener('focusout', () => setTimeout(lift));
+  }
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();

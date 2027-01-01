@@ -512,11 +512,11 @@ body.vo {
    قِيس ذلك على ٣٢٠px: زرّ «أرسل الطلب» صار غير قابلٍ للضغط لأنّ المساحة
    فوقه. وارتفاع الملتقط يتغيّر مع نموّ المساحة، فيكتبه JS في ‎--composer-h. */
 .vo-chat, .vo-card, .vo-done, .vo-card__send, .vo-msg {
-  scroll-margin-block: calc(var(--top-h, 0px) + var(--bar-h, 0px) + .75rem) calc(var(--composer-h, 10rem) + .75rem);
+  scroll-margin-block: calc(var(--top-h, 0px) + var(--bar-h, 0px) + .75rem) calc(var(--composer-h, 10rem) + var(--kb, 0px) + .75rem);
 }
 /* ومن تنقّل بلوحة المفاتيح لا يقع تركيزه تحت الإطار */
 .vo-main :is(button, a) {
-  scroll-margin-block: calc(var(--top-h, 0px) + var(--bar-h, 0px) + .5rem) calc(var(--composer-h, 10rem) + .5rem);
+  scroll-margin-block: calc(var(--top-h, 0px) + var(--bar-h, 0px) + .5rem) calc(var(--composer-h, 10rem) + var(--kb, 0px) + .5rem);
 }
 
 .vo-chat { display: flex; flex-direction: column; gap: .6rem; }
@@ -858,10 +858,12 @@ a.vo-choice { text-decoration: none; }
 
 /* ------------------------------ الملتقط ------------------------------ */
 .vo-composer {
-  position: sticky; bottom: 0; z-index: 20;
+  /* ‎--kb ما غطّته لوحةُ مفاتيح آيفون (`lift` في order.js). ومعها لا يُحجز
+     هامشُ أسفل الجهاز: هو تحتها. */
+  position: sticky; bottom: var(--kb, 0px); z-index: 20;
   background: var(--surf-1); border-top: 1px solid var(--line);
   padding: .8rem var(--gutter)
-           calc(.8rem + env(safe-area-inset-bottom, 0px));
+           calc(.8rem + max(0px, env(safe-area-inset-bottom, 0px) - var(--kb, 0px)));
 }
 
 /* الزرّان على قاعدةٍ واحدة مع أسفل المساحة. كانا في وسطها، فلمّا صارت
@@ -995,6 +997,10 @@ a.vo-choice { text-decoration: none; }
 
 /* **زرُّ الإدخال للوحة الأرقام**: عند سؤال الرقم وحده وعلى اللمس وحده. ومن له
    لوحةُ مفاتيح فله زرُّها. ويهدأ ما دام الحقل فارغًا كزرّ الورقة. */
+/* وفي الحديث تزيد الصفحةُ بقدرِ ما غطّته اللوحة، وإلّا لم يبقَ ما يُمرَّر به
+   آخرُ سؤالٍ إلى فوقها. */
+.vo:has(.vo-hero[hidden]) { padding-block-end: var(--kb, 0px); }
+
 /* اقتراحُ المنطقة **شريطٌ واحد يطفو فوق المساحة ولا يزيحها**: ما يظهر ويختفي
    مع كلّ حرفٍ لا يحرّك الحقلَ تحت الإصبع. ومصمتٌ في سطرٍ واحد: حبّاتٌ
    متفرّقة كانت تُقرأ من أزرار الحديث التي تحتها. وما زاد يُسحب. */
@@ -1012,6 +1018,7 @@ a.vo-choice { text-decoration: none; }
 }
 @media (hover: hover) { .vo-suggest button:hover { background: var(--line); } }
 .vo-suggest button:active { background: var(--line); }
+.vo-suggest button[aria-selected="true"] { background: var(--brand); color: #fff; }
 
 .vo-composer__go { display: none; }
 @media (pointer: coarse) {
@@ -1098,7 +1105,7 @@ a.vo-choice { text-decoration: none; }
      بثلاثة أسطر والميكروفون كما هو. التقليص من الحشو وحده: حشوُ الحافّة
      والحقل نزولًا من .8rem و.85rem إلى .6rem، وتلميحٌ فارغٌ لا يحجز هامشه
      (.45rem) ما لم يكن فيه نصّ. ٢٠٩px ← ١٨٧px في الشاشة الضيّقة. */
-  .vo-composer { padding-block: .6rem calc(.6rem + env(safe-area-inset-bottom, 0px)); }
+  .vo-composer { padding-block: .6rem calc(.6rem + max(0px, env(safe-area-inset-bottom, 0px) - var(--kb, 0px))); }
   .vo-typebar textarea, .vo-typebar input { padding-block: .6rem; }
   .vo-composer__hint:empty { display: none; }
 
@@ -1211,7 +1218,7 @@ a.vo-choice { text-decoration: none; }
   /* المفتوح يطفو فوق الحديث فلا يدفعه من تحت الإصبع */
   .vo-card.is-bar.is-open .vo-card__panel {
     display: block; position: absolute; inset-inline: -1px; top: calc(100% + .35rem);
-    max-height: calc(100dvh - var(--top-h, 0px) - var(--composer-h, 10rem) - var(--bar-h, 4rem) - 1rem);
+    max-height: calc(100dvh - var(--top-h, 0px) - var(--composer-h, 10rem) - var(--kb, 0px) - var(--bar-h, 4rem) - 1rem);
     overflow-y: auto; overscroll-behavior: contain; padding: .35rem 1.5rem .8rem;
     background: var(--surf-1); border: 1px solid var(--line-ctl); border-radius: var(--radius);
     box-shadow: 0 12px 28px rgb(0 0 0 / .18);
