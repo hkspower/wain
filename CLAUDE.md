@@ -205,7 +205,7 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   jump, because opening one closes another above it.
 - **Seven drawings, one idiom and one size**: each fills the box `0 0 160 112`, in a black line
   that is as thick at every size (`non-scaling-stroke`), with what moves in amber. Only the open
-  one moves. No Apple or Android logo is drawn: the platform names are set as text.
+  one moves. A drawing of a written page (`.written`) is mirrored in English, so its lines start on the left. No Apple or Android logo is drawn: the platform names are set as text.
 - **«أعمالنا» is the owner's own six projects** («add our busniss»): سبورتا · وين ·
   متسابقو الليل · Q Arena, each under its own cover and saying what its own site says, then
   Saud the Fighter and Saud Anime, which he added on the live site (2026-12-26). Those two are
@@ -292,7 +292,8 @@ Static HTML5 PWA, Arabic-first (RTL), no build step and no dependencies.
   pinned by `flow_checks` and `record_checks`). A form folds away (`details.adder`) once its
   list has records, so records come first. Every form is `noValidate` and says what is wrong
   itself, in Arabic, under each field: the browser's bubble speaks the phone's language and
-  names one mistake at a time. Anything removed or moved on offers «تراجع» in the message, and
+  names one mistake at a time. What is missing is named by its own label («اكتب رمز السهم»), and
+  a phone stops at it clear of the tabs (`scroll-padding`). Anything removed or moved on offers «تراجع» in the message, and
   undo puts back **that one record**, never a snapshot of the list.
 - **A record can be put right**: a share bought again joins the one that is there at the average
   cost, and an order can be corrected or opened again. A price keeps the day it was typed, an

@@ -87,7 +87,7 @@ OWN = """
     @media (hover: hover) { .other a:hover { --edge: var(--text); } }
     @media (max-width: 640px) { .other a:first-child { --pic: 176px; --pad: 16px; --pen: 2.25px; grid-column: 1 / -1; } }
     @media (min-width: 641px) { .other { grid-template-columns: repeat(3, minmax(0, 1fr)); } .other a { --pic: 172px; --pad: 20px; } }
-    html[dir="ltr"] .chev.go { transform: scaleX(-1); }
+    html[dir="ltr"] :is(.chev.go, .written) { transform: scaleX(-1); }   /* and a drawing of a written page starts its lines on the left */
     html[dir="ltr"] .work .dom { margin: 0 var(--in) 0 0; }      /* its own end is the other side */
     @media (max-width: 374px), (min-width: 641px) and (max-width: 760px) { html[dir="ltr"] .work .dom { margin: 0 var(--in); } }
     /* a project alone: its picture beside its words, which stand in one column in the order a phone
@@ -148,7 +148,7 @@ def ic(name, cls=""):
 def drawing(key):
     row = HOME[HOME.index(f'id="{TYPE[key]}"'):]
     # the words beside it say the same, in the language the page is read in: read out, it was Arabic
-    return re.sub(r' role="img" aria-label="[^"]*"', ' aria-hidden="true"', re.search(r'<svg class="scene".*?</svg>', row, re.S)[0])
+    return re.sub(r' role="img" aria-label="[^"]*"', ' aria-hidden="true"', re.search(r'<svg class="scene\b.*?</svg>', row, re.S)[0])
 
 
 def section(head, inner, sid="", cls="block"):

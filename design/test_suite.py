@@ -3892,7 +3892,7 @@ def flow_checks(br):
     p.tap("#form-register button[type=submit]")
     empty = wrong("#form-register")
     check(S, "an empty sign-up names all three fields, in Arabic, under each",
-          [n for n, _ in empty] == ["name", "email", "password"] and all(t == "هذا الحقل مطلوب" for _, t in empty), str(empty))
+          empty == [["name", "اكتب الاسم الكامل"], ["email", "اكتب البريد الإلكتروني"], ["password", "اكتب كلمة المرور"]], str(empty))
     p.fill("#form-register [name=name]", "محمد"); p.fill("#form-register [name=email]", "m@example.com")
     p.fill("#form-register [name=password]", "123")
     p.tap("#form-register .pass button")

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MQmvpBCoMwkjspkwECccz1N2ES7fmfCQvjA8O9OATZs=' 'sha256-Jso0zGIiQn+Tzg5tZ3rN6kGCeKfNFPbb74cX4N2I+vg='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MQmvpBCoMwkjspkwECccz1N2ES7fmfCQvjA8O9OATZs=' 'sha256-km/dBh1KeOSXbuyRM0XEFRAlT8YENz2/K7LhpCDbJVg='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#000000" />
   <!-- Both font files, asked for at once. Without this the browser cannot know a
@@ -916,7 +916,7 @@
       <p class="sub">اضغط أي خدمة لترى ما تشمله.</p>
       <div class="svcs">
       <details class="card svc" name="svc" id="svc-web">
-        <summary><svg class="scene" viewBox="0 0 160 112" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
+        <summary><svg class="scene written" viewBox="0 0 160 112" role="img" aria-label="رسم: صفحة موقع يمتلئ محتواها سطراً بعد سطر">
             <rect class="soft" x="4" y="4" width="152" height="104" rx="8"/>
             <path class="soft" d="M4 28h152"/>
             <circle cx="142" cy="16" r="3"/><circle cx="130" cy="16" r="3"/><circle cx="118" cy="16" r="3"/>
@@ -933,7 +933,7 @@
         </div>
       </details>
       <details class="card svc" name="svc" id="svc-mobile">
-        <summary><svg class="scene" viewBox="0 0 160 112" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
+        <summary><svg class="scene written" viewBox="0 0 160 112" role="img" aria-label="رسم: تطبيق يُثبَّت على الجهاز ويعمل بلا إنترنت">
             <rect class="soft" x="24" y="4" width="62" height="104" rx="10"/>
             <path class="soft" d="M47 14h16"/>
             <rect class="bar" x="35" y="27" width="40" height="10" rx="3"/>
@@ -1287,7 +1287,7 @@
       var titles = [].slice.call(document.querySelectorAll(
         /* the order card whole: a black disc on the black card reads as part of it.
            The counters too: a disc in the corner of a figure is a figure covered */
-        "h1, h2, h3, summary, .btn, button, [role=button], .term, .stat, .steps li, .dom"))
+        "h1, h2, h3, summary, .btn, button, [role=button], .term, .stat, .steps li, .dom, .state"))
         /* the pill's own label is a <b>: without this it collides with
            itself and hides on every pixel of the page */
         .filter(function (t) { return !fab.contains(t); });

@@ -339,7 +339,7 @@ APP = """
     td { unicode-bidi: plaintext; }
     th { padding-block: 12px; background: var(--grey); color: var(--muted); font-size: var(--t-cap); font-weight: 600; white-space: nowrap; }
     tr:last-child td { border-bottom: 0; }
-    .empty { padding: 32px var(--in); text-align: center; color: var(--muted); font-size: var(--t-small); }
+    .empty { padding: 32px var(--in); text-align: center; text-wrap: balance; color: var(--muted); font-size: var(--t-small); }
 
     /* on a phone or a tablet a row is a card of its own, two to a line where they fit, and
        every column stays on screen: at 800px a share's own buttons were out of sight. The

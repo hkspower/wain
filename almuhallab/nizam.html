@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nCtjcwsiE5XPnQPmaJk/rNjEfSKwXIxMT+h8LDM1JOk=' 'sha256-MQmvpBCoMwkjspkwECccz1N2ES7fmfCQvjA8O9OATZs=' 'sha256-0bDsYeusdSHJ627BT5F67o1V8voqlmcmCfY6iHZ9HzQ=' 'sha256-Mp6eCveS8jGxRJtLnMNbB1Wp4oaZ9uErqB8ydu9+Jfs='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nCtjcwsiE5XPnQPmaJk/rNjEfSKwXIxMT+h8LDM1JOk=' 'sha256-MQmvpBCoMwkjspkwECccz1N2ES7fmfCQvjA8O9OATZs=' 'sha256-VDmcuP3pcHycmB6vplpsYSAXwQ6Pzp88LcjIfSBrHp8=' 'sha256-Mp6eCveS8jGxRJtLnMNbB1Wp4oaZ9uErqB8ydu9+Jfs='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#000000" />
@@ -219,7 +219,7 @@
     td { unicode-bidi: plaintext; }
     th { padding-block: 12px; background: var(--grey); color: var(--muted); font-size: var(--t-cap); font-weight: 600; white-space: nowrap; }
     tr:last-child td { border-bottom: 0; }
-    .empty { padding: 32px var(--in); text-align: center; color: var(--muted); font-size: var(--t-small); }
+    .empty { padding: 32px var(--in); text-align: center; text-wrap: balance; color: var(--muted); font-size: var(--t-small); }
     .cards tr { --line: 0px; --fill: transparent; }
     @media screen and (max-width: 1000px) {
       .table-wrap.cards { --round: 0; --line: 0px; overflow: visible; }
@@ -396,12 +396,16 @@
     .adder[open] .ico { background: var(--amber); color: var(--black); }
     .adder .entry { margin: 4px var(--in) var(--in); }
     .adder > .row { margin: 0 var(--in) var(--in); }
+    /* side by side where there is room, and the log starts a row sooner. Each keeps its own half
+       when it opens, so nothing moves from under the pointer */
+    @media (min-width: 1001px) { .adders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; } }
     #safi-list { margin-top: 24px; }
     /* where something is led to, and where the keyboard goes back to a field: clear of the bar
        and the tabs, which on a phone leave with the page */
     .adder, .order, #safi-rows tr, #del-log, #safi-list, #backup { scroll-margin-top: 20px; }
     @media (min-width: 641px) { html { scroll-padding-top: 148px; } }
-    @media (max-width: 640px) { html { scroll-padding-top: var(--top); } }
+    /* and clear of the tabs at its foot: a field sent to by its mistake used to stop behind them */
+    @media (max-width: 640px) { html { scroll-padding: var(--top) 0 120px; } }
 
     .start h3 { margin: 0 0 4px; font-size: var(--t-name); }
     @media (max-width: 1000px) { .start { margin-top: 24px; } }
@@ -467,8 +471,10 @@
     }
     /* a company's name is longer than a figure, and six tracks then fill the row */
     @media (min-width: 641px) { label.long { grid-column: span 2; } }
+    /* and in the table it stands on one line */
+    @media (min-width: 1001px) { #safi-rows td:nth-child(2) { min-width: 156px; } }
     /* an address and a number written with its country need more: three to a row, not six */
-    @media (min-width: 641px) { #del-form, #del-courier-form { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
+    @media (min-width: 641px) and (max-width: 1000px) { #del-form, #del-courier-form { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
     /* two to a row on a phone, and the one left over takes a row of its own */
     @media (max-width: 640px) { .entry > label:nth-of-type(2n+1):last-of-type { grid-column: 1 / -1; } }
     input.derived { --fill: var(--grey); }
@@ -510,7 +516,7 @@
     .verdict h3 { margin: 0 0 12px; font-size: var(--t-name); }
     .verdict .check:not(.ok, .bad) { --line: 0px; padding: 0; color: var(--muted); }
     .verdict .row { margin: 16px 0 0; }
-    .verdict .btn { flex: 1; padding-inline: 12px; white-space: nowrap; }
+    .verdict .btn, #backup .btn { flex: 1; padding-inline: 12px; white-space: nowrap; }
     @media (min-width: 1001px) {
       #xbrl-form { display: grid; grid-template-columns: minmax(0, 1fr) 328px; column-gap: 12px; align-items: start; }
       #xbrl-form .part { grid-column: 1; }
@@ -601,9 +607,9 @@
       .pic:first-child img, .pic:nth-child(2) img { height: 220px; }
     }
     /* the twelve covers as Instagram shows them, a press to keep each */
-    .covers { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); justify-content: space-between; gap: 20px 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .covers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 12px; margin: 12px 0 0; padding: 0; list-style: none; }
     .covers a { display: grid; justify-items: center; gap: 8px; font-size: var(--t-cap); font-weight: 600; line-height: var(--lh-head); text-align: center; text-decoration: none; }
-    @media (min-width: 641px) { .covers { grid-template-columns: repeat(6, max-content); } }
+    @media (min-width: 641px) { .covers { grid-template-columns: repeat(6, 1fr); } }
     #tab-social h3 { margin: 32px 0 0; font-size: var(--t-name); }
     /* cards one under another on a phone, three side by side on a computer, and two between: there
        the last of an odd number takes both places, or it stood alone beside a hole */
@@ -956,6 +962,7 @@
       <h2 class="title">التوصيل <small>Delivery</small></h2>
       <div class="sum across" id="del-tiles"></div>
 
+      <div class="adders">
       <details class="drop adder" id="del-add">
       <summary><span class="ico"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></span><h2 id="del-add-title">طلب جديد</h2><svg class="ic chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
       <form class="entry" id="del-form" autocomplete="off">
@@ -979,6 +986,7 @@
       </form>
       <div class="row" id="del-couriers"></div>
       </details>
+      </div>
 
       <h2 id="del-log">سجل الطلبات</h2>
       <div class="row find" id="del-find" hidden><input type="text" id="del-q" aria-label="بحث في الطلبات" placeholder="ابحث باسم أو هاتف أو رقم" maxlength="60" autocomplete="off" enterkeyhint="search" /><button class="btn sm" type="button" id="del-q-clear" hidden>مسح</button></div>
@@ -1145,7 +1153,8 @@
      and all of them at once. */
   function say(i) {
     var v = i.validity;
-    if (v.valueMissing) return "هذا الحقل مطلوب";
+    /* named as its own label names it, without the unit: «اكتب الكمية» */
+    if (v.valueMissing) return (i.type === "date" || i.tagName === "SELECT" ? "اختر " : "اكتب ") + i.labels[0].firstChild.data.replace(/\(.*/, "").trim();
     if (v.badInput) return i.type === "date" ? "اختر تاريخاً صحيحاً" : "اكتب رقماً";
     if (v.rangeUnderflow || v.rangeOverflow) return i.type === "date" ? "اختر تاريخاً صحيحاً" : (v.rangeUnderflow ? "أقل قيمة " + bound(i.min) : "أكبر قيمة " + bound(i.max));
     if (v.stepMismatch) return Number(i.step) === 1 ? "رقم صحيح بلا كسور" : "خانات عشرية أكثر من المسموح";

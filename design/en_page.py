@@ -40,7 +40,8 @@ TURNED = (
     # English hangs no dots under a line: set as far apart as Arabic, its headlines came to pieces
     ("--lh-head: 1.5;", "--lh-head: 1.25;"),
     (".work .dom { margin-left: var(--in); }", ".work .dom { margin-right: var(--in); }"),
-    ("transform-origin: right center;", "transform-origin: left center;"),
+    # the two drawings of a written page start their lines where English does
+    (".svc .scene { grid-column: 1 / -1; }", ".svc .scene { grid-column: 1 / -1; }\n    .written { transform: scaleX(-1); }"),
     # each half of the claim on a line of its own, as in Arabic: the English is longer
     ("font-size: clamp(30px, 9vw, 46px);", "font-size: clamp(26px, 8.4vw, 42px);"),
 )
