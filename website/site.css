@@ -436,6 +436,7 @@ body.vo {
 }
 
 .vo-top__theme:hover { color: var(--ink); background: var(--surf-2); }
+#voSound .ic { transform: scaleX(-1); }       /* السمّاعةُ تتبع اتّجاه السطر */
 
 /* ------------------------------- المتن ------------------------------- */
 .vo-main {
@@ -532,7 +533,13 @@ body.vo {
 
 /* كلماتُ الردّ (`typeOut` في order.js). `opacity` لا `visibility`: يقرؤها قارئ
    الشاشة تامّةً من أوّلها */
-.vo-word { animation: word-in .18s linear both; }
+.vo-word { animation: word-in .18s linear both; position: relative; }
+/* ومع كلّ كلمةٍ مؤشّرُ كتابةٍ عند آخرها، ثمّ ينتقل إلى التي بعدها */
+.vo-word::after {
+  content: ""; position: absolute; inset-inline-end: -3px; inset-block: .15em; width: 2px;
+  background: var(--brand); opacity: 0; animation: caret var(--step, 0s) linear var(--d, 0s);
+}
+@keyframes caret { from, to { opacity: 1; } }
 @keyframes word-in { from { opacity: 0; } }
 
 /* **إيقاعُ حديث**: تقع رسالتُك ثم يأتي الردّ بعدها بلحظة. ظهورٌ لا تأخير: الردّ

@@ -1317,6 +1317,73 @@ for (const w of [320, 390, 1280]) {
   });
 }
 
+/* ---- الصوت والكتابة ---- */
+
+/* كلُّ نغمةٍ بتردّدِ أوّلها: ٤٤٠ إرسال · ٦٦٠ ردّ · ١٩٠٠ كتابة · ٩٠٠ ضغطة · ٥٢٣ تمّ · ٣٣٠ تعثّر */
+const ears = (p) => p.addInitScript(() => {
+  window.__sfx = [];
+  const start = OscillatorNode.prototype.start;
+  OscillatorNode.prototype.start = function (...a) { window.__sfx.push(Math.round(this.frequency.value)); return start.apply(this, a); };
+});
+const heard = async (t, ms = 0) => { await sleep(ms); return t.page.evaluate(() => window.__sfx.splice(0)); };
+
+flow('sounds', { setup: ears }, async (t) => {
+  const { page } = t;
+  await t.ask.waitFor();
+  let s = await heard(t, 900);
+  t.ok('لا صوت قبل أوّل ضغطة', s.length === 0, s);
+  await t.pick('توصيل'); await t.asks('من أين'); s = await heard(t, 900);
+  t.ok('للضغطة صوتٌ وللسؤال', s.includes(900) && s.includes(660) && s.includes(1900) && !s.includes(440), s);
+  await t.page.fill(BOX, 'من السالمية'); await t.page.press(BOX, 'Enter'); await sleep(150);
+  t.ok('ونقاطُ الكتابة تظهر قبل الردّ', await count(t, '.vo-msg--waiting') === 1);
+  await t.asks('إلى أين'); s = await heard(t, 900);
+  t.ok('وللإرسال والردّ والكتابة', s.includes(440) && s.includes(660) && s.includes(1900), s);
+  t.ok('ومع الكلمات مؤشّر', await page.$eval('#voChat .vo-msg--agent:last-child .vo-word', (w) => getComputedStyle(w, '::after').animationName) === 'caret');
+  await page.evaluate(() => { document.getElementById('voMic').setAttribute('aria-pressed', 'true'); window.__sfx.length = 0; });
+  await t.say('الجابرية'); await t.asks('متى'); s = await heard(t, 900);
+  t.ok('والميكروفون يسمع فلا صوت', s.length === 0, s);
+  await page.evaluate(() => document.getElementById('voMic').setAttribute('aria-pressed', 'false'));
+  await t.pick('الآن'); await t.asks('اسمك'); await t.say('اسمي نورة'); await t.asks('هاتفك');
+  await heard(t, 900);
+  await cut(page); await t.say('99000000'); await t.asks('أعد المحاولة'); s = await heard(t, 600);
+  t.ok('وللتعثّر صوتُه لا صوتُ الردّ', s.includes(330) && !s.includes(660), s);
+  await mend(page); await page.click('[data-retry]'); await t.ready();
+  await heard(t, 900);
+  await page.click('#voSubmit'); await page.waitForSelector('#voDone:not([hidden])'); s = await heard(t, 300);
+  t.ok('ولوصول الطلب', [523, 659, 784].every((f) => s.includes(f)), s);
+});
+
+flow('sounds-muted', { setup: ears }, async (t) => {
+  const { page } = t;
+  const btn = page.locator('#voSound');
+  const state = () => page.evaluate(() => [document.getElementById('voSound').getAttribute('aria-pressed'),
+    document.querySelector('#voSound use').getAttribute('href'), localStorage.getItem('mawsool-sound')].join());
+  await t.ask.waitFor();
+  await btn.click(); await heard(t, 100);
+  t.ok('يُكتم ويُحفظ', await state() === 'false,#i-mute,off', await state());
+  await t.pick('توصيل'); await t.asks('من أين'); await t.say('من السالمية'); await t.asks('إلى أين');
+  let s = await heard(t, 900);
+  t.ok('ولا يُسمع شيء', s.length === 0, s);
+  await page.reload(); await t.ask.waitFor();
+  t.ok('ويبقى بعد إعادة التحميل', await state() === 'false,#i-mute,off', await state());
+  await t.pick('توصيل'); await t.asks('من أين'); s = await heard(t, 600);
+  t.ok('صامتًا', s.length === 0, s);
+  await btn.click(); s = await heard(t, 200);
+  t.ok('ويعود بضغطةٍ تُسمع', s.includes(900) && await state() === 'true,#i-sound,on', `${await state()} ${s}`);
+});
+
+/* ترويسةُ أصغر هاتف: أربعةُ أزرارٍ والشعار */
+flow('header-320', { w: 320, h: 568 }, async (t) => {
+  const r = await t.page.evaluate(() => {
+    const logo = document.querySelector('.vo-top__brand').getBoundingClientRect();
+    const all = [...document.querySelectorAll('.vo-top__nav > *')].map((e) => e.getBoundingClientRect());
+    return { wide: document.documentElement.scrollWidth - innerWidth, out: all.filter((a) => a.left < 0 || a.right > innerWidth).length,
+      small: all.filter((a) => a.width < 44 || a.height < 44).length, clear: Math.round(logo.left - Math.max(...all.map((a) => a.right))),
+      one: new Set(all.map((a) => Math.round(a.top))).size };
+  });
+  t.ok('تتّسع لها', r.wide <= 0 && !r.out && !r.small && r.clear >= 0 && r.one === 1, JSON.stringify(r));
+});
+
 /* ---- لوحة المفاتيح ---- */
 
 /* يُقرأ التركيز **في الضغطة نفسها**: ما بعدها لا يفتح لوحةَ آيفون */

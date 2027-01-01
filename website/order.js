@@ -44,6 +44,74 @@
   const done = $('voDone'), composer = $('voComposer');
   const mic = $('voMic'), form = $('voForm'), input = $('voInput'), hint = $('voHint');
   const pills = $('voSuggest');
+
+  /* ------------------------------- الصوت -------------------------------- */
+
+  /* **أصواتٌ تُصنع في الصفحة** (Web Audio) لا ملفّات: لا شيءَ يُحمَّل ولا يُضاف
+     إلى النشر. خفيضة، ولا تبدأ قبل أوّل ضغطة (المتصفّح يمنعها)، وتسكت
+     والميكروفون يسمع كي لا يسمع نفسه، وآيفون الصامت يُسكتها. وزرُّ الترويسة
+     يكتمها، ويُحفظ على الجهاز. */
+  const sfx = (() => {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const KEY = 'mawsool-sound';
+    let on = true, ctx = null, woke = 0;
+    const heard = {};
+    try { on = localStorage.getItem(KEY) !== 'off'; } catch { /* تصفّحٌ خاصّ */ }
+    const wake = () => {
+      if (!on || !AC) return;
+      try {
+        ctx = ctx || new AC();
+        if (ctx.state !== 'running') { woke = performance.now(); ctx.resume(); }
+      } catch { ctx = null; }
+    };
+    for (const e of ['pointerup', 'touchend', 'keydown', 'click']) addEventListener(e, wake, { capture: true, passive: true });
+    /* من تردّدٍ إلى آخر: [من، إلى، متى، طولًا، شدّةً، شكلًا] */
+    const SOUNDS = {
+      send: [[440, 880, 0, .11, .09]],
+      reply: [[660, 660, 0, .08, .05], [880, 880, .07, .1, .05]],
+      key: [[1900, 1500, 0, .022, .018, 'triangle']],
+      tap: [[900, 600, 0, .045, .06, 'triangle']],
+      done: [[523, 523, 0, .16, .09], [659, 659, .11, .16, .09], [784, 784, .22, .32, .09]],
+      oops: [[330, 300, 0, .14, .08], [247, 220, .13, .22, .08]],
+    };
+    function tone(from, to, at, len, vol, type = 'sine') {
+      const t = ctx.currentTime + at;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type;
+      o.frequency.value = from;
+      o.frequency.setValueAtTime(from, t);
+      o.frequency.exponentialRampToValueAtTime(to, t + len);
+      g.gain.setValueAtTime(.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + .008);     // بلا طقّةٍ في أوّلها
+      g.gain.exponentialRampToValueAtTime(.0001, t + len);
+      o.connect(g).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + len + .02);
+    }
+    return {
+      get on() { return on; },
+      set(value) {
+        on = value;
+        try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch { /* لا يمنع التبديل */ }
+        wake();
+      },
+      play(name) {
+        /* المعلَّق لا يُصفّ فيه شيء: ينطلق دفعةً واحدة حين يصحو */
+        if (!on || !ctx || document.hidden || mic.getAttribute('aria-pressed') === 'true'
+          || (ctx.state !== 'running' && performance.now() - woke > 500)) return;
+        if (performance.now() - heard[name] < 60) return;      // فقاعتان معًا نغمةٌ لا اثنتان
+        heard[name] = performance.now();
+        for (const n of SOUNDS[name]) tone(...n);
+      },
+    };
+  })();
+  const soundBtn = $('voSound');
+  const showSound = () => {
+    soundBtn.setAttribute('aria-pressed', String(sfx.on));
+    soundBtn.querySelector('use').setAttribute('href', sfx.on ? '#i-sound' : '#i-mute');
+  };
+  soundBtn.addEventListener('click', () => { sfx.set(!sfx.on); showSound(); sfx.play('tap'); });
+  showSound();
   const sendLabel = submitBtn.querySelector('span');
   const SEND = sendLabel.textContent;      // يعود إليه الزرّ مع الطلب التالي
 
@@ -191,7 +259,7 @@
   /* `extra` عنصرٌ يُلحق بالفقاعة **قبل** أن يُمرَّر إليها. كانت الأزرار تُلحق
      بعد التمرير، فيُمرَّر إلى سطر السؤال وحده وتنزل أزراره خلف الملتقط: قِيس
      على ٣٩٠px فكان الظاهر منها **صفرًا** من واحدٍ وثلاثين. */
-  function bubble(kind, html, extra = null, still = false) {
+  function bubble(kind, html, extra = null, still = false, sound = 'reply') {
     chat.hidden = false;
     const div = document.createElement('div');
     div.className = `vo-msg vo-msg--${kind}`;
@@ -199,6 +267,7 @@
     if (extra) div.append(extra);
     if (!still) hold();
     chat.append(div);
+    if (kind === 'agent' && !still && sound) sfx.play(sound);
     if (kind === 'agent' && !still && !calm.matches) {
       typeOut(div, extra, div.previousElementSibling?.classList.contains('vo-msg--user') ? 140 : 0);
     }
@@ -236,7 +305,14 @@
        انتظارُها فبقيت فقاعةُ آخرِها فارغةً إحدى عشرة ثانية */
     const now = performance.now(), start = Math.min(Math.max(now + after, typedUntil), now + 1500);
     const step = Math.min(110, 1500 / words.length);   // والطويلُ لا يتجاوز ثانيةً ونصفًا
-    words.forEach((s, i) => { s.style.animationDelay = `${Math.round(start - now + i * step)}ms`; });
+    const every = Math.ceil(70 / step);                // ونقرةُ الكتابة لا تتزاحم
+    words.forEach((s, i) => {
+      const at = Math.round(start - now + i * step);
+      s.style.animationDelay = `${at}ms`;
+      s.style.setProperty('--d', `${at}ms`);           // ومؤشّرُ الكتابة معها (site.css)
+      s.style.setProperty('--step', `${Math.round(step)}ms`);
+      if (i % every === 0) setTimeout(() => { if (div.isConnected && !chat.hidden) sfx.play('key'); }, at);
+    });
     typedUntil = start + words.length * step;          // التالي يبدأ بعده
   }
 
@@ -658,6 +734,7 @@
   function chosen(card, go) {
     if (picking || state.sending) return;
     navigator.vibrate?.(8);                  // نقرةٌ تُحَسّ حيث يدعمها الجهاز
+    sfx.play('tap');
     /* **والسؤالُ التالي جوابُه يُكتب؟ تُفتح اللوحةُ الآن**، في الضغطة نفسها: آيفون
        لا يفتحها لتركيزٍ يأتي بعد مهلةٍ أو بعد ردّ الخادم. ثمّ ينتقل التركيز
        إلى حقل الاسم أو الرقم (`keyboard`) وهي مفتوحة. */
@@ -1057,7 +1134,7 @@
   let waitingBubble = null;
   const showWaiting = () => {
     if (waitingBubble) return;
-    waitingBubble = bubble('agent', '<span class="vo-dots" aria-hidden="true"><i></i><i></i><i></i></span>');
+    waitingBubble = bubble('agent', '<span class="vo-dots" aria-hidden="true"><i></i><i></i><i></i></span>', null, false, '');
     waitingBubble.classList.add('vo-msg--waiting');
     waitingBubble.setAttribute('aria-label', 'الوكيل يقرأ ما قلت');
   };
@@ -1097,6 +1174,7 @@
     /* **رسالةٌ سقطت ثمّ أُعيدت لا تُكتب مرّتين**: فقاعتُها على الشاشة */
     if (!old.some(([r]) => r === raw)) {
       bubble('user', picked ? esc(PLACE[picked.field].say(picked.area)) : quoted(raw));
+      if (!picked) sfx.play('send');            // وللمضغوط صوتُ ضغطته
       state.queue.push([raw, picked]);
     }
     drain();
@@ -1106,9 +1184,9 @@
     if (state.busy || !state.queue.length) return;
     setBusy(true);
     try {
-      while (state.queue.length) {
+      for (let n = 0; state.queue.length; n++) {
         const item = state.queue.shift();
-        const err = await runTurn(...item);
+        const err = await runTurn(...item, n > 0);
         if (err) { failedTurn([item, ...state.queue.splice(0)], err); return; }
       }
     } finally {
@@ -1118,7 +1196,11 @@
   }
 
   /** جولةُ رسالةٍ واحدة. تردّ الخطأ إن لم تصل، ولا شيء إن تمّت. */
-  async function runTurn(raw, picked) {
+  /* **ونقاطُ الكتابة تُرى قليلًا** قبل الجواب: ردٌّ في عُشر ثانيةٍ يقفز في وجه
+     من أرسل ولا يبدو أنّ أحدًا كتبه. */
+  const THINK = 450;
+  async function runTurn(raw, picked, queued) {
+    const since = performance.now();
     showWaiting();
     const before = state.parsed;
     try {
@@ -1127,6 +1209,8 @@
       hideWaiting();
       return err;
     }
+    /* ومن تتابعت رسائلُه لا ينتظر: لا لما خلفه صفّ ولا لآخرِ الصفّ */
+    if (!calm.matches && !queued && !state.queue.length) await new Promise((r) => { setTimeout(r, THINK - (performance.now() - since)); });
     hideWaiting();
 
     const p = state.parsed;
@@ -1223,7 +1307,7 @@
       : 'كلامك محفوظ.<br><button type="button" class="vo-choice vo-choice--inline" data-retry>أعد المحاولة</button>';
 
     state.unsent = items;
-    const b = state.failNote = bubble('agent', `${why} ${action}`);
+    const b = state.failNote = bubble('agent', `${why} ${action}`, null, false, 'oops');
     /* ما كتبه يُردّ إلى المساحة ليعدّله. وما ضغطه لم يكتبه، فلا يُوضع فيها
        جملةٌ لا يعرفها. */
     const [raw, picked] = items[0];
@@ -1391,7 +1475,7 @@
          «Failed to fetch» — في أحرج ضغطةٍ على الصفحة. */
       /* من انتهت مهلتُه لا يُقال له «لم يُرسل»: قد يكون وصل */
       const what = wait.aborted ? '<b>لم يصل تأكيد طلبك.</b>' : `<b>لم يُرسل الطلب.</b> ${reason(err).why}`;
-      bubble('agent', `${what}<br>أعد المحاولة، أو أكمل على ${human()}.`);
+      bubble('agent', `${what}<br>أعد المحاولة، أو أكمل على ${human()}.`, null, false, 'oops');
       sendLabel.textContent = SEND;
       submitBtn.disabled = false;
       state.sending = false;
@@ -1400,6 +1484,7 @@
 
   function showDone(order) {
     stopMic();
+    sfx.play('done');
     chat.hidden = true; card.hidden = true; composer.hidden = true;
     syncCard();
     done.hidden = false;

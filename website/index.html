@@ -126,6 +126,8 @@
 <svg class="sr-sprite" aria-hidden="true" focusable="false">
   <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 1 0-7 0v6A3.5 3.5 0 0 0 12 15z"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22M8.5 22h7"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10.5 13.5M21 3l-7 18-3.5-7.5L3 10z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4zM15.5 9.5l5 5M20.5 9.5l-5 5"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5a8.5 8.5 0 1 0 10.8 10.8z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
@@ -150,6 +152,10 @@
          بحالته، فلا يبقى وسمٌ يقول غير ما يفعل الزرّ. -->
     <button class="vo-top__theme" id="voTheme" type="button" aria-label="الثيمة: تتبع النظام">
       <svg class="ic" aria-hidden="true"><use href="#i-sun" id="voThemeIcon"></use></svg>
+    </button>
+    <!-- أصواتُ الصفحة (`sfx` في order.js) -->
+    <button class="vo-top__theme" id="voSound" type="button" aria-label="أصوات الصفحة" aria-pressed="true">
+      <svg class="ic" aria-hidden="true"><use href="#i-sound"></use></svg>
     </button>
     <a href="https://wa.me/96550599904" target="_blank" rel="noopener" aria-label="واتساب موصول">
       <svg class="ic" aria-hidden="true"><use href="#i-wa"></use></svg>
