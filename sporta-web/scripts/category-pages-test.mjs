@@ -155,6 +155,13 @@ for (const slug of SLUGS) {
     const selfCanon = lang === 'en' ? `https://www.sporta.com.kw/shop/${slug}?lang=en` : `https://www.sporta.com.kw/shop/${slug}`
     is(head.canonical === selfCanon, `${slug} ${lang}: the canonical is this language's own address`, head.canonical)
     is(head.alternates === 'ar,en,x-default', `${slug} ${lang}: hreflang ar, en and x-default`, head.alternates)
+    // The grid shows 12 at a time: press its own "load more" button until the whole list is on the page.
+    for (let k = 0; k < 6; k++) {
+      const more = page.locator('main button.btn-ghost.text-accent')
+      if (!(await more.count())) break
+      await more.first().click()
+      await page.waitForTimeout(300)
+    }
     const shown = await page.evaluate(() => [...document.querySelectorAll('main a[href^="/product/"]')].map((a) => a.getAttribute('href').replace('/product/', '')))
     const uniqueShown = [...new Set(shown)].sort()
     const want2 = expectedSlugs(slug)

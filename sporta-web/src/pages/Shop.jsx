@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useLang } from '../i18n/LanguageContext'
 import { byCategory } from '../lib/products'
 import { useCatalogue } from '../lib/useCatalogue'
@@ -84,7 +84,9 @@ export default function Shop({ landing = null } = {}) {
   const listed = useMemo(() => (landing ? catalogue.filter(landing.match) : catalogue), [landing, catalogue])
   // A filtered address (?q=, ?brand=, ?category=, ?sale=) is a search or a view of the shop, not a page to rank. It says noindex and
   // the canonical goes (usePageMeta drops both for a noindex page). The category landing pages are the pages that rank (SEO brief, 2026-12-18).
-  const filtered = false
+  // The address decides: the filters the shop no longer reads still make their own address a duplicate of /shop.
+  const { search } = useLocation()
+  const filtered = /[?&](q|brand|category|sale)=/.test(search)
   const jsonLd = useMemo(() => {
     if (landing) {
       return graph(
