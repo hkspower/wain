@@ -9,7 +9,7 @@ import { phpBase, phpBrands } from '../lib/backend'
 // without one shows its name. Nothing is drawn until the list has arrived and it is not empty, and the row scrolls inside
 // itself on a phone instead of wrapping onto a second line.
 export default function BrandStrip() {
-  const { lang, t } = useLang()
+  const { t } = useLang()
   const [brands, setBrands] = useState(null)
   useEffect(() => {
     let live = true
@@ -28,7 +28,7 @@ export default function BrandStrip() {
           (auto margins give way to the scroll; a plain justify-center would cut the first tiles off, unreachable). */}
       <ul className="mx-auto flex w-max max-w-full flex-nowrap gap-3 overflow-x-auto pb-1 md:w-full md:flex-wrap md:justify-center md:overflow-visible" style={{ scrollbarWidth: 'none' }}>
         {brands.map((b) => {
-          const name = (lang === 'ar' ? b.name_ar || b.name_en : b.name_en || b.name_ar) || ''
+          const name = b.name_en || b.name_ar || ''   // brands are shown in English only
           const hasLogo = Number(b.has_logo) === 1
           return (
             <li key={b.slug} className="shrink-0">

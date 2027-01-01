@@ -28,7 +28,7 @@ export default function ProductCard({ product, priority = 0 }) {
   const saved = wishlist.has(product.slug)
   // The line above the name is the maker when the owner has tagged one, else the product's category. It never claims a
   // brand the shop has not set.
-  const brandName = product.brand?.name?.[lang] || product.brand?.name?.en || ''
+  const brandName = product.brand?.name?.en || ''   // brands are shown in English only
   const kicker = brandName || CATEGORIES.find((c) => c.id === product.category)?.name[lang] || ''
   // Focus goes into the size row when it opens and back to the button that opened it when it closes.
   const addButton = useRef(null)

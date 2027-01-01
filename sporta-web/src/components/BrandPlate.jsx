@@ -32,7 +32,7 @@ export default function BrandPlate({ detail, brand, narrow = false }) {
   const { theme } = useTheme()
   const dark = theme === 'dark'
   const logo = brandLogoUrl(brand)
-  const moreFrom = brand ? t.spec.moreFrom.replace('{brand}', brand.name[lang]) : ''
+  const moreFrom = brand ? t.spec.moreFrom.replace('{brand}', brand.name.en) : ''
 
   const seller = dark ? (
     <picture>
@@ -69,9 +69,9 @@ export default function BrandPlate({ detail, brand, narrow = false }) {
             <span className="eyebrow text-slate-600">{t.spec.brand}</span>
             <span className="flex min-w-0 items-center justify-between gap-2">
               {logo ? (
-                <BrandMark key={logo} src={logo} alt={brand.name[lang]} width="96" height="24" loading="lazy" decoding="async" className="h-6 w-24 max-w-full shrink-0 object-contain object-left rtl:object-right" />
+                <BrandMark key={logo} src={logo} alt={brand.name.en} width="96" height="24" loading="lazy" decoding="async" className="h-6 w-24 max-w-full shrink-0 object-contain object-left rtl:object-right" />
               ) : (
-                <span className="min-w-0 break-words text-base font-extrabold leading-tight text-slate-900">{brand.name[lang]}</span>
+                <span className="min-w-0 break-words text-base font-extrabold leading-tight text-slate-900">{brand.name.en}</span>
               )}
               <IconArrowRight size={16} className="text-slate-500 transition group-hover:text-accent" />
             </span>

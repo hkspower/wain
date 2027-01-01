@@ -84,7 +84,7 @@ const read = (page) => page.evaluate(() => {
 
 const T = {
   en: { brand: 'BRAND', sold: 'SOLD BY', more: 'More from Vanquish', auth: 'Authentic · sold by Sporta', plate: 'Brand and seller' },
-  ar: { brand: 'العلامة التجارية', sold: 'البائع', more: 'المزيد من فانكويش', auth: 'أصلي · يُباع من سبورتا', plate: 'العلامة التجارية والبائع' },
+  ar: { brand: 'العلامة التجارية', sold: 'البائع', more: 'المزيد من Vanquish', auth: 'أصلي · يُباع من سبورتا', plate: 'العلامة التجارية والبائع' },
 }
 const up = (s) => s.toUpperCase()
 
@@ -100,7 +100,7 @@ for (const lang of ['en', 'ar']) {
       is(r.kind === 'brand' && r.label === L.plate, `${tag}: [bp-1] the plate is a labelled region with a maker (${r.kind}, ${r.label})`)
       is(r.eyebrows.length === 2 && up(r.eyebrows[0]) === up(L.brand) && up(r.eyebrows[1]) === up(L.sold), `${tag}: [bp-1] the cells are labelled "${L.brand}" and "${L.sold}"`, r.eyebrows.join(' | '))
       is(r.cellsW && Math.abs(r.cellsW[0] - r.cellsW[1]) <= 1, `${tag}: [bp-1] the two cells are equal in width (${r.cellsW})`)
-      is(r.imgs.some((i) => i.alt === (lang === 'ar' ? 'فانكويش' : 'Vanquish') && /r=brand_logo&slug=vanquish&v=abc123/.test(i.src)) && r.imgs.some((i) => i.alt === 'Sporta Sports Wear'), `${tag}: [bp-1] the maker's logo and the Sporta mark are both there`, JSON.stringify(r.imgs))
+      is(r.imgs.some((i) => i.alt === 'Vanquish' && /r=brand_logo&slug=vanquish&v=abc123/.test(i.src)) && r.imgs.some((i) => i.alt === 'Sporta Sports Wear'), `${tag}: [bp-1] the maker's logo and the Sporta mark are both there`, JSON.stringify(r.imgs))
       is(r.shield && r.line === L.auth, `${tag}: [bp-1] the line is led by a shield and reads "${L.auth}"`, r.line)
       is(r.href === '/shop?brand=vanquish' && r.name === L.more, `${tag}: [bp-2] the Brand cell is a link to the brand's page named "${L.more}"`, `${r.href} | ${r.name}`)
       is(r.linkH >= 44 && r.linkW >= 44, `${tag}: [bp-2] the link is a 44 px target (${r.linkW}x${r.linkH})`)
@@ -119,7 +119,7 @@ for (const lang of ['en', 'ar']) {
       const { ctx, page } = await open(w, lang, { mode: 'name' })
       await page.waitForTimeout(300)
       const r = await read(page)
-      is(r.kind === 'brand' && r.brandText.includes(lang === 'ar' ? 'فانكويش' : 'Vanquish') && !r.imgs.some((i) => i.alt === 'Vanquish' || i.alt === 'فانكويش'), `${tag}: [bp-1] a maker with no logo shows its name as the mark`, r.brandText)
+      is(r.kind === 'brand' && r.brandText.includes('Vanquish') && !r.imgs.some((i) => i.alt === 'Vanquish'), `${tag}: [bp-1] a maker with no logo shows its name as the mark`, r.brandText)
       is(r.docW <= w + 1, `${tag}: [bp-4] and no sideways scroll`)
       await ctx.close()
     }
