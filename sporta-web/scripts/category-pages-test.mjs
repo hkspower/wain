@@ -87,13 +87,13 @@ const htaccess = fs.readFileSync(path.join(ROOT, 'public/.htaccess'), 'utf8')
 const constMatch = seoRuntime.match(/const SPORTA_SEO_CATEGORY_PATHS = \[([^\]]*)\];/)
 const constPaths = constMatch ? [...constMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]) : []
 is(JSON.stringify(constPaths) === JSON.stringify(CATEGORY_SLUGS.map((s) => `/shop/${s}`)), 'seo-runtime.php lists the same six paths as the module')
-is(seoPage.includes("'/catalogue', '/shop/women', '/shop/men', '/shop/leggings', '/shop/tops', '/shop/jackets', '/shop/accessories'], true)"), 'seo-page.php routes the six paths to the page head (its literal route list)')
+is(seoPage.includes("preg_match('~^/shop/([a-z]+)$~D', $path, $match) && isset(sporta_seo_landings()[$match[1]])") && CATEGORY_SLUGS.every((slug) => new RegExp(`'${slug}' => \\[`).test(seoPage)), "seo-page.php routes every /shop/<slug> that is in its landing table to the page head")
 is(/SPORTA_SEO_CATEGORY_PATHS/.test(sitemapPhp), 'sitemap-categories.php lists the six paths (its own child sitemap)')
 is(htaccess.includes('RewriteRule ^shop/(women|men|leggings|tops|jackets|accessories)/?$ /api/seo-page.php [END]') && htaccess.includes('RewriteRule ^shop/(women|men|leggings|tops|jackets|accessories)/?$ /index.html [L]'), '.htaccess admits the six paths to the page head and to the shell (their own rules)')
 is(htaccess.includes('RewriteRule ^women/?$ https://www.sporta.com.kw/shop/women'), '.htaccess sends the old top-level /women to the landing page (not ?category=)')
 // the head copy of seo-page.php is the module's copy, string for string
 const phpStrings = (slug) => {
-  const m = seoPage.match(new RegExp(`'/shop/${slug}' => \\[('(?:[^'\\\\]|\\\\.)*'), ('(?:[^'\\\\]|\\\\.)*'),\\s*('(?:[^'\\\\]|\\\\.)*'),\\s*('(?:[^'\\\\]|\\\\.)*')\\]`))
+  const m = seoPage.match(new RegExp(`'${slug}' => \\[('(?:[^'\\\\]|\\\\.)*'),\\s*('(?:[^'\\\\]|\\\\.)*'),\\s*('(?:[^'\\\\]|\\\\.)*'),\\s*('(?:[^'\\\\]|\\\\.)*'),`))
   if (!m) return null
   return [m[1], m[2], m[3], m[4]].map((s) => s.slice(1, -1).replace(/\\'/g, "'").replace(/\\\\/g, '\\'))
 }
