@@ -10,10 +10,11 @@
  * ## Which part takes which colour
  *
  * The outline is `currentColor`, because the same picture stands on a white chip
- * and, once chosen, on a black one, where it turns white. The fills are fixed:
- * the sun, the sea, and no other colour. Red is the logo's and the map pins'.
+ * and, once chosen, on a red one, where it turns white. The fills are the sun's
+ * and the second's, and no other colour. Here they are named; the site paints
+ * them pink and a lighter red (cards-and-icons.css), the app the sun and the sea.
  * A mark that lies on a fill (the seeds, a face) is always black, and lies on it
- * whole: a black mark that crosses the line cuts it in two on the black chip.
+ * whole: a black mark that crosses the line cuts it in two on a dark chip.
  *
  * The chip's words may be grey; the line is not. Give these `text-ink-900` until
  * the chip is chosen, as the drawings on the cards are black.

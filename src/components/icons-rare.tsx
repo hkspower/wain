@@ -248,11 +248,12 @@ export function IconCoins(props: IconProps) {
 
 /** «مكيّف»: the unit on the wall of every room here, and the cold under it. The air
  *  it blows, three wavy lines, was steam to somebody who had not been told; and the
- *  snow without the unit says snow. */
+ *  snow without the unit says snow. Its fill has a name of its own: on the red site a
+ *  unit painted like the others was red, and red says heat. */
 export function IconCool(props: IconProps) {
   return (
     <svg {...base(props)}>
-      <path style={SEA} d="M5.5 3.4h13a2 2 0 0 1 2 2v3.3a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V5.4a2 2 0 0 1 2-2Z" />
+      <path style={{ fill: "var(--art-cool, var(--color-sea-400))" }} d="M5.5 3.4h13a2 2 0 0 1 2 2v3.3a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V5.4a2 2 0 0 1 2-2Z" />
       <path style={INK} d="M7.2 7.7h9.6" />
       <path d="M12 13.7v6.9M9 15.4l6 3.5M15 15.4l-6 3.5" />
     </svg>

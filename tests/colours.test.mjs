@@ -127,6 +127,47 @@ await section("/pick", async () => {
   ok("unpicked votes are red; the picked one is blush", before === RED && picked === BLUSH && other === RED, `before ${before}, picked ${picked}, other ${other}`);
 });
 
+// Red on the line's black is 3.4:1: at 20px the tower, the masks and the dallah were dark blobs,
+// and the air conditioner was red, which reads as heat (1 January 2027).
+const lineColour = () => page.evaluate(() => {
+  const probe = document.body.appendChild(document.createElement("i"));
+  probe.style.color = "var(--color-ink-900)";
+  const ink = getComputedStyle(probe).color;
+  probe.remove();
+  return ink;
+});
+/** Every filled part of the icons drawn with a black line inside `where`, with its contrast against that line. */
+const filled = (where, ink) =>
+  page.evaluate(([where, ink]) => {
+    const lum = (rgb) => {
+      const [r, g, b] = rgb.match(/[\d.]+/g).map(Number).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return [...document.querySelectorAll(where)].flatMap((svg) => {
+      if (getComputedStyle(svg).stroke !== ink) return [];
+      return [...svg.querySelectorAll("*")].map((n) => getComputedStyle(n).fill)
+        .filter((f) => f.startsWith("rgb") && f !== ink && f !== "rgb(255, 255, 255)")
+        .map((f) => ({ f, ratio: +((lum(f) + 0.05) / (lum(ink) + 0.05)).toFixed(1), icon: svg.closest("li, button, a")?.textContent.trim().slice(0, 14) }));
+    });
+  }, [where, ink]);
+
+console.log("\n6. the small icons: a filled part stands off the black line around it");
+await section("chips, keys and facts", async () => {
+  const seen = [];
+  for (const [path, ready, where] of [
+    ["/", "[data-rail] button", "[data-rail] button[aria-pressed=false] svg"],
+    ["/find/", "[data-shouq-launcher]", "button svg"],
+    ["/places/mais-alghanim/", "[data-place-header]", "header[data-place-header] li svg"],
+  ]) {
+    await go(path, ready);
+    seen.push(...(await filled(where, await lineColour())));
+  }
+  const dark = seen.filter((x) => x.ratio < 4.5);
+  ok("every filled part is 4.5:1 or more against the line", seen.length > 10 && !dark.length, `${seen.length} parts, dark: ${dark.slice(0, 5).map((d) => `${d.icon} ${d.f} ${d.ratio}`).join(" | ")}`);
+  const unit = await page.locator("header[data-place-header] li", { hasText: "مكيّف" }).locator("svg path").first().evaluate((el) => getComputedStyle(el).fill, null, { timeout: 3000 }).catch((e) => e.name);
+  ok("the air conditioner is not painted red", unit === BLUSH, `${unit}, want ${BLUSH}`);
+});
+
 await browser.close();
 console.log(`\n${counts.pass} passed, ${fails.length} failed`);
 process.exit(fails.length ? 1 : 0);

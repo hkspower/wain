@@ -17,7 +17,8 @@ import { makeCheck, makeSection } from './harness/check.mjs';
  *      of its own on five pages. And every sign has a colour in it: with the kind
  *      in two colours and the rest plain black, one row of pills was two sets;
  *   4. the form's kinds of place have the same black line as everywhere, where the
- *      word beside them is grey.
+ *      word beside them is grey;
+ *   5. a map pin draws its place at the weight its size calls for.
  */
 const B = process.env.WAIN_URL || 'http://127.0.0.1:4207';
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -66,21 +67,23 @@ await section('1. the tab you are on is solid, and only that one', async () => {
 await section('2. a kind of place keeps its colours when it is chosen', async () => {
   const { ctx, p } = await phone();
   await p.goto(`${B}/explore/?category=coffee`, { waitUntil: 'networkidle' });
-  const { chips, sun, sea, held, ink } = await p.evaluate(() => {
+  const { chips, sun, sea, mark, held, ink } = await p.evaluate(() => {
     const chips = [...document.querySelectorAll('[data-rail] button')].map((b) => {
       const svg = b.querySelector('svg');
       const used = [...(svg?.children ?? [])].flatMap((s) => { const c = getComputedStyle(s); return [c.fill, c.stroke]; });
       return { name: b.textContent.trim(), chosen: b.getAttribute('aria-pressed') === 'true', line: svg && getComputedStyle(svg).stroke, used: [...new Set(used)].filter((c) => c !== 'none') };
     });
-    return { chips, sun: window.token('coral-200'), sea: window.token('coral-600'), held: window.token('coral-100'), ink: window.token('ink-900') };
+    return { chips, sun: window.token('coral-200'), sea: window.token('coral-600'), mark: window.token('coral-400'), held: window.token('coral-100'), ink: window.token('ink-900') };
   });
   const white = 'rgb(255, 255, 255)';
   ok('every chip in the row has its picture', chips.length === 9 && chips.every((c) => c.line), JSON.stringify(chips));
-  // Chosen, the chip is red, so its water turns blush.
-  const water = (c) => (c.chosen ? held : sea);
-  ok('each has the sun and the sea in it', chips.every((c) => c.used.includes(sun) && c.used.includes(water(c))),
-    chips.filter((c) => !c.used.includes(sun) || !c.used.includes(water(c))).map((c) => `${c.name}: ${c.used.join(' ')}`).join('\n      '));
-  ok('and no colour of its own beside them', chips.every((c) => c.used.every((u) => [sun, water(c), ink, white, c.line].includes(u))),
+  // Chosen, the chip is red, so its second colour turns blush. On white the filled part is
+  // the lighter red (the black line shows on it) and the water is a line of the full red.
+  const second = (c) => (c.chosen ? [held] : [mark, sea]);
+  const both = (c) => c.used.includes(sun) && second(c).some((x) => c.used.includes(x));
+  ok('each has the sun and a second colour in it', chips.every(both),
+    chips.filter((c) => !both(c)).map((c) => `${c.name}: ${c.used.join(' ')}`).join('\n      '));
+  ok('and no colour of its own beside them', chips.every((c) => c.used.every((u) => [sun, ...second(c), ink, white, c.line].includes(u))),
     chips.map((c) => `${c.name}: ${c.used.join(' ')}`).join('\n      '));
   const chosen = chips.filter((c) => c.chosen);
   ok('the chosen one, on red, has a white line', chosen.length === 1 && chosen[0].name === 'قهوة' && chosen[0].line === white, JSON.stringify(chosen));
@@ -101,7 +104,7 @@ await section('3. the facts under a place’s name', async () => {
     await p.goto(B + path, { waitUntil: 'domcontentloaded' });
     const facts = await p.evaluate(async () => {
       await document.fonts.ready;
-      const colours = ['coral-200', 'coral-600'].map(window.token);
+      const colours = ['coral-100', 'coral-200', 'coral-400', 'coral-600'].map(window.token);
       return [...document.querySelectorAll('header[data-place-header] li')].map((li) => ({
         says: li.textContent.trim(),
         sign: !!li.querySelector('svg'),
@@ -136,6 +139,21 @@ await section('4. the kinds of place in the form', async () => {
   ok('the ones not chosen have a black line, whatever the word beside it', rest.length === 7 && rest.every((k) => k.line === ink), JSON.stringify(rest));
   const [on] = kinds.filter((k) => k.chosen);
   ok('and the chosen one turns white with its word', on?.name === 'قهوة' && on.line === on.word && on.line !== ink, JSON.stringify(on));
+  await ctx.close();
+});
+
+await section('5. a map pin draws its place at the weight it was drawn for', async () => {
+  const { ctx, p } = await phone();
+  await p.goto(`${B}/map/`, { waitUntil: 'load' });
+  await p.waitForSelector('[data-map-frame] svg[viewBox="0 0 48 48"]');
+  await p.waitForTimeout(400);
+  // PlaceIcon reads its size from the class to choose its line (3 at 16px down to 2 at 80px).
+  // The pins pass «size-[20px]», which it did not read, so every pin was drawn for 40px.
+  const pins = await p.locator('[data-map-frame] svg[viewBox="0 0 48 48"]:not([data-colour])').evaluateAll((els) =>
+    els.map((e) => ({ px: parseFloat(getComputedStyle(e).width), line: +e.getAttribute('stroke-width') })));
+  const want = (px) => 3 - Math.min(1, Math.max(0, (px - 16) / 64));
+  const thin = pins.filter((q) => Math.abs(q.line - want(q.px)) > 0.01);
+  ok('every pin\u2019s drawing has its size\u2019s line', pins.length > 5 && !thin.length, `${pins.length} pins, off: ${JSON.stringify(thin.slice(0, 3))}`);
   await ctx.close();
 });
 

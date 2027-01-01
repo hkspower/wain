@@ -4,16 +4,24 @@
    two fills are red, and the gap cut into the chosen tab's icon is the red of the
    tab behind it. The phone app and the Figma sheet draw from a page without this
    file, and keep the sun and the sea. Inside a red chip or button the water turns
-   blush, or it would not be seen. */
+   blush, or it would not be seen.
+
+   The small category and fact icons fill with a lighter red. The logo's red on their black
+   line is 3.4:1: at 20px the tower, the masks and the dallah were dark blobs, and the black
+   faces on the masks were lost. coral-400 is 5.9:1. The air conditioner is blush, because
+   a red one said heat. */
 :root {
   --art-sun: var(--color-coral-200);
   --art-sea: var(--color-coral-600);
   --art-cut: var(--color-coral-600);
+  --art-mark: var(--color-coral-400);
+  --art-cool: var(--color-coral-100);
 }
 
 [aria-pressed="true"],
 .bg-coral-600 {
   --art-sea: var(--color-coral-100);
+  --art-mark: var(--color-coral-100);
 }
 
 @keyframes pulse-ring {

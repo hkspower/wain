@@ -45,7 +45,9 @@ export const line = (d: string, solid?: "solid") =>
  * take these out of a page that has no stylesheet.
  */
 export const SUN = { fill: "var(--art-sun, var(--color-sun-300))" };
-export const SEA = { fill: "var(--art-sea, var(--color-sea-400))" };
+/** The second fill. The site makes it a lighter red than its water, so the black line shows
+ *  on it (cards-and-icons.css); the app and the Figma sheet keep the sea. */
+export const SEA = { fill: "var(--art-mark, var(--color-sea-400))" };
 export const INK = { stroke: "var(--color-ink-900)" };
 
 /** The handset, and the two arcs of a call: drawn in outline (icons.tsx), solid on

@@ -50,10 +50,11 @@ const S = {
 const HERO_PX = 80;
 const SMALL_PX = 16;
 
-/** Tailwind `size-N` is N × 4px. */
+/** Tailwind `size-N` is N × 4px, and `size-[Npx]` is N px: the pins size theirs that way, in
+ *  px, and without it every pin drew its line as if it were 40px across, thinner than this. */
 function renderedPx(className: string): number {
-  const m = /(?:^|[\s:])size-(\d+(?:\.\d+)?)(?:\s|$)/.exec(className);
-  return m ? parseFloat(m[1]) * 4 : 40;
+  const m = /(?:^|[\s:])size-(?:(\d+(?:\.\d+)?)|\[(\d+(?:\.\d+)?)px\])(?:\s|$)/.exec(className);
+  return m ? (m[1] ? parseFloat(m[1]) * 4 : parseFloat(m[2])) : 40;
 }
 
 function strokeFor(px: number): number {

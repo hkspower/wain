@@ -59,6 +59,15 @@ app and the Figma sheet take the icons out of a page that has no stylesheet.
 `src/app/styles/cards-and-icons.css`, and inside a red chip the water turns blush.
 The app and the Figma sheet have no such rule and keep the sun and the sea.
 
+**The small icons' second fill is a lighter red than the water** (`--art-mark`, coral-400),
+since the owner's «improve icons» the same day. Filled with the logo's red, the black line on
+it was 3.4:1, and at 20px the tower, the masks and the dallah were dark blobs; lighter, it is
+5.9:1. The air conditioner has its own name (`--art-cool`, blush): red said heat. The big
+drawings keep the full red, and the water lines with them. `tests/colours.test.mjs` holds
+both, and `tests/icons-in-place.test.mjs` that a map pin's drawing is as heavy as its size
+calls for: the pins sized theirs `size-[20px]`, which `PlaceIcon` could not read, so every
+pin was drawn thinner, as if 40px across.
+
 ### Shown to somebody who had not been told the names
 
 The sheet can only be judged by whoever drew it, and he knows what each one is. So a

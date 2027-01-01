@@ -7072,3 +7072,8 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - **Red on red is the trap.** A place page's buttons stand on the drawing's red water: white with red words, and dark red (both keep a visible border with no water under them). Inside a red chip the drawing's water turns blush.
 - `tests/colours.test.mjs` reads what is painted (15 checks; 14 fail on the previous build).
 
+## The small icons in red — 1 January (in the repository; not deployed)
+
+- «improve icons». The white-and-red change had filled the small category and fact icons with the logo's red, 3.4:1 on their black line: at 20px the tower, the masks and the dallah were dark blobs, and the air conditioner read as heat. Their fill has its own name now (`--art-mark`, coral-400, 5.9:1), the air conditioner another (`--art-cool`, blush). The big drawings and the water lines keep the full red.
+- `PlaceIcon` could not read `size-[20px]`, so every map pin drew its line as if it were 40px across, thinner than designed.
+- `npm run design` after touching an icon, or `design:check` fails in the scan.
