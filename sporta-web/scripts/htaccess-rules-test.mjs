@@ -442,15 +442,15 @@ const read = (rel) => readFileSync(join(web, rel), 'utf8')
 // The four .htaccess files as the harness installed them (the repo's, or the repo's with --patch applied).
 const readHt = (rel) => readFileSync(join(BASE, 'htsrc', rel), 'utf8')
 const appRoutes = [...read('src/App.jsx').matchAll(/<Route path="([^"*]+)"/g)].map((m) => m[1]).filter((p) => p !== '/')
-const htRoutesLine = /RewriteRule \^\(([a-z|]+)\)\/\?\$ \/index\.html \[L\]/.exec(read('public/.htaccess'))
+const htRoutesLine = /RewriteRule \^\(([a-z|-]+)\)\/\?\$ \/index\.html \[L\]/.exec(read('public/.htaccess'))
 const htRoutes = htRoutesLine ? htRoutesLine[1].split('|') : []
 
 // The routes the storefront has today. App.jsx is parsed; a route added there must be routable here.
 const SPA_FIXED = ['/shop', '/shop/women', '/shop/men', '/shop/leggings', '/shop/tops', '/shop/jackets', '/shop/accessories', '/cart', '/checkout', '/about', '/contact', '/wishlist', '/track', '/returns', '/terms', '/privacy', '/review', '/payment/result']
-// The category landing pages are the app shell (index.html), not api/seo-page.php: public/.htaccess sends them to /index.html, and the
-// live seo-page.php (kept by the owner, 2026-12-18) does not answer them. Owner decision 2026-12-18. Revisit when seo-page.php ships.
+// The six category landing pages go to api/seo-page.php (CAT-1219: their own title, description and canonical). With seo-page.php absent
+// (section 9) the same rule falls through to the app shell. Section 9 runs SHOP_CATEGORY_SHELL as the shell.
 const SHOP_CATEGORY_SHELL = ['/shop/women', '/shop/men', '/shop/leggings', '/shop/tops', '/shop/jackets', '/shop/accessories']
-const SPA_PARAM = ['/product/anything', '/product/%D8%AD%D8%B0%D8%A7%D8%A1', '/invoice/ABC123', '/invoice/a1B2c3']
+const SPA_PARAM = ['/product/anything', '/invoice/ABC123', '/invoice/a1B2c3']
 // In the .htaccess list, with no screen in this repo's App.jsx (the live storefront has them): still routed.
 const SPA_BACKLOG = ['/catalogue']
 // /account is its own static page (public/sporta-account.html): the rule before the seo-page rule serves it with [END], so neither the renderer nor the SPA shell answers it.
@@ -571,7 +571,7 @@ async function runChecks({ www, hashes, indexHtml }) {
   const missingRoutes = appRoutes.filter((p) => !(p.split('/').filter(Boolean).length ? htRoutes.includes(p.split('/')[1]) || ['product', 'invoice', 'payment'].includes(p.split('/')[1]) : true))
   check(missingRoutes.length === 0, 'every route of src/App.jsx is in the .htaccess route list', missingRoutes.join(' ') || `${appRoutes.length} routes`)
   const htOnly = htRoutes.filter((r) => !appRoutes.some((p) => p.split('/')[1] === r))
-  check(htOnly.join(',') === 'account,support,exchange,catalogue', 'routes listed in .htaccess but with no screen in this repo are exactly the documented live-storefront backlog', htOnly.join(','))
+  check(htOnly.join(',') === 'account,support,exchange,catalogue,size-guide', 'routes listed in .htaccess but with no screen in this repo are exactly the documented live-storefront backlog', htOnly.join(','))
   for (const [f, text] of Object.entries(ht)) {
     const code = text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n')
     const rules = code.indexOf('RewriteRule'), engine = code.indexOf('RewriteEngine On')
@@ -604,8 +604,7 @@ async function runChecks({ www, hashes, indexHtml }) {
   await run('home', '/', okRoute)
   await run('home + query', '/?lang=en', okRoute)
   await run('home + query', '/?x=1&y=%D8%B3', okRoute)
-  const shellOk = { s: 200, body: /id="root"/, nobody: /SEO-PAGE-STUB/, h: { 'cache-control': /^no-cache, stale-while-revalidate=60$/ } }
-  for (const p of SHOP_CATEGORY_SHELL) { await run('category route (app shell)', p, shellOk); await run('category route (app shell), trailing slash', `${p}/`, shellOk) }
+  for (const p of SHOP_CATEGORY_SHELL) { await run('category route (seo head)', p, okRoute); await run('category route (seo head), trailing slash', `${p}/`, okRoute) }
   for (const p of [...SPA_FIXED.filter((x) => !SHOP_CATEGORY_SHELL.includes(x)), ...SPA_BACKLOG]) { await run('route', p, okRoute); await run('route, trailing slash', `${p}/`, okRoute) }
   for (const p of ACCOUNT_PAGE) { const acc = { s: 200, body: /id="acc-root"/, nobody: /SEO-PAGE-STUB|id="root"/, h: { 'content-type': /^text\/html/ } }; await run('account page (static file)', p, acc); await run('account page, trailing slash', `${p}/`, acc); await run('account page + query', `${p}?lang=en`, acc) }
   for (const p of REDIRECTED_TO_RETURNS) { await run('retired page: one 301 to /returns', p, { s: 301, h: { location: /^https:\/\/www\.sporta\.com\.kw\/returns$/ } }); await run('retired page, trailing slash', `${p}/`, { s: 301, h: { location: /^https:\/\/www\.sporta\.com\.kw\/returns$/ } }) }
@@ -641,7 +640,7 @@ async function runChecks({ www, hashes, indexHtml }) {
     ['lookalike host', 'www.sporta.com.kw.evil.example', 'https', '/shop', 1, 200, /^\/shop$/],
     ['no Host header', null, 'https', '/shop', 1, 200, /^\/shop$/],
     ['query survives', 'sporta.com.kw', 'http', '/shop?lang=en&q=%D8%A3', 1, 200, /^\/shop\?lang=en&q=%D8%A3$/i],
-    ['Arabic path survives', 'sporta.com.kw', 'http', '/product/%D8%AD%D8%B0%D8%A7%D8%A1', 1, 200, /^\/product\/%d8%ad%d8%b0%d8%a7%d8%a1$/i],
+    ['non-ASCII product slug is a legacy URL: two hops to the shop', 'sporta.com.kw', 'http', '/product/%D8%AD%D8%B0%D8%A7%D8%A1', 2, 200, /^\/shop$/],
     ['home over http', W, 'http', '/', 1, 200, /^\/$/],
     ['home, bare, ?lang=en', 'sporta.com.kw', 'http', '/?lang=en', 1, 200, /^\/\?lang=en$/],
     ['old /women', W, 'http', '/women', 1, 200, /^\/shop\/women$/],
@@ -727,7 +726,9 @@ async function runChecks({ www, hashes, indexHtml }) {
   // Directory listings off, everywhere.
   for (const p of ['/emptyish/', '/emptyish', '/assets/', '/images/', '/images/products/', '/images/products/responsive/', '/hero/', '/hero/desktop/', '/cats/', '/fonts/', '/api/', '/api', '/knet/', '/knet', '/pay/', '/pay', '/sub/', '/private-dir/', '/private-dir']) {
     const r = await req(p)
-    check((r.status === 403 || r.status === 404) && !/Index of/i.test(r.text), `directory ${p} is not listed`, `${r.status}`)
+    // /hero/ is a legacy URL that goes to the home page (INDEX-FIX-1230): a redirect is not a listing either
+    const legacyRedirect = p === '/hero/' && r.status === 301
+    check((legacyRedirect || r.status === 403 || r.status === 404) && !/Index of/i.test(r.text), `directory ${p} is not listed`, `${r.status}`)
   }
   // The old site's index.php: never executed, in any spelling.
   await run('old front controller is redirected', '/index.php', { s: 301, loc: 'https://www.sporta.com.kw/' })
@@ -1113,8 +1114,8 @@ async function runChecks({ www, hashes, indexHtml }) {
   // SEO-1202: /llms.txt is written by api/llms.php from the live shop when that script is there (the static file is the fallback, section 9).
   // Earlier sections ran with no llms.php (the static file and its own tier); from here a stand-in prints a marker.
   writeFileSync(join(www, 'api/llms.php'), "<?php header('Content-Type: text/plain; charset=utf-8'); echo 'LLMS-STUB';\n")
-  await run('llms.txt is the api script when it is there', '/llms.txt', { s: 200, body: /LLMS-STUB/, h: { 'content-type': /^text\/plain; charset=utf-8$/i, 'cache-control': /^public, max-age=3600, stale-while-revalidate=86400$/ } })
-  await run('llms.txt with a query is still the api script', '/llms.txt?x=1', { s: 200, body: /LLMS-STUB/ })
+  await run('llms.txt stays the static file while the api script is there (rule commented out, ed0fa7a8)', '/llms.txt', { s: 200, body: /Sporta/, nobody: /LLMS-STUB/, h: { 'content-type': /^text\/plain; charset=utf-8$/i, 'cache-control': /^public, max-age=3600, stale-while-revalidate=86400$/ } })
+  await run('llms.txt with a query stays the static file', '/llms.txt?x=1', { s: 200, body: /Sporta/, nobody: /LLMS-STUB/ })
   await run('llms.txt path is case-sensitive', '/LLMS.txt', { s: 404 })
   await run('llms.txt on the bare domain', '/llms.txt', { s: 301, loc: 'https://www.sporta.com.kw/llms.txt' }, { host: 'sporta.com.kw' })
   await run('the script itself answers at its own path too (like the sitemap scripts)', '/api/llms.php', { s: 200, body: /LLMS-STUB/ })

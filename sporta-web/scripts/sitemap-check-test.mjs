@@ -353,7 +353,7 @@ is(new Set([...pagesR.urls, ...prodR.urls].map((u) => u.loc)).size === pagesR.ur
   'no URL appears in two child files')
 
 // Every page URL is routed to something that exists in the release.
-const pageAlt = /RewriteRule \^\(([a-z|]+)\)\/\?\$ \/index\.html \[L\]/.exec(htaccess)
+const pageAlt = /RewriteRule \^\(([a-z|-]+)\)\/\?\$ \/index\.html \[L\]/.exec(htaccess)
 const routed = new Set((pageAlt?.[1] ?? '').split('|'))
 const pagePaths = pagesR.urls.filter((u) => !u.loc.includes('?lang=en')).map((u) => new URL(u.loc).pathname)
 for (const p of pagePaths) {
