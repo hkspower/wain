@@ -3,7 +3,7 @@
 // brand names on the product cards are English. GET only: no sign-in, no bag, no order, no question to Sporta AI.
 //   BASE=https://www.sporta.com.kw (default)
 const BASE = process.env.BASE || 'https://www.sporta.com.kw'
-const { chromium } = require('playwright')
+import { chromium } from 'playwright'
 const results = []
 const ok = (cond, name, detail = '') => { results.push([cond ? 'ok  ' : 'FAIL', name, detail]) }
 
