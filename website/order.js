@@ -348,7 +348,8 @@
     service: 'الخدمة', customer_name: 'الاسم', customer_phone: 'الهاتف',
   };
   const place = (f, side) => [f[`${side}_area`],
-    f[`${side}_block`] && `قطعة ${arDigits(f[`${side}_block`])}`, f[`${side}_street`]].filter(Boolean).join('، ');
+    /* «قطعة» ورقمُها لا يفترقان: على ٣٢٠px كان الرقم ينزل وحده إلى سطر */
+    f[`${side}_block`] && `قطعة\u00A0${arDigits(f[`${side}_block`])}`, f[`${side}_street`]].filter(Boolean).join('، ');
   const VALUE = {
     pickup_area: (f) => place(f, 'pickup'),
     dropoff_area: (f) => place(f, 'dropoff'),
@@ -367,7 +368,7 @@
     const value = has ? VALUE[key](f) : (stop ? 'لم يُحدَّد بعد' : 'لم تُختر');
     /* المكان الفارغ لا زرّ له: الوكيل يسأل عنه في موضعه من الحديث */
     const act = has ? 'تغيير' : (stop ? '' : 'اختيار');
-    return `<li class="${stop ? 'is-stop' : ''}${has ? '' : ' is-empty'}">
+    return `<li class="${stop ? 'is-stop' : 'is-fact'}${has ? '' : ' is-empty'}">
       <span class="vo-card__label">${LABEL[key]}</span>
       <span class="vo-card__value">${esc(value)}</span>
       ${act && `<button type="button" class="vo-card__edit" data-edit="${key}"

@@ -754,6 +754,22 @@ a.vo-choice { text-decoration: none; }
   background: repeating-linear-gradient(var(--ink-soft) 0 4px, transparent 4px 8px);
 }
 
+/* **ما يخصّ الرحلة عمودان**: الوقت والخدمة ثمّ الاسم والهاتف، التسميةُ فوق
+   قيمتها. كانت ستّةَ أسطرٍ متشابهة تطول بها البطاقة على الهاتف. والمكانان
+   وحدهما بعرضها، وكذلك ما لا زرّ له. */
+.vo-card .vo-card__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+.vo-card .vo-card__list li { grid-column: 1 / -1; }
+.vo-card .vo-card__list li.is-fact {
+  grid-column: auto; grid-template-columns: minmax(0, 1fr) auto; align-content: start;
+  column-gap: .35rem; min-height: 3.6rem; padding-block: .45rem;
+}
+/* ومن بقي وحده في آخرها أخذ السطر */
+.vo-card .vo-card__list li.is-fact:nth-child(odd):not(:has(+ .is-fact)) { grid-column: 1 / -1; }
+.vo-card .is-fact > .vo-card__label, .vo-card .is-fact > .vo-card__value { grid-column: 1; }
+.vo-card .is-fact > .vo-card__value { padding-block: 0; }
+/* سطحُ لمسه الخليّةُ كلُّها (`::after`)، فلا يحتاج السهمُ عرضًا من القيمة */
+.vo-card .is-fact > .vo-card__edit { grid-column: 2; grid-row: 1 / span 2; min-width: 1.25rem; }
+
 /* ما بقي خبرٌ لا إنذار: كان برتقاليًّا ويعدّد ما لم يُسأل عنه الزبون بعد */
 .vo-card__missing {
   margin: 0; padding-top: .65rem; border-top: 1px solid var(--line);
@@ -772,6 +788,8 @@ a.vo-choice { text-decoration: none; }
   font-size: var(--fs-sm); line-height: var(--lh-body);
 }
 /* كلامُ الزبون نفسه: بحبر القيم لا بحبر الشرح، فيُعرف أنّه لفظُه */
+/* وحين يحمل كلامَه يصير صندوقًا، فلا يُقرأ سطرًا من البطاقة */
+.vo-card__note:has(q) { padding: .55rem .8rem; border-radius: var(--radius-sm); background: var(--surf-2); }
 .vo-card__note q { display: block; margin-top: .15rem; color: var(--ink); quotes: "«" "»"; overflow-wrap: anywhere; }
 .vo-card__missing + .vo-card__note:not([hidden]) { margin-top: .35rem; }
 

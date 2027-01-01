@@ -254,6 +254,29 @@ flow('card-row-tap', { w: 390 }, async (t) => {
   t.ok('ضغطةٌ على قيمة السطر تعيد سؤاله', true);
 });
 
+/* **ما يخصّ الرحلة عمودان**، والمكانان بعرض البطاقة، وكلُّ خليّةٍ تُضغط من
+   أطرافها الأربعة: السهمُ صغُر وسطحُ لمسه هو الخليّة */
+for (const [w, h] of [[320, 568], [390, 844], [1280, 800]]) flow(`card-grid-${w}`, { w, h, touch: w < 900 }, async (t) => {
+  await full(t); await sleep(900);
+  const r = await t.page.evaluate(() => {
+    document.getElementById('voHeard').scrollIntoView({ block: 'center' });
+    const list = document.getElementById('voHeard').getBoundingClientRect();
+    return [...document.querySelectorAll('#voHeard li')].map((li) => {
+      const b = li.getBoundingClientRect(), btn = li.querySelector('.vo-card__edit');
+      const corners = [[b.left + 6, b.top + 6], [b.right - 6, b.top + 6], [b.left + 6, b.bottom - 6], [b.right - 6, b.bottom - 6]];
+      const label = li.querySelector('.vo-card__label').getBoundingClientRect();
+      return { fact: li.classList.contains('is-fact'), top: Math.round(b.top), whole: Math.round(b.width) >= Math.round(list.width) - 1,
+        h: Math.round(b.height), label: Math.round(label.top), own: corners.every(([x, y]) => document.elementFromPoint(x, y) === btn) };
+    });
+  });
+  const facts = r.filter((x) => x.fact);
+  t.ok('المكانان بعرض البطاقة', r.slice(0, 2).every((x) => x.whole && !x.fact), JSON.stringify(r));
+  t.ok('والأربعةُ عمودان', facts.length === 4 && facts.every((x) => !x.whole)
+    && facts[0].top === facts[1].top && facts[2].top === facts[3].top, JSON.stringify(facts));
+  t.ok('وتسميتا كلِّ صفٍّ على سطرٍ واحد', facts[0].label === facts[1].label && facts[2].label === facts[3].label, JSON.stringify(facts));
+  t.ok('وكلُّ سطرٍ يُضغط من أطرافه', r.every((x) => x.own && x.h >= 44), JSON.stringify(r));
+});
+
 /* ---- الوقت والتغيير ---- */
 
 flow('typed-time', async (t) => {
