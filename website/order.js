@@ -198,8 +198,43 @@
     if (extra) div.append(extra);
     if (!still) hold();
     chat.append(div);
+    if (kind === 'agent' && !still && !calm.matches) {
+      typeOut(div, extra, div.previousElementSibling?.classList.contains('vo-msg--user') ? 140 : 0);
+    }
     if (!still) reveal(div);
     return div;
+  }
+
+  /* **الردّ يُكتب كلمةً كلمة.** الكلماتُ لا الحروف: الحرف العربيّ يتبدّل شكله
+     حين يتّصل بما بعده فيرتجف. والفقاعةُ بحجمها التامّ من أوّلها فلا يتحرّك
+     شيء، والأزرارُ والروابط حاضرةٌ من فورها فلا يبطؤ الطلب.
+
+     **ولا يُمسّ النصّ بعد إدراجه**: الحديثُ منطقةٌ حيّة، وإعادةُ تركيبه حين
+     تتمّ الكتابة تجعل قارئ الشاشة يقرأ الردّ مرّتين. */
+  let typedUntil = 0;
+  function typeOut(div, extra, after) {
+    const walk = document.createTreeWalker(div, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (extra?.contains(n) || n.parentElement.closest('button, a') || !n.data.trim()
+        ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    const texts = [], words = [];
+    while (walk.nextNode()) texts.push(walk.currentNode);
+    for (const t of texts) {
+      /* المسافةُ غير الفاصلة تبقى في كلمتها: الهاتف مجموعتان لا تنفصلان */
+      t.replaceWith(...t.data.split(/([ \t\r\n]+)/).filter(Boolean).map((part) => {
+        if (!part.trim()) return part;
+        const s = document.createElement('span');
+        s.className = 'vo-word';
+        s.textContent = part;
+        words.push(s);
+        return s;
+      }));
+    }
+    if (!words.length) return;
+    const now = performance.now(), start = Math.max(now + after, typedUntil);
+    const step = Math.min(110, 1500 / words.length);   // والطويلُ لا يتجاوز ثانيةً ونصفًا
+    words.forEach((s, i) => { s.style.animationDelay = `${Math.round(start - now + i * step)}ms`; });
+    typedUntil = start + words.length * step;          // التالي يبدأ بعده
   }
 
   /* ما يسعه ما فوق الملتقط يُؤتى به كاملًا، وما يطول عنه يُبدأ من أوّله:

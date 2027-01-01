@@ -472,6 +472,42 @@ flow('input-long-question', async (t) => {
   t.ok('تصل الشكوى', !(await t.chat()).includes('لم تصل شكواك'), await t.chat());
 });
 
+/* ---- الردّ يُكتب ---- */
+
+flow('reply-types', async (t) => {
+  await t.ask.waitFor();
+  t.ok('التحيّةُ حاضرةٌ كما هي', await count(t, '#voChat .vo-word') === 0);
+  await t.pick('توصيل'); await t.page.waitForSelector('.vo-msg--ask .vo-word');
+  const first = await t.page.evaluate(() => {
+    const b = [...document.querySelectorAll('.vo-msg--ask')].pop();
+    const q = [...b.querySelectorAll('.vo-word')];
+    return { n: q.length, hidden: q.filter((w) => +getComputedStyle(w).opacity < 0.5).length, h: b.offsetHeight, text: b.querySelector('b').textContent,
+      inButtons: b.querySelectorAll('button .vo-word').length, button: +getComputedStyle(b.querySelector('.vo-choice')).opacity };
+  });
+  t.ok('الكلماتُ تظهر تباعًا', first.n === 3 && first.hidden > 0, JSON.stringify(first));
+  t.ok('والأزرارُ لا تُكتب', first.inButtons === 0);
+  /* لا يُمسّ النصّ بعد إدراجه، وإلّا قرأه قارئ الشاشة مرّتين */
+  await t.page.evaluate(() => {
+    window.touched = 0;
+    const q = [...document.querySelectorAll('.vo-msg--ask > b')].pop();
+    new MutationObserver((m) => { window.touched += m.length; }).observe(q, { childList: true, characterData: true, subtree: true });
+  });
+  await sleep(1600);
+  const done = await t.page.evaluate(() => {
+    const b = [...document.querySelectorAll('.vo-msg--ask')].pop();
+    return { faint: [...b.querySelectorAll('.vo-word')].filter((w) => +getComputedStyle(w).opacity < 1).length, h: b.offsetHeight, text: b.querySelector('b').textContent, touched: window.touched };
+  });
+  t.ok('ثمّ يظهر كلُّه', done.faint === 0 && done.text === first.text, JSON.stringify(done));
+  t.ok('ولا يتبدّل بعدها', done.touched === 0, done.touched);
+  t.ok('والفقاعةُ بحجمها من أوّلها', Math.abs(done.h - first.h) <= 1, `${first.h} / ${done.h}`);
+});
+
+/* ومن طلب تقليل الحركة يصله الردّ كاملًا */
+flow('reply-still', { setup: (p) => p.emulateMedia({ reducedMotion: 'reduce' }) }, async (t) => {
+  await t.ask.waitFor(); await t.pick('توصيل'); await t.asks('من أين');
+  t.ok('بلا كتابة', await count(t, '#voChat .vo-word') === 0);
+});
+
 /* **إطارٌ ثابت**: لا فُرجة حول السطر تظهر منها الفقاعات، والترويسة لا تذهب وتعود */
 for (const [w, h] of [[390, 844], [320, 568], [820, 1180], [360, 420]]) flow(`frame-${w}`, { w, h }, async (t) => {
   const stays = h >= 600, seen = [];

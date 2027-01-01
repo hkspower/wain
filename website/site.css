@@ -525,6 +525,11 @@ body.vo {
 
 .vo-msg, .vo-card, .vo-done { animation: rise var(--t) var(--ease-out) both; }
 
+/* كلماتُ الردّ (`typeOut` في order.js). `opacity` لا `visibility`: يقرؤها قارئ
+   الشاشة تامّةً من أوّلها */
+.vo-word { animation: word-in .18s linear both; }
+@keyframes word-in { from { opacity: 0; } }
+
 /* **إيقاعُ حديث**: تقع رسالتُك ثم يأتي الردّ بعدها بلحظة. ظهورٌ لا تأخير: الردّ
    في الصفحة من فوره، فلا يبطؤ الطلب. */
 @media (prefers-reduced-motion: no-preference) {
