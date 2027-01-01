@@ -13,6 +13,7 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'mawsool-links-'));
 process.env.MAWSOOL_DATA_DIR = TMP;
 process.env.MAWSOOL_DB = path.join(TMP, 'test.db');
 process.env.MAWSOOL_MAIL_TO = 'ops@example.test';
+process.env.MAWSOOL_SITE_ORIGINS = 'https://site.test';
 
 const { db } = require('../server/db');
 const { hashPassword } = require('../server/auth');
@@ -538,3 +539,76 @@ test('نوع الصوت يُخزَّن مطبَّعًا لا كما وصل في 
   const row = db.prepare('SELECT mime FROM voice_notes WHERE id=?').get(r.data.voice_note.id);
   assert.equal(row.mime, 'audio/webm');
 });
+
+/* ------------------------- رسالة الزبون الصوتية ------------------------- */
+
+const order = async () => (await call(null, 'POST', '/api/public/order',
+  { customer_name: 'منيرة', customer_phone: '99223344', pickup_area: 'حولي', dropoff_area: 'بيان' })).data.order;
+/* رأسُ ملفّ webm ثمّ بايتاتٌ: يكفي ليُقرأ نوعه */
+const WEBM = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(60, 7)]);
+const upload = (o, { body = WEBM, type = 'audio/webm;codecs=opus', track = o.track, seconds = '12' } = {}) =>
+  call(null, 'POST', '/api/public/order/voice', null, {
+    raw: body,
+    headers: { 'Content-Type': type, 'X-Order-Code': o.code, 'X-Order-Track': track, 'X-Voice-Seconds': seconds },
+  });
+const idOf = (o) => db.prepare('SELECT id FROM orders WHERE code = ?').get(o.code).id;
+
+test('رسالة الزبون تُرفع برمز طلبه، ويسمعها المكتب لا الكابتن', async () => {
+  const o = await order();
+  assert.equal((await upload(o, { track: 'wrong' })).status, 404);
+  assert.deepEqual((await upload(o)).data, { voice: { seconds: 12 } });
+  /* ومن أعاد لأنّ الردّ ضاع لا تتضاعف ولا يُرفض */
+  assert.deepEqual((await upload(o, { seconds: '30' })).data, { voice: { seconds: 12 } });
+
+  const id = idOf(o);
+  const seen = (await call('admin', 'GET', `/api/orders/${id}`)).data.order;
+  assert.equal(seen.customer_voice.seconds, 12);
+  assert.equal(seen.events.filter((e) => e.type === 'customer_voice').length, 1);
+
+  const heard = await call('admin', 'GET', `/api/orders/${id}/customer-voice`);
+  assert.equal(heard.status, 200);
+  assert.equal(heard.data.__type, 'audio/webm');
+  assert.deepEqual(heard.data.__bytes, WEBM);
+
+  await call('cap', 'POST', '/api/auth/login', { username: 'cap', password: 'pass1234' });
+  assert.equal((await call('cap', 'GET', `/api/orders/${id}/customer-voice`)).status, 403);
+  assert.equal((await call(null, 'GET', `/api/orders/${id}/customer-voice`)).status, 401);
+});
+
+test('والمشغّل يطلب أجزاءً من الملفّ فيُجاب', async () => {
+  const o = await order();
+  await upload(o);
+  const url = `/api/orders/${idOf(o)}/customer-voice`;
+  const part = await call('admin', 'GET', url, null, { headers: { Range: 'bytes=4-9' } });
+  assert.equal(part.status, 206);
+  assert.deepEqual(part.data.__bytes, WEBM.subarray(4, 10));
+  const tail = await call('admin', 'GET', url, null, { headers: { Range: 'bytes=-5' } });
+  assert.deepEqual(tail.data.__bytes, WEBM.subarray(WEBM.length - 5));
+  assert.equal((await call('admin', 'GET', url, null, { headers: { Range: 'bytes=900-' } })).status, 416);
+});
+
+test('ويُرفض ما ليس صوتًا، وما كبر، وما جاء متأخّرًا', async () => {
+  const o = await order();
+  assert.equal((await upload(o, { type: 'text/html' })).status, 400);
+  assert.equal((await upload(o, { body: Buffer.from('<script>alert(1)</script>') })).status, 400);
+  assert.equal((await upload(o, { body: Buffer.concat([WEBM, Buffer.alloc(LK.CUSTOMER_VOICE_MAX_BYTES)]) })).status, 413);
+
+  db.prepare('UPDATE orders SET created_at = ? WHERE code = ?')
+    .run(new Date(Date.now() - 2 * 3600_000).toISOString(), o.code);
+  assert.equal((await upload(o)).status, 400);
+
+  const done = await order();
+  await call(null, 'POST', '/api/public/order/cancel', { code: done.code, track: done.track });
+  assert.equal((await upload(done)).status, 400);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM customer_voice WHERE order_id IN (?, ?)')
+    .get(idOf(o), idOf(done)).n, 0);
+});
+
+test('الموقعُ على أصلٍ آخر يُسمح له بترويسات الرفع', async () => {
+  const res = await fetch(`${base}/api/public/order/voice`,
+    { method: 'OPTIONS', headers: { Origin: 'https://site.test' } });
+  assert.equal(res.status, 204);
+  const allowed = res.headers.get('access-control-allow-headers');
+  for (const name of ['X-Order-Code', 'X-Order-Track', 'X-Voice-Seconds']) assert.ok(allowed.includes(name), name);
+});
+

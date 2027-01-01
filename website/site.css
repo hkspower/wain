@@ -631,7 +631,7 @@ body.vo {
 
 /* «أرسل موقعي الحالي» ليس منطقةً بين المناطق، فهيئتُه أخفّ: بلا رفعٍ ولا ملء */
 .vo-here { margin-top: .7rem; }
-.vo-here__btn {
+.vo-here__btn, .vo-voice__btn {
   display: flex; align-items: center; justify-content: center; gap: .5rem;
   width: 100%; min-height: 48px; padding: .4rem .6rem;
   font-family: var(--font); font-size: var(--fs-md); font-weight: 600; color: var(--ink);
@@ -639,12 +639,14 @@ body.vo {
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   user-select: none; -webkit-user-select: none;
 }
-.vo-here__btn .ic { width: 20px; height: 20px; color: var(--brand-ink); }
+.vo-here__btn .ic, .vo-voice__btn .ic { width: 20px; height: 20px; color: var(--brand-ink); }
 .vo-here__btn:disabled { cursor: progress; color: var(--ink-soft); }
 @media (hover: hover) {
-  .vo-here__btn:not(:disabled):hover { background: var(--surf-2); border-color: var(--ink); }
+  .vo-here__btn:not(:disabled):hover, .vo-voice:not(.is-on) .vo-voice__btn:hover {
+    background: var(--surf-2); border-color: var(--ink);
+  }
 }
-.vo-here__note { margin: .35rem 0 0; font-size: var(--fs-sm); color: var(--ink-soft); text-align: center; }
+.vo-here__note, .vo-voice__note { margin: .35rem 0 0; font-size: var(--fs-sm); color: var(--ink-soft); text-align: center; }
 
 /* بطاقةٌ كبطاقات التطبيقات: مرفوعةٌ بحافّةٍ سفلى تنخفض تحت الإصبع، بلا وميض
    اللمس الرماديّ ولا تحديد نصٍّ بالضغط المطوّل ولا انتظارِ نقرةٍ ثانية. */
@@ -832,6 +834,15 @@ a.vo-choice { text-decoration: none; }
 }
 
 .vo-card__send { width: 100%; margin-top: .9rem; justify-content: center; }
+
+/* رسالةُ الزبون الصوتية: زرٌّ بهيئة «أرسل موقعي»، وهو يمتلئ ما دام يسجّل */
+.vo-voice { margin-top: .9rem; }
+.vo-voice__row { display: flex; align-items: center; gap: .75rem; }
+.vo-voice__row .vo-voice__btn { flex: 1; min-width: 0; }
+.vo-voice__row .vo-card__edit { min-width: 44px; justify-content: center; }
+.vo-voice.is-on .vo-voice__btn { background: var(--brand); border-color: var(--brand); color: #fff; }
+.vo-voice.is-on .vo-voice__btn .ic { color: #fff; }
+.vo-done__voice .vo-card__edit { min-height: 44px; }
 /* معطَّلٌ ورسالةٌ تُقرأ أو الطلب في طريقه: يهدأ ولا يرتفع تحت المؤشّر */
 .vo-card__send:disabled { opacity: .55; cursor: progress; transform: none; }
 

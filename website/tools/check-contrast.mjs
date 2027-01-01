@@ -115,6 +115,12 @@ async function sample(page) {
     part('نقطةٌ لم تُحدَّد', '.is-stop.is-empty', '::before', 'borderTopColor', '.vo-card', 3);
     text('الإقرار تحت البطاقة', '.vo-card__note', '.vo-card');
     text('زرّ الإرسال الأساسيّ', '.vo-card__send');
+    text('زرّ الرسالة الصوتية', '.vo-voice__btn');
+    edge('حدّ زرّ الرسالة الصوتية', '.vo-voice__btn', '.vo-card');
+    text('شرحُ الرسالة الصوتية', '.vo-voice__note', '.vo-card');
+    text('«احذف» التسجيل', '#voDrop', '.vo-card');
+    text('زرٌّ يسجّل', '.vo-voice.is-on .vo-voice__btn');
+    text('سطرُ وصول الرسالة', '.vo-done__voice', '.vo-done');
     text('محافظةُ الاقتراح', '.vo-choice small', '.vo-choice');
     text('واتساب تحت الجواب', '.vo-msg__act', '.vo-msg--agent');
     text('سطرُ الشكوى', '.vo-msg__foot > span', '.vo-msg--agent');
@@ -140,7 +146,9 @@ async function sample(page) {
   });
 }
 
-const browser = await chromium.launch({ executablePath: EXEC, args: ['--no-sandbox'] });
+/* ميكروفونٌ وهميّ: ألوانُ التسجيل لا تظهر إلّا وهو يسجّل */
+const browser = await chromium.launch({ executablePath: EXEC,
+  args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 let failed = 0;
 let checked = 0;
 
@@ -171,6 +179,13 @@ for (const scheme of ['light', 'dark']) {
   await page.waitForSelector('#voSubmit:not([hidden])', { timeout: 10000 }).catch(() => {});
   const send = await page.$('#voSubmit:not([hidden])');
   if (send) {
+    if (await page.isVisible('#voRec')) {
+      for (const wait of [700, 400]) {                  // يسجّل، ثمّ محفوظ
+        await page.click('#voRec');
+        await page.waitForTimeout(wait);
+        rows.push(...await sample(page));
+      }
+    }
     await send.click();
     /* الطلب يُرسل إلى الخادم؛ فإن ردّ برفض (٤٢٩ حدّ المحاولات) لم تظهر شاشة
        التأكيد، ولا تُقاس ألوانها — وهذا يُقال صراحةً، لا يُحمَل على الصنف. */

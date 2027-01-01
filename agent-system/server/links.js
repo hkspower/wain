@@ -267,6 +267,63 @@ function voiceFile(voiceId, viewer) {
   return { ...row, path: full };
 }
 
+/* --------------------------- رسالة الزبون --------------------------- */
+
+const CUSTOMER_VOICE_MAX_BYTES = 2 * 1024 * 1024;
+const CUSTOMER_VOICE_MAX_SECONDS = 60;
+/** سقفُ ما يأخذه صوتُ الزبائن من القرص كلّه: الرفعُ من صفحةٍ عامّة */
+const CUSTOMER_VOICE_QUOTA = 500 * 1024 * 1024;
+
+/* أوّلُ بايتاتِ الملفّ تشهد لنوعه: من يرفع من صفحةٍ عامّة يكتب الترويسة كما
+   يشاء، والملفّ يُقدَّم للمكتب بعدُ على أنّه صوت */
+const SIGNATURE = {
+  '.webm': (b) => b.readUInt32BE(0) === 0x1a45dfa3,
+  '.ogg': (b) => b.toString('latin1', 0, 4) === 'OggS',
+  '.m4a': (b) => b.toString('latin1', 4, 8) === 'ftyp',
+  '.mp3': (b) => b.toString('latin1', 0, 3) === 'ID3' || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0),
+};
+
+function saveCustomerVoice(order, buffer, mime, seconds) {
+  /* رسالةٌ واحدة للطلب. ومن أعاد لأنّ الردّ ضاع يُقال له وصلت */
+  const had = db.prepare('SELECT seconds FROM customer_voice WHERE order_id = ?').get(order.id);
+  if (had) return had;
+
+  const baseMime = String(mime || '').split(';')[0].trim().toLowerCase();
+  const ext = Object.hasOwn(VOICE_MIME, baseMime) ? VOICE_MIME[baseMime] : '';
+  if (!ext) throw badRequest('صيغة صوت غير مدعومة', 'voice_mime');
+  if (!buffer || buffer.length < 12 || !SIGNATURE[ext](buffer)) {
+    throw badRequest('التسجيل فارغ أو تالف', 'voice_empty');
+  }
+  if (buffer.length > CUSTOMER_VOICE_MAX_BYTES) throw badRequest('التسجيل أكبر من الحدّ المسموح به', 'voice_too_big');
+  const { total } = db.prepare('SELECT COALESCE(SUM(bytes), 0) AS total FROM customer_voice').get();
+  if (total + buffer.length > CUSTOMER_VOICE_QUOTA) throw badRequest('تعذّر حفظ الرسالة', 'voice_quota');
+
+  const secs = Math.max(0, Math.min(CUSTOMER_VOICE_MAX_SECONDS, Number(seconds) || 0));
+  const filename = `${order.code}-customer-${crypto.randomBytes(6).toString('hex')}${ext}`;
+  db.prepare(
+    `INSERT INTO customer_voice (order_id, filename, mime, bytes, seconds, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).run(order.id, filename, baseMime, buffer.length, secs, now());
+  try {
+    fs.writeFileSync(path.join(VOICE_DIR, filename), buffer);
+  } catch (err) {
+    db.prepare('DELETE FROM customer_voice WHERE order_id = ?').run(order.id);
+    throw err;
+  }
+  logEvent({ orderId: order.id, actorId: null, type: 'customer_voice',
+             note: `رسالة صوتية من الزبون (${Math.round(secs)} ث)` });
+  return { seconds: secs };
+}
+
+/** ملفُّ رسالة الزبون — من يحقّ له سماعُها يُفحص في المسار */
+function customerVoiceFile(orderId) {
+  const row = db.prepare('SELECT * FROM customer_voice WHERE order_id = ?').get(orderId);
+  if (!row) throw notFound('لا رسالة صوتية على هذا الطلب');
+  const full = path.join(VOICE_DIR, row.filename);
+  if (!fs.existsSync(full)) throw notFound('ملف الرسالة مفقود');
+  return { ...row, path: full };
+}
+
 /* --------------------------- نتيجة التسليم --------------------------- */
 
 /**
@@ -318,4 +375,5 @@ module.exports = {
   createLink, revokeLink, resolve, context, linksForOrder,
   setConsent, setSharing, recordPoint,
   saveVoiceNote, voiceFile, reportOutcome,
+  CUSTOMER_VOICE_MAX_BYTES, saveCustomerVoice, customerVoiceFile,
 };

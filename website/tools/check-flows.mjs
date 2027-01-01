@@ -353,7 +353,7 @@ flow('car-typed-and-changed', { w: 390 }, async (t) => {
 flow('car-said-first', { w: 390 }, async (t) => {
   await t.pick('توصيل'); await t.asks('من أين');
   await t.say('من السالمية إلى الجابرية بسيارة صالون');
-  await t.say('أبي سيارة جيب'); await t.asks('متى');
+  await t.say('أبي سيارة جيب'); await t.asks('متى'); await t.idle();
   t.ok('من ذكرها لا يُسأل عنها', !(await t.page.locator('#voChat').innerText()).includes('أيّ سيارة'));
   t.ok('وآخرُ ما قال', (await t.card())['السيارة'] === 'جيب', JSON.stringify(await t.card()));
 });
@@ -1159,6 +1159,92 @@ flow('new-order-keyboard', { w: 1280, h: 860, touch: false }, async (t) => {
   await full(t); await send(t);
   await t.page.focus('#voAgain'); await t.page.keyboard.press('Enter'); await t.ask.waitFor();
   t.ok('التركيز على أوّل خدمة', await t.page.evaluate(() => document.activeElement.classList.contains('vo-choice')));
+});
+
+/* ---- رسالة الزبون الصوتية ---- */
+
+const recSays = (t, x) => t.page.waitForFunction((y) => document.getElementById('voRec').innerText.includes(y), x);
+const record = async (t, ms = 1200) => {
+  await t.page.click('#voRec'); await recSays(t, 'أوقف التسجيل'); await sleep(ms);
+};
+const sentLine = (t, x) => t.page.waitForFunction((y) => document.getElementById('voSent')?.innerText.includes(y), x);
+
+flow('voice-note', { w: 390 }, async (t) => {
+  await full(t);
+  t.ok('زرُّ التسجيل على البطاقة المكتملة', await t.page.isVisible('#voRec') && await t.page.isHidden('#voDrop'));
+  await record(t); await t.page.click('#voRec'); await recSays(t, 'اسمع رسالتك');
+  t.ok('ومدّتها تُقال', /٠:٠[١-٣]/.test(await t.page.innerText('#voRec')), await t.page.innerText('#voRec'));
+  t.ok('ولها حذف', await t.page.isVisible('#voDrop'));
+  await t.page.click('#voRec'); await recSays(t, 'أوقف');
+  await t.page.click('#voRec'); await recSays(t, 'اسمع رسالتك');
+  await t.page.click('#voDrop'); await recSays(t, 'سجّل رسالة صوتية');
+  await record(t); await t.page.click('#voRec'); await recSays(t, 'اسمع رسالتك');
+  await send(t); await sentLine(t, 'وصلت المكتب');
+  const code = (await t.page.innerText('#voCode')).trim();
+  const { id } = await orderByCode(code);
+  const seen = (await office('GET', `/api/orders/${id}`)).order;
+  t.ok('والرسالة على الطلب', seen.customer_voice?.seconds >= 1, JSON.stringify(seen.customer_voice));
+
+  /* ويسمعها المكتب من صفحة الطلب */
+  const desk2 = await t.page.context().newPage();
+  await desk2.goto(API); await enter(desk2, ADMIN.username);
+  await desk2.goto(`${API}/#/orders/${id}`);
+  const audio = desk2.locator(`audio[src="/api/orders/${id}/customer-voice"]`);
+  await audio.waitFor();
+  const heard = await audio.evaluate((a) => new Promise((ok) => {
+    a.onloadedmetadata = () => ok('loaded'); a.onerror = () => ok(`error ${a.error?.code}`); a.load();
+  }));
+  t.ok('ويُفتح التسجيل في اللوحة', heard === 'loaded', heard);
+  await desk2.close();
+
+  await t.page.click('#voAgain'); await t.ask.waitFor();
+  await full(t);
+  t.ok('وطلبٌ جديد يبدأ بلا تسجيل', (await t.page.innerText('#voRec')).trim() === 'سجّل رسالة صوتية' && await t.page.isHidden('#voDrop'));
+});
+
+flow('voice-one-minute', { w: 390 }, async (t) => {
+  await full(t); await record(t, 300);
+  await t.page.evaluate(() => { const real = performance.now.bind(performance); performance.now = () => real() + 61_000; });
+  await recSays(t, 'اسمع رسالتك');
+  t.ok('يتوقّف وحده عند الدقيقة', (await t.page.innerText('#voRec')).includes('١:٠٠'), await t.page.innerText('#voRec'));
+});
+
+flow('voice-send-while-recording', { w: 320, h: 568 }, async (t) => {
+  await full(t); await record(t);
+  await send(t); await sentLine(t, 'وصلت المكتب');
+  const { id } = await orderByCode((await t.page.innerText('#voCode')).trim());
+  t.ok('من أرسل وهو يسجّل وصل ما قاله', !!(await office('GET', `/api/orders/${id}`)).order.customer_voice);
+});
+
+flow('voice-kept-on-edit', { w: 390 }, async (t) => {
+  await full(t); await record(t);
+  await t.edit('pay'); await t.asks('كيف تدفع'); await t.pick('كاش'); await t.asks('جاهز');
+  await t.page.click('#voRec'); await recSays(t, 'اسمع رسالتك');
+  t.ok('والتغيير لا يقطع تسجيلًا ولا يمحوه', true);
+});
+
+flow('voice-upload-fails', { w: 390 }, async (t) => {
+  await full(t); await record(t); await t.page.click('#voRec'); await recSays(t, 'اسمع رسالتك');
+  await t.page.route('**/order/voice', (r) => r.abort());
+  await send(t); await sentLine(t, 'لم تصل رسالتك');
+  t.ok('والطلب وصل وإن لم يصل الصوت', !!(await orderByCode((await t.page.innerText('#voCode')).trim())));
+  await t.page.unroute('**/order/voice');
+  await t.page.click('#voSent button'); await sentLine(t, 'وصلت المكتب');
+  t.ok('و«أعد إرسالها» توصلها', true);
+});
+
+flow('voice-denied', { w: 390, setup: (p) => p.addInitScript(() => {
+  navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
+}) }, async (t) => {
+  await full(t); await t.page.click('#voRec');
+  await t.page.waitForFunction(() => document.getElementById('voVoiceNote').innerText.includes('لم يُسمح بالميكروفون'));
+  await send(t);
+  t.ok('والطلب يُرسل بلا رسالة', await count(t, '#voSent') === 0);
+});
+
+flow('voice-unsupported', { w: 390, setup: (p) => p.addInitScript(() => { delete window.MediaRecorder; }) }, async (t) => {
+  await full(t);
+  t.ok('ومن لا يسجّل متصفّحُه لا يرى زرًّا', await t.page.isHidden('#voVoice'));
 });
 
 /* ---- لوحة المكتب ---- */
@@ -2221,7 +2307,9 @@ try {
   agent = await startAgent(port, site.origin, dir);
   API = api;
   await openOffice();
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+  /* ميكروفونٌ وهميّ يسجّل نغمةً، لرسالة الزبون الصوتية */
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined,
+    args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   const url = `${site.origin}/index.html?api=${api}`;
   const together = chosen.filter((f) => !f.opts.alone);
   let next = 0;

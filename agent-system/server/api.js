@@ -72,8 +72,11 @@ function orderWithExtras(order) {
   const voiceNotes = db.prepare(
     'SELECT id, seconds, bytes, created_at FROM voice_notes WHERE order_id=? ORDER BY id DESC'
   ).all(order.id);
+  const customerVoice = db.prepare(
+    'SELECT seconds, created_at FROM customer_voice WHERE order_id = ?'
+  ).get(order.id) || null;
   return {
-    ...order, events, transfers, voice_notes: voiceNotes,
+    ...order, events, transfers, voice_notes: voiceNotes, customer_voice: customerVoice,
     pending_transfer: transfers.find((t) => t.status === 'pending') || null,
   };
 }
@@ -886,6 +889,22 @@ on('POST', '/api/public/order/status', async (ctx) => {
   return { stage: D.CUSTOMER_STAGE[row.status] };
 }, { auth: false });
 
+/* **رسالةٌ صوتية مع الطلب.** تُرفع بعد إنشائه برمز متابعته، في ترويساتٍ لا في
+   الرابط كي لا تُكتب في سجلّات الوسيط. واحدةٌ للطلب، وفي ساعته الأولى. */
+on('POST', '/api/public/order/voice', async (ctx) => {
+  pubGuard(ctx.ip, 'voice', 20, 60 * 60_000);
+  const h = ctx.req.headers;
+  const code = str(h['x-order-code'], 'رمز الطلب', { max: 20 });
+  const track = str(h['x-order-track'], 'رمز المتابعة', { max: 64 });
+  const row = db.prepare('SELECT * FROM orders WHERE code = ? AND track_hash = ?').get(code, trackHash(track));
+  if (!row) throw notFound('الطلب غير موجود');
+  if (D.FINAL_STATUSES.includes(row.status) || Date.now() - Date.parse(row.created_at) > 60 * 60_000) {
+    throw badRequest('انتهى وقت إرفاق رسالةٍ بهذا الطلب', 'voice_late');
+  }
+  const note = LK.saveCustomerVoice(row, ctx.rawBody, h['content-type'], h['x-voice-seconds']);
+  return { voice: { seconds: note.seconds } };
+}, { auth: false, raw: LK.CUSTOMER_VOICE_MAX_BYTES });
+
 /* **«إلغاء الطلب» من الإيصال.** صاحبُ رمز المتابعة وحده. ما لم يُسند بعدُ
    يُلغى في الحال، وما خرج له كابتن لا تتبدّل حالته من صفحةٍ عامّة: يُسجَّل
    الطلبُ ويقرّره المكتب. وما انتهى لا يُمسّ. */
@@ -948,6 +967,11 @@ on('PATCH', '/api/orders/:id/pricing', async (ctx) => {
 on('GET', '/api/voice/:id', async (ctx) => {
   const file = LK.voiceFile(id(ctx.params.id, 'معرّف الملاحظة'), ctx.agent);
   return { __stream: file };
+});
+
+on('GET', '/api/orders/:id/customer-voice', async (ctx) => {
+  need(ctx, 'orders.view_all', 'سماع رسالة الزبون');
+  return { __stream: LK.customerVoiceFile(id(ctx.params.id, 'معرّف الطلب')) };
 });
 
 on('GET', '/api/emails', async (ctx) => {

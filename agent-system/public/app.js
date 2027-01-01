@@ -671,6 +671,7 @@
     transfer_rejected: 'رفض التحويل',
     transfer_cancelled: 'سحب التحويل',
     cancel_request: 'الزبون طلب الإلغاء',
+    customer_voice: 'رسالة صوتية من الزبون',
     priced: 'تسعير الطلب',
   };
 
@@ -768,6 +769,20 @@
               </dl>
             </div>
           </div>
+
+          ${isAdmin && order.customer_voice ? `
+          <div class="card">
+            <div class="card__head"><h2>رسالة الزبون الصوتية</h2></div>
+            <div class="card__body">
+              <p class="muted">سجّلها مع طلبه — اسمعها قبل الاتصال.</p>
+              <ul class="voice-list">
+                <li>
+                  <audio controls preload="none" src="/api/orders/${Number(order.id)}/customer-voice"></audio>
+                  <span class="muted">${esc(count(Math.round(order.customer_voice.seconds), 'second'))}</span>
+                </li>
+              </ul>
+            </div>
+          </div>` : ''}
 
           ${order.transcript ? `
           <div class="card">

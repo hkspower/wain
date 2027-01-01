@@ -187,7 +187,8 @@ function publicCors(req, res, pathname) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    /* وترويساتُ رفع رسالة الزبون الصوتية */
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Order-Code, X-Order-Track, X-Voice-Seconds');
     res.setHeader('Access-Control-Max-Age', '600');
   }
   return req.method === 'OPTIONS';
@@ -256,15 +257,32 @@ async function handle(req, res) {
     // ردّ يبثّ ملفًا من القرص بدل JSON (الملاحظات الصوتية)
     if (payload && payload.__stream) {
       const file = payload.__stream;
-      res.writeHead(200, {
+      const headers = {
         'Content-Type': file.mime || 'application/octet-stream',
-        'Content-Length': file.bytes,
         'Cache-Control': 'private, max-age=3600',
+        'Accept-Ranges': 'bytes',
         'X-Content-Type-Options': 'nosniff',
-        /* الملفّ رفعه كابتن: ولو فُتح وحده لا يُنفَّذ منه شيء ولا يُحمّل غيرَ نفسه */
+        /* الملفّ رفعه كابتن أو زبون: ولو فُتح وحده لا يُنفَّذ منه شيء ولا يُحمّل غيرَ نفسه */
         'Content-Security-Policy': "default-src 'none'; media-src 'self'",
-      });
-      return fs.createReadStream(file.path).pipe(res);
+      };
+      /* سفاري لا يشغّل صوتًا من خادمٍ لا يجيب طلبَ جزءٍ منه (`Range`) */
+      const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      let start = 0, end = file.bytes - 1;
+      if (range && (range[1] || range[2])) {
+        if (!range[1]) start = Math.max(0, file.bytes - Number(range[2]));
+        else {
+          start = Number(range[1]);
+          if (range[2]) end = Math.min(end, Number(range[2]));
+        }
+        if (start > end) {
+          res.writeHead(416, { 'Content-Range': `bytes */${file.bytes}` });
+          return res.end();
+        }
+        headers['Content-Range'] = `bytes ${start}-${end}/${file.bytes}`;
+      }
+      headers['Content-Length'] = end - start + 1;
+      res.writeHead(headers['Content-Range'] ? 206 : 200, headers);
+      return fs.createReadStream(file.path, { start, end }).pipe(res);
     }
 
     H.sendJson(res, 200, payload ?? { ok: true });

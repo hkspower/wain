@@ -5,8 +5,9 @@
  * الذي تستعمله اللوحة: يقترح ولا يخمّن، وما لم يُقَل يبقى فارغًا ويُسأل عنه.
  *
  * الخادم بلا حالة: كلُّ جولةٍ تُرسل الحديثَ كلّه من أوّله، فالتصحيح
- * والإضافة يعملان بالتراكم لا بجلسةٍ محفوظة. والصوت يُلتقط في المتصفّح
- * نفسه (Web Speech) فلا يغادر تسجيلٌ الجهاز — يُرسل النصّ وحده.
+ * والإضافة يعملان بالتراكم لا بجلسةٍ محفوظة. والإملاء يجري في المتصفّح نفسه
+ * (Web Speech) فيُرسل النصّ وحده. والصوت الوحيد الذي يُرسل رسالةٌ يسجّلها
+ * الزبون بزرّها على بطاقة الطلب (`sendVoice`).
  */
 (() => {
   'use strict';
@@ -39,6 +40,10 @@
   const $ = (id) => document.getElementById(id);
   const hero = $('voHero'), chat = $('voChat'), card = $('voCard');
   const heardEl = $('voHeard'), missingEl = $('voMissing'), submitBtn = $('voSubmit');
+  const voiceBox = $('voVoice'), recBtn = $('voRec'), dropBtn = $('voDrop'), voiceNote = $('voVoiceNote');
+  const recUse = recBtn.querySelector('use'), recLabel = recBtn.querySelector('span');
+  /* رسالةُ الزبون الصوتية: تسجيلٌ جارٍ، أو مقطعٌ محفوظ على جهازه حتى يرسل */
+  let taping = null, clip = null, playing = null, opening = false;
   const noteEl = $('voNote'), barBtn = $('voBar');
   const wide = matchMedia('(min-width: 1020px)');   // البطاقة فيها عمودٌ جانبيّ
   const done = $('voDone'), composer = $('voComposer');
@@ -529,6 +534,7 @@
       noteEl.innerHTML = 'ويصل المكتب كما كتبته:' + state.extra.map((x) => `<q>${esc(x)}</q>`).join('');
     } else noteEl.textContent = NOTE;
     noteEl.hidden = submitBtn.hidden && !state.extra.length;
+    paintVoice();
     paintBar(f);
     syncCard();
   }
@@ -1647,6 +1653,7 @@
     state.sending = true;
     submitBtn.disabled = true;
     sendLabel.textContent = 'نرسل طلبك…';
+    await endTape();
     const f = state.parsed.fields;
     const fields = {
       customer_name: f.customer_name, customer_phone: f.customer_phone,
@@ -1738,6 +1745,7 @@
       <p id="voCall">سيتّصل بك المكتب على <b>${esc(phone(state.parsed.fields.customer_phone))}</b>
          للتأكيد والتسعير، ثم يتحرّك الكابتن.${
         order.pay_method === 'knet' ? ' ورابط الدفع (كي نت) يرسله لك المكتب.' : ''}</p>
+      ${clip && order.track ? '<p class="vo-done__voice" id="voSent" role="status"></p>' : ''}
       <p class="vo-done__kept">وحديثك كلّه وصل مع الطلب كما قلته — لا تحتاج
          إلى إعادته على الهاتف.</p>
       <div class="vo-ask__grid" data-cols="2">
@@ -1745,6 +1753,8 @@
         <button class="vo-choice" type="button" id="voAgain">اطلب توصيلًا آخر</button>
       </div>`;
     $('voAgain').addEventListener('click', restart);
+    playing?.pause(); playing = null;
+    if ($('voSent')) sendVoice(order, clip);
     $('voCopy').addEventListener('click', async (e) => {
       try {
         await navigator.clipboard.writeText(order.code);
@@ -1765,6 +1775,7 @@
   function restart() {
     unfollow();
     stopSeek();
+    dropVoice();
     Object.assign(state, fresh());
     open = null; waitingBubble = null;
     done.hidden = true; done.innerHTML = '';
@@ -1916,10 +1927,148 @@
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkStage(); });
 
+  /* --------------------------- رسالة صوتية --------------------------- */
+
+  /* **رسالةٌ بصوته مع الطلب**، اختيارية: ما يصعب كتابته (مدخلُ البيت، علامةٌ
+     بجنبه) يقوله. تبقى على جهازه حتى يرسل، ثمّ تُرفع برمز متابعة طلبه. دقيقةٌ
+     على الأكثر، وبلا متصفّحٍ يسجّل لا يظهر لها زرّ. */
+  const VOICE_MAX = 60;
+  const canRecord = !!(window.isSecureContext && window.MediaRecorder && navigator.mediaDevices?.getUserMedia);
+  /* `mp4` أوّلًا: يشغّله كلّ جهازٍ في المكتب */
+  const KINDS = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm', 'audio/ogg', 'audio/mp4'];
+  const clock = (s) => arDigits(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+  /* `performance.now` لا ساعة الجهاز: من تبدّلت ساعتُه لا تتبدّل مدّةُ تسجيله */
+  const elapsed = () => Math.min(VOICE_MAX, Math.floor((performance.now() - taping.started) / 1000));
+
+  function paintVoice(problem = '') {
+    voiceBox.hidden = !canRecord || (submitBtn.hidden && !taping);
+    if (submitBtn.hidden && taping) stopTape();           // صار الطلبُ ناقصًا: يُحفظ ما قيل
+    voiceBox.classList.toggle('is-on', !!taping);
+    recUse.setAttribute('href', taping ? '#i-stop' : !clip ? '#i-mic' : playing ? '#i-stop' : '#i-play');
+    recLabel.textContent = taping ? `أوقف التسجيل · ${clock(elapsed())}`
+      : !clip ? 'سجّل رسالة صوتية'
+        : playing ? 'أوقف' : `اسمع رسالتك · ${clock(clip.seconds)}`;
+    dropBtn.hidden = !clip || !!taping;
+    voiceNote.textContent = problem || (taping ? 'نسمعك. دقيقةٌ على الأكثر.'
+      : clip ? 'تُرسل مع طلبك.' : 'اختياري. تصل المكتب مع طلبك.');
+  }
+
+  async function startTape() {
+    if (taping || opening || state.sending) return;
+    stopMic();
+    opening = true;
+    const mine = round;
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch {
+      opening = false;
+      paintVoice('لم يُسمح بالميكروفون. اسمح به من إعدادات المتصفّح.');
+      return;
+    }
+    opening = false;
+    const release = () => stream.getTracks().forEach((t) => t.stop());
+    if (mine !== round || state.sending || submitBtn.hidden) { release(); return; }
+    let tape;
+    try {
+      const type = KINDS.find((k) => MediaRecorder.isTypeSupported(k));
+      const recorder = new MediaRecorder(stream, { ...(type && { mimeType: type }), audioBitsPerSecond: 32000 });
+      tape = { recorder, release, chunks: [], started: performance.now() };
+      recorder.addEventListener('dataavailable', (e) => { if (e.data.size) tape.chunks.push(e.data); });
+      recorder.addEventListener('stop', () => keepTape(tape));
+      recorder.start();
+    } catch {
+      release();
+      paintVoice('تعذّر التسجيل على هذا الجهاز.');
+      return;
+    }
+    taping = tape;
+    tape.tick = setInterval(() => { if (elapsed() >= VOICE_MAX) stopTape(); else paintVoice(); }, 250);
+    paintVoice();
+  }
+
+  function stopTape() {
+    if (taping?.recorder.state === 'recording') taping.recorder.stop();
+  }
+  /** يُنهي تسجيلًا جاريًا وينتظر مقطعه: من أرسل وهو يسجّل وصل ما قاله */
+  const endTape = () => (taping ? new Promise((done) => {
+    taping.done = done;
+    setTimeout(done, 3000);                     // متصفّحٌ لا يقول «توقّفت»: لا يُحبس الإرسال
+    stopTape();
+  }) : null);
+
+  function keepTape(tape) {
+    clearInterval(tape.tick);
+    tape.release();
+    if (taping !== tape) return;                  // حُذف وهو يُسجَّل
+    const seconds = Math.max(1, elapsed());
+    taping = null;
+    const blob = new Blob(tape.chunks, { type: tape.recorder.mimeType || tape.chunks[0]?.type });
+    if (blob.size) clip = { blob, seconds, url: URL.createObjectURL(blob) };
+    paintVoice();
+    tape.done?.();
+  }
+
+  function dropVoice() {
+    const tape = taping;
+    taping = null;
+    if (tape) {
+      clearInterval(tape.tick);
+      if (tape.recorder.state !== 'inactive') tape.recorder.stop();
+      tape.release();
+    }
+    playing?.pause();
+    playing = null;
+    if (clip) URL.revokeObjectURL(clip.url);
+    clip = null;
+  }
+
+  function hear() {
+    if (playing) { playing.pause(); playing = null; paintVoice(); return; }
+    const audio = playing = new Audio(clip.url);
+    const over = () => { if (playing === audio) { playing = null; paintVoice(); } };
+    audio.addEventListener('ended', over);
+    audio.play().catch(over);
+    paintVoice();
+  }
+
+  recBtn.addEventListener('click', () => { if (taping) stopTape(); else if (clip) hear(); else startTape(); });
+  dropBtn.addEventListener('click', () => { dropVoice(); paintVoice(); recBtn.focus({ preventScroll: true }); });
+  /* صفحةٌ أُخفيت يقطع الهاتفُ ميكروفونها: يُحفظ ما قيل */
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopTape(); });
+
+  /* تُرفع بعد قبول الطلب: لا يُعطَّل طلبٌ بصوتٍ لم يصعد */
+  async function sendVoice(order, voice) {
+    const line = $('voSent');
+    line.textContent = 'نرسل رسالتك الصوتية…';
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 60_000);
+    let sent = false;
+    try {
+      const res = await fetch(`${API}/api/public/order/voice`, {
+        method: 'POST',
+        signal: stop.signal,
+        headers: {
+          'content-type': voice.blob.type, 'x-order-code': order.code,
+          'x-order-track': order.track, 'x-voice-seconds': String(voice.seconds),
+        },
+        body: voice.blob,
+      });
+      sent = res.ok;
+    } catch { /* يُقال تحته */ }
+    clearTimeout(timer);
+    if (!line.isConnected) return;               // بدأ طلبًا آخر
+    if (sent) { line.textContent = 'رسالتك الصوتية وصلت المكتب.'; return; }
+    line.textContent = 'لم تصل رسالتك الصوتية. ';
+    const again = document.createElement('button');
+    again.type = 'button'; again.className = 'vo-card__edit'; again.textContent = 'أعد إرسالها';
+    again.addEventListener('click', () => sendVoice(order, voice));
+    line.append(again);
+  }
+
   /* ------------------------------ الصوت ------------------------------ */
 
-  /* الالتقاط الصوتي في المتصفّح نفسه: لا يغادر تسجيلٌ الجهاز، ويُرسل النصّ
-     وحده. وهذه الواجهة أخشنُ ممّا تبدو، فما يلي مكتوبٌ على سلوكها الفعليّ
+  /* الإملاء في المتصفّح نفسه: لا يُرسل منه إلّا النصّ. وهذه الواجهة أخشنُ
+     ممّا تبدو، فما يلي مكتوبٌ على سلوكها الفعليّ
      لا على وصفها:
 
      ١. **`continuous` مطفأةٌ افتراضًا**، فينتهي الالتقاط عند أوّل سكتة.
@@ -2050,6 +2199,7 @@
 
     mic.addEventListener('click', () => {
       if (listening) { stopping = true; hint.textContent = 'أُنهي…'; rec.stop(); return; }
+      stopTape();                 // ميكروفونٌ واحد: يُحفظ المقطع ثمّ يبدأ الإملاء
       /* لا يُمحى ما كتبه الزبون بيده: يُثبَّت ويُبنى عليه الكلام.
          والإملاء يُكتب في المساحة، فتعود هي. */
       keyboard(null);

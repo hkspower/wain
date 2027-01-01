@@ -183,6 +183,16 @@ CREATE TABLE IF NOT EXISTS voice_notes (
 );
 CREATE INDEX IF NOT EXISTS ix_voice_notes_order ON voice_notes(order_id, id DESC);
 
+/* رسالةٌ صوتية يسجّلها **الزبون** مع طلبه: واحدةٌ للطلب، وملفُّها على القرص */
+CREATE TABLE IF NOT EXISTS customer_voice (
+  order_id    INTEGER PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE,
+  filename    TEXT    NOT NULL,
+  mime        TEXT    NOT NULL,
+  bytes       INTEGER NOT NULL,
+  seconds     REAL    NOT NULL DEFAULT 0,
+  created_at  TEXT    NOT NULL
+);
+
 /* صندوق صادر البريد. يُكتب أولًا ثم يُرسل، فلا تضيع رسالة لو تعذّر SMTP. */
 CREATE TABLE IF NOT EXISTS emails (
   id          INTEGER PRIMARY KEY,
