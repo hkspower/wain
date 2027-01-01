@@ -157,6 +157,8 @@ function context(token) {
       customer_phone: order.customer_phone,
       pickup_address: order.pickup_address,
       dropoff_address: order.dropoff_address,
+      pickup_lat: order.pickup_lat, pickup_lng: order.pickup_lng,
+      dropoff_lat: order.dropoff_lat, dropoff_lng: order.dropoff_lng,
       governorate: order.governorate,
       cod_amount: order.cod_amount,
       agent_earning: order.agent_earning,

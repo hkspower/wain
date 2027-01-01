@@ -758,6 +758,12 @@ on('POST', '/api/public/order', async (ctx) => {
   };
   const pick = readSide('pickup', 'الاستلام');
   const drop = readSide('dropoff', 'التسليم');
+  /* موقعُ الزبون اختياريّ: ما لا يُقرأ منه يُترك ولا يضيع الطلبُ بسببه */
+  const readPin = (side) => {
+    const raw = ctx.body[`${side}_pin`];
+    try { return raw ? N.parsePin(raw) : null; } catch { return null; }
+  };
+  const from = readPin('pickup'), to = readPin('dropoff');
 
   /* رموز الطلبات متسلسلة، فلا يصلح الرمز وحده مفتاحًا للمتابعة: من عرف رمزه
      عرف رموز غيره. فيُعطى صاحبُ الطلب رمزًا عشوائيًّا معه. */
@@ -787,7 +793,8 @@ on('POST', '/api/public/order', async (ctx) => {
     cod_amount: cod, delivery_fee: 0, priority, notes, transcript,
     pickup_area: pick.area, pickup_block: pick.block,
     dropoff_governorate: drop.gov, dropoff_area: drop.area, dropoff_block: drop.block,
-    pickup_lat: null, pickup_lng: null,
+    pickup_lat: from ? from.lat : null, pickup_lng: from ? from.lng : null,
+    dropoff_lat: to ? to.lat : null, dropoff_lng: to ? to.lng : null,
     track_hash: trackHash(track),
     send_hash: sendHash,
   };
@@ -797,12 +804,14 @@ on('POST', '/api/public/order', async (ctx) => {
        vehicle, cod_amount, delivery_fee, priority, notes, status, agent_id, created_by,
        commission_type, commission_rate, commission_amount, agent_earning,
        pickup_area, pickup_block, dropoff_governorate, dropoff_area, dropoff_block,
-       pickup_lat, pickup_lng, source, transcript, track_hash, send_hash, created_at, updated_at)
+       pickup_lat, pickup_lng, dropoff_lat, dropoff_lng,
+       source, transcript, track_hash, send_hash, created_at, updated_at)
      VALUES (@code, @customer_name, @customer_phone, @pickup_address, @dropoff_address, @governorate,
        @vehicle, @cod_amount, @delivery_fee, @priority, @notes, 'new', NULL, NULL,
        @commission_type, @commission_rate, @commission_amount, @agent_earning,
        @pickup_area, @pickup_block, @dropoff_governorate, @dropoff_area, @dropoff_block,
-       @pickup_lat, @pickup_lng, 'public_ai', @transcript, @track_hash, @send_hash, @ts, @ts)`
+       @pickup_lat, @pickup_lng, @dropoff_lat, @dropoff_lng,
+       'public_ai', @transcript, @track_hash, @send_hash, @ts, @ts)`
   ).run({ ...order, ...commission, ts: now() });
   const orderId = Number(info.lastInsertRowid);
 
@@ -835,6 +844,7 @@ function receipt(order, track) {
       pickup_address: order.pickup_address,
       dropoff_address: order.dropoff_address,
       priority: order.priority,
+      located: order.pickup_lat != null || order.dropoff_lat != null,
       track,
     },
   };

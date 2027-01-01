@@ -628,6 +628,23 @@ body.vo {
 /* الأخير إن بقي وحده يأخذ السطر: «منطقة أخرى» مخرجٌ من السؤال لا جوابٌ ثالث */
 .vo-ask__grid[data-cols="2"] > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 
+/* «أرسل موقعي الحالي» ليس منطقةً بين المناطق، فهيئتُه أخفّ: بلا رفعٍ ولا ملء */
+.vo-here { margin-top: .7rem; }
+.vo-here__btn {
+  display: flex; align-items: center; justify-content: center; gap: .5rem;
+  width: 100%; min-height: 48px; padding: .4rem .6rem;
+  font-family: var(--font); font-size: var(--fs-md); font-weight: 600; color: var(--ink);
+  background: transparent; border: 1px solid var(--line-ctl); border-radius: var(--radius);
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  user-select: none; -webkit-user-select: none;
+}
+.vo-here__btn .ic { width: 20px; height: 20px; color: var(--brand-ink); }
+.vo-here__btn:disabled { cursor: progress; color: var(--ink-soft); }
+@media (hover: hover) {
+  .vo-here__btn:not(:disabled):hover { background: var(--surf-2); border-color: var(--ink); }
+}
+.vo-here__note { margin: .35rem 0 0; font-size: var(--fs-sm); color: var(--ink-soft); text-align: center; }
+
 /* بطاقةٌ كبطاقات التطبيقات: مرفوعةٌ بحافّةٍ سفلى تنخفض تحت الإصبع، بلا وميض
    اللمس الرماديّ ولا تحديد نصٍّ بالضغط المطوّل ولا انتظارِ نقرةٍ ثانية. */
 .vo-choice {

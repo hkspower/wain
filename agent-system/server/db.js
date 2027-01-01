@@ -332,6 +332,10 @@ addOrderColumn('commission_type',   "TEXT NOT NULL DEFAULT 'percent'");
 addOrderColumn('commission_rate',   'REAL NOT NULL DEFAULT 0');
 addOrderColumn('commission_amount', 'REAL NOT NULL DEFAULT 0');
 addOrderColumn('agent_earning',     'REAL NOT NULL DEFAULT 0');
+/* موقع الزبون عند التسليم إن شاركه من الموقع. دبّوس الاستلام (`pickup_lat`)
+   سبقه: به يُرتَّب أقرب كابتن. */
+addOrderColumn('dropoff_lat',       'REAL');
+addOrderColumn('dropoff_lng',       'REAL');
 
 /* مصدر الطلب: من اللوحة (`panel`) أم من بوّابة الزبون على الموقع
    (`public_ai`). الطلب القادم من الموقع لم تمرّ عليه عينُ موظّف، فيجب أن

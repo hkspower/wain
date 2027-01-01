@@ -271,8 +271,9 @@ for (const [w, h] of [[320, 568], [390, 844], [1280, 800]]) flow(`card-grid-${w}
   });
   const facts = r.filter((x) => x.fact);
   t.ok('المكانان بعرض البطاقة', r.slice(0, 2).every((x) => x.whole && !x.fact), JSON.stringify(r));
-  t.ok('والأربعةُ عمودان', facts.length === 4 && facts.every((x) => !x.whole)
+  t.ok('والأربعةُ عمودان', facts.length === 5 && facts.slice(0, 4).every((x) => !x.whole)
     && facts[0].top === facts[1].top && facts[2].top === facts[3].top, JSON.stringify(facts));
+  t.ok('وسطرُ الموقع وحده بعرضها', facts[4].whole, JSON.stringify(facts[4]));
   t.ok('وتسميتا كلِّ صفٍّ على سطرٍ واحد', facts[0].label === facts[1].label && facts[2].label === facts[3].label, JSON.stringify(facts));
   t.ok('وكلُّ سطرٍ يُضغط من أطرافه', r.every((x) => x.own && x.h >= 44), JSON.stringify(r));
   const edge = await t.page.evaluate(() => {
@@ -753,6 +754,111 @@ flow('receipt', { setup: (p, ctx) => ctx.grantPermissions(['clipboard-read', 'cl
   await t.page.click('#voCopy'); await sleep(200);
   t.ok('ومن مُنع نسخُه حُدّد له', await t.page.evaluate(() => getSelection().toString()) === code
     && (await t.page.innerText('#voCopy')).includes('التحديد'));
+});
+
+/* ---- موقع الزبون ---- */
+
+const HOME = { latitude: 29.3339, longitude: 48.0782, accuracy: 20 };
+const standAt = (where) => async (p, ctx) => {
+  await ctx.grantPermissions(['geolocation']);
+  await ctx.setGeolocation(where);
+};
+const here = (t) => t.page.locator('.vo-here__btn').last();
+const hereNote = (t) => t.page.locator('.vo-here__note').last().innerText();
+const attached = (t) => t.page.waitForFunction(() => [...document.querySelectorAll('.vo-here__btn')]
+  .some((b) => b.innerText.includes('موقعك مرفق')));
+/** البطاقة تحمل المنطقة التي ضُغطت: الضغطة تمضي بعد لحظة */
+const pickedUp = (t, area) => t.page.waitForFunction((a) => document.querySelector('.vo-card__list li .vo-card__value')
+  ?.innerText === a, area);
+const rest = async (t) => {
+  await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.say('اسمي نورة'); await t.asks('هاتفك'); await t.say('رقمي ٩٩٠٠٠٠٠٠'); await t.ready();
+};
+
+for (const [w, h] of [[390, 844], [320, 568]]) flow(`here-pickup-${w}`, { w, h, setup: standAt(HOME) }, async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين');
+  t.ok('الزرّ تحت المحافظات', (await here(t).innerText()).includes('أرسل موقعي الحالي'));
+  t.ok('ولا يُحسب بين الخيارات', await count(t, '.vo-choice') === 6);
+  await sleep(600);
+  const tall = await here(t).evaluate((b) => b.offsetHeight);
+  t.ok('هدفُ لمسٍ كامل', tall >= 44, tall);
+  await here(t).click(); await attached(t);
+  t.ok('ويُقال إنّه أُرفق ويُطلب ما بقي', await hereNote(t) === 'أُرفق موقعك. اختر المنطقة.', await hereNote(t));
+  await t.pick('حولي');
+  t.ok('ويبقى مرفقًا بين المناطق', (await here(t).innerText()).includes('موقعك مرفق'));
+  await t.pick('السالمية'); await t.asks('إلى أين');
+  t.ok('ولا يُحسب على التسليم', (await here(t).innerText()).includes('أرسل موقعي الحالي'));
+  await t.say('الجابرية'); await rest(t);
+  t.ok('وسطرُه في البطاقة', (await t.card())['موقعك'] === 'مرفق مع الاستلام', JSON.stringify(await t.card()));
+  await send(t);
+  t.ok('يُرسل مع الاستلام وحده', t.sent[0].pickup_pin === '29.3339,48.0782' && !t.sent[0].dropoff_pin, JSON.stringify(t.sent[0]));
+  t.ok('والإيصال يقوله', (await t.page.innerText('#voDone')).includes('وصل مع الطلب'));
+  const order = await orderByCode(await t.page.innerText('#voCode'));
+  t.ok('ويصل المكتبَ دبّوسًا', order.pickup_lat === 29.3339 && order.pickup_lng === 48.0782, `${order.pickup_lat},${order.pickup_lng}`);
+  await t.page.click('#voAgain'); await t.pick('توصيل'); await t.asks('من أين');
+  t.ok('وطلبٌ جديد يبدأ بلا موقع', (await here(t).innerText()).includes('أرسل موقعي الحالي'));
+});
+
+/* من كتب طلبه جملةً لم يُسأل عن مكان، فالبابُ في البطاقة */
+flow('here-typed', { setup: standAt(HOME) }, async (t) => {
+  await t.say('أبغى توصيل من حولي إلى السالمية الساعة ٥ العصر اسمي نورة ورقمي ٩٩٠٠٠٠٠٠'); await t.ready();
+  t.ok('اختياريّ', (await t.card())['موقعك'] === 'اختياري', JSON.stringify(await t.card()));
+  await t.edit('pin'); await t.asks('أين أنت الآن');
+  await t.pick('مكان التسليم');
+  await t.page.waitForSelector('[data-edit="pin"][aria-label="إزالة موقعك"]');
+  t.ok('مع التسليم', (await t.card())['موقعك'] === 'مرفق مع التسليم', JSON.stringify(await t.card()));
+  t.ok('ويُقال في الحديث', (await t.chat()).includes('أُرفق موقعك مع التسليم.'), await t.chat());
+  await t.edit('pin');
+  t.ok('وبضغطةٍ يُزال', (await t.card())['موقعك'] === 'اختياري');
+  await t.edit('pin'); await t.asks('أين أنت الآن'); await t.pick('مكان التسليم');
+  await t.page.waitForSelector('[data-edit="pin"][aria-label="إزالة موقعك"]');
+  await send(t);
+  t.ok('يُرسل مع التسليم', t.sent[0].dropoff_pin === '29.3339,48.0782' && !t.sent[0].pickup_pin, JSON.stringify(t.sent[0]));
+});
+
+flow('here-area-changed', { setup: standAt(HOME) }, async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين'); await here(t).click(); await attached(t);
+  await t.pick('حولي'); await t.pick('السالمية'); await t.asks('إلى أين'); await t.say('الجابرية'); await rest(t);
+  /* أعاد السؤالَ وأرسل موقعه من جديد ثمّ اختار غيرها: هو موقع المختارة */
+  await t.edit('pickup_area'); await t.asks('من أين');
+  await here(t).click(); await t.page.waitForFunction(() => document.querySelector('.vo-here__btn').innerText.includes('أرسل'));
+  await here(t).click(); await attached(t);
+  await t.pick('حولي'); await t.pick('بيان'); await pickedUp(t, 'بيان'); await t.idle();
+  t.ok('يبقى مع ما اختاره بعده', (await t.card())['موقعك'] === 'مرفق مع الاستلام', JSON.stringify(await t.card()));
+  /* وبدّل المنطقة ولم يمسّ الزرّ: لا يُرسل موقعُ غيرها */
+  await t.edit('pickup_area'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('السالمية');
+  await pickedUp(t, 'السالمية'); await t.idle();
+  t.ok('ويُزال إن بُدّلت المنطقة', (await t.card())['موقعك'] === 'اختياري', JSON.stringify(await t.card()));
+  t.ok('ويُقال لماذا', (await t.chat()).includes('تغيّرت المنطقة فأزلت موقعك المرفق.'), await t.chat());
+});
+
+for (const [name, setup, why] of [
+  ['denied', (p) => p.addInitScript(() => { navigator.geolocation.getCurrentPosition = (ok, no) => setTimeout(() => no({ code: 1 }), 50); }), 'لم تسمح بمشاركة الموقع.'],
+  ['failed', (p) => p.addInitScript(() => { navigator.geolocation.getCurrentPosition = (ok, no) => setTimeout(() => no({ code: 3 }), 50); }), 'تعذّر تحديد موقعك.'],
+  ['outside', standAt({ latitude: 51.5, longitude: -0.12, accuracy: 20 }), 'موقعك خارج الكويت.'],
+  ['vague', standAt({ ...HOME, accuracy: 5000 }), 'موقع جهازك غير دقيق.'],
+]) flow(`here-${name}`, { setup }, async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين'); await here(t).click();
+  await t.page.waitForFunction((y) => document.querySelector('.vo-here__note').innerText.includes(y), why);
+  t.ok('السبب وما يُفعل', await hereNote(t) === `${why} اختر المنطقة.`, await hereNote(t));
+  t.ok('والزرّ يُعاد', await here(t).isEnabled());
+  await t.pick('حولي'); await t.pick('السالمية'); await t.asks('إلى أين'); await t.say('الجابرية'); await rest(t);
+  await send(t);
+  t.ok('والطلب يصل بلا موقع', !t.sent[0].pickup_pin && !t.sent[0].dropoff_pin, JSON.stringify(t.sent[0]));
+});
+
+/* يردّ الجهاز بعد أن مضى الزبون: يُقال في الحديث ولا يضيع */
+flow('here-slow', { setup: (p) => p.addInitScript(() => {
+  navigator.geolocation.getCurrentPosition = (ok) => { window.__fix = () => ok({ coords: { latitude: 29.3339, longitude: 48.0782, accuracy: 20 } }); };
+}) }, async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين'); await here(t).click();
+  t.ok('ينتظر ولا يُضغط مرّتين', (await here(t).innerText()).includes('نحدّد موقعك') && await here(t).isDisabled());
+  await t.pick('حولي'); await t.pick('السالمية'); await t.asks('إلى أين');
+  await t.page.evaluate(() => window.__fix());
+  await t.page.waitForFunction(() => document.getElementById('voChat').innerText.includes('أُرفق موقعك مع الاستلام.'));
+  t.ok('وزرُّ التسليم يعود جاهزًا', await here(t).isEnabled() && (await here(t).innerText()).includes('أرسل'));
+  await t.say('الجابرية'); await rest(t);
+  t.ok('ومع الاستلام', (await t.card())['موقعك'] === 'مرفق مع الاستلام', JSON.stringify(await t.card()));
 });
 
 /* ---- بعد الإرسال ---- */

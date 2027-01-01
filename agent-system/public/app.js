@@ -59,6 +59,9 @@
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* موقعُ الطلب على الخريطة: ما شاركه الزبون، أو دبّوسٌ ألصقه المكتب */
+  const onMap = (lat, lng) => (lat == null || lng == null ? '' :
+    ` · <a href="https://www.google.com/maps?q=${Number(lat)},${Number(lng)}" target="_blank" rel="noopener">على الخريطة</a>`);
 
   const fmtDate = (iso) => {
     if (!iso) return '—';
@@ -740,8 +743,8 @@
               <dl class="kv">
                 <dt>العميل</dt><dd>${esc(order.customer_name)}</dd>
                 <dt>الهاتف</dt><dd><a href="tel:${esc(order.customer_phone)}" dir="ltr">${esc(order.customer_phone)}</a></dd>
-                <dt>الاستلام</dt><dd>${esc(order.pickup_address)}</dd>
-                <dt>التسليم</dt><dd>${esc(order.dropoff_address)}</dd>
+                <dt>الاستلام</dt><dd>${esc(order.pickup_address)}${onMap(order.pickup_lat, order.pickup_lng)}</dd>
+                <dt>التسليم</dt><dd>${esc(order.dropoff_address)}${onMap(order.dropoff_lat, order.dropoff_lng)}</dd>
                 <dt>المحافظة</dt><dd>${esc(order.governorate)}</dd>
                 <dt>المركبة</dt><dd>${esc(vehicleName(order.vehicle))}</dd>
                 <dt>التحصيل</dt><dd class="num">${money(order.cod_amount)} د.ك</dd>

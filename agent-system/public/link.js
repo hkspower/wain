@@ -40,6 +40,11 @@ const ICON_X = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" ' +
     if (logo.complete && logo.naturalWidth === 0) swapLogo();
   }
 
+  /* موقعُ الزبون إن شاركه من الموقع: يفتحه الكابتن في خرائط هاتفه */
+  const onMap = (lat, lng) => (lat == null || lng == null ? '' :
+    `<a class="lk-map" href="https://www.google.com/maps?q=${Number(lat)},${Number(lng)}" target="_blank"
+       rel="noopener">موقع الزبون على الخريطة</a>`);
+
   let ctx = null;
 
   function toast(msg, kind) {
@@ -224,11 +229,11 @@ const ICON_X = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" ' +
         <div class="lk-route">
           <div class="lk-route__row">
             <span class="lk-dot lk-dot--from"></span>
-            <div><b>الاستلام</b><span>${esc(o.pickup_address)}</span></div>
+            <div><b>الاستلام</b><span>${esc(o.pickup_address)}</span>${onMap(o.pickup_lat, o.pickup_lng)}</div>
           </div>
           <div class="lk-route__row">
             <span class="lk-dot lk-dot--to"></span>
-            <div><b>التسليم</b><span>${esc(o.dropoff_address)}</span></div>
+            <div><b>التسليم</b><span>${esc(o.dropoff_address)}</span>${onMap(o.dropoff_lat, o.dropoff_lng)}</div>
           </div>
         </div>
 

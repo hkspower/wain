@@ -40,6 +40,7 @@
 .lk-route__row div { display: flex; flex-direction: column; line-height: var(--lh-base); }
 .lk-route__row b { font-size: var(--t-xs); color: var(--ink-soft); font-weight: var(--w-medium); }
 .lk-route__row span { font-size: var(--t-base); font-weight: var(--w-medium); }
+.lk-map { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--w-medium); }
 .lk-dot {
   width: 11px; height: 11px; border-radius: var(--radius-full); margin-top: var(--s-2); flex: none;
   border: var(--bw-thick) solid var(--teal-600);

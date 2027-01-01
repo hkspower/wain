@@ -243,6 +243,7 @@
     busy: false,        // جولةٌ قائمة: ما يُكتب بعدها ينتظر دورَه
     queue: [],          // ما قيل والجولة قائمة
     service: '',        // نوع الخدمة كما اختاره الزبون بالزرّ
+    pin: null,          // موقع الزبون إن شاركه: { side, lat, lng, area }
     time: '',           // وقت التوصيل: اختاره بالزرّ أو كتبه
     typeIt: {},         // مكانٌ اختير بالزرّ فلم يُفهم: يُسأل عنه نصًّا
     extra: [],          // ما كُتب ولا سطر له في البطاقة: يُعرض فيها بلفظه
@@ -424,7 +425,7 @@
    */
   const LABEL = {
     pickup_area: 'الاستلام', dropoff_area: 'التسليم', time: 'الوقت',
-    service: 'الخدمة', customer_name: 'الاسم', customer_phone: 'الهاتف',
+    service: 'الخدمة', customer_name: 'الاسم', customer_phone: 'الهاتف', pin: 'موقعك',
   };
   const place = (f, side) => [f[`${side}_area`],
     /* «قطعة» ورقمُها لا يفترقان: على ٣٢٠px كان الرقم ينزل وحده إلى سطر */
@@ -458,9 +459,11 @@
   function renderCard() {
     hold();
     const p = state.parsed, f = facts();
+    bindPin(f);
     /* لا بطاقة حتى يُعرف شيءٌ من الطلب: قبلها ليس فيها إلّا ما ينقصها */
     if (!STEPS.some((k) => f[k])) { card.hidden = true; syncCard(); return; }
     card.hidden = false;
+    const left = gaps().map((m) => LABEL[m.field]);
     /* وما فهمه الخادم ممّا لا سطر له (مبلغ، ملاحظة، شارع…) يُعرض كما قاله */
     /* والشارع في سطر مكانه — إلّا أن يُسمع بلا منطقة، فيبقى سطرًا وحده */
     const known = [...Object.values(LABEL),
@@ -470,8 +473,7 @@
       .map(([label, value]) => `<li><span class="vo-card__label">${esc(label)}</span>
         <span class="vo-card__value">${esc(value || '')}</span></li>`);
     heardEl.innerHTML = ['pickup_area', 'dropoff_area', 'time', 'service', 'customer_name', 'customer_phone']
-      .map((k) => row(k, f)).concat(more).join('');
-    const left = gaps().map((m) => LABEL[m.field]);
+      .map((k) => row(k, f)).concat(more, pinRow(left.length)).join('');
     missingEl.textContent = left.length ? `بقي: ${left.join('، ')}` : '';
     missingEl.hidden = !left.length;
     submitBtn.hidden = left.length !== 0;
@@ -757,7 +759,7 @@
 
   /** يملأ لوح الأزرار: سطرُ رجوعٍ وعنوانٌ إن وُجدا، ثم الخيارات.
    *  `more` يعلّم ما يفتح قائمةً بعده، و`move` جهةُ دخول اللوح: `in` أو `back`. */
-  function fill({ back = null, title = '', options, cols = 3, groups = [], more = null, move = '', pick }) {
+  function fill({ back = null, title = '', options, cols = 3, groups = [], more = null, move = '', foot = null, pick }) {
     const parts = [];
     const make = (cls, text, fn) => {
       const b = document.createElement('button');
@@ -810,6 +812,7 @@
       box.append(name, gridOf(g.options, 6));
       parts.push(box);
     }
+    if (foot) parts.push(foot);
     const focused = open.wrap.contains(document.activeElement);
     open.wrap.dataset.move = move;
     if (open.bubble) hold();
@@ -860,7 +863,8 @@
   }
   function paintGovs(move) {
     open.gov = null; open.found = false;
-    fill({ options: GOVS.map((g) => g.name), cols: 2, more: () => true, move, pick: (g) => paintAreas(g, 'in') });
+    fill({ options: GOVS.map((g) => g.name), cols: 2, more: () => true, move,
+      foot: here(sideOf(open.field)), pick: (g) => paintAreas(g, 'in') });
   }
   /* المحافظة تُفتح في موضعها عن مناطقها، ومعها رجوع: من ضغط غير محافظته
      كان لا يجد إلى غيرها سبيلًا. */
@@ -871,7 +875,7 @@
       back: { label: 'المحافظات', go: () => paintGovs('back') },
       title: `مناطق ${gov}`,
       options: GOVS.find((g) => g.name === gov).areas,
-      cols: 'many', pick: pickArea,
+      cols: 'many', pick: pickArea, foot: here(sideOf(open.field)),
     });
   }
   function pickArea(area) {
@@ -880,6 +884,126 @@
     stopMic();
     input.value = ''; baseH();
     turn(PLACE[field].say(SAY[area] || area), { field, area });
+  }
+
+  /* ------------------------------- الموقع ------------------------------- */
+
+  /* **«أرسل موقعي الحالي»**: دبّوسٌ يصل المكتبَ والكابتن مع الطلب، ولا يغني
+     عن المنطقة — لا خريطةَ عندنا تقرأ اسمها من إحداثيتين، ولا يُرسل موقع
+     الزبون إلى خدمةٍ خارجية لتقرأها. دبّوسٌ واحد: المرء في مكانٍ واحد. ولا
+     يخرج من الصفحة إلّا مع «أرسل الطلب». */
+  const canLocate = 'geolocation' in navigator && window.isSecureContext;
+  const SIDE = { pickup: 'الاستلام', dropoff: 'التسليم' };
+  const sideOf = (field) => field.split('_')[0];
+  const WHYNOT = {
+    denied: 'لم تسمح بمشاركة الموقع.',
+    failed: 'تعذّر تحديد موقعك.',
+    vague: 'موقع جهازك غير دقيق.',
+    outside: 'موقعك خارج الكويت.',
+  };
+  let seeking = '';      // الجهةُ التي ننتظر موقعها، وإلّا فارغ
+  let seek = 0;          // رقمُ آخر طلب: ما يتأخّر من سابقه يُهمَل
+  let missed = {};       // سببُ آخر تعذّرٍ لجهته
+
+  const asking = (side) => !!open && open.kind === 'place' && sideOf(open.field) === side;
+  function stopSeek() { seek++; seeking = ''; missed = {}; }
+
+  function locate(side) {
+    const run = ++seek;
+    seeking = side; missed = {};
+    const end = (why, at) => {
+      if (run !== seek) return;
+      clearTimeout(giveUp);
+      seek++; seeking = '';
+      if (state.sending) return;
+      const here = asking(side);          // أسؤالُ هذا المكان ما زال مفتوحًا؟
+      if (why) missed[side] = why;
+      /* من الملوَّح تحت السؤال يُربط بما سيُختار، وإلّا فبالمنطقة المعروفة */
+      else state.pin = { side, ...at, area: here ? '' : facts()[`${side}_area`] || '' };
+      if (!here) {
+        bubble('agent', why ? `${WHYNOT[why]} طلبك يصل بدونه.` : `أُرفق موقعك مع ${SIDE[side]}.`,
+          null, false, why ? 'oops' : 'reply');
+      }
+      redress();
+      if (!here && !gaps().length) reveal(submitBtn);
+    };
+    /* متصفّحٌ داخل تطبيقٍ قد لا يردّ أبدًا، فلا يبقى الزرّ منتظرًا */
+    const giveUp = setTimeout(() => end('failed'), 45000);
+    redress();
+    navigator.geolocation.getCurrentPosition(({ coords: c }) => {
+      /* حدود الكويت كما يفحصها الخادم (`nearest.js`) */
+      if (c.latitude < 28.45 || c.latitude > 30.15 || c.longitude < 46.5 || c.longitude > 48.55) end('outside');
+      else if (c.accuracy > 1500) end('vague');
+      else end('', { lat: +c.latitude.toFixed(6), lng: +c.longitude.toFixed(6) });
+    }, (e) => end(e.code === 1 ? 'denied' : 'failed'),
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  }
+  function unpin() { state.pin = null; redress(); }
+
+  /* الدبّوس مربوطٌ بمنطقته: من بدّلها بعده قصد مكانًا آخر، ودبّوسٌ قديم
+     يرسل الكابتن إلى غيره */
+  function bindPin(f) {
+    const pin = state.pin;
+    const area = pin && !asking(pin.side) && f[`${pin.side}_area`];
+    if (!area) return;
+    if (!pin.area) pin.area = area;
+    else if (pin.area !== area) {
+      state.pin = null;
+      bubble('agent', 'تغيّرت المنطقة فأزلت موقعك المرفق.');
+    }
+  }
+
+  function dress(box) {
+    const { side } = box.dataset;
+    const btn = box.firstElementChild, note = box.lastElementChild;
+    const on = !!state.pin && state.pin.side === side, busy = seeking === side;
+    btn.disabled = busy;
+    btn.lastElementChild.textContent = busy ? 'نحدّد موقعك…' : on ? 'موقعك مرفق — أزله' : 'أرسل موقعي الحالي';
+    note.textContent = on ? (facts()[`${side}_area`] ? 'أُرفق موقعك.' : 'أُرفق موقعك. اختر المنطقة.')
+      : missed[side] ? `${WHYNOT[missed[side]]} اختر المنطقة.` : 'يصل مع طلبك إلى المكتب والكابتن.';
+  }
+  function here(side) {
+    if (!canLocate) return null;
+    const box = document.createElement('div');
+    box.className = 'vo-here';
+    box.dataset.side = side;
+    box.innerHTML = '<button type="button" class="vo-here__btn"><svg class="ic" aria-hidden="true">'
+      + '<use href="#i-pin"></use></svg><span></span></button><p class="vo-here__note" role="status"></p>';
+    box.firstElementChild.addEventListener('click', () => {
+      if (state.sending) return;
+      sfx.play('tap');
+      if (state.pin && state.pin.side === side) unpin(); else locate(side);
+    });
+    dress(box);
+    return box;
+  }
+  function redress() {
+    chat.querySelectorAll('.vo-here').forEach(dress);
+    renderCard();
+  }
+
+  /* ومن كتب طلبه جملةً لم يُسأل عن مكانٍ فلم يرَ الزرّ: سطرٌ في البطاقة
+     متى اكتملت */
+  function pinRow(left) {
+    const pin = state.pin;
+    if (!canLocate || (!pin && !seeking && left)) return '';
+    const value = seeking ? 'نحدّده…' : pin ? `مرفق مع ${SIDE[pin.side]}` : 'اختياري';
+    const act = seeking ? '' : pin ? 'إزالة' : 'إرفاق';
+    return `<li class="is-fact${pin ? '' : ' is-empty'}">
+      <span class="vo-card__label">موقعك</span>
+      <span class="vo-card__value">${value}</span>
+      ${act && `<button type="button" class="vo-card__edit" data-edit="pin"
+        aria-label="${act} موقعك">${act}</button>`}</li>`;
+  }
+  function askWhere() {
+    openAsk('أين أنت الآن؟', { kind: 'pin' }, () => fill({
+      cols: 2, options: ['مكان الاستلام', 'مكان التسليم'],
+      pick: (o) => {
+        settle();
+        bubble('user', `أنا في ${o}`);
+        locate(o === 'مكان الاستلام' ? 'pickup' : 'dropoff');
+      },
+    }));
   }
 
   /* **الكتابة تُضيّق القائمة وهي تُكتب.** من يعرف منطقته يكتب حرفين أو ثلاثة
@@ -1075,6 +1199,7 @@
   function edit(key) {
     if (state.busy || state.sending) return;
     if (key === 'service') { askService('ما الخدمة التي تريدها؟'); return; }
+    if (key === 'pin') { if (state.pin) unpin(); else askWhere(); return; }
     state.pendingField = key;
     if (key === 'time') { askTime(ASK.time); return; }
     if (PLACE[key]) {
@@ -1444,6 +1569,8 @@
       vehicle: f.vehicle || 'sedan', priority: f.priority || 'normal',
       notes: (f.notes || '').slice(0, 600),      // حدُّ الخادم، ونصُّها كاملٌ في الحديث
     };
+    const { pin } = state;
+    if (pin) fields[`${pin.side}_pin`] = `${pin.lat},${pin.lng}`;
     const what = JSON.stringify(fields);
     if (!attempt || attempt.what !== what) attempt = { what, key: newKey() };
     const wait = limit();
@@ -1506,7 +1633,9 @@
       ${order.track ? `<p class="vo-done__stage" id="voStage" data-stage="received">
         <b>${STAGE.received}</b><span>تتحدّث هذه الحالة وحدها ما دامت الصفحة مفتوحة.</span></p>` : ''}
       <ul class="vo-card__list">${line('الاستلام', order.pickup_address, true)}${
-        line('التسليم', order.dropoff_address, true)}${state.time ? line('الوقت', VALUE.time(state)) : ''}</ul>
+        line('التسليم', order.dropoff_address, true)}${state.time ? line('الوقت', VALUE.time(state)) : ''}${
+        /* ما حفظه الخادم لا ما أرسلناه: لوحةٌ أقدم تُسقطه */
+        order.located ? line('موقعك', 'وصل مع الطلب') : ''}</ul>
       <p id="voCall">سيتّصل بك المكتب على <b>${esc(phone(state.parsed.fields.customer_phone))}</b>
          للتأكيد والتسعير، ثم يتحرّك الكابتن.</p>
       <p class="vo-done__kept">وحديثك كلّه وصل مع الطلب كما قلته — لا تحتاج
@@ -1534,6 +1663,7 @@
   /** **طلبٌ آخر بلا إعادة تحميل**: تعود الصفحة كما فُتحت أوّل مرّة */
   function restart() {
     unfollow();
+    stopSeek();
     Object.assign(state, fresh());
     open = null; waitingBubble = null;
     done.hidden = true; done.innerHTML = '';

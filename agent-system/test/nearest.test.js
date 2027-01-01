@@ -210,3 +210,22 @@ test('المندوب لا يرى ترتيب زملائه ولا يضبط الد�
   assert.equal((await call('ag', 'GET', `/api/orders/${oid}/nearest`)).status, 403);
   assert.equal((await call('ag', 'PUT', `/api/orders/${oid}/pickup-pin`, { pin: '29.3,48.0' })).status, 403);
 });
+
+test('بوّابة الزبون: موقعٌ يشاركه الزبون يُحفظ، وما لا يُقرأ لا يُضيّع الطلب', async () => {
+  const base = { customer_name: 'دلال', customer_phone: '99112233', pickup_area: 'حولي', dropoff_area: 'بيان' };
+  const row = (r) => db.prepare('SELECT * FROM orders WHERE code = ?').get(r.data.order.code);
+
+  const from = await call(null, 'POST', '/api/public/order', { ...base, pickup_pin: '29.333912,48.028145' });
+  assert.equal(from.status, 200);
+  assert.equal(from.data.order.located, true);
+  assert.deepEqual([row(from).pickup_lat, row(from).pickup_lng, row(from).dropoff_lat], [29.333912, 48.028145, null]);
+
+  const to = await call(null, 'POST', '/api/public/order', { ...base, dropoff_pin: '29.31,48.05' });
+  assert.deepEqual([row(to).pickup_lat, row(to).dropoff_lat, row(to).dropoff_lng], [null, 29.31, 48.05]);
+
+  /* خارج الكويت، ونصٌّ ليس موقعًا */
+  const bad = await call(null, 'POST', '/api/public/order', { ...base, pickup_pin: '51.5,-0.12', dropoff_pin: 'هنا' });
+  assert.equal(bad.status, 200);
+  assert.equal(bad.data.order.located, false);
+  assert.deepEqual([row(bad).pickup_lat, row(bad).dropoff_lat], [null, null]);
+});

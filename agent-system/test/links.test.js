@@ -81,6 +81,15 @@ const tokenOf = (url) => url.split('/l/')[1];
 
 /* ---------------------------- إنشاء الرابط ---------------------------- */
 
+test('رابط المهمّة يحمل موقع الزبون إن شاركه', async () => {
+  const order = await makeOrder();
+  db.prepare('UPDATE orders SET dropoff_lat = 29.31, dropoff_lng = 48.05 WHERE id = ?').run(order.id);
+  const link = await newLink(order);
+  const r = await call(null, 'GET', `/api/link/${tokenOf(link.url)}`);
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.data.order.dropoff_lat, r.data.order.dropoff_lng, r.data.order.pickup_lat], [29.31, 48.05, null]);
+});
+
 test('المدير ينشئ رابط مهمّة بعنوان كامل', async () => {
   const order = await makeOrder();
   const r = await call('admin', 'POST', `/api/orders/${order.id}/link`);
