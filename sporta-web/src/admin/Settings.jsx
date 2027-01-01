@@ -355,7 +355,8 @@ function DeliverySettings() {
                 return (
                   <tr key={gov} className="border-t border-slate-200">
                     <th scope="row" className="p-2 font-semibold text-slate-800">{gov}</th>
-                    <td className="p-2"><input type="checkbox" className="h-6 w-6" aria-label={`${gov} served`} checked={z.enabled !== false} onChange={(e) => setZone(gov, 'enabled', e.target.checked)} /></td>
+                    {/* The label is the 44 px tap target; the checkbox keeps its own name for screen readers. */}
+                    <td className="p-2"><label className="inline-flex h-11 w-11 cursor-pointer items-center justify-center"><input type="checkbox" className="h-6 w-6" aria-label={`${gov} served`} checked={z.enabled !== false} onChange={(e) => setZone(gov, 'enabled', e.target.checked)} /></label></td>
                     <td className="p-2"><input className={field} inputMode="decimal" aria-label={`${gov} fee`} value={z.feeKwd ?? (z.fee_fils == null ? '' : toKwd(z.fee_fils))} onChange={(e) => setZone(gov, 'feeKwd', e.target.value)} /></td>
                     <td className="p-2"><input className={field} aria-label={`${gov} time in English`} value={z.time_en ?? ''} onChange={(e) => setZone(gov, 'time_en', e.target.value)} /></td>
                     <td className="p-2"><input className={field} dir="rtl" aria-label={`${gov} time in Arabic`} value={z.time_ar ?? ''} onChange={(e) => setZone(gov, 'time_ar', e.target.value)} /></td>
