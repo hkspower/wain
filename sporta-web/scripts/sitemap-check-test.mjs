@@ -641,7 +641,9 @@ http_response_code(404); echo 'nf';
   is(/^application\/xml\b/i.test(ctype(pgR)), 'the static pages sitemap is application/xml', ctype(pgR))
   const idxI = inspectIndex(idxR.body)
   report('/sitemap.xml (PHP index) validates', idxI, idxI.children.map((c) => `${c.loc.split('/').pop()}${c.lastmod ? ` lastmod ${c.lastmod}` : ' (no lastmod)'}`).join(', '))
-  is(idxI.children.map((c) => c.loc).join() === `${ORIGIN}/sitemap-pages.xml,${ORIGIN}/sitemap-products.xml,${ORIGIN}/sitemap-categories.xml`, 'the index lists exactly the pages, products and category children')
+  // The categories child is left out until its public rewrite (public/.htaccess) ships: an index that lists a URL the server
+  // does not serve is a broken promise (review of 2026-12-23).
+  is(idxI.children.map((c) => c.loc).join() === `${ORIGIN}/sitemap-pages.xml,${ORIGIN}/sitemap-products.xml`, 'the index lists exactly the pages and products children')
   report('/sitemap-pages.xml validates', inspectUrlset(pgR.body), `${inspectUrlset(pgR.body).urls.length} URLs`)
 
   // ---- what the products sitemap must and must not contain
