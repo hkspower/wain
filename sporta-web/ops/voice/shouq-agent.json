@@ -1,9 +1,12 @@
 {
-  "_status": "BUILD ONLY. Not applied to the ElevenLabs account. No phone number attached. No outbound calls (consent: no one yet).",
+  "_status": "CREATED on the ElevenLabs account as a NEW agent agent_5201mb8a6qxefn3sbxj298qkba1y (prompt = system_prompt.ar + system_prompt.en, Arabic first message). The existing Shouq agent agent_1701m1gcrccrethae9y3nyv1e116 (wainkw.com) was NOT changed. Voice: default, owner to choose. No phone number, no outbound calls (consent: no one yet).",
   "name": "شوق — وين AI (voice)",
   "agent_id": "agent_1701m1gcrccrethae9y3nyv1e116",
   "default_language": "ar",
-  "languages": ["ar", "en"],
+  "languages": [
+    "ar",
+    "en"
+  ],
   "voice": "Arabic voice from the owner's ElevenLabs account (owner to choose; the current voice id is kept on the agent)",
   "first_message": {
     "ar": "أهلاً بك في سبورتا، أنا شوق. كيف أقدر أساعدك؟",
@@ -16,5 +19,6 @@
   "tools": [],
   "phone": null,
   "outbound_calls": false,
-  "recording_notice": "Tell the caller at the start that the call may be recorded for quality, in the caller's language."
+  "recording_notice": "Tell the caller at the start that the call may be recorded for quality, in the caller's language.",
+  "agent_id_created": "agent_5201mb8a6qxefn3sbxj298qkba1y"
 }
