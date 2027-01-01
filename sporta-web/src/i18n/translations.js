@@ -335,6 +335,12 @@ export const translations = {
       serverBusy: 'The assistant is busy at the moment. Please try again in a minute, or call us on +965 22091914.',
       tooFast: 'That was a lot of questions at once — give me a moment and ask again.',
       starters: ['Something for the gym', 'What brands do you have?', 'Where is my order?', 'Can I return an item?'],
+      // Three shopping cards above the starters: the label on the card, and the question it sends.
+      categories: [
+        { label: 'Men', q: 'Show me men\'s clothing' },
+        { label: 'Women', q: 'Show me women\'s clothing' },
+        { label: 'Sporta Outlet', q: 'What is in the Sporta Outlet?' },
+      ],
       // The questions offered under an answer (assistant-mind.php chooses them): the name of the group, for a screen reader.
       next: 'Suggested questions',
       // Under the first answer that is not in the page's language (the shop answers in the language it is written to).
@@ -1067,6 +1073,12 @@ export const translations = {
       serverBusy: 'المساعد مشغول حاليًا. حاول مرة أخرى بعد دقيقة، أو اتصل بنا على \u2066+965 22091914\u2069.',
       tooFast: 'وصلتني أسئلة كثيرة في وقت واحد. انتظر لحظة ثم أعد السؤال.',
       starters: ['شي للجيم', 'شنو الماركات عندكم؟', 'وين طلبي؟', 'أقدر أرجّع قطعة؟'],
+      // Three shopping cards above the starters (new Arabic copy: not yet read by a native speaker).
+      categories: [
+        { label: 'رجالي', q: 'ورّيني ملابس الرجال' },
+        { label: 'نسائي', q: 'ورّيني ملابس النساء' },
+        { label: 'سبورتا أوتلت', q: 'شنو موجود في سبورتا أوتلت؟' },
+      ],
       next: 'أسئلة مقترحة',
       showIn: 'اعرض المتجر كله بالعربي',
       amount: 'الإجمالي',
