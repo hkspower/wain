@@ -114,6 +114,11 @@
   --bubble-user-ink: #ffffff;
   --bubble-user-ink: light-dark(#ffffff, #f2f4f5);
 
+  /* **حافّتان للصفحة كلّها**: الترويسة والحديث والبطاقة والملتقط تقف عليهما.
+     `--gutter` حاشيةُ الشاشة الضيّقة، و`--col` عرضُ العمود فيما اتّسع. */
+  --gutter: 1rem;
+  --col:    640px;
+
   /* زوايا لدنة. كانت ٦–١٠px وهي لغةُ واجهاتٍ أقدم؛ والصفحة اليوم ثلاثة
      أسطحٍ كبيرة لا شبكةُ بطاقاتٍ صغيرة، والسطح الكبير يحتمل قوسًا أوسع. */
   --radius-sm:   10px;   /* الأزرار الصغيرة والشارات */
@@ -386,7 +391,7 @@ body.vo {
 /* ------------------------------ الترويسة ------------------------------ */
 .vo-top {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 1rem; padding: .55rem clamp(1rem, 4vw, 2.2rem);
+  gap: 1rem; padding: .55rem max(var(--gutter), (100% - var(--col)) / 2);
   padding-block-start: calc(.55rem + env(safe-area-inset-top, 0px));
   background: var(--surf-1); border-bottom: 1px solid var(--line);
 }
@@ -404,7 +409,7 @@ body.vo {
 
 .vo-top__brand img { height: 34px; width: auto; display: block; }
 
-.vo-top__nav { display: flex; gap: .4rem; }
+.vo-top__nav { display: flex; gap: .4rem; margin-inline-end: -.75rem; }   /* الأيقونةُ على الحافّة لا إطارُها */
 
 .vo-top__nav a {
   display: inline-flex; align-items: center; min-height: 44px;
@@ -434,7 +439,7 @@ body.vo {
 
 /* ------------------------------- المتن ------------------------------- */
 .vo-main {
-  flex: 1; width: min(640px, 100% - 2rem); margin-inline: auto;
+  flex: 1; width: min(640px, 100% - 2 * var(--gutter)); margin-inline: auto;
   padding-block: clamp(1.2rem, 4vh, 2.6rem) 1rem;
   display: flex; flex-direction: column; gap: 1rem;
 }
@@ -698,7 +703,7 @@ a.vo-choice { text-decoration: none; }
 /* ---------------------------- بطاقة الطلب ---------------------------- */
 .vo-card {
   background: var(--surf-1); border: 1px solid var(--surf-1-line);
-  border-radius: var(--radius); padding: 1.05rem 1.25rem;
+  border-radius: var(--radius); padding: 1.05rem 1.5rem;
   box-shadow: var(--shadow-sm);
 }
 
@@ -754,21 +759,32 @@ a.vo-choice { text-decoration: none; }
   background: repeating-linear-gradient(var(--ink-soft) 0 4px, transparent 4px 8px);
 }
 
-/* **ما يخصّ الرحلة عمودان**: الوقت والخدمة ثمّ الاسم والهاتف، التسميةُ فوق
-   قيمتها. كانت ستّةَ أسطرٍ متشابهة تطول بها البطاقة على الهاتف. والمكانان
-   وحدهما بعرضها، وكذلك ما لا زرّ له. */
+/* **حافّةٌ واحدة في البطاقة**: العنوان والتسميات والقيم وصندوقُ كلامه والزرّ
+   تبدأ من خطٍّ واحد، وكلّ سطرٍ تسميةٌ فوق قيمتها، ونقطتا الرحلة في الحاشية خارج
+   الخطّ. والمكانان بعرض البطاقة وما بعدهما عمودان. */
 .vo-card .vo-card__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
-.vo-card .vo-card__list li { grid-column: 1 / -1; }
-.vo-card .vo-card__list li.is-fact {
-  grid-column: auto; grid-template-columns: minmax(0, 1fr) auto; align-content: start;
+.vo-card .vo-card__list li {
+  grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; align-content: start;
   column-gap: .35rem; min-height: 3.6rem; padding-block: .45rem;
 }
+.vo-card .vo-card__list li.is-fact { grid-column: auto; }
 /* ومن بقي وحده في آخرها أخذ السطر */
 .vo-card .vo-card__list li.is-fact:nth-child(odd):not(:has(+ .is-fact)) { grid-column: 1 / -1; }
-.vo-card .is-fact > .vo-card__label, .vo-card .is-fact > .vo-card__value { grid-column: 1; }
-.vo-card .is-fact > .vo-card__value { padding-block: 0; }
-/* سطحُ لمسه الخليّةُ كلُّها (`::after`)، فلا يحتاج السهمُ عرضًا من القيمة */
-.vo-card .is-fact > .vo-card__edit { grid-column: 2; grid-row: 1 / span 2; min-width: 1.25rem; }
+.vo-card li > .vo-card__label, .vo-card li > .vo-card__value { grid-column: 1; padding-block: 0; }
+/* سطحُ لمسه السطرُ كلُّه (`::after`)، فلا يحتاج السهمُ عرضًا من القيمة */
+.vo-card li > .vo-card__edit { grid-column: 2; grid-row: 1 / span 2; min-width: 1.25rem; }
+.vo-card .vo-card__list li.is-stop::before {
+  position: absolute; inset-inline-start: -1.1rem; top: 50%;
+  width: .65rem; height: .65rem; margin-top: -.325rem;
+}
+/* الخطّ نصفان، من كلّ نقطةٍ إلى حدّ سطرها: فلا يقصر ولا يفيض حين تطول قيمةٌ */
+.vo-card .vo-card__list li.is-stop::after { content: ""; position: absolute; width: 2px; background: var(--ink); pointer-events: none; }
+/* الثانيةُ لها قاعدةٌ أعلاه أخصُّ من هذه، فيُعاد لها الموضع (لا اللون: يبقى
+   المتقطّع لمن لم يُحدَّد) */
+.vo-card .vo-card__list li.is-stop::after,
+.vo-card .vo-card__list li.is-stop + li.is-stop::after { inset-inline-start: calc(-.775rem - 1px); height: auto; }
+.vo-card .vo-card__list li.is-stop:has(+ .is-stop)::after { top: 50%; bottom: 0; }
+.vo-card .vo-card__list li.is-stop + li.is-stop::after { top: 0; bottom: 50%; }
 
 /* ما بقي خبرٌ لا إنذار: كان برتقاليًّا ويعدّد ما لم يُسأل عنه الزبون بعد */
 .vo-card__missing {
@@ -835,6 +851,8 @@ a.vo-choice { text-decoration: none; }
 
 /* تفاصيلُ الطلب بالصفوف نفسها التي راجعها قبل الإرسال */
 .vo-done .vo-card__list { margin-block: .7rem .9rem; padding-block: .3rem; border-block: 1px solid var(--line); text-align: start; }
+/* و«الوقت» تحت «الاستلام» و«التسليم» على خطّهما، لا على خطّ النقطتين */
+.vo-done .vo-card__list li:not(.is-stop) { grid-template-columns: 3.2rem minmax(0, 1fr) auto; padding-inline-start: 1.4rem; }
 .vo-done p b { font-weight: 600; color: var(--ink); white-space: nowrap; }
 .vo-done .vo-ask__grid { margin-top: 1.1rem; }
 
@@ -842,7 +860,7 @@ a.vo-choice { text-decoration: none; }
 .vo-composer {
   position: sticky; bottom: 0; z-index: 20;
   background: var(--surf-1); border-top: 1px solid var(--line);
-  padding: .8rem clamp(1rem, 4vw, 2.2rem)
+  padding: .8rem var(--gutter)
            calc(.8rem + env(safe-area-inset-bottom, 0px));
 }
 
@@ -1045,7 +1063,7 @@ a.vo-choice { text-decoration: none; }
 
 /* ------------------------------- الجوال ------------------------------- */
 @media (max-width: 480px) {
-  .vo-main { width: calc(100% - 1.6rem); }
+  :root { --gutter: .8rem; }
 
   .vo-msg { max-width: 92%; }
 
@@ -1135,7 +1153,7 @@ a.vo-choice { text-decoration: none; }
   .vo-card.is-bar .vo-card__bar {
     display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem;
     position: relative; width: 100%; min-height: 52px; padding: .45rem 1rem;
-    padding-inline-end: 2.6rem; border: 0; border-radius: inherit; background: none;
+    padding-inline: .45rem 2.6rem; border: 0; border-radius: inherit; background: none;   /* نقطتُه فوق نقطتَي المفتوح */
     font-family: var(--font); color: var(--ink); text-align: start; cursor: pointer;
     touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   }
@@ -1175,7 +1193,7 @@ a.vo-choice { text-decoration: none; }
   .vo-card.is-bar.is-open .vo-card__panel {
     display: block; position: absolute; inset-inline: -1px; top: calc(100% + .35rem);
     max-height: calc(100dvh - var(--top-h, 0px) - var(--composer-h, 10rem) - var(--bar-h, 4rem) - 1rem);
-    overflow-y: auto; overscroll-behavior: contain; padding: .35rem 1.25rem .8rem;
+    overflow-y: auto; overscroll-behavior: contain; padding: .35rem 1.5rem .8rem;
     background: var(--surf-1); border: 1px solid var(--line-ctl); border-radius: var(--radius);
     box-shadow: 0 12px 28px rgb(0 0 0 / .18);
   }
@@ -1185,6 +1203,7 @@ a.vo-choice { text-decoration: none; }
 /* البطاقة بجانب الحديث لا تحته: كانت تنزل مع كلّ رسالة فلا تُرى إلّا في
    آخر الطلب، وعلى جانبَي العمود فراغٌ يتّسع لها. */
 @media (min-width: 1020px) {
+  :root { --col: 980px; }
   .vo:has(.vo-hero[hidden]) .vo-main {
     width: 980px; display: grid; align-content: start; align-items: start;
     grid-template-columns: minmax(0, 1fr) 330px; column-gap: 1.6rem;

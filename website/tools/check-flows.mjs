@@ -275,6 +275,27 @@ for (const [w, h] of [[320, 568], [390, 844], [1280, 800]]) flow(`card-grid-${w}
     && facts[0].top === facts[1].top && facts[2].top === facts[3].top, JSON.stringify(facts));
   t.ok('وتسميتا كلِّ صفٍّ على سطرٍ واحد', facts[0].label === facts[1].label && facts[2].label === facts[3].label, JSON.stringify(facts));
   t.ok('وكلُّ سطرٍ يُضغط من أطرافه', r.every((x) => x.own && x.h >= 44), JSON.stringify(r));
+  const edge = await t.page.evaluate(() => {
+    const ink = (el) => { const g = document.createRange(); g.selectNodeContents(el); return Math.round(g.getBoundingClientRect().right); };
+    const list = document.getElementById('voHeard').getBoundingClientRect();
+    const rows = [...document.querySelectorAll('#voHeard li')].filter((li) => li.getBoundingClientRect().right >= list.right - 1);
+    return [ink(document.querySelector('.vo-card__title')), Math.round(document.getElementById('voSubmit').getBoundingClientRect().right),
+      ...rows.flatMap((li) => [ink(li.querySelector('.vo-card__label')), ink(li.querySelector('.vo-card__value'))])];
+  });
+  t.ok('والعنوانُ والتسمياتُ والقيمُ والزرُّ على خطٍّ واحد', edge.length >= 10 && Math.max(...edge) - Math.min(...edge) <= 2, JSON.stringify(edge));
+});
+
+/* **حافّتان للصفحة كلّها**: كانت الترويسة والملتقط على ١٦px والحديثُ على ١٣ في
+   الهاتف، والترويسةُ على عرض الشاشة كلِّه في الواسعة */
+for (const [w, h] of [[320, 568], [390, 844], [600, 900], [768, 1024], [1280, 800]]) flow(`edges-${w}`, { w, h, touch: w < 900 }, async (t) => {
+  await toTime(t); await sleep(600);
+  const e = await t.page.evaluate(() => {
+    const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; };
+    return { main: box('.vo-main'), comp: box('.vo-composer__inner'), brand: box('.vo-top__brand'), icon: box('.vo-top__nav a:last-child .ic') };
+  });
+  const near = (a, b) => Math.abs(a - b) <= 2;
+  t.ok('الملتقطُ على حافّتَي الحديث', near(e.comp[0], e.main[0]) && near(e.comp[1], e.main[1]), JSON.stringify(e));
+  t.ok('والشعارُ والأيقونةُ عليهما', near(e.brand[1], e.main[1]) && near(e.icon[0], e.main[0]), JSON.stringify(e));
 });
 
 /* ---- الوقت والتغيير ---- */
