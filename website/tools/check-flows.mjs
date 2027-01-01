@@ -1200,6 +1200,10 @@ flow('panel-slow-screen', { panel: true }, async (t) => {
    التهريب وحده، فسياسة المحتوى شبكةٌ ثانية لا تُغني عنه. */
 const EVIL = `"'><img src=x data-xss onerror=window.__x=self>`;
 const SHORT = `"'><i data-xss></i>`;
+/** يُلحق الحمولةَ بكلّ نصٍّ في ردّ، إلّا ما طابق مفتاحُه `keep` والتواريخ */
+const taint = (v, keep, k = '') => (Array.isArray(v) ? v.map((x) => taint(x, keep, k))
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, taint(b, keep, a)]))
+  : typeof v === 'string' && !keep.test(k) && !/^\d{4}-\d\d-\d\d/.test(v) ? v + SHORT : v);
 
 /** كلّ ما يُكتب بيدٍ، من أبوابه الحقيقية. يعيد ما تحتاجه الشاشات */
 async function poison() {
@@ -1318,19 +1322,67 @@ flow('panel-xss-tampered', { panel: true, alone: true, bypassCSP: true, w: 1280,
   const { orders } = await office('GET', '/api/orders?limit=100');
   const order = orders.find((o) => o.agent_name?.includes('data-xss'))?.id || orders[0].id;
   const KEEP = /^(role|type_key|perms|permissions)$|_at$/;
-  const taint = (v, k) => (Array.isArray(v) ? v.map((x) => taint(x, k))
-    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, taint(b, a)]))
-    : typeof v === 'string' && !KEEP.test(k) && !/^\d{4}-\d\d-\d\d/.test(v) ? v + SHORT : v);
   await enter(t.page, ADMIN.username);
   await t.page.route('**/api/**', async (r) => {
     if (r.request().method() !== 'GET' || r.request().url().includes('/api/voice/')) return r.continue();
     const res = await r.fetch();
-    await r.fulfill({ response: res, json: taint(await res.json(), '') });
+    await r.fulfill({ response: res, json: taint(await res.json(), KEEP) });
   });
   await t.page.reload(); await t.page.waitForSelector('#logoutBtn:visible');
   const seen = new Set();
   const opened = await tour(t, order, seen);
   t.ok('الردود المعبوثة رُسمت', seen.size >= 10 && opened >= 6, `${seen.size} / ${opened}`);
+});
+
+/* وصفحة الزبون: ما يكتبه، وكلّ نصٍّ تعيده اللوحة — طلبٌ كاملٌ إلى الإيصال.
+   لوحةٌ مخترقة أو صفٌّ قديم لا يزرعان في الموقع عنصرًا */
+flow('site-xss', { bypassCSP: true }, async (t) => {
+  const { page } = t;
+  let refuse = '';
+  await page.route('**/api/public/**', async (r) => {
+    if (refuse && r.request().url().endsWith(refuse)) {
+      refuse = '';
+      return r.fulfill({ status: 400, json: { error: `خطأ ${SHORT}` } });
+    }
+    /* المعبوثُ يُعرض، ثمّ يعود مع الطلب فيردّه الخادم بحقّ: يُرسل الطلبُ منزوعَ الحمولة */
+    const submit = r.request().url().endsWith('/public/order') && r.request().method() === 'POST';
+    const res = await r.fetch({ headers: { ...r.request().headers(), 'x-forwarded-for': '10.0.8.8' },
+      ...(submit ? { postData: r.request().postData().replaceAll(JSON.stringify(SHORT).slice(1, -1), '') } : {}) });
+    await r.fulfill({ response: res, json: taint(await res.json(), /^(field|track)$/) });
+  });
+  await page.reload(); await t.ask.waitFor();
+  const planted = [], shown = new Set();
+  const look = async (label) => {
+    /* الزرُّ المضغوط يبقى لحظةً قبل السؤال التالي (`chosen`): يُنتظر ذهابُه */
+    await page.waitForFunction(() => !document.querySelector('.vo-choice.is-picked'));
+    await t.idle(); await sleep(150);
+    const r = await page.evaluate(() => ({ n: document.querySelectorAll('[data-xss]').length, ran: !!window.__x,
+      shown: document.body.innerText.includes('data-xss') }));
+    if (r.n || r.ran) planted.push(`${label}: ${r.n}`);
+    if (r.shown) shown.add(label);
+  };
+  const done = () => count(t, '#voDone:not([hidden])');
+  await look('greeting');
+  await page.locator('.vo-msg--ask .vo-choice').first().click(); await look('service');
+  /* سؤالٌ عدائيّ ثمّ شكوى من جوابه */
+  await t.say(`كم السعر؟ ${EVIL}`); await look('question');
+  if (await count(t, '.vo-nothelp')) { await page.locator('.vo-nothelp').last().click(); await sleep(500); await look('feedback'); }
+  refuse = '/order/parse'; await t.say(`من السالمية ${EVIL}`); await look('parse-error');
+  if (await count(t, '[data-retry]')) { await page.locator('[data-retry]').last().click(); await look('retry'); }
+  for (let i = 0; i < 25 && !(await done()); i++) {
+    if (await count(t, '#voSubmit:not([hidden])')) {
+      if (!shown.has('submit-error')) { refuse = '/public/order'; await page.click('#voSubmit'); await sleep(500); await look('submit-error'); }
+      await page.click('#voSubmit'); await sleep(600);
+    } else if (await count(t, '#voTel:not([hidden])')) await t.say('99000000');
+    else if (await count(t, '#voName:not([hidden])')) await t.say(`اسمي نورة ${SHORT}`);
+    else if (await count(t, '.vo-msg--ask .vo-choice')) await page.locator('.vo-msg--ask .vo-choice').first().click();
+    else await t.say(`الجابرية ${SHORT}`);
+    await look(`step-${i}`);
+  }
+  await sleep(600); await look('receipt');
+  t.ok('وصل الإيصال', await done());
+  t.ok('والنصّ العدائيّ ظهر حروفًا', shown.size >= 6 && shown.has('receipt') && shown.has('submit-error'), [...shown].join(' · '));
+  t.ok('ولا عنصرَ زُرع', !planted.length, planted.join(' | '));
 });
 
 /* ------------------------------- التشغيل ------------------------------- */
