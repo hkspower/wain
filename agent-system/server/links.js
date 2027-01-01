@@ -161,6 +161,7 @@ function context(token) {
       dropoff_lat: order.dropoff_lat, dropoff_lng: order.dropoff_lng,
       governorate: order.governorate,
       cod_amount: order.cod_amount,
+      pay: D.PAY[order.pay_method] || '',
       agent_earning: order.agent_earning,
       notes: order.notes,
       priority: order.priority,

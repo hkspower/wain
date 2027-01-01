@@ -243,6 +243,7 @@ const ICON_X = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" ' +
           <dt>المحافظة</dt><dd>${esc(o.governorate)}</dd>
           ${o.cod_amount > 0
             ? `<dt>تحصيل من العميل</dt><dd class="num lk-strong">${money(o.cod_amount)} د.ك</dd>` : ''}
+          ${o.pay ? `<dt>الدفع</dt><dd class="lk-strong">${esc(o.pay)}</dd>` : ''}
           <dt>مستحقّك من الطلب</dt><dd class="num lk-strong">${money(o.agent_earning)} د.ك</dd>
         </dl>
         ${o.notes ? `<p class="lk-notes">${esc(o.notes)}</p>` : ''}

@@ -175,7 +175,9 @@ function rankForOrder(viewer, order, options = {}) {
       continue;
     }
 
-    if (a.vehicle !== order.vehicle) { skip('vehicle'); continue; }
+    /* الجيبُ يحمل طلبَ الصالون ولا ينعكس */
+    const fits = a.vehicle === order.vehicle || (order.vehicle === 'sedan' && a.vehicle === 'suv');
+    if (!fits) { skip('vehicle'); continue; }
     if (a.availability !== 'available' && !includeUnavailable) { skip('unavailable'); continue; }
 
     if (!a.location_consent) { skip('no_consent'); continue; }

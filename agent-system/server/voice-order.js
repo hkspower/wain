@@ -576,16 +576,49 @@ const VEHICLE_WORDS = [
   { key: 'reefer', words: ['مبرد', 'مبرده', 'مبردة', 'ثلاجه', 'مثلج', 'بارد'] },
   { key: 'van', words: ['فان', 'ونيت', 'بكب', 'شاحنه', 'نقل'] },
   { key: 'bike', words: ['دراجه', 'دباب', 'موتر سايكل', 'موتسكل'] },
-  { key: 'sedan', words: ['سيدان', 'سياره', 'تاكسي'] },
+  /* «جيب» وحدها «هات» («جيب لي أغراض»)، و«صالون» دكّانُ حلاقة: فلا تُقرأ
+     سيّارةً إلّا مسبوقةً بها. و«سياره» وحدها لا تعني نوعًا. */
+  { key: 'suv', words: ['سياره جيب', 'suv', 'دفع رباعي', 'اس يو في'] },
+  { key: 'sedan', words: ['سيدان', 'سياره صالون', 'تاكسي'] },
 ];
+/* وبعد عنوان «السيارة:» تكفي الكلمة وحدها */
+const BARE_CAR = { 'جيب': 'suv', 'صالون': 'sedan' };
+
+/* آخرُ الكلمة: ما ليس حرفًا. «كاش!!» و«سيارة جيب)» تُقرآن كما تُقرأ «كاش» */
+const WORD_END = '(?![\\u0621-\\u064Aa-z0-9])';
 
 function findVehicle(normText) {
   for (const v of VEHICLE_WORDS) {
     for (const w of v.words) {
-      if (new RegExp('(^|\\s)' + ar.normalize(w) + '(\\s|$)').test(normText)) return v.key;
+      /* «بسيارة صالون» و«وسيارة جيب»: الحرفُ الملتصق بنوعَي السيارة */
+      const joined = v.key === 'suv' || v.key === 'sedan' ? 'و?ب?' : '';
+      if (new RegExp('(^|\\s)' + joined + ar.normalize(w) + WORD_END).test(normText)) return v.key;
     }
   }
   return null;
+}
+
+/* --------------------------- طريقة الدفع --------------------------- */
+
+const PAY_WORDS = {
+  knet: ['كي نت', 'كينت', 'knet', 'k-net', 'رابط دفع', 'رابط الدفع'],
+  cash: ['كاش', 'نقدا', 'نقدي', 'cash'],
+};
+
+/** `cash` أو `knet` أو لا شيء. آخرُ ما ذُكر يغلب، والمنفيُّ («مو كاش») لا يُحسب */
+function findPay(text) {
+  const norm = ar.normalize(String(text || '')).toLowerCase().replace(/[،,.؟?!]/g, ' ').replace(/\s+/g, ' ');
+  let best = null;
+  for (const [key, words] of Object.entries(PAY_WORDS)) {
+    for (const w of words) {
+      const re = new RegExp('(^|\\s)و?ب?(?:ال)?' + ar.normalize(w) + WORD_END, 'g');
+      for (const m of norm.matchAll(re)) {
+        const at = m.index + m[1].length;
+        if (!negatedBefore(norm, at) && (!best || at > best.at)) best = { key, at };
+      }
+    }
+  }
+  return best && best.key;
 }
 
 const URGENT_WORDS = ['مستعجل', 'عاجل', 'بسرعه', 'ضروري', 'الحين', 'حالا'];
@@ -622,6 +655,7 @@ const LABELS = [
   ['notes', ['ملاحظات', 'ملاحظه', 'الملاحظات', 'تفاصيل', 'التفاصيل']],
   ['vehicle', ['المركبه', 'نوع المركبه', 'السياره']],
   ['priority', ['الاولويه', 'الاستعجال']],
+  ['pay', ['الدفع', 'طريقه الدفع']],
 ];
 
 /** يقسم النصّ إلى `{ عنوان: قيمة }` وما بقي بلا عنوان */
@@ -948,8 +982,12 @@ function parseOrder(transcript, { turns } = {}) {
 
   if (found.notes) { fields.notes = found.notes; heard.push(`ملاحظات: ${found.notes}`); }
 
-  const vehicle = found.vehicle ? findVehicle(ar.normalize(found.vehicle).toLowerCase()) : findVehicle(norm);
+  const named = found.vehicle && ar.normalize(found.vehicle).toLowerCase().trim();
+  const vehicle = named ? BARE_CAR[named] || findVehicle(named) : findVehicle(norm);
   if (vehicle) { fields.vehicle = vehicle; heard.push(`المركبة: ${D.VEHICLES[vehicle]}`); }
+
+  const pay = findPay(found.pay || norm);
+  if (pay) { fields.pay = pay; heard.push(`الدفع: ${D.PAY[pay]}`); }
 
   const priority = findPriority(ar.normalize(text).toLowerCase());
   if (priority) { fields.priority = priority; heard.push(`الأولوية: ${D.PRIORITIES[priority]}`); }
@@ -987,6 +1025,6 @@ function parseOrder(transcript, { turns } = {}) {
 }
 
 module.exports = {
-  parseOrder, readNumber, readMoney, findPhone, findName, findAreas, isFiller, placeSignaled,
+  parseOrder, findPay, readNumber, readMoney, findPhone, findName, findAreas, isFiller, placeSignaled,
   splitLabelled, parseAddressValue, LABELS, AREA_INDEX: INDEX, qualified,
 };

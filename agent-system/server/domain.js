@@ -27,8 +27,12 @@ const CUSTOMER_STAGE = {
   delivered: 'delivered', failed: 'failed', returned: 'returned', cancelled: 'cancelled',
 };
 
-const VEHICLES = { sedan: 'سيارة سيدان', van: 'فان توصيل', reefer: 'سيارة مبرّدة', bike: 'دراجة' };
+const VEHICLES = {
+  sedan: 'سيارة صالون', suv: 'سيارة جيب (SUV)', van: 'فان توصيل', reefer: 'سيارة مبرّدة', bike: 'دراجة',
+};
 const PRIORITIES = { normal: 'عادي', urgent: 'عاجل' };
+/* ما اختاره الزبون ليدفع به. التسجيلُ وحده: الرابط يرسله المكتب */
+const PAY = { cash: 'كاش', knet: 'رابط كي نت' };
 const AVAILABILITY = { available: 'متاح', busy: 'مشغول', offline: 'غير متصل' };
 const ROLES = { admin: 'مدير عمليات', agent: 'مندوب توصيل' };
 
@@ -459,7 +463,7 @@ function cancelTransfer(transferId, actor, note = '') {
 }
 
 module.exports = {
-  STATUSES, CUSTOMER_STAGE, VEHICLES, PRIORITIES, AVAILABILITY, ROLES, GOVERNORATES,
+  STATUSES, CUSTOMER_STAGE, VEHICLES, PAY, PRIORITIES, AVAILABILITY, ROLES, GOVERNORATES,
   APPROVAL, WORKING_APPROVALS, APPROVAL_BLOCK_REASON, PROBATION_MAX_ORDERS,
   ACTIVE_STATUSES, FINAL_STATUSES, AGENT_TRANSITIONS,
   allowedNextStatuses, getOrder, pendingTransferFor,

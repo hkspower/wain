@@ -248,6 +248,31 @@ test('يلتقط المركبة والاستعجال حين يُذكران فق�
   assert.equal(plain.fields.priority, undefined);
 });
 
+test('الصالون والجيب لا يُقرآن إلّا سيّارةً', () => {
+  const car = (t) => V.parseOrder(t).fields.vehicle;
+  assert.equal(car('من السالمية إلى حولي بسيارة صالون'), 'sedan');
+  assert.equal(car('أبي سيارة جيب'), 'suv');
+  assert.equal(car('السيارة: جيب'), 'suv');
+  assert.equal(car('من السالمية، جيب لي أغراض'), undefined);   // «هات»
+  assert.equal(car('من صالون ليلى إلى حولي'), undefined);
+  assert.equal(car('أبي سيارة'), undefined);                   // لا نوع: يُسأل
+});
+
+test('طريقة الدفع: آخرُها يغلب، والمنفيّ لا يُحسب', () => {
+  const pay = (t) => V.parseOrder(t).fields.pay;
+  assert.equal(pay('من السالمية إلى حولي كاش'), 'cash');
+  assert.equal(pay('ابي ادفع بالكي نت'), 'knet');
+  assert.equal(pay('رابط كي نت'), 'knet');
+  assert.equal(pay('الدفع: رابط الدفع'), 'knet');
+  assert.equal(pay('كاش، لا خلها كي نت'), 'knet');
+  assert.equal(pay('مو كاش'), undefined);
+  assert.equal(pay('كاش!!'), 'cash');
+  assert.equal(pay('(كي نت)'), undefined);          // القوس الملتصق بأوّلها لا يُفتَرض
+  assert.equal(pay('كاشير الجمعية'), undefined);
+  assert.equal(V.parseOrder('أبي سيارة جيب)').fields.vehicle, 'suv');
+  assert.equal(pay('من السالمية إلى حولي'), undefined);
+});
+
 /* --------------------------- النصّ الملصوق --------------------------- */
 
 const PASTE = [

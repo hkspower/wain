@@ -171,10 +171,12 @@ const box = (t) => t.page.evaluate((s) => {
 const cut = (page) => page.route('**/order/parse', (r) => r.abort());
 const mend = (page) => page.unroute('**/order/parse');
 
+/** سؤالُ السيارة بعد المكانين: صالون ما لم يُرَد غيرُه */
+const car = async (t, kind = 'صالون') => { await t.asks('سيارة'); await t.pick(kind); };
 const toTime = async (t) => {
   await t.pick('توصيل'); await t.asks('من أين');
   await t.say('من السالمية قطعة ٤'); await t.asks('إلى أين');
-  await t.say('الجابرية'); await t.asks('متى');
+  await t.say('الجابرية'); await car(t); await t.asks('متى');
 };
 const full = async (t, time = 'الآن') => {
   await toTime(t); await t.pick(time); await t.asks('اسمك');
@@ -204,7 +206,7 @@ for (const still of [false, true]) flow(still ? 'chat-still' : 'chat-glides', { 
   const n = await seen;
   t.ok(still ? 'لا شيء ينزلق' : 'الحديث ينزلق', still ? n === 0 : n > 0, n);
   await t.asks('من أين'); await t.pick('حولي'); await t.pick('بيان'); await t.asks('إلى أين');
-  await t.pick('حولي'); await t.pick('السالمية'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.pick('حولي'); await t.pick('السالمية'); await car(t); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
   await t.say('اسمي نورة'); await t.asks('هاتفك'); await t.say('رقمي ٩٩٠٠٠٠٠٠'); await t.ready(); await sleep(700);
   t.ok('والبطاقة تُضغط بعد وصولها', await t.page.evaluate(() => getComputedStyle(document.getElementById('voCard')).pointerEvents !== 'none'));
 });
@@ -235,7 +237,7 @@ for (const [w, h, touch] of [[390, 844, true], [320, 568, true], [1180, 820, tru
 /* نقطتا الياء الأخيرة كانتا تُقصّان في سطر الرحلة فتُقرأ «السالمى» */
 flow('bar-descenders', { w: 390 }, async (t) => {
   await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('السالمية');
-  await t.asks('إلى أين'); await t.pick('الجهراء'); await t.pick('السالمي'); await t.asks('متى'); await sleep(700);
+  await t.asks('إلى أين'); await t.pick('الجهراء'); await t.pick('السالمي'); await car(t); await t.asks('متى'); await sleep(700);
   const bar = t.page.locator('#voBar');
   const shown = await bar.screenshot();
   await t.page.$$eval('#voBar .vo-card__stop > span:last-child, #voBar .vo-card__when',
@@ -271,10 +273,11 @@ for (const [w, h] of [[320, 568], [390, 844], [1280, 800]]) flow(`card-grid-${w}
   });
   const facts = r.filter((x) => x.fact);
   t.ok('المكانان بعرض البطاقة', r.slice(0, 2).every((x) => x.whole && !x.fact), JSON.stringify(r));
-  t.ok('والأربعةُ عمودان', facts.length === 5 && facts.slice(0, 4).every((x) => !x.whole)
-    && facts[0].top === facts[1].top && facts[2].top === facts[3].top, JSON.stringify(facts));
-  t.ok('وسطرُ الموقع وحده بعرضها', facts[4].whole, JSON.stringify(facts[4]));
-  t.ok('وتسميتا كلِّ صفٍّ على سطرٍ واحد', facts[0].label === facts[1].label && facts[2].label === facts[3].label, JSON.stringify(facts));
+  const pairs = [0, 2, 4];
+  t.ok('والستّةُ عمودان', facts.length === 7 && facts.slice(0, 6).every((x) => !x.whole)
+    && pairs.every((i) => facts[i].top === facts[i + 1].top), JSON.stringify(facts));
+  t.ok('وسطرُ الموقع وحده بعرضها', facts[6].whole, JSON.stringify(facts[6]));
+  t.ok('وتسميتا كلِّ صفٍّ على سطرٍ واحد', pairs.every((i) => facts[i].label === facts[i + 1].label), JSON.stringify(facts));
   t.ok('وكلُّ سطرٍ يُضغط من أطرافه', r.every((x) => x.own && x.h >= 44), JSON.stringify(r));
   const edge = await t.page.evaluate(() => {
     const ink = (el) => { const g = document.createRange(); g.selectNodeContents(el); return Math.round(g.getBoundingClientRect().right); };
@@ -297,6 +300,89 @@ for (const [w, h] of [[320, 568], [390, 844], [600, 900], [768, 1024], [1280, 80
   const near = (a, b) => Math.abs(a - b) <= 2;
   t.ok('الملتقطُ على حافّتَي الحديث', near(e.comp[0], e.main[0]) && near(e.comp[1], e.main[1]), JSON.stringify(e));
   t.ok('والشعارُ والأيقونةُ عليهما', near(e.brand[1], e.main[1]) && near(e.icon[0], e.main[0]), JSON.stringify(e));
+});
+
+/* ---- نوع السيارة ---- */
+
+const toCar = async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين');
+  await t.say('من السالمية'); await t.asks('إلى أين');
+  await t.say('الجابرية'); await t.asks('أيّ سيارة');
+};
+const afterCar = async (t) => {
+  await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.say('اسمي نورة'); await t.asks('هاتفك'); await t.say('رقمي ٩٩٠٠٠٠٠٠'); await t.ready();
+};
+
+for (const [w, h] of [[390, 844], [320, 568]]) flow(`car-suv-${w}`, { w, h }, async (t) => {
+  await toCar(t);
+  const names = (await t.page.locator('.vo-choice').allInnerTexts()).map((x) => x.trim());
+  t.ok('خياران: صالون وجيب', names.join() === 'صالون,جيب', names.join());
+  t.ok('ولكلٍّ رسمتُه', await count(t, '.vo-choice svg') === 2);
+  await t.pick('جيب'); await t.asks('متى');
+  t.ok('وسطرُها في البطاقة', (await t.card())['السيارة'] === 'جيب', JSON.stringify(await t.card()));
+  t.ok('ولا سطرَ «المركبة» ثانيًا', !('المركبة' in await t.card()));
+  t.ok('ولا تُعاد إقرارًا', !(await t.page.locator('#voChat').innerText()).includes('تمام — السيارة'));
+  await afterCar(t); await send(t);
+  t.ok('تُرسل جيبًا', t.sent[0].vehicle === 'suv', JSON.stringify(t.sent[0]));
+  t.ok('والإيصال يقولها', (await t.page.innerText('#voDone')).includes('جيب'));
+  const order = await orderByCode(await t.page.innerText('#voCode'));
+  t.ok('وتصل المكتب', order.vehicle === 'suv' && order.transcript.includes('سيارة جيب'), `${order.vehicle} / ${order.transcript}`);
+});
+
+flow('car-typed-and-changed', { w: 390 }, async (t) => {
+  await toCar(t);
+  await t.say('اي شي'); await t.asks('ما وصلني نوع السيارة');
+  t.ok('والزرّان باقيان', await count(t, '.vo-choice') === 2);
+  await t.say('الجيب'); await t.asks('متى');
+  t.ok('«الجيب» وحدها تُفهم هنا', (await t.card())['السيارة'] === 'جيب', JSON.stringify(await t.card()));
+  await afterCar(t);
+  await t.edit('vehicle'); await t.asks('أيّ سيارة'); await t.pick('صالون'); await t.asks('جاهز');
+  t.ok('«تغيير» يبدّلها', (await t.card())['السيارة'] === 'صالون', JSON.stringify(await t.card()));
+  await t.say('لا خلها سيارة جيب'); await t.idle();
+  t.ok('والأحدث يغلب', (await t.card())['السيارة'] === 'جيب', JSON.stringify(await t.card()));
+});
+
+flow('car-said-first', { w: 390 }, async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين');
+  await t.say('من السالمية إلى الجابرية بسيارة صالون');
+  await t.say('أبي سيارة جيب'); await t.asks('متى');
+  t.ok('من ذكرها لا يُسأل عنها', !(await t.page.locator('#voChat').innerText()).includes('أيّ سيارة'));
+  t.ok('وآخرُ ما قال', (await t.card())['السيارة'] === 'جيب', JSON.stringify(await t.card()));
+});
+
+/* ---- طريقة الدفع ---- */
+
+const toPay = async (t) => {
+  await toCar(t); await t.pick('صالون'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.say('اسمي نورة'); await t.asks('هاتفك'); await t.say('رقمي ٩٩٠٠٠٠٠٠'); await t.asks('كيف تدفع');
+};
+
+for (const [w, h] of [[390, 844], [320, 568]]) flow(`pay-knet-${w}`, { w, h }, async (t) => {
+  await toPay(t);
+  const names = (await t.page.locator('.vo-choice').allInnerTexts()).map((x) => x.trim());
+  t.ok('خياران: كاش ورابط كي نت', names.join() === 'كاش,رابط كي نت', names.join());
+  t.ok('ولا إرسالَ قبل اختياره', await t.page.locator('#voSubmit').isHidden());
+  await t.pick('رابط كي نت'); await t.asks('اكتمل الطلب');
+  t.ok('ولا يُجاب سؤالًا عن طرق الدفع', !(await t.chat()).includes('نقبل الدفع'));
+  t.ok('وسطرُه في البطاقة', (await t.card())['الدفع'] === 'رابط كي نت', JSON.stringify(await t.card()));
+  await send(t);
+  t.ok('يُرسل رابطًا', t.sent[0].pay_method === 'knet', JSON.stringify(t.sent[0]));
+  const doneText = await t.page.innerText('#voDone');
+  t.ok('والإيصال يقوله ومن يرسل الرابط', doneText.includes('رابط كي نت') && doneText.includes('ورابط الدفع (كي نت) يرسله لك المكتب'), doneText);
+  const order = await orderByCode(await t.page.innerText('#voCode'));
+  t.ok('ويصل المكتب', order.pay_method === 'knet', order.pay_method);
+});
+
+flow('pay-typed-and-changed', { w: 390 }, async (t) => {
+  await toPay(t);
+  await t.say('رابط'); await t.asks('اكتمل الطلب');
+  t.ok('«رابط» وحدها تُفهم هنا', (await t.card())['الدفع'] === 'رابط كي نت', JSON.stringify(await t.card()));
+  await t.edit('pay'); await t.asks('كيف تدفع'); await t.pick('كاش'); await t.asks('جاهز');
+  t.ok('«تغيير» يبدّلها', (await t.card())['الدفع'] === 'كاش', JSON.stringify(await t.card()));
+  await send(t);
+  const doneText = await t.page.innerText('#voDone');
+  t.ok('ولا يُذكر رابطٌ لمن يدفع كاش', t.sent[0].pay_method === 'cash' && !doneText.includes('رابط الدفع'), doneText);
 });
 
 /* ---- الوقت والتغيير ---- */
@@ -493,7 +579,7 @@ flow('input-long-message', async (t) => {
   const said = await t.chat();
   t.ok('لا خطأ يعلق', !said.includes('أطول من الحدّ') && !(await t.page.locator('[data-retry]').count()), said.slice(-200));
   t.ok('وردٌّ واحد على رسالةٍ واحدة', !said.includes('ما عرفت هذه المنطقة') && said.split('إلى أين').length === 2, said.slice(-200));
-  await t.pick('حولي'); await t.pick('بيان'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.pick('حولي'); await t.pick('بيان'); await car(t); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
   await t.say('نورة'); await t.asks('هاتفك'); await t.say('99001122'); await t.ready();
   await t.page.click('#voSubmit'); await t.page.waitForSelector('#voDone:not([hidden])');
   t.ok('وصل الطلب ولم يضِع آخرُ الكلام', !!posted && posted.transcript.join(' ').includes('آخر كلمة هنا'));
@@ -503,7 +589,7 @@ flow('input-long-message', async (t) => {
 /* وسطرُ «ملاحظات:» الطويل حدُّه في الخادم ٦٠٠: كان يردّ الطلب كلّه عند الإرسال */
 flow('input-long-note', async (t) => {
   await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('السالمية'); await t.asks('إلى أين');
-  await t.pick('حولي'); await t.pick('بيان'); await t.asks('متى'); await t.say(`ملاحظات: ${'الباب الخلفي '.repeat(60)}`); await t.idle();
+  await t.pick('حولي'); await t.pick('بيان'); await car(t); await t.asks('متى'); await t.say(`ملاحظات: ${'الباب الخلفي '.repeat(60)}`); await t.idle();
   await t.pick('الآن'); await t.asks('اسمك'); await t.say('نورة'); await t.asks('هاتفك'); await t.say('99001122'); await t.ready();
   await t.page.click('#voSubmit');
   const sent = await t.page.waitForSelector('#voDone:not([hidden])', { timeout: 6000 }).then(() => true, () => false);
@@ -558,7 +644,7 @@ flow('reply-still', { setup: (p) => p.emulateMedia({ reducedMotion: 'reduce' }) 
    ثلاث ثوانٍ وبعضِها */
 flow('reply-backlog', async (t) => {
   await t.ask.waitFor(); await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('السالمية'); await t.asks('إلى أين');
-  await t.pick('الجهراء'); await t.pick('السالمي'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك'); await t.say('نورة'); await t.asks('هاتفك');
+  await t.pick('الجهراء'); await t.pick('السالمي'); await car(t); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك'); await t.say('نورة'); await t.asks('هاتفك');
   for (let i = 0; i < 8; i++) { await t.say('ما عندي'); await sleep(150); }
   await sleep(3500);
   const r = await t.page.evaluate(() => {
@@ -586,7 +672,7 @@ for (const [w, h] of [[390, 844], [320, 568], [820, 1180], [360, 420]]) flow(`fr
   const step = async () => { await sleep(900); seen.push(await look()); };
   await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('السالمية'); await t.asks('إلى أين'); await step();
   await t.pick('الجهراء'); await t.page.waitForSelector('.vo-ask__back'); await step();
-  await t.pick('السالمي'); await t.asks('متى'); await step();
+  await t.pick('السالمي'); await car(t); await t.asks('متى'); await step();
   t.ok('لا فُرجة في أعلى الشاشة', seen.every((s) => s.holes.length === 0), JSON.stringify(seen.map((s) => s.holes)));
   if (stays) {
     t.ok('والترويسة ثابتة في كلّ سؤال', seen.every((s) => s.top === 0), JSON.stringify(seen));
@@ -614,7 +700,7 @@ flow('summary-wide', { w: 1280, h: 800, touch: false }, async (t) => {
 
 flow('similar-areas', async (t) => {
   await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('السالمية'); await t.asks('إلى أين');
-  await t.pick('الجهراء'); await t.pick('السالمي'); await t.asks('متى');
+  await t.pick('الجهراء'); await t.pick('السالمي'); await car(t); await t.asks('متى');
   const c = await t.card();
   t.ok('السالمية ← السالمي بلا سؤال', c['الاستلام'] === 'السالمية' && c['التسليم'] === 'السالمي', JSON.stringify(c));
   t.ok('وفقاعته باسمها وحده', (await t.chat()).includes('التسليم في السالمي\n'), await t.chat());
@@ -652,7 +738,7 @@ flow('typing-filters-areas', async (t) => {
 flow('areas-unavailable', { setup: (p) => p.route('**/api/public/areas', (r) => r.fulfill({ status: 404, body: '{}' })) }, async (t) => {
   await t.pick('توصيل'); await t.asks('من أين نستلم');
   t.ok('يُسأل نصًّا', await count(t, '.vo-choice') === 0);
-  await t.say('السالمية'); await t.asks('إلى أين'); await t.say('الجابرية'); await t.asks('متى');
+  await t.say('السالمية'); await t.asks('إلى أين'); await t.say('الجابرية'); await car(t); await t.asks('متى');
   t.ok('والوقت بأزراره', await count(t, '.vo-choice') === 4);
 });
 
@@ -707,7 +793,7 @@ flow('address-lines', async (t) => {
   t.ok('العنوان بلفظه في البطاقة', (await quotes(t)).join() === 'من السالمية قطعة ٤ شارع ١٢ منزل ٨', JSON.stringify(await quotes(t)));
   await t.edit('pickup_area'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('بيان'); await t.asks('إلى أين');
   t.ok('ومن بدّل المنطقة ذهب عنوانها', (await quotes(t)).length === 0 && (await t.card())['الاستلام'] === 'بيان', JSON.stringify([await quotes(t), await t.card()]));
-  await t.say('التسليم: الجابرية قطعة ٧ شارع ١٠١ منزل ٥'); await t.asks('متى');
+  await t.say('التسليم: الجابرية قطعة ٧ شارع ١٠١ منزل ٥'); await car(t); await t.asks('متى');
   t.ok('والمعنون في سطر مكانه', (await t.card())['التسليم'] === 'الجابرية، قطعة ٧، شارع ١٠١ منزل ٥', JSON.stringify(await t.card()));
   t.ok('ولا يُكرَّر', (await quotes(t)).length === 0 && !(await t.card())['شارع التسليم'], JSON.stringify([await quotes(t), await t.card()]));
 });
@@ -771,7 +857,7 @@ const attached = (t) => t.page.waitForFunction(() => [...document.querySelectorA
 const pickedUp = (t, area) => t.page.waitForFunction((a) => document.querySelector('.vo-card__list li .vo-card__value')
   ?.innerText === a, area);
 const rest = async (t) => {
-  await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await car(t); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
   await t.say('اسمي نورة'); await t.asks('هاتفك'); await t.say('رقمي ٩٩٠٠٠٠٠٠'); await t.ready();
 };
 
@@ -1021,7 +1107,7 @@ flow('offline-then-send', async (t) => {
   t.ok('السبب بالعربية', (await t.last()).includes('تعذّر الوصول إلى موصول'), await t.last());
   await mend(t.page); await t.page.click('[data-retry]'); await t.asks('إلى أين');
   t.ok('والإعادة تنجح', (await t.card())['الاستلام'] === 'بيان');
-  await t.say('الجابرية'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.say('الجابرية'); await car(t); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
   await t.say('اسمي نورة'); await t.asks('هاتفك'); await t.say('٩٩٠٠٠٠٠٠'); await t.ready();
   await t.page.route('**/api/public/order', (r) => r.abort()); await t.page.click('#voSubmit'); await t.asks('لم يُرسل');
   t.ok('فشل الإرسال بالعربية', !/[A-Za-z]{4}/.test(await t.last()), await t.last());
@@ -1156,21 +1242,24 @@ flow('send-button-keeps-keyboard', async (t) => {
   await t.page.tap('#voInput'); await send('من السالمية'); await t.asks('إلى أين');
   let b = await box(t);
   t.ok('بعد «أرسل» يبقى التركيز في المساحة', b.id === 'voInput' && b.focus, JSON.stringify(b));
-  await send('الجابرية'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await send('الجابرية'); await car(t); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
   await t.page.tap('#voName'); await send('محمد عبدالله أحمد الصباح'); await t.asks('هاتفك');
   b = await box(t);
   t.ok('ومن الاسم إلى الرقم لا تنطوي', b.id === 'voTel' && b.focus, JSON.stringify(b));
-  await send('99001122'); await t.ready();
+  await send('99001122'); await t.asks('كيف تدفع');
+  b = await box(t);
+  t.ok('وعند سؤال الدفع المساحةُ والتركيز باقٍ', b.id === 'voInput' && b.focus, JSON.stringify(b));
+  await t.ready();
   t.ok('والاسم الرباعيّ كاملٌ في الملخّص', (await t.card())['الاسم'] === 'محمد عبدالله أحمد الصباح', JSON.stringify(await t.card()));
   b = await box(t);
-  t.ok('وعند الاكتمال المساحةُ والتركيز باقٍ', b.id === 'voInput' && b.focus, JSON.stringify(b));
+  t.ok('ولا تُفتح اللوحة بعد الضغطة الأخيرة', b.id === 'voInput' && !b.focus, JSON.stringify(b));
 });
 
 /* ---- تزاحم الرسائل ---- */
 
 flow('messages-overlap', async (t) => {
   await slow(t.page, 700);
-  await t.say('من السالمية'); await t.pick('توصيل طلبات'); await t.say('إلى الجابرية'); await t.asks('متى');
+  await t.say('من السالمية'); await t.pick('توصيل طلبات'); await t.say('إلى الجابرية'); await car(t); await t.asks('متى');
   const c = await t.card();
   t.ok('لا يضيع شيء مع التداخل', c['الاستلام'] === 'السالمية' && c['التسليم'] === 'الجابرية' && c['الخدمة'] === 'توصيل طلبات', JSON.stringify(c));
   t.ok('سؤالٌ واحد مفتوح', await count(t, '.vo-ask') === 1);
@@ -1227,7 +1316,7 @@ flow('dictation-then-send', voice, async (t) => {
   if (await micOpen(t)) await t.page.click('#voMic');
   await sleep(300); await t.idle();
   t.ok('ما أُرسل لا يُرسل ثانية', (await users(t)).filter((x) => x.includes('السالمية')).length === 1, (await users(t)).join(' / '));
-  await t.page.click('#voMic'); await hear(t, 'إلى الجابرية'); await t.page.click('#voMic'); await t.asks('متى');
+  await t.page.click('#voMic'); await hear(t, 'إلى الجابرية'); await t.page.click('#voMic'); await car(t); await t.asks('متى');
   t.ok('والصوت يعمل بعدها', (await t.card())['التسليم'] === 'الجابرية', JSON.stringify(await t.card()));
 });
 
@@ -1248,6 +1337,8 @@ flow('keyboard-desktop', { w: 1280, h: 860, touch: false }, async (t) => {
   await t.page.keyboard.press('Enter'); await t.asks('إلى أين');
   t.ok('وبعد ردّ الخادم', (await act()).startsWith('vo-choice'), await act());
   await t.page.keyboard.press('Enter'); await t.page.waitForSelector('.vo-ask__back');
+  await t.page.keyboard.press('Enter'); await t.asks('أيّ سيارة');
+  t.ok('وإلى زرَّي السيارة', (await act()).startsWith('vo-choice'), await act());
   await t.page.keyboard.press('Enter'); await t.asks('متى');
   await t.page.keyboard.press('Enter'); await t.asks('اسمك');
   t.ok('والاسم في حقله', await t.page.evaluate(() => document.activeElement.id === 'voName'), await act());
@@ -1440,7 +1531,7 @@ for (const [w, h] of [[667, 375], [844, 390]]) flow(`landscape-${w}`, { w, h }, 
   const cols = await page.$eval('.vo-ask__grid[data-cols="many"]', (g) => getComputedStyle(g).gridTemplateColumns.split(' ').length);
   t.ok('والمناطقُ خمسٌ في الصفّ فأكثر', cols >= 5, cols);
   await page.locator('.vo-ask__grid .vo-choice').first().click(); await t.asks('إلى أين');
-  await t.say('الجابرية'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.say('الجابرية'); await car(t); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
   await t.say('اسمي نورة'); await t.asks('هاتفك'); await sleep(900);
   const row = () => page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
@@ -1488,7 +1579,7 @@ flow('sounds', { setup: ears }, async (t) => {
   t.ok('وللإرسال والردّ والكتابة', s.includes(440) && s.includes(660) && s.includes(1900), s);
   t.ok('ومع الكلمات مؤشّر', await page.$eval('#voChat .vo-msg--agent:last-child .vo-word', (w) => getComputedStyle(w, '::after').animationName) === 'caret');
   await page.evaluate(() => { document.getElementById('voMic').setAttribute('aria-pressed', 'true'); window.__sfx.length = 0; });
-  await t.say('الجابرية'); await t.asks('متى'); s = await heard(t, 900);
+  await t.say('الجابرية'); await car(t); await t.asks('متى'); s = await heard(t, 900);
   t.ok('والميكروفون يسمع فلا صوت', s.length === 0, s);
   await page.evaluate(() => document.getElementById('voMic').setAttribute('aria-pressed', 'false'));
   await t.pick('الآن'); await t.asks('اسمك'); await t.say('اسمي نورة'); await t.asks('هاتفك');
@@ -1544,7 +1635,7 @@ const focused = (t) => t.page.evaluate(() => document.activeElement.id);
 flow('keys-open-by-itself', async (t) => {
   await t.ask.waitFor();
   t.ok('لا تُفتح لسؤالٍ جوابُه أزرار', await tapNow(t, 'توصيل') === '', await focused(t));
-  await t.asks('من أين'); await t.say('من السالمية'); await t.asks('إلى أين'); await t.say('الجابرية'); await t.asks('متى');
+  await t.asks('من أين'); await t.say('من السالمية'); await t.asks('إلى أين'); await t.say('الجابرية'); await car(t); await t.asks('متى');
   await t.page.evaluate(() => document.activeElement.blur());
   t.ok('ولا لزرٍّ تتلوه ساعات', await tapNow(t, 'غدًا') === '', await focused(t));
   await t.page.waitForSelector('.vo-hours');
@@ -1560,7 +1651,9 @@ flow('keys-open-after-server', async (t) => {
   await t.page.evaluate(() => document.activeElement.blur());
   await t.pick('حولي');
   await t.page.waitForSelector('.vo-msg--ask .vo-choice >> text=بيان');
-  t.ok('تُفتح عند آخر منطقة', await tapNow(t, 'بيان') === 'voInput', await focused(t));
+  t.ok('لا تُفتح وبعدها زرّان', await tapNow(t, 'بيان') === '', await focused(t));
+  await t.asks('أيّ سيارة');
+  t.ok('وتُفتح عند آخر ضغطةٍ قبل الاسم', await tapNow(t, 'صالون') === 'voInput', await focused(t));
   await t.asks('اسمك');
   t.ok('ثمّ حقلُ الاسم', await focused(t) === 'voName', await focused(t));
 });
@@ -1955,7 +2048,17 @@ async function run(browser, url, { name, opts, fn }, n) {
         if (await page.locator('.vo-card.is-bar:not(.is-open)').count()) await page.click('#voBar');
         await page.click(`[data-edit="${k}"]`);
       },
-      ready: () => page.waitForSelector('#voSubmit:not([hidden])'),
+      /* سؤالا السيارة والدفع يُجابان «صالون» و«كاش» إن لم يُجَابا، ثمّ يُنتظر الزرّ */
+      ready: async () => {
+        const how = page.locator('.vo-choice:not(.is-picked)', { hasText: /^(صالون|كاش)$/ });
+        for (;;) {
+          await page.locator('#voSubmit:not([hidden])').or(how).first().waitFor();
+          if (!(await how.count())) break;
+          await how.first().click();
+          await page.waitForFunction(() => !document.querySelector('.vo-choice.is-picked'));
+          await t.idle();
+        }
+      },
     };
     if (setup) await setup(page, ctx);
     await page.goto(panel ? API : url, { waitUntil: 'load' });

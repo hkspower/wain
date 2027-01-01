@@ -131,7 +131,17 @@
    * التسليم في الفحيحيل، الاسم نورة» تُقرأ كما وقع الكلام. */
   /* ومعها **الوقت** بعد المكانين: ليس له حقلٌ في الخادم، فيُحفظ هنا ويصل إلى
      المكتب سطرًا في الحديث. */
-  const STEPS = ['pickup_area', 'dropoff_area', 'time', 'customer_name', 'customer_phone'];
+  /* و**نوع السيارة** بعد المكانين، و**طريقة الدفع** آخرًا */
+  const STEPS = ['pickup_area', 'dropoff_area', 'vehicle', 'time', 'customer_name', 'customer_phone', 'pay'];
+  /* ما يُعرض من أنواع المركبة في اللوحة (`domain.js`). الأوّلان يُسأل عنهما،
+     والباقي لا يأتي إلّا من كلامٍ يذكره */
+  const CAR = { sedan: 'صالون', suv: 'جيب', van: 'فان', reefer: 'مبرّدة', bike: 'دراجة' };
+  const PAY = { cash: 'كاش', knet: 'رابط كي نت' };
+  /* سؤالان بزرّين: `values` ما يُعرض ومقابلُه في اللوحة، و`say` ما يُرسل */
+  const PICKS = {
+    vehicle: { values: { 'صالون': 'sedan', 'جيب': 'suv' }, say: (o) => `سيارة ${o}` },
+    pay: { values: { 'كاش': 'cash', 'رابط كي نت': 'knet' }, say: (o) => o },
+  };
 
   /* السؤال بصيغةٍ يفهمها المستخرِج إذا أُجيب بمثلها — القالب جزء من العقد */
   const ASK = {
@@ -140,6 +150,8 @@
     pickup_area: '<b>من أين نستلم؟</b><span class="vo-msg__aside">قل مثلًا: الاستلام من السالمية قطعة ٤</span>',
     dropoff_area: '<b>إلى أين نوصّل؟</b><span class="vo-msg__aside">قل مثلًا: التسليم في الجابرية قطعة ٧</span>',
     time: 'متى تريد التوصيل؟',
+    vehicle: 'أيّ سيارة تريد؟',
+    pay: 'كيف تدفع؟',
   };
   /* الهاتف يُعرض كما يقوله صاحبه: ثمانيةُ أرقامٍ في مجموعتين. و«+٩٦٥٩٩٠٠٠٠٠٠»
      سلسلةٌ من أحد عشر رقمًا لا تُراجَع بنظرة. ومعزولٌ يسارَ الاتجاه، وإلّا
@@ -161,6 +173,8 @@
     pickup_area: (f) => `الاستلام من ${f.pickup_area}${f.pickup_block ? ' قطعة ' + arDigits(f.pickup_block) : ''}`,
     dropoff_area: (f) => `التسليم في ${f.dropoff_area}${f.dropoff_block ? ' قطعة ' + arDigits(f.dropoff_block) : ''}`,
     time: (f) => `الوقت ${f.time}`,
+    vehicle: (f) => `السيارة ${CAR[f.vehicle]}`,
+    pay: (f) => `الدفع ${PAY[f.pay]}`,
   };
   const arDigits = (n) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 
@@ -175,6 +189,11 @@
   const ICON = {
     'توصيل': '<path d="M5 17H4a1 1 0 0 1-1-1v-4l2.2-4.6A2 2 0 0 1 7 6.3h10a2 2 0 0 1 1.8 1.1L21 12v4a1 1 0 0 1-1 1h-1M9 17h6M3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
     'توصيل طلبات': '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9M8 5.3l8 4.5"/>',
+    /* الصالون بصندوقٍ خلفيّ منخفض، والجيب سقفُه ممتدٌّ إلى آخره */
+    'صالون': '<path d="M5 17H3v-4l4-1 3-4h5l3 4 3 1v4h-2M9 17h6M7 12h11M12 8v4"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+    'جيب': '<path d="M5 17H3V7a1 1 0 0 1 1-1h11l3 5 3 1v5h-2M9 17h6M3 11h15M10 6v5"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+    'كاش': '<path d="M3 7h18v10H3zM6.5 12h.01M17.5 12h.01"/><circle cx="12" cy="12" r="2.5"/>',
+    'رابط كي نت': '<path d="M10 14a4 4 0 0 0 5.700.300l3-3a4 4 0 0 0-5.600-5.700L11.500 7.200M14 10a4 4 0 0 0-5.700-.300l-3 3a4 4 0 0 0 5.600 5.700l1.600-1.600"/>',
   };
 
   /* المكانان يُسأل عنهما بالأزرار: المحافظة ثم المنطقة. و`say` ما يُرسل حين
@@ -194,6 +213,8 @@
     pickup_area: 'أو اكتب المنطقة',
     dropoff_area: 'أو اكتب المنطقة',
     time: 'أو اكتب وقتًا آخر',
+    vehicle: 'أو اكتب: صالون أو جيب',
+    pay: 'أو اكتب: كاش أو كي نت',
     customer_name: 'اسمك',
     customer_phone: 'رقم هاتفك',
     done: 'أضف أيّ تنبيه',
@@ -208,6 +229,8 @@
     pickup_area: 'ما وصلتني منطقة استلام. اكتبها هكذا: <b>من السالمية قطعة ٤</b>',
     dropoff_area: 'ما وصلتني منطقة تسليم. اكتبها هكذا: <b>إلى الجابرية قطعة ٧</b>',
     time: 'ما وصلني الوقت. اختره، أو اكتبه هكذا: <b>الساعة ٥ العصر</b>',
+    vehicle: 'ما وصلني نوع السيارة. اختره:',
+    pay: 'ما وصلتني طريقة الدفع. اخترها:',
   };
   /* والمكان حين تكون أزراره حاضرة: يُدلّ عليها لا على صيغةٍ تُكتب */
   const MISSED_PLACE = 'ما عرفت هذه المنطقة. اخترها من القائمة:';
@@ -219,6 +242,8 @@
     pickup_area: 'ولنكمل: من أين نستلم؟',
     dropoff_area: 'ولنكمل: إلى أين نوصّل؟',
     time: 'ولنكمل: متى تريد التوصيل؟',
+    vehicle: 'ولنكمل: أيّ سيارة تريد؟',
+    pay: 'ولنكمل: كيف تدفع؟',
   };
   /* الجواب القصير يُغلَّف بعنوان الحقل المنتظَر («السالمية» ← «الاستلام من
      السالمية»)، والتغليف **في الخادم** لا هنا: هو قرارٌ يسبق القراءة، ولو
@@ -403,6 +428,8 @@
     pickup_area: 'لم تُذكر منطقة الاستلام بين مناطق الكويت',
     dropoff_area: 'لم تُذكر منطقة التسليم بين مناطق الكويت',
     time: 'لم يُذكر وقت التوصيل',
+    vehicle: 'لم يُذكر نوع السيارة',
+    pay: 'لم تُذكر طريقة الدفع',
   };
   /** ما عُرف حتى الآن: حقولُ الخادم، ومعها الوقت المحفوظ هنا */
   const facts = () => ({ ...((state.parsed && state.parsed.fields) || {}), time: state.time });
@@ -424,8 +451,8 @@
    * يكتبه، ولا شيء في الصفحة يقول إنّه ممكن.
    */
   const LABEL = {
-    pickup_area: 'الاستلام', dropoff_area: 'التسليم', time: 'الوقت',
-    service: 'الخدمة', customer_name: 'الاسم', customer_phone: 'الهاتف', pin: 'موقعك',
+    pickup_area: 'الاستلام', dropoff_area: 'التسليم', vehicle: 'السيارة', time: 'الوقت',
+    service: 'الخدمة', customer_name: 'الاسم', customer_phone: 'الهاتف', pay: 'الدفع', pin: 'موقعك',
   };
   const place = (f, side) => [f[`${side}_area`],
     /* «قطعة» ورقمُها لا يفترقان: على ٣٢٠px كان الرقم ينزل وحده إلى سطر */
@@ -436,6 +463,8 @@
     /* الساعة وفترتها لا يفترقان عند طيّ السطر: «٥» وحدها في آخره لا تُقرأ */
     time: (f) => f.time.replace(/([0-9٠-٩]) (?=\S+$)/, '$1\u00A0'),
     service: () => state.service,
+    vehicle: (f) => CAR[f.vehicle],
+    pay: (f) => PAY[f.pay],
     customer_name: (f) => f.customer_name,
     /* معزولٌ كما في `GOT`، وإلّا وقعت «+» في غير طرفها */
     customer_phone: (f) => phone(f.customer_phone),
@@ -466,13 +495,13 @@
     const left = gaps().map((m) => LABEL[m.field]);
     /* وما فهمه الخادم ممّا لا سطر له (مبلغ، ملاحظة، شارع…) يُعرض كما قاله */
     /* والشارع في سطر مكانه — إلّا أن يُسمع بلا منطقة، فيبقى سطرًا وحده */
-    const known = [...Object.values(LABEL),
+    const known = [...Object.values(LABEL), 'المركبة',     // سطرُها «السيارة»
       f.pickup_area && 'شارع الاستلام', f.dropoff_area && 'شارع التسليم'];
     const more = ((p && p.heard) || []).map((h) => h.split(/:\s*(.*)/s))
       .filter(([label]) => !known.includes(label))
       .map(([label, value]) => `<li><span class="vo-card__label">${esc(label)}</span>
         <span class="vo-card__value">${esc(value || '')}</span></li>`);
-    heardEl.innerHTML = ['pickup_area', 'dropoff_area', 'time', 'service', 'customer_name', 'customer_phone']
+    heardEl.innerHTML = ['pickup_area', 'dropoff_area', 'vehicle', 'time', 'service', 'customer_name', 'customer_phone', 'pay']
       .map((k) => row(k, f)).concat(more, pinRow(left.length)).join('');
     missingEl.textContent = left.length ? `بقي: ${left.join('، ')}` : '';
     missingEl.hidden = !left.length;
@@ -608,7 +637,8 @@
     /* المكان والوقت يُسألان بالأزرار. ومن اختار منطقةً بالزرّ فلم تُفهم يُسأل
        عنها نصًّا بعدها — وإلّا دار السؤال على نفسه بأزرارٍ لا تنفع. */
     const byButtons = !m.hint && !m.choices
-      && (m.field === 'time' || (PLACE[m.field] && GOVS && !state.typeIt[m.field]));
+      && (m.field === 'time'
+        || PICKS[m.field] || (PLACE[m.field] && GOVS && !state.typeIt[m.field]));
     /* سؤالٌ يتكرّر حرفيًّا يُختصر. الزبون الذي يسأل سؤالين قبل أن يُملي
        طلبه كان يرى «ما اسمك؟ قل مثلًا: اسمي نورة» مرّتين بنصّها — والتكرار
        الحرفيّ يقرأ كعطب لا كإلحاح. والنواقص باقية في البطاقة على أي حال. */
@@ -639,7 +669,7 @@
     if (state.stuck >= 3 && !m.hint && !m.choices) {
       html += `<br><span class="vo-msg__aside">وإن تعذّر: راسلنا على ${WA_LINK} ونكمل معك.</span>`;
     }
-    if (byButtons) { (m.field === 'time' ? askTime : askPlace)(html, m.field); return; }
+    if (byButtons) { (m.field === 'time' ? askTime : PICKS[m.field] ? askPick : askPlace)(html, m.field); return; }
 
     if (m.hint || m.choices) { askMeant(m); return; }
     bubble('agent', html);
@@ -854,6 +884,23 @@
       if (state.busy || open) return;   // كتب شيئًا في أثنائها فتولّته جولتُه
     }
     nextQuestion(true);
+  }
+
+  /* --------------------------- السيارة والدفع --------------------------- */
+
+  /* ما يُضغط يمرّ على المستخرِج كالمنطقة، فيعلو على ما قيل قبله ويصل المكتبَ
+     في الحديث */
+  function askPick(html, field) {
+    const { values, say } = PICKS[field];
+    openAsk(html, { kind: 'pick', field }, () => fill({
+      options: Object.keys(values), cols: 2,
+      pick: (o) => {
+        settle();
+        stopMic();
+        input.value = ''; baseH();
+        turn(say(o), { field, area: values[o] });
+      },
+    }));
   }
 
   /* ------------------------------- المكان ------------------------------- */
@@ -1202,6 +1249,7 @@
     if (key === 'pin') { if (state.pin) unpin(); else askWhere(); return; }
     state.pendingField = key;
     if (key === 'time') { askTime(ASK.time); return; }
+    if (PICKS[key]) { askPick(ASK[key], key); return; }
     if (PLACE[key]) {
       state.typeIt[key] = false;
       if (GOVS) { askPlace(PLACE[key].ask, key); return; }
@@ -1300,7 +1348,7 @@
     state.queue.push(...old);
     /* **رسالةٌ سقطت ثمّ أُعيدت لا تُكتب مرّتين**: فقاعتُها على الشاشة */
     if (!old.some(([r]) => r === raw)) {
-      bubble('user', picked ? esc(PLACE[picked.field].say(picked.area)) : quoted(raw));
+      bubble('user', picked ? esc(PLACE[picked.field] ? PLACE[picked.field].say(picked.area) : raw) : quoted(raw));
       if (!picked) sfx.play('send');            // وللمضغوط صوتُ ضغطته
       state.queue.push([raw, picked]);
     }
@@ -1566,6 +1614,7 @@
       dropoff_area: f.dropoff_area, dropoff_block: f.dropoff_block || '',
       dropoff_street: f.dropoff_street || '',
       cod_amount: f.cod_amount || 0,
+      pay_method: f.pay || '',
       vehicle: f.vehicle || 'sedan', priority: f.priority || 'normal',
       notes: (f.notes || '').slice(0, 600),      // حدُّ الخادم، ونصُّها كاملٌ في الحديث
     };
@@ -1633,11 +1682,14 @@
       ${order.track ? `<p class="vo-done__stage" id="voStage" data-stage="received">
         <b>${STAGE.received}</b><span>تتحدّث هذه الحالة وحدها ما دامت الصفحة مفتوحة.</span></p>` : ''}
       <ul class="vo-card__list">${line('الاستلام', order.pickup_address, true)}${
-        line('التسليم', order.dropoff_address, true)}${state.time ? line('الوقت', VALUE.time(state)) : ''}${
+        line('التسليم', order.dropoff_address, true)}${
+        line('السيارة', CAR[state.parsed.fields.vehicle])}${state.time ? line('الوقت', VALUE.time(state)) : ''}${
         /* ما حفظه الخادم لا ما أرسلناه: لوحةٌ أقدم تُسقطه */
-        order.located ? line('موقعك', 'وصل مع الطلب') : ''}</ul>
+        order.located ? line('موقعك', 'وصل مع الطلب') : ''}${
+        order.pay_method ? line('الدفع', PAY[order.pay_method]) : ''}</ul>
       <p id="voCall">سيتّصل بك المكتب على <b>${esc(phone(state.parsed.fields.customer_phone))}</b>
-         للتأكيد والتسعير، ثم يتحرّك الكابتن.</p>
+         للتأكيد والتسعير، ثم يتحرّك الكابتن.${
+        order.pay_method === 'knet' ? ' ورابط الدفع (كي نت) يرسله لك المكتب.' : ''}</p>
       <p class="vo-done__kept">وحديثك كلّه وصل مع الطلب كما قلته — لا تحتاج
          إلى إعادته على الهاتف.</p>
       <div class="vo-ask__grid" data-cols="2">

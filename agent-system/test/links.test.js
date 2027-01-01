@@ -90,6 +90,14 @@ test('رابط المهمّة يحمل موقع الزبون إن شاركه', a
   assert.deepEqual([r.data.order.dropoff_lat, r.data.order.dropoff_lng, r.data.order.pickup_lat], [29.31, 48.05, null]);
 });
 
+test('رابط المهمّة يقول للكابتن كيف يدفع الزبون', async () => {
+  const order = await makeOrder();
+  const pay = async () => (await call(null, 'GET', `/api/link/${tokenOf((await newLink(order)).url)}`)).data.order.pay;
+  assert.equal(await pay(), '');
+  db.prepare("UPDATE orders SET pay_method = 'knet' WHERE id = ?").run(order.id);
+  assert.equal(await pay(), 'رابط كي نت');
+});
+
 test('المدير ينشئ رابط مهمّة بعنوان كامل', async () => {
   const order = await makeOrder();
   const r = await call('admin', 'POST', `/api/orders/${order.id}/link`);

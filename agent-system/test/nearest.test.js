@@ -215,8 +215,9 @@ test('بوّابة الزبون: موقعٌ يشاركه الزبون يُحفظ
   const base = { customer_name: 'دلال', customer_phone: '99112233', pickup_area: 'حولي', dropoff_area: 'بيان' };
   const row = (r) => db.prepare('SELECT * FROM orders WHERE code = ?').get(r.data.order.code);
 
-  const from = await call(null, 'POST', '/api/public/order', { ...base, pickup_pin: '29.333912,48.028145' });
+  const from = await call(null, 'POST', '/api/public/order', { ...base, pickup_pin: '29.333912,48.028145', pay_method: 'knet' });
   assert.equal(from.status, 200);
+  assert.deepEqual([from.data.order.pay_method, row(from).pay_method], ['knet', 'knet']);
   assert.equal(from.data.order.located, true);
   assert.deepEqual([row(from).pickup_lat, row(from).pickup_lng, row(from).dropoff_lat], [29.333912, 48.028145, null]);
 
@@ -227,5 +228,30 @@ test('بوّابة الزبون: موقعٌ يشاركه الزبون يُحفظ
   const bad = await call(null, 'POST', '/api/public/order', { ...base, pickup_pin: '51.5,-0.12', dropoff_pin: 'هنا' });
   assert.equal(bad.status, 200);
   assert.equal(bad.data.order.located, false);
+  assert.equal(row(to).pay_method, '');          // لم تُذكر
   assert.deepEqual([row(bad).pickup_lat, row(bad).dropoff_lat], [null, null]);
+});
+
+test('الجيب يحمل طلب الصالون، والصالون لا يحمل طلب الجيب', async () => {
+  db.prepare(
+    `INSERT INTO agents (name, username, phone, password_hash, role, vehicle, governorate,
+                         availability, active, approval, created_at)
+     VALUES ('جيب','jeep','+96590000009','x','agent','suv','حولي','available',1,'approved',datetime('now'))`
+  ).run();
+  place('near', HAWALLI);
+  place('jeep', HAWALLI);
+
+  const names = async (vehicle) => {
+    const mk = await call('admin', 'POST', '/api/orders', {
+      customer_name: 'منى', customer_phone: '+96599887766', vehicle,
+      pickup_address: 'السالمية', dropoff_address: 'حولي', governorate: 'حولي',
+      pickup_pin: '29.3339, 48.0782',
+    });
+    const res = await call('admin', 'GET', `/api/orders/${mk.data.order.id}/nearest`);
+    return res.data.candidates.map((c) => c.agent_name);
+  };
+  const forSedan = await names('sedan');
+  assert.ok(forSedan.includes('جيب') && forSedan.includes('قريب'), forSedan.join('، '));
+  assert.deepEqual(await names('suv'), ['جيب']);
+  db.prepare("DELETE FROM agents WHERE username='jeep'").run();
 });

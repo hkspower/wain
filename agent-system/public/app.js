@@ -747,6 +747,7 @@
                 <dt>التسليم</dt><dd>${esc(order.dropoff_address)}${onMap(order.dropoff_lat, order.dropoff_lng)}</dd>
                 <dt>المحافظة</dt><dd>${esc(order.governorate)}</dd>
                 <dt>المركبة</dt><dd>${esc(vehicleName(order.vehicle))}</dd>
+                ${order.pay_method ? `<dt>الدفع</dt><dd>${esc(state.meta.pays[order.pay_method])}</dd>` : ''}
                 <dt>التحصيل</dt><dd class="num">${money(order.cod_amount)} د.ك</dd>
                 <dt>رسوم التوصيل</dt><dd class="num">${money(order.delivery_fee)} د.ك</dd>
                 ${isAdmin ? `
@@ -1716,6 +1717,13 @@
                   ${Object.entries(state.meta.vehicles).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}
                 </select>
               </label>
+              <label class="field">
+                <span>طريقة الدفع</span>
+                <select name="pay_method">
+                  <option value="">لم تُحدَّد</option>
+                  ${Object.entries(state.meta.pays).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}
+                </select>
+              </label>
               <label class="field"><span>المبلغ المطلوب تحصيله (د.ك)</span><input name="cod_amount" type="text" inputmode="decimal" data-money value="0" dir="ltr"></label>
               <label class="field"><span>رسوم التوصيل (د.ك)</span><input name="delivery_fee" type="text" inputmode="decimal" data-money value="1.5" dir="ltr"></label>
               <label class="field">
@@ -1806,6 +1814,7 @@
       /* المحافظة قبل المنطقة: قائمة المناطق لا تُملأ إلّا بعد اختيار محافظتها */
       set('governorate', res.fields.governorate);
       set('dropoff_governorate', res.fields.dropoff_governorate);
+      set('pay_method', res.fields.pay);
       for (const [k, v] of Object.entries(res.fields)) {
         if (k === 'governorate' || k === 'dropoff_governorate') continue;
         set(k, v);

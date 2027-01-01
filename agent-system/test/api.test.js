@@ -1075,3 +1075,46 @@ test('طلبٌ مشوَّه يُردّ ولا يُسقط الخادم', async ()
   assert.equal(await rawStatus(['GET //[ HTTP/1.1', 'Host: x']), '400');
   assert.equal((await call(null, 'GET', '/api/orders')).status, 401);   // وما زال يعمل
 });
+
+test('قاعدةٌ قامت قبل الجيب تُوسَّع ولا يضيع منها صفّ', () => {
+  const Database = require('better-sqlite3');
+  const dir = require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'mw-suv-'));
+  const file = require('node:path').join(dir, 'old.db');
+  /* المخطّط الحاليّ نفسُه بالقيد القديم */
+  const schema = db.prepare('SELECT sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY rowid').all();
+  const old = new Database(file);
+  old.pragma('foreign_keys = OFF');
+  for (const { sql } of schema) old.exec(sql.replace("'sedan', 'suv',", "'sedan',"));
+  old.exec(`INSERT INTO agents (id,name,username,password_hash,role,vehicle,created_at)
+              VALUES (1,'ك','k','h','agent','van','t');
+            INSERT INTO orders (id,code,customer_name,customer_phone,pickup_address,dropoff_address,status,agent_id,created_at,updated_at)
+              VALUES (1,'MW-4001','ن','1','a','b','assigned',1,'t','t');
+            INSERT INTO events (order_id,actor_id,type,created_at) VALUES (1,1,'created','t');`);
+  assert.throws(() => old.exec("UPDATE orders SET vehicle='suv'"), /CHECK/);
+  old.close();
+
+  require('node:child_process').execFileSync(process.execPath,
+    ['-e', `require(${JSON.stringify(require.resolve('../server/db'))})`],
+    { env: { ...process.env, MAWSOOL_DB: file, MAWSOOL_DATA_DIR: dir } });
+
+  const up = new Database(file);
+  up.pragma('foreign_keys = ON');
+  up.exec("UPDATE orders SET vehicle='suv'; UPDATE agents SET vehicle='suv'");
+  assert.equal(up.prepare('SELECT code, agent_id FROM orders').get().agent_id, 1);
+  assert.equal(up.prepare('SELECT COUNT(*) n FROM events').get().n, 1);
+  assert.equal(up.pragma('foreign_key_check').length, 0);
+  assert.ok(require('node:fs').existsSync(`${file}.before-suv`), 'لا نسخةَ قبل التوسيع');
+  up.close();
+  require('node:fs').rmSync(dir, { recursive: true, force: true });
+});
+
+test('«كاش» و«رابط كي نت» جوابٌ يدخل الطلب، وسؤالُ الدفع يُجاب', async () => {
+  const parse = async (latest, pending = 'pay') =>
+    (await call(null, 'POST', '/api/public/order/parse', { utterances: [], latest, pending })).data;
+  for (const [said, pay] of [['كاش', 'cash'], ['رابط كي نت', 'knet'], ['رابط', 'knet'], ['أبي أدفع كاش', 'cash']]) {
+    const r = await parse(said);
+    assert.equal(r.fields.pay, pay, said);
+    assert.ok(!r.answer, `${said} أُجيب سؤالًا`);
+  }
+  assert.ok((await parse('كيف أدفع؟')).answer, 'السؤال لم يُجَب');
+});

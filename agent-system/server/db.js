@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS agents (
   password_hash TEXT    NOT NULL,
   role          TEXT    NOT NULL CHECK (role IN ('admin', 'agent')),
   vehicle       TEXT    NOT NULL DEFAULT 'sedan'
-                        CHECK (vehicle IN ('sedan', 'van', 'reefer', 'bike')),
+                        CHECK (vehicle IN ('sedan', 'suv', 'van', 'reefer', 'bike')),
   governorate   TEXT    NOT NULL DEFAULT '',
   availability  TEXT    NOT NULL DEFAULT 'offline'
                         CHECK (availability IN ('available', 'busy', 'offline')),
@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS orders (
   dropoff_address TEXT    NOT NULL,
   governorate     TEXT    NOT NULL DEFAULT '',
   vehicle         TEXT    NOT NULL DEFAULT 'sedan'
-                          CHECK (vehicle IN ('sedan', 'van', 'reefer', 'bike')),
+                          CHECK (vehicle IN ('sedan', 'suv', 'van', 'reefer', 'bike')),
   cod_amount      REAL    NOT NULL DEFAULT 0,
   delivery_fee    REAL    NOT NULL DEFAULT 0,
   priority        TEXT    NOT NULL DEFAULT 'normal' CHECK (priority IN ('normal', 'urgent')),
@@ -371,6 +371,46 @@ addOrderColumn('track_hash', "TEXT NOT NULL DEFAULT ''");
 /* بصمةُ مفتاح الإرسال من الموقع: من أعاد الإرسال به — لأنّ ردّ الأوّل ضاع —
    يعود له طلبُه الأوّل لا طلبٌ ثانٍ. */
 addOrderColumn('send_hash', "TEXT NOT NULL DEFAULT ''");
+
+/* طريقةُ الدفع التي اختارها الزبون (`cash` أو `knet`)، والفارغةُ لم تُذكر */
+addOrderColumn('pay_method', "TEXT NOT NULL DEFAULT ''");
+
+/* **الجيب (SUV)** نوعٌ أُضيف بعد أن قامت القاعدة، وقيدُ `CHECK` لا يُعدَّل في
+   SQLite: يُعاد بناءُ الجدولين بنصّهما الحاليّ (بكلّ ما أُضيف من أعمدة) وقد
+   وُسّع القيد. تُحفظ نسخةٌ من القاعدة قبله، وكلُّه في معاملةٍ واحدة.
+   ويأتي بعد كلّ `ADD COLUMN`. */
+function widenVehicles() {
+  const OLD = "('sedan', 'van', 'reefer', 'bike')";
+  const stale = db.prepare(
+    "SELECT name, sql FROM sqlite_master WHERE type='table' AND name IN ('agents','orders') AND instr(sql, ?) > 0"
+  ).all(OLD);
+  if (!stale.length) return;
+  const backup = `${DB_FILE}.before-suv`;
+  if (!fs.existsSync(backup)) db.prepare('VACUUM INTO ?').run(backup);
+  /* وإلّا حذف `DROP TABLE` ما يتبع صفوفَه (الأحداث، الروابط…) */
+  db.pragma('foreign_keys = OFF');
+  try {
+    db.transaction(() => {
+      const before = db.pragma('foreign_key_check').length;
+      for (const { name, sql } of stale) {
+        const indexes = db.prepare(
+          "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name=? AND sql IS NOT NULL").all(name);
+        db.exec(sql.replace(OLD, "('sedan', 'suv', 'van', 'reefer', 'bike')")
+          .replace(/^CREATE TABLE\s+"?\w+"?/, `CREATE TABLE ${name}_new`));
+        db.exec(`INSERT INTO ${name}_new SELECT * FROM ${name};
+                 DROP TABLE ${name};
+                 ALTER TABLE ${name}_new RENAME TO ${name};`);
+        for (const i of indexes) db.exec(i.sql);
+      }
+      if (db.pragma('foreign_key_check').length > before) {
+        throw new Error('تعذّرت إضافة نوع السيارة: انقطعت روابطُ بين الجداول');
+      }
+    })();
+  } finally {
+    db.pragma('foreign_keys = ON');
+  }
+}
+widenVehicles();
 
 /** الوقت الحالي بصيغة ISO — كل الطوابع الزمنية مخزّنة بتوقيت UTC */
 const now = () => new Date().toISOString();

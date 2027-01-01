@@ -82,6 +82,7 @@ function buildOrderReport(orderId) {
   parts.push(line('التسليم', order.dropoff_address));
   parts.push(line('المحافظة', order.governorate));
   parts.push(line('المركبة', D.VEHICLES[order.vehicle] || order.vehicle));
+  if (order.pay_method) parts.push(line('الدفع', D.PAY[order.pay_method]));
   if (order.notes) parts.push(line('ملاحظات', order.notes));
   if (order.failure_reason) parts.push(line('سبب التعذّر', order.failure_reason));
   parts.push('');

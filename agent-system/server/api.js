@@ -144,6 +144,7 @@ on('GET', '/api/me/permissions', async (ctx) => {
 on('GET', '/api/meta', async () => ({
   statuses: D.STATUSES,
   vehicles: D.VEHICLES,
+  pays: D.PAY,
   priorities: D.PRIORITIES,
   availability: D.AVAILABILITY,
   roles: D.ROLES,
@@ -408,7 +409,7 @@ function pubGuard(ip, kind, max, windowMs) {
    المناطق: تُقرأ **بموضعها** («من … إلى …»)، فجملةٌ معزولة فيها منطقة واحدة
    يقرؤها المستخرِج استلامًا مهما كان عنوانها. */
 const SOLO_FIELDS = ['customer_name', 'customer_phone', 'cod_amount', 'delivery_fee',
-  'notes', 'vehicle', 'priority'];
+  'notes', 'vehicle', 'priority', 'pay'];
 const SAYS_PICKUP = /الاستلام|الإستلام|استلام/;
 const SAYS_DROPOFF = /التسليم|إلى|الى|توصيل/;
 
@@ -467,7 +468,12 @@ const WRAP = {
   customer_phone: (t) => `رقمي ${t}`,
   pickup_area: (t) => `الاستلام من ${t}`,
   dropoff_area: (t) => `التسليم إلى ${t}`,
+  /* «جيب» وحدها «هات»: بعد سؤال السيارة فقط تُقرأ نوعَها */
+  vehicle: (t) => `سيارة ${t.replace(/^ال/, '')}`,
+  pay: () => 'رابط دفع',                 // «رابط» وحدها بعد «كيف تدفع؟»
 };
+/* ما يُضغط أو يُكتب مجرّدًا جوابًا عن الدفع */
+const BARE_PAY = /^(?:بالكاش|كاش|نقدا|نقدًا|رابط كي ?نت|كي ?نت|كينت|رابط دفع|رابط الدفع)$/;
 /**
  * هل يصلح هذا الكلام جوابًا للحقل المنتظَر؟
  *
@@ -502,6 +508,8 @@ function fitsField(field, t) {
   if (field === 'pickup_area' || field === 'dropoff_area') {
     return V.findAreas(s).length > 0;
   }
+  if (field === 'vehicle') return /^(?:ال)?(?:جيب|صالون)$/.test(s);
+  if (field === 'pay') return /^(?:ال)?(?:رابط|لينك)$/.test(s);
   return true;
 }
 
@@ -532,8 +540,13 @@ on('POST', '/api/public/order/parse', async (ctx) => {
 
   const latestRaw = str(ctx.body.latest, 'آخر ما قيل', { required: false, max: 1000 });
 
+  /* «كاش» و«رابط كي نت» جوابُ سؤال الدفع لا سؤالٌ عن طرقه، ومعرفةُ الوكيل
+     كانت تجيبها فلا تدخل الطلب. وما فيه سؤالٌ يبقى سؤالًا. */
+  const payChoice = !!latestRaw && !/[؟?]/.test(latestRaw) && !FAQ.looksLikeQuestion(latestRaw)
+    && (BARE_PAY.test(latestRaw) || (ctx.body.pending === 'pay' && !!V.findPay(latestRaw)));
+
   /* السؤال يُجاب ولا يُبتلع. */
-  const answered = latestRaw ? FAQ.answer(latestRaw, { record: false }) : null;
+  const answered = latestRaw && !payChoice ? FAQ.answer(latestRaw, { record: false }) : null;
   const asked = !answered && !!latestRaw && FAQ.looksLikeQuestion(latestRaw);
 
   /* ما ضُمّ إلى الطلب من آخر ما قيل: لا شيء إن كان سؤالًا أُجيب عنه */
@@ -730,6 +743,9 @@ on('POST', '/api/public/order', async (ctx) => {
   const priority = oneOf(ctx.body.priority || 'normal', 'الأولوية', Object.keys(D.PRIORITIES));
   const vehicle = oneOf(ctx.body.vehicle || 'sedan', 'نوع المركبة', Object.keys(D.VEHICLES));
 
+  /* ما لا يُعرف من طريقة الدفع يُترك فارغًا ولا يضيع الطلبُ بسببه */
+  const payMethod = Object.hasOwn(D.PAY, ctx.body.pay_method) ? ctx.body.pay_method : '';
+
   /* حديث الزبون كما دار — لا يُفهم ولا يُفسَّر، يُحفظ ليُقرأ. ما يفهمه
      الوكيل يملأ الحقول أعلاه، وما لا يفهمه (موعدٌ، رقم منزل، «لا تقلبها»)
      كان يضيع صامتًا. يصل سطرًا لكل ما قيل، ويُحفظ نصًّا واحدًا. */
@@ -797,6 +813,7 @@ on('POST', '/api/public/order', async (ctx) => {
     dropoff_lat: to ? to.lat : null, dropoff_lng: to ? to.lng : null,
     track_hash: trackHash(track),
     send_hash: sendHash,
+    pay_method: payMethod,
   };
   const info = db.prepare(
     `INSERT INTO orders
@@ -805,13 +822,13 @@ on('POST', '/api/public/order', async (ctx) => {
        commission_type, commission_rate, commission_amount, agent_earning,
        pickup_area, pickup_block, dropoff_governorate, dropoff_area, dropoff_block,
        pickup_lat, pickup_lng, dropoff_lat, dropoff_lng,
-       source, transcript, track_hash, send_hash, created_at, updated_at)
+       source, transcript, track_hash, send_hash, pay_method, created_at, updated_at)
      VALUES (@code, @customer_name, @customer_phone, @pickup_address, @dropoff_address, @governorate,
        @vehicle, @cod_amount, @delivery_fee, @priority, @notes, 'new', NULL, NULL,
        @commission_type, @commission_rate, @commission_amount, @agent_earning,
        @pickup_area, @pickup_block, @dropoff_governorate, @dropoff_area, @dropoff_block,
        @pickup_lat, @pickup_lng, @dropoff_lat, @dropoff_lng,
-       'public_ai', @transcript, @track_hash, @send_hash, @ts, @ts)`
+       'public_ai', @transcript, @track_hash, @send_hash, @pay_method, @ts, @ts)`
   ).run({ ...order, ...commission, ts: now() });
   const orderId = Number(info.lastInsertRowid);
 
@@ -826,6 +843,7 @@ on('POST', '/api/public/order', async (ctx) => {
       pickup_address: order.pickup_address, dropoff_address: order.dropoff_address,
       governorate: order.governorate, cod_amount: order.cod_amount,
       priority: order.priority, notes: order.notes,
+      vehicle: order.vehicle, pay_method: order.pay_method,
       /* ويصل المكتبَ كلام الزبون نفسه لا خلاصته: الإشعار على واتساب هو
          أوّل ما يُقرأ، وفيه يظهر ما لم يجد له الوكيل حقلًا. */
       transcript: order.transcript,
@@ -845,6 +863,7 @@ function receipt(order, track) {
       dropoff_address: order.dropoff_address,
       priority: order.priority,
       located: order.pickup_lat != null || order.dropoff_lat != null,
+      pay_method: order.pay_method || '',
       track,
     },
   };
@@ -1092,6 +1111,7 @@ on('POST', '/api/orders', async (ctx) => {
     dropoff_address: str(ctx.body.dropoff_address, 'عنوان التسليم', { required: false, max: 300 }),
     governorate: oneOf(ctx.body.governorate, 'المحافظة', D.GOVERNORATES),
     vehicle: oneOf(ctx.body.vehicle || 'sedan', 'نوع المركبة', Object.keys(D.VEHICLES)),
+    pay_method: ctx.body.pay_method ? oneOf(ctx.body.pay_method, 'طريقة الدفع', Object.keys(D.PAY)) : '',
     cod_amount: num(ctx.body.cod_amount, 'المبلغ المطلوب تحصيله', { max: 100000 }),
     delivery_fee: num(ctx.body.delivery_fee, 'رسوم التوصيل', { max: 10000 }),
     priority: oneOf(ctx.body.priority || 'normal', 'الأولوية', Object.keys(D.PRIORITIES)),
@@ -1166,12 +1186,12 @@ on('POST', '/api/orders', async (ctx) => {
        vehicle, cod_amount, delivery_fee, priority, notes, status, agent_id, created_by,
        commission_type, commission_rate, commission_amount, agent_earning,
        pickup_area, pickup_block, dropoff_governorate, dropoff_area, dropoff_block,
-       pickup_lat, pickup_lng, created_at, updated_at)
+       pickup_lat, pickup_lng, pay_method, created_at, updated_at)
      VALUES (@code, @customer_name, @customer_phone, @pickup_address, @dropoff_address, @governorate,
        @vehicle, @cod_amount, @delivery_fee, @priority, @notes, @status, @agent_id, @created_by,
        @commission_type, @commission_rate, @commission_amount, @agent_earning,
        @pickup_area, @pickup_block, @dropoff_governorate, @dropoff_area, @dropoff_block,
-       @pickup_lat, @pickup_lng, @ts, @ts)`
+       @pickup_lat, @pickup_lng, @pay_method, @ts, @ts)`
   ).run({
     ...order,
     ...commission,
