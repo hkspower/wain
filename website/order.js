@@ -338,7 +338,7 @@
     const was = held, el = target;
     held = target = null;
     if (el?.isConnected) {
-      const room = innerHeight - kb - topHeight() - composer.offsetHeight - barHeight() - 24;
+      const room = innerHeight - kb - topHeight() - composer.offsetHeight - stuckBar() - 24;
       el.scrollIntoView({ block: el.offsetHeight > room ? 'start' : 'nearest', behavior: 'instant' });
     }
     /* وصل ردٌّ والانزلاق جارٍ: يُلغى قبل القياس، وإلّا قِيس الموضع بإزاحته.
@@ -501,6 +501,8 @@
   const topBar = document.querySelector('.vo-top');
   const topHeight = () => (getComputedStyle(topBar).position === 'sticky' ? topBar.offsetHeight : 0);
   const publishTop = () => document.documentElement.style.setProperty('--top-h', `${topHeight()}px`);
+  /* وسطرُ الرحلة مثلُها: على المقصَّرة يمضي مع الصفحة فلا يُحسب له مكان */
+  const stuckBar = () => (getComputedStyle(card).position === 'sticky' ? barHeight() : 0);
   publishTop();
   addEventListener('resize', publishTop);
   function openBar(on) {
@@ -1858,7 +1860,7 @@
     if (!opened || !last || !hero.hidden) return;
     const r = last.getBoundingClientRect();
     const over = r.bottom + 8 - composer.getBoundingClientRect().top;
-    const spare = r.top - vv.offsetTop - topHeight() - barHeight() - 8;   // ولا يُدفع أوّلُه خارجًا
+    const spare = r.top - vv.offsetTop - topHeight() - stuckBar() - 8;    // ولا يُدفع أوّلُه خارجًا
     if (over > 0 && spare > 0) scrollBy({ top: Math.min(over, spare), behavior: 'instant' });
   }
   if (vv) {

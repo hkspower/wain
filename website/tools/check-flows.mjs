@@ -1317,6 +1317,48 @@ for (const w of [320, 390, 1280]) {
   });
 }
 
+/* ---- الهاتف بالعرض ---- */
+
+const inside = (t, s) => t.page.$eval(s, (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+const pull = (t) => t.page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY);
+
+for (const [w, h] of [[667, 375], [844, 390]]) flow(`landscape-${w}`, { w, h }, async (t) => {
+  const { page } = t;
+  await t.ask.waitFor();
+  t.ok('الخدمتان ظاهرتان كلتاهما', await inside(t, '.vo-ask__grid'));
+  t.ok('ومساحةُ الكتابة والميكروفون', await inside(t, '#voInput') && await inside(t, '#voMic'));
+  t.ok('والسحبُ يُعيد التحميل قبل البدء', await pull(t) === 'auto', await pull(t));
+  await t.pick('توصيل'); await t.asks('من أين');
+  t.ok('ولا يُعيده والطلبُ يُكتب', await pull(t) === 'contain', await pull(t));
+  await t.pick('العاصمة'); await sleep(300);
+  const cols = await page.$eval('.vo-ask__grid[data-cols="many"]', (g) => getComputedStyle(g).gridTemplateColumns.split(' ').length);
+  t.ok('والمناطقُ خمسٌ في الصفّ فأكثر', cols >= 5, cols);
+  await page.locator('.vo-ask__grid .vo-choice').first().click(); await t.asks('إلى أين');
+  await t.say('الجابرية'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.say('اسمي نورة'); await t.asks('هاتفك'); await sleep(900);
+  const row = () => page.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const ask = [...document.querySelectorAll('#voChat .vo-msg--agent')].pop().getBoundingClientRect();
+    const go = r('#voGo'), tel = r('#voTel'), c = r('#voComposer'), bar = r('#voBar');
+    return { beside: go.top < tel.bottom && tel.top < go.bottom && go.right <= tel.left + 1, tall: Math.round(go.height), comp: Math.round(c.height),
+      arrow: getComputedStyle(document.querySelector('.vo-typebar__send')).display,
+      ask: ask.top >= Math.max(0, bar.bottom) - 1 && ask.bottom <= c.top + 1, free: Math.round(c.top - ask.height), bar: Math.round(bar.top) };
+  });
+  let s = await row();
+  t.ok('«إرسال» بجانب حقل الرقم لا فوقه', s.beside && s.tall >= 44 && s.comp <= 90 && s.arrow === 'none', JSON.stringify(s));
+  t.ok('والسؤالُ ظاهر', s.ask, JSON.stringify(s));
+  /* واللوحةُ مفتوحة: أندرويد يقصّر الصفحة إلى ما دون المئتين والعشرين */
+  await page.setViewportSize({ width: w, height: 200 }); await sleep(300);
+  await page.evaluate(() => [...document.querySelectorAll('#voChat .vo-msg--agent')].pop().scrollIntoView({ block: 'nearest' })); await sleep(300);
+  s = await row();
+  t.ok('ويُرى ولوحةُ المفاتيح مفتوحة', s.ask && s.beside, JSON.stringify(s));
+  await page.setViewportSize({ width: w, height: h });
+  await page.fill('#voTel', '99000000'); await page.locator('#voGo').tap(); await t.ready();
+  await page.click('#voSubmit'); await page.waitForSelector('#voDone:not([hidden])');
+  const copy = await page.$eval('#voCopy', (b) => [b.offsetWidth, b.offsetHeight]);
+  t.ok('و«نسخ» هدفُ لمسٍ كامل', copy[0] >= 44 && copy[1] >= 44, copy);
+});
+
 /* ---- الصوت والكتابة ---- */
 
 /* كلُّ نغمةٍ بتردّدِ أوّلها: ٤٤٠ إرسال · ٦٦٠ ردّ · ١٩٠٠ كتابة · ٩٠٠ ضغطة · ٥٢٣ تمّ · ٣٣٠ تعثّر */

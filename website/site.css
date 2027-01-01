@@ -854,7 +854,7 @@ a.vo-choice { text-decoration: none; }
 /* الرمز ونسخُه في سطر، والرمز في الوسط: الزرّ خارج حساب التوسيط */
 .vo-done__ref { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: .7rem; }
 .vo-done__code { grid-column: 2; }
-.vo-done__ref .vo-card__edit { justify-self: start; }
+.vo-done__ref .vo-card__edit { justify-self: start; min-width: 44px; justify-content: center; }
 
 /* تفاصيلُ الطلب بالصفوف نفسها التي راجعها قبل الإرسال */
 .vo-done .vo-card__list { margin-block: .7rem .9rem; padding-block: .3rem; border-block: 1px solid var(--line); text-align: start; }
@@ -1159,6 +1159,35 @@ a.vo-choice { text-decoration: none; }
   .vo-ask__grid[data-cols="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+/* ------------------------------- الهاتف ------------------------------- */
+
+/* **السحبُ للأسفل لا يُعيد التحميل والطلبُ يُكتب**: الحديثُ في الذاكرة وحدها،
+   فمن سحب ليقرأ ما فوق ضاع طلبُه كلُّه. */
+html:has(.vo-hero[hidden]) { overscroll-behavior-y: contain; }
+
+/* **الهاتفُ بالعرض**: الارتفاعُ أضيقُ ما فيه. و`min-width` تُخرج القائمَ الذي
+   قصّرته لوحةُ المفاتيح (أندرويد) فيبقى على حاله. */
+@media (max-height: 500px) and (min-width: 540px) {
+  .vo-top { padding-block: .3rem; padding-block-start: calc(.3rem + env(safe-area-inset-top, 0px)); }
+
+  /* الأولى تُرى كلُّها: «اطلب» والاتّصالُ في سطر، والخدمتان رسمٌ بجانب اسمه،
+     ومساحةُ الكتابة سطرٌ بجانبه الميكروفون */
+  .vo:has(.vo-hero:not([hidden])) { padding-block-end: 0; }
+  .vo:has(.vo-hero:not([hidden])) .vo-main { padding-block: .4rem 0; gap: .5rem; }
+  .vo-hero { display: flex; align-items: center; justify-content: center; gap: 1.2rem; padding: 0; }
+  .vo-hero h1 { margin: 0; font-size: 2rem; }
+  .vo-hero__call { margin: 0; }
+  .vo-choice:has(svg) { flex-direction: row; min-height: 52px; }
+  .vo-choice svg { width: 26px; height: 26px; }
+  .vo:has(.vo-hero:not([hidden])) .vo-composer { padding-block: .4rem; }
+  .vo:has(.vo-hero:not([hidden])) .vo-composer__inner { flex-wrap: nowrap; }
+  .vo:has(.vo-hero:not([hidden])) .vo-typebar { flex: 1 1 auto; order: 0; }
+  .vo:has(.vo-hero:not([hidden])) .vo-mic { order: 0; width: 52px; height: 52px; }
+  .vo:has(.vo-hero:not([hidden])) .vo-typebar textarea { height: calc(16px * var(--lh-ui) + 1.4rem); padding-block: .7rem; }
+  /* والمناطقُ خمسةٌ وستّةٌ في الصفّ لا ثلاثة */
+  .vo-ask__grid[data-cols="many"] { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
+}
+
 /* ------------------------- دون الشاشة الواسعة ------------------------- */
 .vo-card__bar { display: none; }
 
@@ -1230,6 +1259,28 @@ a.vo-choice { text-decoration: none; }
     background: var(--surf-1); border: 1px solid var(--line-ctl); border-radius: var(--radius);
     box-shadow: 0 12px 28px rgb(0 0 0 / .18);
   }
+}
+
+/* وبالعرض يمضي سطرُ الرحلة مع الصفحة كالترويسة: كان مع الملتقط ولوحةِ
+   المفاتيح يأخذ الشاشة كلَّها، فلا يُرى السؤالُ الذي يُجاب */
+@media (max-width: 1019px) and (min-width: 540px) and (max-height: 500px) {
+  .vo-card.is-bar { position: relative; top: 0; }
+  .vo-chat, .vo-card, .vo-done, .vo-card__send, .vo-msg, .vo-main :is(button, a) {
+    scroll-margin-block-start: calc(var(--top-h, 0px) + .75rem);
+  }
+}
+/* و«إرسال» عند سؤال الرقم بجانب حقله لا سطرًا فوقه، وفيه يغني عن سهم الحقل */
+@media (pointer: coarse) and (max-width: 1019px) and (min-width: 540px) and (max-height: 500px) {
+  .vo:has(.vo-hero[hidden]) .vo-composer:has(#voTel:not([hidden])) {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: .55rem;
+    padding-inline: max(var(--gutter), (100% - 640px) / 2);
+  }
+  .vo:has(.vo-hero[hidden]) .vo-composer:has(#voTel:not([hidden])) .vo-composer__go {
+    grid-area: 1 / 2; width: auto; min-width: 5.5rem; margin: 0;
+  }
+  .vo-composer:has(#voTel:not([hidden])) .vo-composer__inner { grid-area: 1 / 1; width: 100%; }
+  .vo-composer:has(#voTel:not([hidden])) .vo-composer__hint { grid-column: 1 / -1; }
+  .vo-composer:has(#voTel:not([hidden])) .vo-typebar__send { display: none; }
 }
 
 /* ------------------------------ الشاشة الواسعة ------------------------------ */
