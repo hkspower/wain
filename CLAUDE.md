@@ -7031,7 +7031,7 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - **Fixed 1 January, 08:58 UTC:** that one label is `wsec@docker`, sent with `vps_docker_create` and the project's own compose. Only `wain-golive`'s dummy container was recreated. To undo it, send the same compose with `wain-security@docker`.
 - **Read afterwards through the edge:** `/build.json` is `f493bb2d` (9 December, a free build), the API ping answers, `/shoug/` goes to `/find/`, and five pages open in a browser with no error and no CSP violation. `/map/` stays 404 until a newer build is uploaded.
 - **It can come back.** `wain-live` is still there, so a renamed middleware sends `www` to the old copy again. **`/build.json` answering 404 is the sign.** Taking the `wain-live` labels off `wain-web` ends it, and needs the owner's yes.
-- **Waiting for the owner's upload:** `wain.zip` of `9b48f9a4` (digest `4dc2ac35b1dec461`), served here with `www`'s own headers: 11 pages, no CSP violation, map tiles drawn.
+- **Waiting for the owner's upload:** `wain.zip` of `7b7f3155` (digest `70578e169b7c4bc7`), served here with `www`'s own headers: 11 pages, no CSP violation, map tiles drawn.
 
 ## The place cards — 1 January (in the repository; not deployed)
 
