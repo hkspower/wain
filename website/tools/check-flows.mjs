@@ -542,6 +542,44 @@ for (const w of [320, 360, 390]) flow(`hours-size-${w}`, { w, h: 700 }, async (t
 
 /* ---- بطاقات الاختيار ---- */
 
+/* ملمسُ البطاقة: لونُها من موضع الإصبع، ثمّ تطير فتصير ردَّ الزبون */
+const flights = (t) => t.page.evaluate(() => new Promise((done) => {
+  const all = new Set(), t0 = performance.now();
+  const tick = () => {
+    document.getAnimations().forEach((a) => { if (a.id === 'flight') all.add(a.effect.target.textContent.trim()); });
+    if (performance.now() - t0 < 900) requestAnimationFrame(tick); else done([...all].join('|'));
+  };
+  tick();
+}));
+for (const still of [false, true]) flow(still ? 'cards-feel-still' : 'cards-feel', { w: 390 }, async (t) => {
+  if (still) await t.page.emulateMedia({ reducedMotion: 'reduce' });
+  await t.page.locator('.vo-choice').first().waitFor(); await sleep(500);
+  let seen = flights(t);
+  const at = await t.page.$eval('.vo-choice', (b) => {
+    const r = b.getBoundingClientRect();
+    b.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left + 10, clientY: r.top + 12 }));
+    return [parseFloat(b.style.getPropertyValue('--x')), parseFloat(b.style.getPropertyValue('--y'))];
+  });
+  /* `clientX` عددٌ صحيح وحافّةُ البطاقة كسر */
+  t.ok('اللون يبدأ من موضع الضغطة', Math.abs(at[0] - 10) <= 1 && Math.abs(at[1] - 12) <= 1, at.join());
+  let got = await seen;
+  t.ok(still ? 'ومن طلب تقليل الحركة لا يطير له شيء' : 'والبطاقة تطير فتصير ردَّه', got === (still ? '' : 'توصيل'), got);
+  await t.asks('من أين'); await sleep(400);
+  seen = flights(t); await t.pick('حولي'); got = await seen;
+  t.ok('والمحافظة تفتح مناطقها بلا طيران', got === '', got);
+  seen = flights(t); await t.pick('السالمية'); got = await seen;
+  t.ok('والمنطقة تطير إلى ردّها', got === (still ? '' : 'الاستلام من السالمية'), got);
+  await t.asks('إلى أين'); await sleep(400);
+  seen = flights(t); await t.say('الجابرية'); got = await seen;
+  t.ok('والمكتوب لا يطير', got === '', got);
+  await t.asks('سيارة');
+  const key = await t.page.$eval('.vo-choice', (b) => { b.click(); return b.style.getPropertyValue('--x'); });
+  t.ok('وضغطةٌ بلا موضعٍ من الوسط', key === '', key);
+  await t.asks('متى'); await sleep(700);
+  const left = await t.page.$$eval('.vo-msg--user', (x) => x.map((m) => getComputedStyle(m).transform).filter((v) => v !== 'none' && v !== 'matrix(1, 0, 0, 1, 0, 0)'));
+  t.ok('ولا تبقى فقاعةٌ مزاحة', !left.length, left.join());
+});
+
 /* كانت البطاقة تختفي تحت الإصبع، فلا يدري صاحبها أيَّها ضغط */
 flow('cards-picked', async (t) => {
   await t.page.locator('.vo-choice').first().waitFor();

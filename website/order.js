@@ -351,7 +351,7 @@
      اكتمال الطلب. فيُحفظ موضع كلٍّ **قبل** التبديل (`hold`)، ثم يُمرَّر دفعةً
      واحدة، ثم يُحرَّك كلٌّ من موضعه القديم إلى الجديد. */
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let held = null, target = null;
+  let held = null, target = null, flight = null;
   let kb = 0;                           // ما غطّته لوحةُ المفاتيح من الصفحة (`lift`)
   const movers = () => [...chat.children, composer, card]
     .filter((el) => el.offsetParent && !el.classList.contains('is-bar'));
@@ -376,6 +376,11 @@
     for (const m of movers()) {
       const d = was.has(m) ? was.get(m) - m.getBoundingClientRect().top : m === composer ? 0 : shift;
       if (m.parentNode === chat) shift = d;
+      if (flight && !was.has(m) && m.classList.contains('vo-msg--user')) {
+        fly(m, flight);
+        flight = null;
+        continue;
+      }
       if (Math.abs(d) < 2) continue;
       const a = m.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }],
         { duration: Math.min(380, 220 + Math.abs(d) * 0.25), easing: 'cubic-bezier(.3,0,.2,1)' });
@@ -386,6 +391,19 @@
         a.onfinish = a.oncancel = () => { card.style.pointerEvents = ''; };
       }
     }
+    flight = null;                              // اختيارٌ لم يصر ردًّا (محافظةٌ تفتح مناطقها)
+  }
+
+  /* **البطاقةُ المختارة تصير ردَّك**: تنطلق فقاعتُك من موضعها وبلونها وتستقرّ
+     في مكانها من الحديث، فيُرى أين ذهب ما ضُغط. */
+  function fly(msg, { rect, color }) {
+    const to = msg.getBoundingClientRect();
+    const dx = rect.left + rect.width / 2 - (to.left + to.width / 2);
+    const dy = rect.top + rect.height / 2 - (to.top + to.height / 2);
+    msg.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(1.08)`, backgroundColor: color, opacity: 1 },
+      { transform: 'none', backgroundColor: getComputedStyle(msg).backgroundColor, opacity: 1 },
+    ], { duration: 320, easing: 'cubic-bezier(.3,0,.2,1)' }).id = 'flight';
   }
 
   /* النصّ النائب يتبع السؤال، والتركيز معه على جهازٍ له لوحة مفاتيح. وعلى
@@ -769,8 +787,14 @@
      يُقبل في أثنائها اختيارٌ ثانٍ. ومن طلب تقليل الحركة لا يُنتظَر. */
   const BEAT = 180;
   let picking = false;
-  function chosen(card, go) {
+  function chosen(card, go, tap) {
     if (picking || state.sending) return;
+    /* اللونُ ينتشر من تحت الإصبع. وضغطةُ لوحة المفاتيح بلا موضعٍ فمن الوسط */
+    if (tap?.clientX || tap?.clientY) {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--x', `${tap.clientX - r.left}px`);
+      card.style.setProperty('--y', `${tap.clientY - r.top}px`);
+    }
     navigator.vibrate?.(8);                  // نقرةٌ تُحَسّ حيث يدعمها الجهاز
     sfx.play('tap');
     /* **والسؤالُ التالي جوابُه يُكتب؟ تُفتح اللوحةُ الآن**، في الضغطة نفسها: آيفون
@@ -781,7 +805,13 @@
     picking = true;
     card.classList.add('is-picked');
     /* سؤالٌ أُغلق أو أُعيد رسمُه في أثنائها: ذهبت البطاقة وذهب اختيارها */
-    setTimeout(() => { picking = false; if (card.isConnected && !state.sending) go(); }, BEAT);
+    setTimeout(() => {
+      picking = false;
+      if (!card.isConnected || state.sending) return;
+      flight = { rect: card.getBoundingClientRect(), color: getComputedStyle(card, '::before').backgroundColor };
+      go();
+      if (!held) flight = null;                 // لا رسمَ منتظَرًا: لا تبقى لرسالةٍ تُكتب لاحقًا
+    }, BEAT);
   }
 
   function typedNext(card) {
@@ -817,7 +847,7 @@
       grid.className = 'vo-ask__grid';
       grid.dataset.cols = n;
       for (const o of list) {
-        const b = make('vo-choice', o.label || o, () => chosen(b, () => pick(o.value || o)));
+        const b = make('vo-choice', o.label || o, (e) => chosen(b, () => pick(o.value || o), e));
         if (ICON[o]) b.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICON[o]}</svg>`);
         if (more?.(o)) b.dataset.more = '';
         /* الزرّ يعرض الساعة وحدها وفترتُها فوق مجموعتها، وقارئ الشاشة يسمعها

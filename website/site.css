@@ -557,6 +557,7 @@ body.vo {
 
 .vo-msg--user {
   align-self: flex-start;                    /* في RTL: جهة القارئ */
+  position: relative; z-index: 1;            /* تمرّ فوق السؤال التالي وهي تطير */
   background: var(--bubble-user); color: var(--bubble-user-ink);
   border-start-start-radius: var(--radius-sm);
 }
@@ -656,8 +657,16 @@ body.vo {
   box-shadow: 0 3px 0 var(--line);
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  isolation: isolate;                                   /* يبقى اللونُ خلف نصّها */
+  /* تنخفض من فورها وترتدّ بنبضةٍ خفيفة حين يُرفع الإصبع */
   transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast),
-    opacity var(--t-fast), box-shadow var(--t-fast), transform var(--t-fast) var(--ease-out);
+    opacity var(--t-fast), box-shadow .2s, transform .28s cubic-bezier(.34, 1.56, .64, 1);
+}
+/* لونُ الاختيار ينتشر دائرةً من موضع الإصبع (`--x` و`--y` من `chosen`) */
+.vo-choice::before {
+  content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit;
+  background: var(--brand); pointer-events: none;
+  clip-path: circle(0 at var(--x, 50%) var(--y, 50%));
 }
 @media (hover: hover) {
   .vo-choice:hover { background: var(--surf-2); border-color: var(--ink); }
@@ -687,8 +696,14 @@ body.vo {
 a.vo-choice { text-decoration: none; }
 
 /* الضغطة تُرى في الإصبع قبل أن يصل الردّ، والاختيارُ يمتلئ بعدها */
-.vo-choice:active { background: var(--surf-2); transform: translateY(3px) scale(.97); box-shadow: 0 0 0 var(--line); }
-.vo-choice.is-picked { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: none; }
+.vo-choice:active {
+  background: var(--surf-2); transform: translateY(3px) scale(.96); box-shadow: 0 0 0 var(--line);
+  transition-duration: .05s;
+}
+.vo-choice.is-picked { border-color: var(--brand); color: #fff; box-shadow: none; }
+.vo-choice.is-picked::before {
+  clip-path: circle(150% at var(--x, 50%) var(--y, 50%)); transition: clip-path .17s cubic-bezier(.4, .1, .6, 1);
+}
 .vo-choice.is-picked small { color: inherit; }
 .vo-choice.is-picked svg { stroke: #fff; }
 .vo-choice.is-picked[data-more]::after { border-color: #fff; }
