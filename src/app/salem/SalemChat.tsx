@@ -26,6 +26,7 @@ import { startSalemChat, type SalemChatHandle, type SalemFailure, type SalemStat
 import { markAgentUnavailable, markSalemLineUnavailable, salemLineAvailable } from "@/lib/agent-health";
 import { callListening } from "@/lib/wain-ai-bus";
 import { usePlaces } from "@/lib/usePlaces";
+import { FACES } from "@/lib/faces";
 import { PRICE_LABEL } from "@/lib/place-words";
 
 /** A typed-chat line — سالم's own reply, the visitor's own, a note from this
@@ -1483,20 +1484,20 @@ export default function SalemChat() {
             portrait. Opened from a shared link, there is no page of ours
             behind it, and /callcenter is where he is offered. */}
         <BackButton floating={false} fallback="/callcenter" />
-        {/* 144px for a 44px circle: three device pixels to the CSS pixel and a
-            little over. It was the 320px portrait, 24KB, competing with the
-            page's scripts for the link before the socket opens — leaving it
-            out entirely saved 0.28s at 1.6 Mbps, measured. 4KB now.
+        {/* The small picture: three device pixels to the CSS pixel and a little
+            over. It was the 320px portrait, 24KB, competing with the page's
+            scripts for the link before the socket opens — leaving it out
+            entirely saved 0.28s at 1.6 Mbps, measured. 5KB now.
 
             Not at 200% text on a 320px phone: the header took a third row for
             it, and the box was under the tab bar (23 December). */}
         {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
         <img
-          src="/find/salem-face.jpg"
+          src={FACES.salem.small}
           alt=""
           aria-hidden="true"
-          width={144}
-          height={144}
+          width={160}
+          height={160}
           className="size-11 shrink-0 rounded-full object-cover @max-[11rem]:hidden"
         />
         <div className="@container min-w-10 flex-1">
@@ -1816,17 +1817,17 @@ export default function SalemChat() {
 /**
  * His face beside each reply, at the foot of the bubble where the tail is, so
  * a reply reads as said by someone and not as a system line (7 October). The
- * same 144px file the header uses, so it costs no second download.
+ * same file the header uses, so it costs no second download.
  */
 function ReplyFace() {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser
     <img
-      src="/find/salem-face.jpg"
+      src={FACES.salem.small}
       alt=""
       aria-hidden="true"
-      width={144}
-      height={144}
+      width={160}
+      height={160}
       className="size-7 shrink-0 rounded-full object-cover"
     />
   );

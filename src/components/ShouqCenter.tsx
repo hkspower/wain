@@ -9,6 +9,7 @@ import { IconChat } from "@/components/icons";
 import { IconKeypad, IconRecent, IconRepeat } from "@/components/icons-rare";
 import { askShouq } from "@/lib/call-keys";
 import { callWhen, clearCalls, onCalls, readCalls, type LoggedCall } from "@/lib/call-log";
+import { FACES } from "@/lib/faces";
 import { FIND_DEFAULT, findLine, findMomentNow, type FindMoment } from "@/lib/find-moment";
 import { haptic } from "@/lib/haptics";
 import { SALEM_NAME, WAIN_AI_COPY, agentEnabledFor, salemHandoff } from "@/lib/wain-ai";
@@ -98,10 +99,10 @@ export default function ShouqCenter({ onCall }: { onCall?: "search" }) {
               <span className="absolute -inset-4.5 rounded-full bg-coral-100 lg:-inset-6" />
               {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
               <img
-                src="/find/shouq-face.jpg"
+                src={FACES.shouq.big}
                 alt=""
-                width={320}
-                height={320}
+                width={384}
+                height={384}
                 fetchPriority="high"
                 className="relative size-full rounded-full object-cover ring-4 ring-white"
               />
@@ -147,10 +148,10 @@ export default function ShouqCenter({ onCall }: { onCall?: "search" }) {
             <div className="flex min-w-0 flex-[1_1_7rem] items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
               <img
-                src="/find/salem-face.jpg"
+                src={FACES.salem.small}
                 alt=""
-                width={144}
-                height={144}
+                width={160}
+                height={160}
                 className="size-13 shrink-0 rounded-full object-cover ring-3 ring-coral-200"
               />
               <div className="min-w-0 flex-1">
@@ -234,10 +235,10 @@ function CallRow({ call, now, onAgain }: { call: LoggedCall; now: number; onAgai
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
       <img
-        src={call.who === "salem" ? "/find/salem-face.jpg" : "/find/shouq-face.jpg"}
+        src={FACES[call.who].small}
         alt=""
-        width={144}
-        height={144}
+        width={160}
+        height={160}
         loading="lazy"
         className="size-9 shrink-0 rounded-full object-cover"
       />

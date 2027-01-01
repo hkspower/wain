@@ -6,9 +6,11 @@
 export const HOME_HERO = {
   width: 1080,
   height: 1920,
-  avif: "/home/hero-aff7ea36d1-720.avif 720w, /home/hero-aff7ea36d1-1080.avif 1080w",
-  webp: "/home/hero-aff7ea36d1-720.webp 720w, /home/hero-aff7ea36d1-1080.webp 1080w",
-  src: "/home/hero-aff7ea36d1-1080.webp",
+  avif: "/home/hero-3976e9ffec-720.avif 720w, /home/hero-3976e9ffec-1280.avif 1280w, /home/hero-3976e9ffec-1600.avif 1600w",
+  webp: "/home/hero-3976e9ffec-720.webp 720w, /home/hero-3976e9ffec-1280.webp 1280w, /home/hero-3976e9ffec-1600.webp 1600w",
+  src: "/home/hero-3976e9ffec-1280.webp",
+  /** The rows of the picture the files hold, in the picture's own pixels. */
+  band: { top: 576, height: 768 },
   /** The sun disc, in % of the picture's width (x, r) and height (y). */
   sun: { x: 50, y: 52.292, r: 26.389 },
   /** Where the label may sit, in % of the picture's width and height. */
@@ -16,4 +18,4 @@ export const HOME_HERO = {
 } as const;
 
 /** The same numbers in the master's own pixels, for audit:home-hero. */
-export const HOME_HERO_PX = {"size":{"width":1080,"height":1920},"sun":{"cx":540,"cy":1004,"r":285},"label":{"x0":290,"y0":880,"x1":640,"y1":1110}} as const;
+export const HOME_HERO_PX = {"size":{"width":1080,"height":1920},"sun":{"cx":540,"cy":1004,"r":285},"label":{"x0":290,"y0":880,"x1":640,"y1":1110},"band":{"top":576,"height":768}} as const;

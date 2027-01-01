@@ -122,7 +122,7 @@ const rules = denyPatterns(readFileSync(HTACCESS, "utf8"));
    behind it. So every target is absolute https, and an edit that makes one
    relative again fails here.
    /find redirects its own page and nothing under it: the face pictures live at
-   /find/…jpg and every call screen draws them, so a rule for the directory would
+   /find/…webp and every call screen draws them, so a rule for the directory would
    break them. The rule is run against those pictures, not only read as text. */
 {
   const src = readFileSync(HTACCESS, "utf8");
@@ -135,7 +135,7 @@ const rules = denyPatterns(readFileSync(HTACCESS, "utf8"));
   if (!FIND_LINE.test(src))
     errors.push("the /find redirect is missing, or is not exactly the page-only rule with an absolute https://www.wainkw.com/callcenter/ target");
   else if (["/find", "/find/", "/find/index.html"].every((u) => FIND.test(u))
-    && ["/find/shouq-face.jpg", "/find/salem-face.jpg", "/find/index.txt"].every((u) => !FIND.test(u)))
+    && ["/find/shouq-384.webp", "/find/salem-160.webp", "/find/index.txt"].every((u) => !FIND.test(u)))
     notes.push("allowed: /find goes to /callcenter/ — the page only; the face pictures under /find/ are not redirected");
   else errors.push("the /find redirect matches a picture under /find/, or misses the page itself");
 }

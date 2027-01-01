@@ -112,7 +112,7 @@ RedirectMatch 301 ^/shoug(/.*)?$ https://www.wainkw.com/callcenter/
 
 # /find/ is the same screen as /callcenter/, which is the address the site uses
 # (the owner's choice, 31 December). Only the page itself is redirected: the face
-# pictures live under /find/ too (/find/shouq-face.jpg, /find/salem-face.jpg) and
+# pictures live under /find/ too (/find/shouq-384.webp, /find/salem-160.webp) and
 # every call screen draws them, so a rule for the whole directory would break
 # them. Absolute for the same reason as /shoug.
 RedirectMatch 301 ^/find(/index\.html)?/?$ https://www.wainkw.com/callcenter/

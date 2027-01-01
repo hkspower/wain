@@ -18,9 +18,11 @@
  *
  *   1. The generated half is current (gen-home-hero.mjs --check).
  *   2. The page does not slide sideways.
- *   3. The band has the shape HomeHero.tsx gives it, is as wide as the list,
- *      and shows exactly the rows of the master it names: the picture in it is
- *      at its own ratio and as wide as the band, neither stretched nor short.
+ *   3. The band is as wide as the list and the picture fills it at its own
+ *      ratio, neither stretched nor short — and the files served hold exactly
+ *      the rows of the master the generator names: each is read back and laid
+ *      on them, so a cut a few rows off, or an enlargement that changed the
+ *      drawing, fails here.
  *   4. The sun link is a circle on the picture's sun: centre and diameter
  *      within SUN_TOL_PX of the disc's, measured in the master.
  *   5. The label («إلى وين؟» and «كلّم شوق») lies on the disc: at least
@@ -56,6 +58,9 @@ const SUN_TOL_PX = 2;
 const ON_SUN_MIN = 0.97;
 const SUN_MIN_PX = 120;
 const FLOOR_PX = 11;
+/** How far a served file may be from the master's rows, a colour a pixel: cut
+ *  right they are under 2, and one row off is 2.8. */
+const SAME_MAX = 2.5;
 
 try {
   execFileSync("node", [join(ROOT, "scripts/gen-home-hero.mjs"), "--check"], { cwd: ROOT, stdio: "pipe" });
@@ -158,12 +163,28 @@ const browser = await chromium.launch({ executablePath: CHROMIUM });
 let problems = 0;
 const say = (msg) => { console.log("  ✗ " + msg); problems++; };
 
-// What the band shows, in the master's own rows: read out of the component, not retyped.
-const BAND = (() => {
-  const b = /const BAND = \{ top: (\d+), height: (\d+) \}/.exec(readFileSync(join(ROOT, "src/components/HomeHero.tsx"), "utf8"));
-  if (!b) { console.error("could not read BAND out of HomeHero.tsx"); process.exit(1); }
-  return { top: +b[1], height: +b[2] };
-})();
+// What the band shows, in the master's own rows.
+const BAND = G.band;
+{
+  const files = [...readFileSync(join(ROOT, "src/lib/home-hero.g.ts"), "utf8").matchAll(/(\/home\/hero-[\w-]+\.(?:avif|webp)) (\d+)w/g)].map((m) => ({ src: m[1], w: +m[2] }));
+  if (files.length < 4) say(`only ${files.length} picture files named in home-hero.g.ts`);
+  const off = await Promise.all(files.map(async ({ src, w }) => {
+    const file = join(OUT, src);
+    if (!existsSync(file)) return `${src} is not in out/`;
+    const { width, height } = await sharp(file).metadata();
+    if (width !== w || Math.abs(height - (w * BAND.height) / info.width) > 1) return `${src} is ${width}×${height}, not ${w} wide at the band's ratio`;
+    // At whichever is the smaller, so a small file is not blamed for being small.
+    const size = [Math.min(w, info.width), Math.round((Math.min(w, info.width) * BAND.height) / info.width)];
+    const at = (s) => s.resize(...size, { fit: "fill" }).removeAlpha().raw().toBuffer();
+    const [back, rows] = await Promise.all([at(sharp(file)), at(sharp(px, { raw: info }).extract({ left: 0, top: BAND.top, width: info.width, height: BAND.height }))]);
+    let sum = 0;
+    for (let i = 0; i < back.length; i++) sum += Math.abs(back[i] - rows[i]);
+    const mean = sum / back.length;
+    return mean > SAME_MAX ? `${src} is not rows ${BAND.top} to ${BAND.top + BAND.height} of the master (${mean.toFixed(1)} a pixel off, ${SAME_MAX} allowed)` : { src, mean };
+  }));
+  for (const o of off) if (typeof o === "string") say(o);
+  console.log(`  ${files.length} files, each the band's own rows (at most ${Math.max(...off.map((o) => o.mean ?? 0)).toFixed(1)} a pixel off the master)`);
+}
 if (G.sun.cy - G.sun.r < BAND.top + 8 || G.sun.cy + G.sun.r > BAND.top + BAND.height - 8) say(`the band (rows ${BAND.top} to ${BAND.top + BAND.height}) does not hold the sun's disc (${G.sun.cy - G.sun.r} to ${G.sun.cy + G.sun.r})`);
 
 console.log("\n── the home hero: the band over the list, and the sun on it ──");
@@ -203,22 +224,20 @@ for (const [width, height] of VIEWPORTS) {
   const before = problems;
   const { img } = m;
   const k = info.width / img.w; // master px per css px
-  const toMaster = (b) => ({ x0: (b.l - img.l) * k, y0: (b.t - img.t) * k, x1: (b.l + b.w - img.l) * k, y1: (b.t + b.h - img.t) * k });
+  const row = (t) => (t - img.t) * k + BAND.top; // the files start at the band's first row
+  const toMaster = (b) => ({ x0: (b.l - img.l) * k, y0: row(b.t), x1: (b.l + b.w - img.l) * k, y1: row(b.t + b.h) });
 
   if (m.overflow > 1) say(`${where}: the page is ${m.overflow}px wider than the screen`);
   if (!m.loaded) say(`${where}: the picture did not load`);
-  if (Math.abs(img.h / img.w - info.height / info.width) > 0.01) say(`${where}: the picture is ${Math.round(img.w)}×${Math.round(img.h)}, not the master's ratio — it is being stretched`);
-  if (Math.abs(img.w - m.band.w) > 1 || Math.abs(img.l - m.band.l) > 1) say(`${where}: the picture is ${Math.round(img.w)}px wide in a band of ${Math.round(m.band.w)}px`);
-  if (Math.abs(m.band.w / m.band.h - info.width / BAND.height) > 0.01) say(`${where}: the band is ${Math.round(m.band.w)}×${Math.round(m.band.h)}, not the ${info.width}:${BAND.height} HomeHero.tsx gives it`);
+  if (Math.abs(img.w / img.h - info.width / BAND.height) > 0.01) say(`${where}: the picture is ${Math.round(img.w)}×${Math.round(img.h)}, not the band's ${info.width}:${BAND.height} — it is being stretched`);
+  if (["l", "t", "w", "h"].some((d) => Math.abs(img[d] - m.band[d]) > 1)) say(`${where}: the picture is ${Math.round(img.w)}×${Math.round(img.h)} in a band of ${Math.round(m.band.w)}×${Math.round(m.band.h)}`);
   if (m.band.l < -0.5 || m.band.l + m.band.w > m.vw + 0.5) say(`${where}: the band runs off the screen`);
   if (!m.column || Math.abs(m.band.w - m.column.w) > 1) say(`${where}: the band is ${Math.round(m.band.w)}px wide over a list of ${Math.round(m.column?.w ?? 0)}px`);
-  const first = (m.band.t - img.t) * k;
-  if (Math.abs(first - BAND.top) > 2 * k) say(`${where}: the band starts at the master's row ${first.toFixed(0)}, not ${BAND.top}`);
 
   if (!m.sun) say(`${where}: no sun link to شوق`);
   else {
     if (m.sun.t < m.band.t + 2 || m.sun.t + m.sun.h > m.band.t + m.band.h - 2) say(`${where}: the band cuts the sun`);
-    const cx = (m.sun.l + m.sun.w / 2 - img.l) * k, cy = (m.sun.t + m.sun.h / 2 - img.t) * k, d = m.sun.w * k;
+    const cx = (m.sun.l + m.sun.w / 2 - img.l) * k, cy = row(m.sun.t + m.sun.h / 2), d = m.sun.w * k;
     const tol = SUN_TOL_PX * k;
     if (Math.abs(cx - G.sun.cx) > tol || Math.abs(cy - G.sun.cy) > tol || Math.abs(d - 2 * G.sun.r) > 2 * tol || Math.abs(m.sun.w - m.sun.h) > 1)
       say(`${where}: the sun link is not on the sun — centre (${cx.toFixed(0)}, ${cy.toFixed(0)}) ⌀${d.toFixed(0)} in the master, the disc is (${G.sun.cx}, ${G.sun.cy}) ⌀${2 * G.sun.r}`);

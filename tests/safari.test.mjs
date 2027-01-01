@@ -464,11 +464,11 @@ if (existsSync(join(OUT, "index.html"))) {
     await page.route("**/home/hero-*.avif", (r) => { avifAsked++; return r.fulfill({ status: 200, contentType: "image/avif", body: "not an image" }); });
     await page.goto(base + "/", { waitUntil: "networkidle" });
     await page.waitForFunction(() => {
-      const img = document.querySelector(".home-hero img");
+      const img = document.querySelector("[data-home-band] img");
       return img && img.complete && img.naturalWidth > 0;
     }, null, { timeout: 8000 }).catch(() => {});
     const hero = await page.evaluate(() => {
-      const img = document.querySelector(".home-hero img");
+      const img = document.querySelector("[data-home-band] img");
       return img ? { src: img.currentSrc.split("/").pop(), w: img.naturalWidth } : null;
     });
     ok(`the AVIF was the one chosen, so the check means something (${avifAsked} asked)`, avifAsked > 0);

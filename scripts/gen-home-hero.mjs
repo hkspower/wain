@@ -7,14 +7,20 @@
  * the question and the sun are part of the picture, not drawn over it. This
  * writes what ships from it:
  *
- *   public/home/hero-<hash>-{720,1080}.{avif,webp}   the site (hash = the master's)
- *   src/lib/home-hero.g.ts                           their paths and the geometry below
- *   flutter_app/assets/img/home-hero.webp            the app
- *   flutter_app/lib/data/home_hero.g.dart            the same geometry, for the app
+ *   public/home/hero-<hash>-{720,1280,1600}.{avif,webp}   the site: the band (BAND)
+ *   src/lib/home-hero.g.ts                                their paths and the geometry below
+ *   flutter_app/assets/img/home-hero.webp                 the app: the whole picture
+ *   flutter_app/lib/data/home_hero.g.dart                 the same geometry, for the app
  *
- * The file names carry the master's hash because `.htaccess` caches stable-named
- * media for a week: a new picture under an old name would be served stale for
- * a week to everyone who had seen the old one.
+ * The site's files hold the band the page shows and nothing else. Until
+ * 1 January they were the whole picture at 1080, and three fifths of every
+ * download was never seen, while the band was drawn up to 36% larger than its
+ * pixels on a tablet or a laptop, and soft. The band alone, enlarged with
+ * its edges kept (lib/enlarge.mjs), is sharp there and no heavier on a phone.
+ *
+ * The file names carry a hash of everything that decides the bytes, the master
+ * and the recipe, because `.htaccess` lets a browser keep them for a year: a
+ * new picture under an old name would never be fetched.
  *
  * `--check` re-renders the two text files and fails when either differs or an
  * image is missing (wired into audit:flutter and audit:home-hero). It does not
@@ -25,6 +31,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, unlink
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { ENLARGE, enlarge } from "./lib/enlarge.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const MASTER = join(ROOT, "brand-source/home-hero.png");
@@ -48,6 +55,11 @@ const DART_OUT = join(ROOT, "flutter_app/lib/data/home_hero.g.dart");
  * here and nowhere else; audit:home-hero samples the master under them and
  * requires the disc's own yellow.
  *
+ * BAND: the rows the home page shows, over the list since 23 December: the
+ * towers, the sun and the shore. The wordmark above it is the logo in the bar.
+ * It ends 8 rows into the small boat's flag, which hung there as a green scrap
+ * at the picture's foot: PAINT covers it with the shore's own green.
+ *
  * EDGE: the colour bands at the picture's left and right edges, top to bottom
  * — sky, the mint city, the dark shore, five bands of sea. On a screen wider
  * than the picture these are drawn out to the sides, so the sky and the sea
@@ -60,6 +72,8 @@ const DART_OUT = join(ROOT, "flutter_app/lib/data/home_hero.g.dart");
 const SIZE = { width: 1080, height: 1920 };
 const SUN = { cx: 540, cy: 1004, r: 285 };
 const LABEL = { x0: 290, y0: 880, x1: 640, y1: 1110 };
+const BAND = { top: 576, height: 768 };
+const PAINT = [{ x: 832, y: 1332, w: 48, h: 12, colour: [6, 61, 35] }];
 const EDGE = [
   // The sky is a curve, not a line: two stops left it 2–3 units darker than
   // the picture at mid-height, and that is enough to see the picture's box.
@@ -81,8 +95,14 @@ if (meta.width !== SIZE.width || meta.height !== SIZE.height) {
   console.error(`home-hero.png is ${meta.width}×${meta.height}; the geometry above was measured on ${SIZE.width}×${SIZE.height}. Re-measure before changing SIZE.`);
   process.exit(1);
 }
-const hash = createHash("sha256").update(master).digest("hex").slice(0, 10);
-const WIDTHS = [720, 1080];
+/** 1280 is a large phone's band at 3x, 1600 a tablet's at 2x. */
+const WIDTHS = [720, 1280, 1600];
+const QUALITY = { avif: 60, webp: 85 };
+const hash = createHash("sha256")
+  .update(master)
+  .update(JSON.stringify({ BAND, PAINT, WIDTHS, QUALITY, ENLARGE }))
+  .digest("hex")
+  .slice(0, 10);
 const webName = (w, ext) => `hero-${hash}-${w}.${ext}`;
 
 const pct = (v, of) => +((v / of) * 100).toFixed(3);
@@ -97,7 +117,9 @@ export const HOME_HERO = {
   height: ${SIZE.height},
   avif: "${WIDTHS.map((w) => `/home/${webName(w, "avif")} ${w}w`).join(", ")}",
   webp: "${WIDTHS.map((w) => `/home/${webName(w, "webp")} ${w}w`).join(", ")}",
-  src: "/home/${webName(1080, "webp")}",
+  src: "/home/${webName(1280, "webp")}",
+  /** The rows of the picture the files hold, in the picture's own pixels. */
+  band: { top: ${BAND.top}, height: ${BAND.height} },
   /** The sun disc, in % of the picture's width (x, r) and height (y). */
   sun: { x: ${pct(SUN.cx, SIZE.width)}, y: ${pct(SUN.cy, SIZE.height)}, r: ${pct(SUN.r, SIZE.width)} },
   /** Where the label may sit, in % of the picture's width and height. */
@@ -105,7 +127,7 @@ export const HOME_HERO = {
 } as const;
 
 /** The same numbers in the master's own pixels, for audit:home-hero. */
-export const HOME_HERO_PX = ${JSON.stringify({ size: SIZE, sun: SUN, label: LABEL })} as const;
+export const HOME_HERO_PX = ${JSON.stringify({ size: SIZE, sun: SUN, label: LABEL, band: BAND })} as const;
 `;
 
 const dartColor = (hex) => `Color(0xFF${hex.slice(1).toUpperCase()})`;
@@ -133,12 +155,13 @@ const List<Color> kHomeHeroEdgeColors = [${EDGE.map(([, c]) => dartColor(c)).joi
 const List<double> kHomeHeroEdgeStops = [${EDGE.map(([y]) => +(y / SIZE.height).toFixed(5)).join(", ")}];
 `;
 
+/** What each file is made from: the page's band, enlarged, or the whole picture. */
 const images = [
   ...WIDTHS.flatMap((w) => [
-    [join(WEB_DIR, webName(w, "avif")), (s) => s.resize({ width: w }).avif({ quality: 60, effort: 6 })],
-    [join(WEB_DIR, webName(w, "webp")), (s) => s.resize({ width: w }).webp({ quality: 85, effort: 6 })],
+    [join(WEB_DIR, webName(w, "avif")), "band", (s) => s.resize({ width: w }).avif({ quality: QUALITY.avif, effort: 6 })],
+    [join(WEB_DIR, webName(w, "webp")), "band", (s) => s.resize({ width: w }).webp({ quality: QUALITY.webp, effort: 6 })],
   ]),
-  [APP_IMG, (s) => s.webp({ quality: 88, effort: 6 })],
+  [APP_IMG, "whole", (s) => s.webp({ quality: 88, effort: 6 })],
 ];
 
 if (process.argv.includes("--check")) {
@@ -158,10 +181,16 @@ if (process.argv.includes("--check")) {
 
 mkdirSync(WEB_DIR, { recursive: true });
 for (const f of readdirSync(WEB_DIR)) if (f.startsWith("hero-") && !f.includes(hash)) unlinkSync(join(WEB_DIR, f));
-for (const [file, encode] of images) {
-  const buf = await encode(sharp(master)).toBuffer();
-  writeFileSync(file, buf);
-  console.log(`  ${file.slice(ROOT.length + 1)}  ${(buf.length / 1024).toFixed(1)}K`);
+const rows = await sharp(master).removeAlpha().extract({ left: 0, top: BAND.top, width: SIZE.width, height: BAND.height }).raw().toBuffer();
+for (const { x, y, w, h, colour } of PAINT)
+  for (let j = y - BAND.top; j < Math.min(BAND.height, y - BAND.top + h); j++)
+    for (let i = x; i < x + w; i++) rows.set(colour, (j * SIZE.width + i) * 3);
+const band = await enlarge(rows, SIZE.width, BAND.height);
+// Side by side: one after another they took forty seconds.
+const made = await Promise.all(images.map(([, of, encode]) => encode(of === "band" ? band.clone() : sharp(master)).toBuffer()));
+for (const [i, [file]] of images.entries()) {
+  writeFileSync(file, made[i]);
+  console.log(`  ${file.slice(ROOT.length + 1)}  ${(made[i].length / 1024).toFixed(1)}K`);
 }
 writeFileSync(TS_OUT, ts);
 writeFileSync(DART_OUT, dart);

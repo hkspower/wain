@@ -30,18 +30,22 @@ What is made from it:
 
 The mark until 22 December (Kuwait's outline with a pin on it). Nothing uses it.
 
-## `salem.jpg`
+## `shouq.jpg`, `salem.jpg`
 
-سالم at full size. The pages draw his face alone (`public/find/salem-face.jpg`,
-cut from it) since the page that showed him whole went on 23 December.
+شوق and سالم at full size (1280×720). The pages draw their faces alone, cut
+from these at two sizes by `npm run faces` (`public/find/`): a small one for
+the chat and the cards, and a big one for the call screen and her page. Hers
+left the repository with the page that showed her whole (2 October) and came
+back on 1 January, to be cut from.
 
 ## `home-hero.png`
 
 The home page's picture (1080×1920), supplied by the owner on 2 October. His new
 logo went onto it on 22 December, in the place of the old word; the rest is as
 it was. Nothing serves this file: `npm run home-hero` writes the AVIF/WebP sizes
-the site serves (`public/home/`) and the app's copy
-(`flutter_app/assets/img/home-hero.webp`) from it. Replacing it means
+the site serves (`public/home/`: the rows the page shows, enlarged with their
+edges kept) and the app's copy (`flutter_app/assets/img/home-hero.webp`, the
+whole picture) from it. Replacing it means
 re-measuring the sun in `scripts/gen-home-hero.mjs`; `audit:home-hero`
 re-measures the disc and stops if the numbers no longer fit the picture.
 

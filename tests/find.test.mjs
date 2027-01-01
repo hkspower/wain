@@ -143,7 +143,7 @@ await section('her card has one big call button, in the middle', async () => {
         buttons: buttons.length,
         card: card ? { l: r(card).left, rt: r(card).right, w: r(card).width } : null,
         btn: btn ? { l: r(btn).left, w: r(btn).width, h: r(btn).height, top: r(btn).top } : null,
-        photo: !!card?.querySelector('img[src*="shouq-face"]'),
+        photo: !!card?.querySelector('img[src^="/find/shouq-"]'),
         bg: btn ? getComputedStyle(btn).backgroundColor : null,
         btnImg: !!btn?.querySelector('img'),
         btnSvg: !!btn?.querySelector('svg'),

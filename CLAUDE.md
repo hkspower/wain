@@ -7077,3 +7077,12 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - «improve icons». The white-and-red change had filled the small category and fact icons with the logo's red, 3.4:1 on their black line: at 20px the tower, the masks and the dallah were dark blobs, and the air conditioner read as heat. Their fill has its own name now (`--art-mark`, coral-400, 5.9:1), the air conditioner another (`--art-cool`, blush). The big drawings and the water lines keep the full red.
 - `PlaceIcon` could not read `size-[20px]`, so every map pin drew its line as if it were 40px across, thinner than designed.
 - `npm run design` after touching an icon, or `design:check` fails in the scan.
+
+## No picture is drawn bigger than it is — 1 January (in the repository; not deployed)
+
+- «improve images». سالم's call screen drew a 144-pixel file at 336, and the home picture was enlarged by up to 36% on a tablet and a laptop. Three fifths of every download of it was rows the page never shows.
+- **The home picture's files hold the band only** (`BAND`, in `gen-home-hero.mjs` now), enlarged with its edges kept (`scripts/lib/enlarge.mjs`): sharp on every screen and a fifth lighter on a phone. Their names carry the recipe as well as the picture, because browsers keep them a year. `audit:home-hero` lays each file on the original's rows; one row off fails it.
+- **`npm run faces`** cuts both faces at two sizes from `brand-source/`, and `src/lib/faces.ts` names them. Her original was only in the history.
+- `tests/pictures.test.mjs` reads each file for its own pixels. `naturalWidth` cannot do this: it is already divided by the density the browser chose.
+- **Pictures for the owner are taken at scale 2.** Three went out at 1, and the words in them were soft.
+- Waiting for the owner: the home picture in red and white (shown, not built), and the realistic pictures of the eight landmarks, which are about 680 credits each and would be the only photograph-like pictures on the site.

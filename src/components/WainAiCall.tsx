@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { IconCall, IconChat, IconClose, IconPhone, IconSend } from "@/components/icons";
 import { IconEndCall, IconShouq, IconTransfer } from "@/components/icons-rare";
+import { FACES } from "@/lib/faces";
 import { haptic } from "@/lib/haptics";
 import { getRecognition, isInAppBrowser, speechLang, transcriptOf, type SpeechRecognitionLike } from "@/lib/speech";
 import { primeAudio, setEnabled as setVoiceEnabled, stop as stopVoice } from "@/lib/voice";
@@ -318,13 +319,16 @@ function Portrait({ persona, small = false, breathing = false, children }: { per
       <span className={`absolute rounded-full bg-coral-100 ${small ? "-inset-3.5" : "-inset-5"}`} />
       {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
       <img
-        src={persona === "salem" ? "/find/salem-face.jpg" : "/find/shouq-face.jpg"}
+        src={FACES[persona].big}
         alt=""
         aria-hidden="true"
-        width={320}
-        height={320}
+        width={384}
+        height={384}
         decoding="async"
-        className="relative size-full rounded-full object-cover ring-4 ring-white"
+        // His big picture is drawn nowhere else, so it is still on its way when
+        // the call opens: the small one the page already has stands in for it.
+        style={persona === "salem" ? { backgroundImage: `url(${FACES.salem.small})` } : undefined}
+        className="relative size-full rounded-full bg-cover object-cover ring-4 ring-white"
       />
       {children}
     </span>
@@ -2315,11 +2319,11 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
         <div className="mx-auto flex max-w-2xl items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
           <img
-            src={persona === "salem" ? "/find/salem-face.jpg" : "/find/shouq-face.jpg"}
+            src={FACES[persona].small}
             alt=""
             aria-hidden="true"
-            width={320}
-            height={320}
+            width={160}
+            height={160}
             decoding="async"
             className="size-9 shrink-0 rounded-full object-cover ring-2 ring-coral-200"
           />

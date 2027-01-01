@@ -63,6 +63,8 @@
  *                   card's bottom line and the trend badge above its title.
  *   cards         — a place card says its whole area and breaks no pill, at
  *                   every width a card is drawn at, and not at two of them.
+ *   pictures      — no picture is drawn bigger than it is, on a 3x phone, a
+ *                   tablet and a laptop, the call screens' faces with them.
  *   together      — سالم, شوق, the hangout and the map as one: the map and
  *                   the memory in his chat, the handoffs, his voice, the
  *                   shortlist and /pick, the invitation's way on.
@@ -185,6 +187,7 @@ console.log("\n════ الطلعة: the panel, and every way it can fail �
   failed += (await run("node", ["tests/cards.test.mjs"], { env })) === 0 ? 0 : 1;
   // White first and red second (the owner, 1 January 2027), read from what is painted.
   failed += (await run("node", ["tests/colours.test.mjs"], { env })) === 0 ? 0 : 1;
+  failed += (await run("node", ["tests/pictures.test.mjs"], { env })) === 0 ? 0 : 1;
 
   console.log("\n════ سالم: his own page ════");
   failed += (await run("node", ["tests/salem.test.mjs"], { env })) === 0 ? 0 : 1;

@@ -10,7 +10,9 @@ import { HOME_HERO as H } from "@/lib/home-hero.g";
  * the picture is a band above it, and what the band shows is the middle of the
  * picture — the towers, the sun and the shore. The wordmark at its top is the
  * logo in the bar over it, and the sea at its foot is a colour the page already
- * has. The picture itself is not redrawn: this box clips it.
+ * has. The picture itself is not redrawn: the files hold the band's rows and
+ * nothing else (H.band), since 1 January; until then this box clipped the
+ * whole picture, which every visitor downloaded.
  *
  * **Everything on it is placed in the picture's own coordinates**, from the
  * generated module, so it lands on the same spot at every size: the inner box
@@ -19,9 +21,6 @@ import { HOME_HERO as H } from "@/lib/home-hero.g";
  * stands in front of (left of the Kuwait Towers, right of the Liberation
  * Tower's pod). `audit:home-hero` samples the master under it at 14 widths.
  */
-
-/** The band, in the master's own pixels. The sun's disc is 719 to 1289. */
-const BAND = { top: 576, height: 768 };
 
 export default function HomeHero() {
   // Where the label's centre is, as % of the sun link's own box — the link is
@@ -33,23 +32,26 @@ export default function HomeHero() {
   const labelCy = (((H.label.y0 + H.label.y1) / 200) * ratio - linkTopW) / ((2 * H.sun.r) / 100);
   const labelW = (H.label.x1 - H.label.x0) / (2 * H.sun.r);
   const pct = (v: number) => `${(v * 100).toFixed(3)}%`;
-  // The list's column: 40rem at its widest from `lg`, 44 under it.
-  const sizes = "(min-width: 1024px) 640px, (min-width: 768px) 736px, 100vw";
+  // The list's column: beside the map from `lg` (27rem and a 1.5rem gap, in
+  // 72rem at most), 48rem at most under it, and the gutter off each side.
+  const sizes = "(min-width: 1152px) 664px, (min-width: 1024px) calc(100vw - 488px), (min-width: 768px) 736px, (min-width: 640px) calc(100vw - 32px), calc(100vw - 20px)";
 
   return (
     <section
       aria-label="وين الطلعة اليوم؟"
       data-home-band=""
       className="relative overflow-hidden rounded-3xl"
-      style={{ aspectRatio: `${H.width} / ${BAND.height}` }}
+      style={{ aspectRatio: `${H.width} / ${H.band.height}` }}
     >
+      {/* AVIF first, and the WebP when the AVIF cannot be drawn — Safari's
+          Lockdown Mode picks the AVIF and then refuses to decode it. */}
+      <HeroPicture avif={H.avif} webp={H.webp} src={H.src} width={H.width} height={H.band.height} sizes={sizes} />
+      {/* The whole picture's box, reaching past the band above and below: what
+          lies on the picture is placed in its coordinates, not the band's. */}
       <div
         className="home-hero absolute inset-x-0"
-        style={{ top: pct(-BAND.top / BAND.height), aspectRatio: `${H.width} / ${H.height}` }}
+        style={{ top: pct(-H.band.top / H.band.height), aspectRatio: `${H.width} / ${H.height}` }}
       >
-        {/* AVIF first, and the WebP when the AVIF cannot be drawn — Safari's
-            Lockdown Mode picks the AVIF and then refuses to decode it. */}
-        <HeroPicture avif={H.avif} webp={H.webp} src={H.src} width={H.width} height={H.height} sizes={sizes} />
         <HeroSun
           style={{
             left: `${H.sun.x - H.sun.r}%`,

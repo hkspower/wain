@@ -1339,7 +1339,7 @@ await section('شوق has a face, and it is alive', async () => {
     (await launcher.locator('img').count()) === 0 &&
     (await launcher.locator('svg').count()) === 1 &&
     (await launcher.locator('[data-part="waves"]').count()) === 0 &&
-    (await p.locator('section[aria-label="اتصال"] img[src*="shouq-face"]').count()) === 1);
+    (await p.locator('section[aria-label="اتصال"] img[src^="/find/shouq-"]').count()) === 1);
   ok('and it is still while nothing is happening: no ring pulse',
     (await launcher.locator('.animate-ping').count()) === 0);
 
