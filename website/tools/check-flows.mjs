@@ -1518,6 +1518,25 @@ for (const [w, h] of [[390, 844], [320, 568]]) flow(`keys-lift-${w}`, { w, h, se
   t.ok('وبإغلاقها يعود', (await layout(t)).kb === 0, JSON.stringify(await layout(t)));
 });
 
+/* أندرويد يقصّر الصفحة للوحة المفاتيح: ما كان يُرى لا يقع تحت الملتقط */
+for (const [w, h, open] of [[390, 844, 480], [667, 375, 200]]) flow(`keys-android-${w}`, { w, h }, async (t) => {
+  const { page } = t;
+  await toTime(t); await t.pick('الآن'); await t.asks('اسمك'); await t.say('نورة'); await t.asks('هاتفك'); await sleep(900);
+  await page.focus('#voTel');
+  const at = () => page.evaluate(() => {
+    const r = document.getElementById('voChat').lastElementChild.getBoundingClientRect();
+    return { top: Math.round(r.top), bottom: Math.round(r.bottom), composer: Math.round(document.getElementById('voComposer').getBoundingClientRect().top), y: Math.round(scrollY) };
+  });
+  await page.setViewportSize({ width: w, height: open }); await sleep(400);
+  let s = await at();
+  t.ok('السؤالُ الأخير فوق الملتقط', s.top >= 0 && s.bottom <= s.composer + 1, JSON.stringify(s));
+  await page.setViewportSize({ width: w, height: h }); await sleep(300);
+  await page.evaluate(() => scrollTo(0, 0)); await sleep(300);
+  await page.setViewportSize({ width: w, height: open }); await sleep(400);
+  s = await at();
+  t.ok('ومن صعد ليقرأ لا يُنزَل', s.y === 0, JSON.stringify(s));
+});
+
 flow('keys-pick-area', { w: 1280, h: 800, touch: false }, async (t) => {
   const { page } = t;
   await page.waitForResponse('**/areas').catch(() => {});

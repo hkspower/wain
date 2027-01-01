@@ -1856,13 +1856,28 @@
     if (covered !== kb) { kb = covered; root.style.setProperty('--kb', `${kb}px`); }
     const opened = now && !keypad;
     keypad = now;
+    if (opened) showLast();
+  }
+  /* آخرُ الحديث إلى فوق الملتقط */
+  function showLast() {
     const last = chat.lastElementChild;
-    if (!opened || !last || !hero.hidden) return;
+    if (!last || !hero.hidden) return;
     const r = last.getBoundingClientRect();
     const over = r.bottom + 8 - composer.getBoundingClientRect().top;
-    const spare = r.top - vv.offsetTop - topHeight() - stuckBar() - 8;    // ولا يُدفع أوّلُه خارجًا
+    const spare = r.top - (vv?.offsetTop || 0) - topHeight() - stuckBar() - 8;    // ولا يُدفع أوّلُه خارجًا
     if (over > 0 && spare > 0) scrollBy({ top: Math.min(over, spare), behavior: 'instant' });
   }
+  /* **وأندرويد يقصّر الصفحة نفسها** حين تُفتح اللوحة فلا يراها `lift`: يبقى
+     موضعُ التمرير فيقع آخرُ سؤالٍ تحت الملتقط. ولمن كان يراه وحده، فمن صعد
+     ليقرأ ما سبق لا يُنزَل. */
+  let tall = innerHeight;
+  addEventListener('resize', () => {
+    const was = tall;
+    tall = innerHeight;
+    if (was - tall < 80 || !composer.contains(document.activeElement)) return;
+    const last = chat.lastElementChild;
+    if (last && last.getBoundingClientRect().top < was - composer.offsetHeight) showLast();
+  });
   if (vv) {
     vv.addEventListener('resize', lift);
     vv.addEventListener('scroll', lift);
