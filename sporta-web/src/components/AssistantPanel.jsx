@@ -1328,7 +1328,9 @@ function OrderCard({ d, T, ar }) {
 // the sizes that have stock. "Order" puts the piece in the order being taken (AssistantOrder.jsx); nothing is ordered here.
 function ProductRow({ items, T, ar, lines, onAdd }) {
   return (
-    <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2">
+    // A grid of cards, two to a row at every width: the photo sits on top of each card (4:5, whole photo), so the
+    // pictures read as a shop window. One column on a phone was a list of text rows with a small photo beside them.
+    <div className="mt-3 grid grid-cols-2 items-stretch gap-2.5">
       {items.map((p) => <ProductCard key={p.slug} p={p} T={T} ar={ar} lines={lines} onAdd={onAdd} />)}
     </div>
   )
@@ -1356,12 +1358,12 @@ function ProductCard({ p, T, ar, lines, onAdd }) {
   // 270-318px tall on a phone, so an answer of four pieces showed one and a half. The quantity is set in the order sheet
   // (and a second tap adds one more); the "View" link is gone because the photograph and the name are that link.
   return (
-    <article aria-label={p.name} className="flex gap-3 rounded-2xl border border-slate-200 p-2.5 text-xs dark:border-slate-700">
+    <article aria-label={p.name} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-slate-200 p-2.5 text-xs dark:border-slate-700">
       {image ? (
         // The photo box is the shop's own 4:5 frame, so a shop photo fills it with no band; a square photo sits whole in the
         // grey frame (contain, never cropped: the product is what the shopper is choosing). The name beside it is the same
         // link in words, so this one is left out of the Tab order and of what a screen reader reads.
-        <Link to={to} tabIndex={-1} aria-hidden="true" className="w-[6.5rem] shrink-0 self-start">
+        <Link to={to} tabIndex={-1} aria-hidden="true" className="block w-full shrink-0">
           <img src={image} alt="" loading="lazy" decoding="async" width="104" height="130"
             className={`aspect-[4/5] h-auto w-full rounded-xl bg-slate-100 ${photoFit(image)} dark:bg-slate-800`}
             onError={() => setImage(null)} />
