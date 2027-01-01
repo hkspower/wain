@@ -221,7 +221,7 @@ export default function PlaceView({
       <header
         data-place-header=""
         className={`relative overflow-hidden rounded-3xl text-ink-900 [--d:clamp(6.5rem,34vw,8.25rem)] sm:[--d:13rem] ${
-          heroKind === "picture" ? "bg-coral-50" : "border border-line bg-white"
+          heroKind === "picture" ? "bg-coral-50" : "bg-white"
         }`}
       >
         {heroKind === "picture" ? (
@@ -238,7 +238,9 @@ export default function PlaceView({
           </div>
         ) : (
           <>
-            <div className="relative flex min-h-[calc(var(--d)*5/6+1rem)] items-end p-4 pe-[calc(var(--d)+1.5rem)] sm:p-7 sm:pe-[calc(var(--d)+5rem)] sm:pb-5">
+            {/* The edge on the sky half only: round the whole box it took 2px
+                from the facts, and one place's four no longer fit a line. */}
+            <div className="relative flex min-h-[calc(var(--d)*5/6+1rem)] items-end rounded-t-3xl border-x border-t border-line p-4 pe-[calc(var(--d)+1.5rem)] sm:p-7 sm:pe-[calc(var(--d)+5rem)] sm:pb-5">
               <div className="min-w-0">{name}</div>
               <div
                 data-place-hero=""
