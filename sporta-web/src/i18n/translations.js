@@ -340,6 +340,7 @@ export const translations = {
         { label: 'Men', q: 'Show me men\'s clothing' },
         { label: 'Women', q: 'Show me women\'s clothing' },
         { label: 'Sporta Outlet', q: 'What is in the Sporta Outlet?' },
+        { label: 'Returns & exchange', q: 'Can I return or exchange an item?' },
       ],
       // The questions offered under an answer (assistant-mind.php chooses them): the name of the group, for a screen reader.
       next: 'Suggested questions',
@@ -1078,6 +1079,7 @@ export const translations = {
         { label: 'رجالي', q: 'ورّيني ملابس الرجال' },
         { label: 'نسائي', q: 'ورّيني ملابس النساء' },
         { label: 'سبورتا أوتلت', q: 'شنو موجود في سبورتا أوتلت؟' },
+        { label: 'الإرجاع والاستبدال', q: 'أقدر أرجّع أو أستبدل قطعة؟' },
       ],
       next: 'أسئلة مقترحة',
       showIn: 'اعرض المتجر كله بالعربي',
