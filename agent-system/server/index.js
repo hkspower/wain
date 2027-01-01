@@ -193,8 +193,9 @@ function publicCors(req, res, pathname) {
   return req.method === 'OPTIONS';
 }
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+async function handle(req, res) {
+  /* الأساس ثابت: لا يُقرأ منه إلّا المسار، و`Host` يكتبه العميل كما يشاء */
+  const url = new URL(req.url, 'http://localhost');
   const pathname = url.pathname;
 
   if (pathname.startsWith('/api/') && publicCors(req, res, pathname)) {
@@ -280,6 +281,16 @@ const server = http.createServer(async (req, res) => {
     console.error('[خطأ غير متوقع]', err);
     H.sendJson(res, 500, { error: 'حدث خطأ غير متوقع في الخادم' });
   }
+}
+
+/* **لا طلبَ يُسقط الخادم.** ما يُرمى قبل `try` في `handle` كان وعدًا مرفوضًا بلا
+   ملتقط، فيُنهي Node العمليّة كلَّها — وعليها طلباتُ الموقع أيضًا. */
+const server = http.createServer((req, res) => {
+  handle(req, res).catch((err) => {
+    console.error('[طلب مشوَّه]', err.message);
+    if (res.headersSent) res.destroy();
+    else H.sendJson(res, 400, { error: 'طلب غير صالح' });
+  });
 });
 
 /* تنظيف دوري كل ساعة.

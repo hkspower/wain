@@ -1057,3 +1057,21 @@ test('بوّابة الزبون: التصحيح يثبت في الجولات ا�
   ];
   for (const [lines, want] of cases) assert.equal(await walk(...lines), want, lines.join(' ← '));
 });
+
+/* طلبٌ خام: `fetch` لا يرسل ترويسةً ولا مسارًا مشوَّهًا */
+const rawStatus = (lines) => new Promise((resolve) => {
+  const socket = require('node:net').connect(server.address().port, '127.0.0.1',
+    () => socket.write(`${lines.join('\r\n')}\r\nConnection: close\r\n\r\n`));
+  let got = '';
+  socket.setTimeout(3000, () => socket.destroy());
+  socket.on('data', (d) => { got += d; });
+  socket.on('error', () => {});
+  socket.on('close', () => resolve(got.split(' ')[1] || 'لا ردّ'));
+});
+
+test('طلبٌ مشوَّه يُردّ ولا يُسقط الخادم', async () => {
+  assert.equal(await rawStatus(['GET /api/orders HTTP/1.1', 'Host: x', 'Cookie: a=%']), '401');
+  assert.equal(await rawStatus(['GET / HTTP/1.1', 'Host: [']), '200');
+  assert.equal(await rawStatus(['GET //[ HTTP/1.1', 'Host: x']), '400');
+  assert.equal((await call(null, 'GET', '/api/orders')).status, 401);   // وما زال يعمل
+});
