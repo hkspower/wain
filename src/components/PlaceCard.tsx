@@ -71,7 +71,7 @@ export default function PlaceCard({
       // because grid items stretch; in the home page's scroll rail the <li>
       // stretches and the card inside it would not, leaving short cards
       // floating above a ragged bottom edge.
-      className="card-defer group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-xs transition duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md"
+      className="card-defer group @container flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-xs transition duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md"
     >
       {/* The tint band was h-24 with a size-14 mark floating in it — most of a
           card's height spent on one icon, repeated 52 times down /explore.
@@ -166,17 +166,19 @@ export default function PlaceCard({
           {place.taglineAr}
         </p>
 
-        <div className="mt-1.5 flex items-center gap-1 text-2xs">
-          {/* The category name is the first thing to go when the card narrows:
-              at two-up on a phone this row has about 165px for a chip, an
-              area, sometimes a distance and an arrow, and the chip pushed the
-              area into an ellipsis. Nothing is lost that the card does not
-              already say — the mark on the band is the kind of place it is,
-              and /explore filters by it. It comes back at sm, where the row
-              has the width for it — but not beside a distance: «أماكن مشابهة»
-              are the page's own kind, and the two together cut the area short. */}
+        {/* Room for the send button at the end of the line (below). */}
+        <div className={`mt-1.5 flex items-center gap-1 text-2xs ${shareable ? "pe-10" : ""}`}>
+          {/* The category name is the first thing to go when the card is narrow:
+              the mark on the band is the kind of place it is, and the list
+              filters by it. It asks the CARD's width, not the screen's: it came
+              back at `sm`, when a card there was 270px wide, and beside the map
+              one is 173 to 216 on every computer, so it broke over two lines
+              and cut the area short («مدينة الك…») on up to 35 of 46 cards (1
+              January 2027). 16rem is the widest pill, the longest area and the
+              send button on one line. Not beside a distance: «أماكن مشابهة» are
+              the page's own kind. */}
           {category && awayKm === undefined && (
-            <span className="hidden rounded-full bg-sand-100 px-2 py-0.5 font-semibold text-ink-700 sm:inline-block">
+            <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-sand-100 px-2 py-0.5 font-semibold text-ink-700 @min-[16rem]:inline-block">
               {category.ar}
             </span>
           )}
@@ -194,8 +196,9 @@ export default function PlaceCard({
           )}
           {/* On the narrowest phones a distance needs this arrow's room, and
               the pin's, or the area beside it is cut: Rubik is wider than the
-              font before it, and «مدينة الكويت» lost its end on 12 cards at 360. */}
-          <IconGo className={`ms-auto size-3.5 shrink-0 text-ink-400 transition duration-300 group-hover:-translate-x-1 group-hover:text-ink-900 ${awayKm === undefined ? "" : "max-[360px]:hidden"} ${shareable ? "me-10" : ""}`} />
+              font before it, and «مدينة الكويت» lost its end on 12 cards at 360.
+              Beside the send button it does at 320, on 17. */}
+          <IconGo className={`ms-auto size-3.5 shrink-0 text-ink-400 transition duration-300 group-hover:-translate-x-1 group-hover:text-ink-900 ${awayKm === undefined ? "" : "max-[360px]:hidden"} ${shareable ? "@max-[10rem]:hidden" : ""}`} />
         </div>
       </div>
     </Link>
@@ -210,7 +213,7 @@ export default function PlaceCard({
           40px, so the link is a 40px box whose visible circle is 32px and sits
           on the arrow's centre. The box reaches 3px below the card and up into
           the card's padding and the gap above the line, where no words are —
-          the arrow moves 40px inward (`me-10`) to clear it. `#share` is
+          the line ends 40px inward (`pe-10`) to clear it. `#share` is
           the panel's anchor on the place page, which scrolls itself into view
           once drawn. */}
       <Link

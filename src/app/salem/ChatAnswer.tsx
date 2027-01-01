@@ -235,10 +235,8 @@ export function PlacesAnswer({
             onBlur={() => setLit(null)}
             onClick={() => choose(place.slug)}
             // The mark of «this one» on the site's maps: black edge, sun round it,
-            // on the card itself, which lifts under a mouse. And no category chip:
-            // PlaceCard shows it from 640px of screen, and on a card that is 160px
-            // on every screen it cut the area's name.
-            className={`w-40 shrink-0 snap-start [&_span[class*=inline-block]]:hidden ${
+            // on the card itself, which lifts under a mouse.
+            className={`w-40 shrink-0 snap-start ${
               place.slug === shown ? "[&>a]:border-ink-900! [&>a]:ring-2 [&>a]:ring-sun-300" : ""
             }`}
           >

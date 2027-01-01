@@ -61,6 +61,8 @@
  *                   contrast, the desktop map pills, the answer's read-aloud
  *                   word, the call centre's chat icon, the share button on the
  *                   card's bottom line and the trend badge above its title.
+ *   cards         — a place card says its whole area and breaks no pill, at
+ *                   every width a card is drawn at, and not at two of them.
  *   together      — سالم, شوق, the hangout and the map as one: the map and
  *                   the memory in his chat, the handoffs, his voice, the
  *                   shortlist and /pick, the invitation's way on.
@@ -180,6 +182,7 @@ console.log("\n════ الطلعة: the panel, and every way it can fail �
 
   console.log("\n════ 31 December: the UX review, round two ════");
   failed += (await run("node", ["tests/ux-polish.test.mjs"], { env })) === 0 ? 0 : 1;
+  failed += (await run("node", ["tests/cards.test.mjs"], { env })) === 0 ? 0 : 1;
 
   console.log("\n════ سالم: his own page ════");
   failed += (await run("node", ["tests/salem.test.mjs"], { env })) === 0 ? 0 : 1;

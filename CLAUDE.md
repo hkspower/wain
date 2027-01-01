@@ -7028,3 +7028,12 @@ Asked as «fix map». The still maps (place pages, the list, سالم's chat, th
 - **Why:** the `wain-golive` router asks for `wain-security@docker`, and the `apache` project (recreated on the evening of 30 December) defines `wsec` instead. Traefik drops the go-live router, and `wain-live` (priority 2000, project `wain-web`) catches `www`.
 - So **an upload to the deployer's inbox changes nothing visible** until the route is fixed: the deployer rebuilds `wain` only.
 - Proposed, waiting for the owner's yes: set that one label in project `wain-golive` to `wsec@docker` (only its dummy container is recreated). `www` then shows what `wain` holds (the 9 December build when read on 30 December), whose maps are the old frame too. The build of `134662bf` (digest `fab6e4aef1836163`, checked under the `wsec` headers: tiles drawn, no CSP violation) fixes them and brings the 23 December design.
+
+## The cards cut the area's name on computers — 1 January (in the repository; not deployed)
+
+«improve cards ux ui». Every card was measured at eleven widths.
+
+- **A rule about the card was keyed on the screen.** The kind of place came back as a pill from `sm`, when a card there was 270px wide. Beside the map a card is 173 to 216px on every computer, so the pill broke over two lines and cut the area («مدينة الك…») on 11 to 35 of 46 cards. It asks the card's own width now (`@container` on `PlaceCard`, `@min-[16rem]`). Use that for anything inside a card.
+- At 320px the arrow beside the send button did the same on 17 cards. It gives way there.
+- `tests/cards.test.mjs` holds both at eight widths (11 red on the old build). The suites before it read one phone and one computer, and the faults were between them.
+- **Waiting for the owner:** a new look for the card, sent as a before/after picture (the drawing stands on a line with the sea under it, as on its own page; the price in words; the send button without its circle).
