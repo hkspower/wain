@@ -42,6 +42,7 @@
   const noteEl = $('voNote'), barBtn = $('voBar');
   const wide = matchMedia('(min-width: 1020px)');   // البطاقة فيها عمودٌ جانبيّ
   const done = $('voDone'), composer = $('voComposer');
+  const quick = $('voQuick'), cancelBtn = $('voCancel'), cancelLabel = cancelBtn.querySelector('span');
   const mic = $('voMic'), form = $('voForm'), input = $('voInput'), hint = $('voHint');
   const pills = $('voSuggest');
 
@@ -741,6 +742,9 @@
     lostFocus = false;
   }
 
+  /** رقمُ الطلب الجاري: يزيد مع كلّ بدءٍ جديد، فلا يكتب ردٌّ متأخّر فيه */
+  let round = 0, placed = null, maybeSent = false;
+
   /** يُغلق السؤال المفتوح: تذهب أزراره ويبقى نصّه */
   function settle() {
     if (!open) return;
@@ -867,7 +871,7 @@
     state.service = label;
     record('نوع الخدمة', label);
     hold();
-    hero.hidden = true;
+    hero.hidden = true; quick.hidden = false;
     settle();
     /* ارتفاعُ الافتتاح لا يصحب المربّعَ إلى الحديث: كان من كتب ثم محا يبقى
        بمربّعٍ من ثلاثة أسطر */
@@ -1272,6 +1276,7 @@
     .map((x) => x.trim()).filter(Boolean);
 
   async function parseAll(latest = '') {
+    const mine = round;
     const head = pieces(latest), tail = head.pop() || '';
     const res = await fetch(`${API}/api/public/order/parse`, {
       method: 'POST',
@@ -1298,7 +1303,7 @@
        للزبون بحرفه: «Unexpected token '<'…». يُقال ما يُقال للعطب العابر. */
     let parsed;
     try { parsed = await res.json(); } catch { throw new Error('تعذّر الاتصال'); }
-    state.parsed = parsed;
+    if (mine === round) state.parsed = parsed;
   }
 
   /* **فقاعةُ انتظار.**
@@ -1343,7 +1348,7 @@
     const raw = text.trim();
     if (!raw || state.sending) return;
     hold();
-    hero.hidden = true;
+    hero.hidden = true; quick.hidden = false;
     const old = takeUnsent();
     state.queue.push(...old);
     /* **رسالةٌ سقطت ثمّ أُعيدت لا تُكتب مرّتين**: فقاعتُها على الشاشة */
@@ -1357,16 +1362,17 @@
 
   async function drain() {
     if (state.busy || !state.queue.length) return;
+    const mine = round;
     setBusy(true);
     try {
       for (let n = 0; state.queue.length; n++) {
         const item = state.queue.shift();
         const err = await runTurn(...item, n > 0);
+        if (mine !== round) return;
         if (err) { failedTurn([item, ...state.queue.splice(0)], err); return; }
       }
     } finally {
-      setBusy(false);
-      hideWaiting();
+      if (mine === round) { setBusy(false); hideWaiting(); }
     }
   }
 
@@ -1378,14 +1384,18 @@
     const since = performance.now();
     showWaiting();
     const before = state.parsed;
+    const mine = round;
     try {
       await parseAll(raw);
     } catch (err) {
+      if (mine !== round) return null;           // أُلغي الطلب في أثنائها
       hideWaiting();
       return err;
     }
+    if (mine !== round) return null;
     /* ومن تتابعت رسائلُه لا ينتظر: لا لما خلفه صفّ ولا لآخرِ الصفّ */
     if (!calm.matches && !queued && !state.queue.length) await new Promise((r) => { setTimeout(r, THINK - (performance.now() - since)); });
+    if (mine !== round) return null;
     hideWaiting();
 
     const p = state.parsed;
@@ -1551,7 +1561,7 @@
   /* تصحيح «هل تقصد…؟»: الكلمة الخاطئة تُستبدل في الحديث نفسه ثم يُعاد
      التحليل — لو أُلحقت الصحيحةُ إلحاقًا لبقيت الخاطئة تُقرأ معها. */
   async function applyHint(from, hintName) {
-    const kept = state.utterances;
+    const kept = state.utterances, mine = round;
     let fault = null;
     setBusy(true);
     showWaiting();
@@ -1563,15 +1573,16 @@
         /* بلا كلمةٍ تُستبدل: الاسم يُقال جملةً جديدة، ويضمّها الخادم كما
            يضمّ أي كلام — فلا تُدفع هنا وتُدفع هناك مرّتين. */
         await parseAll(hintName);
+        if (mine !== round) return;
         if (state.parsed.accepted) state.utterances.push(state.parsed.accepted);
       }
     } catch (err) {
       fault = err;
-      state.utterances = kept;      // وإلّا استُبدلت الكلمة مرّتين عند الإعادة
+      if (mine === round) state.utterances = kept;      // وإلّا استُبدلت الكلمة مرّتين عند الإعادة
     } finally {
-      setBusy(false);
-      hideWaiting();
+      if (mine === round) { setBusy(false); hideWaiting(); }
     }
+    if (mine !== round) return;
 
     if (fault) {
       /* كانت تعود صامتةً: يضغط الزبون «نعم، أقصد…» فلا يقع شيءٌ ولا يُقال له
@@ -1652,6 +1663,7 @@
       /* السبب بالعربية هنا أيضًا: كان انقطاع الشبكة عند الإرسال يُعرض
          «Failed to fetch» — في أحرج ضغطةٍ على الصفحة. */
       /* من انتهت مهلتُه لا يُقال له «لم يُرسل»: قد يكون وصل */
+      if (!err.status) maybeSent = true;         // لا ردَّ من الخادم: ربّما وصله
       const what = wait.aborted ? '<b>لم يصل تأكيد طلبك.</b>' : `<b>لم يُرسل الطلب.</b> ${reason(err).why}`;
       bubble('agent', `${what}<br>أعد المحاولة، أو أكمل على ${human()}.`, null, false, 'oops');
       sendLabel.textContent = SEND;
@@ -1663,7 +1675,12 @@
   function showDone(order) {
     stopMic();
     sfx.play('done');
-    chat.hidden = true; card.hidden = true; composer.hidden = true;
+    chat.hidden = true; card.hidden = true;
+    composer.classList.add('is-done');
+    disarm();
+    /* لوحةٌ أقدم لا تعطي رمزًا، فلا إلغاءَ من الصفحة: يبقى الاتصال */
+    placed = order.track ? { code: order.code, track: order.track } : null;
+    cancelBtn.hidden = !placed;
     syncCard();
     done.hidden = false;
     /* **إيصالٌ يُحفظ لا رسالةُ شكر.** كان يقول «احفظ رمز الطلب» ولا يعين على
@@ -1681,6 +1698,7 @@
       </div>
       ${order.track ? `<p class="vo-done__stage" id="voStage" data-stage="received">
         <b>${STAGE.received}</b><span>تتحدّث هذه الحالة وحدها ما دامت الصفحة مفتوحة.</span></p>` : ''}
+      <p id="voCancelNote" role="status" hidden></p>
       <ul class="vo-card__list">${line('الاستلام', order.pickup_address, true)}${
         line('التسليم', order.dropoff_address, true)}${
         line('السيارة', CAR[state.parsed.fields.vehicle])}${state.time ? line('الوقت', VALUE.time(state)) : ''}${
@@ -1708,7 +1726,8 @@
       }
     });
     /* إيصالٌ أطول من الشاشة يُبدأ من أوّله: توسيطُه يُخفي «وصل طلبك» تحت الترويسة */
-    done.scrollIntoView({ block: done.offsetHeight > innerHeight - topHeight() - 24 ? 'start' : 'center' });
+    publishHeight();
+    done.scrollIntoView({ block: done.offsetHeight > innerHeight - topHeight() - composer.offsetHeight - 24 ? 'start' : 'center' });
     follow(order);
   }
 
@@ -1725,7 +1744,12 @@
     missingEl.textContent = ''; missingEl.hidden = true;
     noteEl.textContent = NOTE; noteEl.hidden = true;
     submitBtn.hidden = true; submitBtn.disabled = false; sendLabel.textContent = SEND;
-    composer.hidden = false; input.value = nameBox.value = telBox.value = ''; keyboard(null); baseH();
+    round++;
+    disarm();
+    placed = null; maybeSent = false;
+    cancelBtn.hidden = false; cancelBtn.disabled = false; quick.hidden = true;
+    composer.classList.remove('is-done');
+    input.value = nameBox.value = telBox.value = ''; keyboard(null); baseH();
     composer.classList.remove('was-focused');
     if (!mic.hidden) hint.textContent = IDLE_HINT;
     hero.hidden = false;
@@ -1799,6 +1823,65 @@
     box.querySelector('span').hidden = CLOSED.includes(stage);
     /* «سيتّصل بك ثمّ يتحرّك الكابتن» لا تُقال وقد تحرّك أو انتهى الأمر */
     $('voCall').hidden = !['received', 'captain'].includes(stage);
+    if (CLOSED.includes(stage)) cancelBtn.hidden = true;     // لا شيء يُلغى
+  }
+
+  /* --------------------------- الاتصال والإلغاء --------------------------- */
+
+  /* **«إلغاء الطلب» بضغطتين.** قبل الإرسال يمحو ما قيل ويعود إلى أوّل
+     الصفحة. وبعده يُرسَل إلى المكتب: ما لم يخرج له كابتن يُلغى في الحال،
+     وغيرُه يؤكّده المكتب. */
+  let armed = 0;
+  function disarm() {
+    clearTimeout(armed); armed = 0;
+    cancelLabel.textContent = 'إلغاء الطلب';
+    cancelBtn.classList.remove('is-armed');
+  }
+  cancelBtn.addEventListener('click', () => {
+    if (state.sending && !placed) return;        // الطلبُ في الطريق
+    if (!armed) {
+      cancelBtn.classList.add('is-armed');
+      cancelLabel.textContent = 'أكّد الإلغاء';
+      armed = setTimeout(disarm, 4000);
+      return;
+    }
+    disarm();
+    if (placed) { askCancel(); return; }
+    const unsure = maybeSent;
+    stopMic();
+    restart();
+    /* طلبٌ لم يصل تأكيدُه لا يُقال إنّه أُلغي: قد يكون عند المكتب */
+    if (unsure) bubble('agent', 'مسحت ما كتبت. وإن كان طلبك قد وصلنا فاتصل بنا لإلغائه.', null, false, 'oops');
+    scrollTo(0, 0);
+  });
+
+  async function askCancel() {
+    const order = placed;
+    const say = (text) => { const p = $('voCancelNote'); p.textContent = text; p.hidden = false; };
+    cancelBtn.disabled = true;
+    cancelLabel.textContent = 'نرسل الإلغاء…';
+    try {
+      const res = await fetch(`${API}/api/public/order/cancel`, {
+        method: 'POST',
+        signal: limit(),
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(order),
+      });
+      if (!res.ok) throw new Error('cancel');
+      const { stage, requested } = await res.json();
+      if (placed !== order) return;              // بدأ طلبٌ آخر والردّ في الطريق
+      if (STAGE[stage]) paintStage(stage);
+      say(requested ? 'وصل طلب الإلغاء. سيتّصل بك المكتب ليؤكّده.'
+        : stage === 'cancelled' ? 'أُلغي طلبك.' : 'لا يمكن إلغاء هذا الطلب.');
+      $('voCall').hidden = true;
+      cancelBtn.hidden = true;
+      if (CLOSED.includes(stage)) unfollow();
+    } catch {
+      if (placed !== order) return;
+      say('تعذّر إرسال الإلغاء. أعد المحاولة أو اتصل بنا.');
+      cancelBtn.disabled = false;
+      cancelLabel.textContent = 'إلغاء الطلب';
+    }
   }
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkStage(); });
@@ -2036,6 +2119,7 @@
       && vv.scale < 1.05 && short > 80;          // أقلُّ منها شريطُ المتصفّح لا لوحة
     const covered = now ? Math.max(0, Math.round(short - vv.offsetTop)) : 0;
     if (covered !== kb) { kb = covered; root.style.setProperty('--kb', `${kb}px`); }
+    composer.classList.toggle('has-kb', now);
     const opened = now && !keypad;
     keypad = now;
     if (opened) showLast();

@@ -261,15 +261,22 @@ flow('card-row-tap', { w: 390 }, async (t) => {
 for (const [w, h] of [[320, 568], [390, 844], [1280, 800]]) flow(`card-grid-${w}`, { w, h, touch: w < 900 }, async (t) => {
   await full(t); await sleep(900);
   const r = await t.page.evaluate(() => {
-    document.getElementById('voHeard').scrollIntoView({ block: 'center' });
+    document.getElementById('voHeard').scrollIntoView({ block: 'center', behavior: 'instant' });
     const list = document.getElementById('voHeard').getBoundingClientRect();
-    return [...document.querySelectorAll('#voHeard li')].map((li) => {
+    const rows = [...document.querySelectorAll('#voHeard li')];
+    const out = rows.map((li) => {
+      const b = li.getBoundingClientRect(), label = li.querySelector('.vo-card__label').getBoundingClientRect();
+      return { fact: li.classList.contains('is-fact'), top: Math.round(b.top), whole: Math.round(b.width) >= Math.round(list.width) - 1,
+        h: Math.round(b.height), label: Math.round(label.top) };
+    });
+    /* البطاقةُ أطولُ من شاشة ٥٦٨: يُمرَّر إلى كلِّ سطرٍ قبل أن تُفحص أطرافُه */
+    rows.forEach((li, i) => {
+      li.scrollIntoView({ block: 'center', behavior: 'instant' });
       const b = li.getBoundingClientRect(), btn = li.querySelector('.vo-card__edit');
       const corners = [[b.left + 6, b.top + 6], [b.right - 6, b.top + 6], [b.left + 6, b.bottom - 6], [b.right - 6, b.bottom - 6]];
-      const label = li.querySelector('.vo-card__label').getBoundingClientRect();
-      return { fact: li.classList.contains('is-fact'), top: Math.round(b.top), whole: Math.round(b.width) >= Math.round(list.width) - 1,
-        h: Math.round(b.height), label: Math.round(label.top), own: corners.every(([x, y]) => document.elementFromPoint(x, y) === btn) };
+      out[i].own = corners.every(([x, y]) => document.elementFromPoint(x, y) === btn);
     });
+    return out;
   });
   const facts = r.filter((x) => x.fact);
   t.ok('المكانان بعرض البطاقة', r.slice(0, 2).every((x) => x.whole && !x.fact), JSON.stringify(r));
@@ -349,6 +356,78 @@ flow('car-said-first', { w: 390 }, async (t) => {
   await t.say('أبي سيارة جيب'); await t.asks('متى');
   t.ok('من ذكرها لا يُسأل عنها', !(await t.page.locator('#voChat').innerText()).includes('أيّ سيارة'));
   t.ok('وآخرُ ما قال', (await t.card())['السيارة'] === 'جيب', JSON.stringify(await t.card()));
+});
+
+/* ---- الاتصال والإلغاء ---- */
+
+const quickShown = (t) => t.page.locator('#voQuick').isVisible();
+const cancel = async (t) => { await t.page.click('#voCancel'); await t.page.click('#voCancel'); };
+
+for (const [w, h] of [[390, 844], [320, 568]]) flow(`quick-bar-${w}`, { w, h }, async (t) => {
+  await t.ask.waitFor();
+  t.ok('لا شيء منهما على الشاشة الأولى', !(await quickShown(t)));
+  await t.pick('توصيل'); await t.asks('من أين');
+  /* الملتقطُ ينزلق من وسط الشاشة إلى أسفلها: يُقاس بعد أن يستقرّ */
+  await t.page.waitForFunction(() => document.getElementById('voComposer').getBoundingClientRect().bottom >= innerHeight - 1, null, { timeout: 5000 }).catch(() => {});
+  const at = await t.page.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const b = [r('#voQuick a'), r('#voCancel')];
+    return { tall: Math.min(...b.map((x) => x.height)), inside: b.every((x) => x.bottom <= innerHeight && x.left >= 0 && x.right <= innerWidth),
+      row: b[0].top === b[1].top, href: document.querySelector('#voQuick a').getAttribute('href'),
+      stuck: r('#voComposer').bottom >= innerHeight - 1 };
+  });
+  t.ok('زرّان في سطرٍ لاصقٍ بأسفل الشاشة', at.row && at.inside && at.stuck && at.tall >= 44, JSON.stringify(at));
+  t.ok('والأوّل يتّصل بالمكتب', at.href === 'tel:+96550599904', at.href);
+  await t.say('من السالمية'); await t.asks('إلى أين');
+  await t.page.click('#voCancel');
+  t.ok('ضغطةٌ واحدة تسأل ولا تمحو', (await t.page.innerText('#voCancel')).includes('أكّد الإلغاء') && (await t.card())['الاستلام'] === 'السالمية');
+  const armed = await t.page.evaluate(() => document.getElementById('voCancel').offsetHeight);
+  t.ok('وسؤالُها سطرٌ واحد', armed <= 44, armed);
+  await t.page.click('#voCancel'); await t.ask.waitFor();
+  t.ok('والثانية تعود إلى أوّل الصفحة', await t.page.locator('#voHero').isVisible() && await t.page.locator('#voCard').isHidden() && !(await quickShown(t)));
+  t.ok('بلا شيءٍ من السابق', await count(t, '.vo-msg--user') === 0);
+  await full(t);
+  t.ok('وطلبٌ جديد يكتمل بعده', await t.page.locator('#voSubmit').isVisible());
+});
+
+flow('quick-cancel-while-reading', async (t) => {
+  await t.pick('توصيل'); await t.asks('من أين');
+  await slow(t.page, 1500);
+  await t.say('من السالمية'); await sleep(200);
+  await cancel(t); await t.ask.waitFor(); await sleep(2000);
+  t.ok('الردُّ المتأخّر لا يكتب في الجديد', await t.page.locator('#voCard').isHidden() && await count(t, '.vo-msg') === 1, await t.chat());
+  await t.page.unroute('**/order/parse');
+  await t.pick('توصيل'); await t.asks('من أين'); await t.say('من بيان'); await t.asks('إلى أين');
+  t.ok('والجديد يمضي', (await t.card())['الاستلام'] === 'بيان', JSON.stringify(await t.card()));
+});
+
+flow('quick-cancel-sent', { clock: true }, async (t) => {
+  await full(t); await send(t);
+  const code = await t.page.innerText('#voCode');
+  t.ok('الخياران وحدهما بعد الإرسال', await quickShown(t) && await t.page.locator('#voForm').isHidden() && await t.page.locator('#voMic').isHidden());
+  await cancel(t);
+  await stageShows(t, 'أُلغي الطلب');
+  t.ok('ويُقال إنّه أُلغي', await t.page.innerText('#voCancelNote') === 'أُلغي طلبك.');
+  t.ok('ولا إلغاءَ ثانيًا', await t.page.locator('#voCancel').isHidden() && await t.page.locator('#voCall').isHidden());
+  const order = await orderByCode(code);
+  t.ok('وملغًى عند المكتب', order.status === 'cancelled', order.status);
+  await t.page.click('#voAgain'); await t.pick('توصيل'); await t.asks('من أين');
+  t.ok('وطلبٌ جديد يعود له زرُّ الإلغاء', await t.page.locator('#voCancel').isVisible());
+});
+
+flow('quick-cancel-assigned', async (t) => {
+  await full(t); await send(t);
+  const { id } = await orderByCode(await t.page.innerText('#voCode'));
+  await office('POST', `/api/orders/${id}/assign`, { agent_id: desk.captain });
+  await t.page.route('**/order/cancel', (r) => r.abort());
+  await cancel(t);
+  await t.page.waitForFunction(() => document.querySelector('#voCancelNote')?.innerText.includes('تعذّر'));
+  t.ok('الانقطاع يُبقي الزرّ', await t.page.locator('#voCancel').isEnabled());
+  await t.page.unroute('**/order/cancel');
+  await cancel(t);
+  await t.page.waitForFunction(() => document.querySelector('#voCancelNote')?.innerText.includes('وصل طلب الإلغاء'));
+  const order = (await office('GET', `/api/orders/${id}`)).order;
+  t.ok('ولا تتبدّل حالةُ ما خرج له كابتن', order.status === 'assigned' && !!order.cancel_requested_at, `${order.status} ${order.cancel_requested_at}`);
 });
 
 /* ---- طريقة الدفع ---- */
@@ -1090,6 +1169,12 @@ flow('office-alert', { panel: true, alone: true, w: 1280, h: 860, touch: false, 
   t.ok('ومن أوقف الصوت لا يُسمَع', await tones() === quiet, (await tones()) - quiet);
   t.ok('ويُحفظ اختياره', await page.evaluate(() => localStorage.getItem('mawsool-alert-sound')) === 'off');
 
+  /* إلغاءُ الزبون يُنادى به كما يُنادى بالطلب الجديد */
+  await page.click('#newBarClose');
+  await office('POST', '/api/public/order/cancel', { code: three.code, track: three.track }, true);
+  await comeBack(); await barSays(`ألغى الزبون ${three.code}`);
+  t.ok('ويذكر الإلغاءَ برقمه', (await page.title()).startsWith('(١)'), await page.title());
+
   /* الكابتن لا يرى طلبات غيره: لا زرَّ ولا سؤال */
   await page.click('#logoutBtn'); await page.waitForSelector('#loginForm:visible');
   t.ok('الخروج يُغلق الشريط', await page.locator('#newBar').isHidden());
@@ -1363,7 +1448,11 @@ for (const [w, touch] of [[320, true], [360, true], [390, true], [1280, false]])
   });
   t.ok('النصّ النائب في سطر', wrapped.length === 0, wrapped.join(' | '));
   await t.page.fill('#voInput', 'سالم');
-  const height = await t.page.evaluate(() => document.getElementById('voComposer').offsetHeight);
+  const height = await t.page.evaluate(() => {
+    const quick = document.getElementById('voQuick');       // سطرُ الاتصال والإلغاء خارجَ القياس
+    return document.getElementById('voComposer').offsetHeight - quick.offsetHeight
+      - parseFloat(getComputedStyle(quick).marginTop) - parseFloat(getComputedStyle(quick).marginBottom);
+  });
   t.ok('الملتقط لا يقفز بكلمة', height <= 76, height);
   const gap = await t.page.evaluate(() => Math.round(document.getElementById('voChat').getBoundingClientRect().width
     - document.querySelector('.vo-msg--ask').getBoundingClientRect().width));

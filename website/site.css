@@ -890,6 +890,27 @@ a.vo-choice { text-decoration: none; }
            calc(.8rem + max(0px, env(safe-area-inset-bottom, 0px) - var(--kb, 0px)));
 }
 
+/* ------------------------- الاتصال والإلغاء ------------------------- */
+.vo-quick { display: flex; justify-content: center; gap: .6rem; width: min(640px, 100%); margin: -.3rem auto .5rem; }
+.vo-quick__btn {
+  flex: 1; max-width: 14rem; min-height: 44px; padding-inline: .8rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  font: 600 var(--fs-md)/1.2 var(--font); color: var(--ink); text-decoration: none; cursor: pointer;
+  background: var(--surf-1); border: 1px solid var(--line-ctl); border-radius: var(--radius-pill);
+}
+.vo-quick__btn:hover { background: var(--surf-2); }
+.vo-quick__btn .ic { width: 18px; height: 18px; }
+/* الضغطةُ الأولى تسأل: يمتلئ الزرّ فيُرى أنّه ينتظر الثانية */
+.vo-quick__btn.is-armed, .vo-quick__btn.is-armed:hover { color: var(--surf-1); background: var(--ink); border-color: var(--ink); }
+.vo-quick__btn:disabled { opacity: .6; cursor: default; }
+.vo-quick[hidden], .vo-quick__btn[hidden] { display: none; }
+/* بعد الإرسال يبقى الخياران وحدهما */
+.vo-composer.is-done > :not(.vo-quick) { display: none; }
+.vo-composer.is-done .vo-quick { margin-bottom: 0; }
+/* ومع لوحة المفاتيح أو على شاشةٍ قصيرة لا يزاحمان ما يُكتب ويُقرأ */
+.vo-composer.has-kb:not(.is-done) .vo-quick { display: none; }
+@media (max-height: 520px) { .vo-composer:not(.is-done) .vo-quick { display: none; } }
+
 /* الزرّان على قاعدةٍ واحدة مع أسفل المساحة. كانا في وسطها، فلمّا صارت
    المساحة تنمو صار الميكروفون يطفو في منتصفها منفصلًا عمّا حوله. */
 .vo-composer__inner {

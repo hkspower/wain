@@ -50,9 +50,11 @@ const SCRIPT = [
   'ابغى توصيل من السالمي',
   'الاستلام من السالمية قطعة ٤ شارع ١٢',   // والشارع يُعرض بلفظه
   'التسليم في الجابرية',
+  { pick: 'جيب' },
   { pick: 'غدًا' },                  // تُفتح ساعاته، ومعها الرجوع والعنوان
   { click: '.vo-choice[aria-label="٥ عصرًا"]' },
   'اسمي نورة ورقمي ٩٩٠٠١١٢٢',
+  { pick: 'كاش' },
 ];
 
 async function sample(page) {
@@ -131,6 +133,9 @@ async function sample(page) {
     text('الميكروفون', '.vo-mic');
     text('زرّ الإرسال في الملتقط', '.vo-typebar__send');
     edge('حدّ مساحة الكتابة', '.vo-typebar', '.vo-composer');
+    text('زرّا الاتصال والإلغاء', 'a.vo-quick__btn', '.vo-composer');
+    edge('حدّ زرَّي الاتصال والإلغاء', 'a.vo-quick__btn', '.vo-composer');
+    text('زرّ تأكيد الإلغاء', '.vo-quick__btn.is-armed');
     return out;
   });
 }
@@ -162,6 +167,8 @@ for (const scheme of ['light', 'dark']) {
     await page.waitForTimeout(line.pick || line.click ? 500 : 1500);
     rows.push(...await sample(page));
   }
+  /* آخرُ خطوةٍ ضغطةٌ لا كتابة: يُنتظر ردُّ جولتها */
+  await page.waitForSelector('#voSubmit:not([hidden])', { timeout: 10000 }).catch(() => {});
   const send = await page.$('#voSubmit:not([hidden])');
   if (send) {
     await send.click();
@@ -170,6 +177,11 @@ for (const scheme of ['light', 'dark']) {
     const shown = await page.waitForSelector('#voDone:not([hidden])', { timeout: 10000 }).then(() => true, () => false);
     if (!shown) console.log('  · شاشة التأكيد لم تظهر: الطلب لم يُقبل (حدّ المحاولات أو خطأ في الخادم)');
     rows.push(...await sample(page));
+    /* ضغطةٌ أولى على «إلغاء الطلب» تسأل: لونُ السؤال يُقاس */
+    if (await page.isVisible('#voCancel')) {
+      await page.click('#voCancel');
+      rows.push(...await sample(page));
+    }
   }
 
   console.log(`\n══ ${scheme === 'light' ? 'الثيمة الفاتحة' : 'الثيمة الداكنة'} ══`);

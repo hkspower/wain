@@ -175,6 +175,7 @@
           ${urgent ? '<span class="badge badge--urgent">عاجل</span>' : ''}
           ${o.source === 'public_ai' ? '<span class="badge badge--public">من الموقع</span>' : ''}
           ${o.has_pending_transfer ? '<span class="badge badge--transfer">تحويل معلّق</span>' : ''}
+          ${o.cancel_requested_at && !state.meta.final_statuses.includes(o.status) ? '<span class="badge badge--transfer">طلب إلغاء</span>' : ''}
           <time class="order__time" datetime="${esc(o.updated_at || '')}">${esc(relTime(o.updated_at))}</time>
         </div>
         <div class="order__customer">${esc(o.customer_name)}</div>
@@ -669,6 +670,7 @@
     transfer_accepted: 'قبول التحويل',
     transfer_rejected: 'رفض التحويل',
     transfer_cancelled: 'سحب التحويل',
+    cancel_request: 'الزبون طلب الإلغاء',
     priced: 'تسعير الطلب',
   };
 
@@ -747,6 +749,8 @@
                 <dt>التسليم</dt><dd>${esc(order.dropoff_address)}${onMap(order.dropoff_lat, order.dropoff_lng)}</dd>
                 <dt>المحافظة</dt><dd>${esc(order.governorate)}</dd>
                 <dt>المركبة</dt><dd>${esc(vehicleName(order.vehicle))}</dd>
+                ${order.cancel_requested_at && !state.meta.final_statuses.includes(order.status)
+                  ? `<dt>طلب إلغاء</dt><dd><strong>الزبون طلب الإلغاء · ${esc(fmtDate(order.cancel_requested_at))}</strong></dd>` : ''}
                 ${order.pay_method ? `<dt>الدفع</dt><dd>${esc(state.meta.pays[order.pay_method])}</dd>` : ''}
                 <dt>التحصيل</dt><dd class="num">${money(order.cod_amount)} د.ك</dd>
                 <dt>رسوم التوصيل</dt><dd class="num">${money(order.delivery_fee)} د.ك</dd>
@@ -3238,7 +3242,7 @@
      الزبون. وكان الطلب لا يظهر في القائمة حتى يتنقّل الموظّف بين الصفحات. */
   const SOUND_KEY = 'mawsool-alert-sound';
   const TITLE = document.title;
-  const pulse = { run: 0, after: null, fresh: [], clock: null, busy: false, audio: null, sound: true };
+  const pulse = { run: 0, after: null, event: 0, fresh: [], cancels: [], clock: null, busy: false, audio: null, sound: true };
   try { pulse.sound = localStorage.getItem(SOUND_KEY) !== 'off'; } catch { /* تصفّحٌ خاصّ */ }
 
   function startPulse() {
@@ -3264,38 +3268,54 @@
     pulse.busy = true;
     const run = pulse.run;
     try {
-      const r = await api('/pulse' + (pulse.after === null ? '' : `?after=${pulse.after}`));
+      const r = await api('/pulse' + (pulse.after === null ? '' : `?after=${pulse.after}&event=${pulse.event}`));
       if (run !== pulse.run) return;
       /* الخادم يردّ عشرين في المرّة: ما زاد بعد انقطاعٍ طويل يُؤخذ في التالية */
       pulse.after = r.orders.length === 20 ? r.orders[19].id : r.latest;
-      if (r.orders.length) await announce(r.orders);
+      pulse.event = r.event;
+      if (r.orders.length || r.cancels.length) await announce(r.orders, r.cancels);
     } catch { /* انقطاعٌ عابر: تُعاد في الدورة التالية من الرقم نفسه */ }
     finally { if (run === pulse.run) pulse.busy = false; }
   }
 
-  async function announce(orders) {
+  async function announce(orders, cancels) {
     pulse.fresh.push(...orders);
+    /* طلبٌ أُلغي لا يبقى يُنادى به «جديدًا» */
+    const gone = new Set(cancels.filter((c) => c.type === 'status').map((c) => c.id));
+    pulse.fresh = pulse.fresh.filter((o) => !gone.has(o.id));
+    pulse.cancels.push(...cancels);
     paintAlert();
     chime();
     await (state.reload || refreshShared)();
   }
 
   function paintAlert() {
-    const n = pulse.fresh.length;
-    el.newBar.hidden = !n;
-    document.title = n ? `(${ar(n)}) ${TITLE}` : TITLE;
-    if (!n) return;
-    const last = pulse.fresh[n - 1];
-    el.newBarText.textContent = n === 1
-      ? `طلب جديد من الموقع ${last.code}: من ${last.pickup_area} إلى ${last.dropoff_area}`
-      : `وصل من الموقع ${AR.describe(n, 'order')}`;
-    el.newBarOpen.setAttribute('href', n === 1 ? `#/orders/${last.id}` : '#/orders');
+    const n = pulse.fresh.length, c = pulse.cancels.length;
+    el.newBar.hidden = !(n + c);
+    document.title = n + c ? `(${ar(n + c)}) ${TITLE}` : TITLE;
+    if (!(n + c)) return;
+    const said = [];
+    if (c) {
+      const x = pulse.cancels[c - 1];
+      said.push((x.type === 'cancel_request' ? `الزبون يطلب إلغاء ${x.code}` : `ألغى الزبون ${x.code} من الموقع`)
+        + (c > 1 ? ` (ومعه ${ar(c - 1)})` : ''));
+    }
+    if (n) {
+      const last = pulse.fresh[n - 1];
+      said.push(n === 1
+        ? `طلب جديد من الموقع ${last.code}: من ${last.pickup_area} إلى ${last.dropoff_area}`
+        : `وصل من الموقع ${AR.describe(n, 'order')}`);
+    }
+    el.newBarText.textContent = said.join(' — ');
+    const only = n + c === 1 ? pulse.cancels[0] || pulse.fresh[0] : null;
+    el.newBarOpen.setAttribute('href', only ? `#/orders/${only.id}` : '#/orders');
     el.newBarHint.hidden = !pulse.sound || pulse.audio?.state === 'running';
   }
 
-  function clearAlert() { pulse.fresh = []; paintAlert(); }
+  function clearAlert() { pulse.fresh = []; pulse.cancels = []; paintAlert(); }
   function seen(orderId) {
     pulse.fresh = pulse.fresh.filter((o) => String(o.id) !== String(orderId));
+    pulse.cancels = pulse.cancels.filter((o) => String(o.id) !== String(orderId));
     paintAlert();
   }
 

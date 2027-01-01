@@ -90,6 +90,33 @@ test('رابط المهمّة يحمل موقع الزبون إن شاركه', a
   assert.deepEqual([r.data.order.dropoff_lat, r.data.order.dropoff_lng, r.data.order.pickup_lat], [29.31, 48.05, null]);
 });
 
+test('إلغاء الزبون: ما لم يُسند يُلغى، وما أُسند يُطلب ولا تتبدّل حالته', async () => {
+  const make = async () => (await call(null, 'POST', '/api/public/order',
+    { customer_name: 'دلال', customer_phone: '99112233', pickup_area: 'حولي', dropoff_area: 'بيان' })).data.order;
+  const row = (code) => db.prepare('SELECT * FROM orders WHERE code = ?').get(code);
+  const cancel = (o, track = o.track) => call(null, 'POST', '/api/public/order/cancel', { code: o.code, track });
+
+  const since = (await call('admin', 'GET', '/api/pulse')).data;
+  const fresh = await make();
+  assert.equal((await cancel(fresh, 'ليس رمزه')).status, 404);
+  assert.equal(row(fresh.code).status, 'new');
+  assert.deepEqual((await cancel(fresh)).data, { stage: 'cancelled' });
+  assert.equal(row(fresh.code).status, 'cancelled');
+
+  const out = await make();
+  const { id } = row(out.code);
+  await call('admin', 'POST', `/api/orders/${id}/assign`, { agent_id: agentId('cap') });
+  assert.deepEqual((await cancel(out)).data, { stage: 'captain', requested: true });
+  await cancel(out);
+  assert.equal(row(out.code).status, 'assigned');
+  assert.ok(row(out.code).cancel_requested_at);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM events WHERE order_id = ? AND type = 'cancel_request'").get(id).n, 1);
+  const link = await newLink(row(out.code));
+  assert.equal((await call(null, 'GET', `/api/link/${tokenOf(link.url)}`)).data.order.cancel_requested, true);
+  const heard = (await call('admin', 'GET', `/api/pulse?after=${since.latest}&event=${since.event}`)).data.cancels;
+  assert.deepEqual(heard.map((c) => [c.code, c.type]), [[fresh.code, 'status'], [out.code, 'cancel_request']]);
+});
+
 test('رابط المهمّة يقول للكابتن كيف يدفع الزبون', async () => {
   const order = await makeOrder();
   const pay = async () => (await call(null, 'GET', `/api/link/${tokenOf((await newLink(order)).url)}`)).data.order.pay;

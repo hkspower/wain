@@ -886,6 +886,35 @@ on('POST', '/api/public/order/status', async (ctx) => {
   return { stage: D.CUSTOMER_STAGE[row.status] };
 }, { auth: false });
 
+/* **«إلغاء الطلب» من الإيصال.** صاحبُ رمز المتابعة وحده. ما لم يُسند بعدُ
+   يُلغى في الحال، وما خرج له كابتن لا تتبدّل حالته من صفحةٍ عامّة: يُسجَّل
+   الطلبُ ويقرّره المكتب. وما انتهى لا يُمسّ. */
+on('POST', '/api/public/order/cancel', async (ctx) => {
+  pubGuard(ctx.ip, 'cancel', 20, 60 * 60_000);
+  const code = str(ctx.body.code, 'رمز الطلب', { max: 20 });
+  const track = str(ctx.body.track, 'رمز المتابعة', { max: 64 });
+  const row = db.prepare('SELECT * FROM orders WHERE code = ? AND track_hash = ?').get(code, trackHash(track));
+  if (!row) throw notFound('الطلب غير موجود');
+  if (D.FINAL_STATUSES.includes(row.status)) return { stage: D.CUSTOMER_STAGE[row.status] };
+
+  const ts = now();
+  const unassigned = row.status === 'new' && !row.agent_id;
+  if (unassigned) {
+    db.prepare("UPDATE orders SET status = 'cancelled', updated_at = ? WHERE id = ?").run(ts, row.id);
+    logEvent({ orderId: row.id, actorId: null, type: 'status', from: row.status, to: 'cancelled',
+               note: 'ألغاه الزبون من الموقع' });
+  } else if (!row.cancel_requested_at) {
+    db.prepare('UPDATE orders SET cancel_requested_at = ?, updated_at = ? WHERE id = ?').run(ts, ts, row.id);
+    logEvent({ orderId: row.id, actorId: null, type: 'cancel_request', note: 'من بوّابة الزبون' });
+  } else {
+    return { stage: D.CUSTOMER_STAGE[row.status], requested: true };   // طُلب من قبل
+  }
+  await HK.emit(unassigned ? 'public_order.cancelled' : 'public_order.cancel_requested', {
+    order: { id: row.id, code: row.code, customer_name: row.customer_name, customer_phone: row.customer_phone },
+  }, row.id);
+  return unassigned ? { stage: 'cancelled' } : { stage: D.CUSTOMER_STAGE[row.status], requested: true };
+}, { auth: false });
+
 /*
  * تسعير طلبٍ وصل بلا رسوم. طلبات البوّابة تُنشأ برسوم صفر — الزبون لا
  * يسعّر — فلولا هذا المسار بقيت عمولتها صفرًا إلى الأبد، إذ اللقطة تُؤخذ
@@ -1033,15 +1062,24 @@ on('PATCH', '/api/me/availability', async (ctx) => {
 on('GET', '/api/pulse', async (ctx) => {
   need(ctx, 'orders.view_all', 'تنبيه الطلبات الجديدة');
   const latest = db.prepare('SELECT COALESCE(MAX(id), 0) AS n FROM orders').get().n;
+  const event = db.prepare('SELECT COALESCE(MAX(id), 0) AS n FROM events').get().n;
   const after = Number(ctx.query.after);
   if (!Object.hasOwn(ctx.query, 'after') || !Number.isInteger(after) || after < 0) {
-    return { latest, orders: [] };
+    return { latest, event, orders: [], cancels: [] };
   }
   const orders = db.prepare(
     `SELECT id, code, pickup_area, dropoff_area FROM orders
       WHERE id > ? AND source = 'public_ai' ORDER BY id LIMIT 20`
   ).all(after);
-  return { latest, orders };
+  /* إلغاءُ الزبون من الموقع: إلغاءٌ وقع، أو طلبٌ ينتظر القرار. وحدثُه بلا فاعل */
+  const seen = Object.hasOwn(ctx.query, 'event') ? Number(ctx.query.event) : NaN;
+  const cancels = Number.isInteger(seen) && seen >= 0 ? db.prepare(
+    `SELECT o.id, o.code, e.type FROM events e JOIN orders o ON o.id = e.order_id
+      WHERE e.id > ? AND e.actor_id IS NULL
+        AND (e.type = 'cancel_request' OR (e.type = 'status' AND e.to_value = 'cancelled'))
+      ORDER BY e.id`
+  ).all(seen) : [];
+  return { latest, event, orders, cancels };
 });
 
 on('GET', '/api/orders', async (ctx) => {

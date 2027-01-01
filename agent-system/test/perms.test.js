@@ -194,6 +194,7 @@ test('كل مسار محروس: بـneed() أو بتمرير الفاعل، أو
     'POST /api/public/order',
     /* متابعة الزبون لطلبه — يستوثق برمزٍ أُعطي له وحده عند الإرسال */
     'POST /api/public/order/status',
+    'POST /api/public/order/cancel',
     /* شكوى الزبون من جوابٍ لم ينفعه — لا حساب له، والحدّ يحرسها */
     'POST /api/public/faq/feedback',
   ]);

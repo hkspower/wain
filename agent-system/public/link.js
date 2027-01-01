@@ -246,6 +246,7 @@ const ICON_X = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" ' +
           ${o.pay ? `<dt>الدفع</dt><dd class="lk-strong">${esc(o.pay)}</dd>` : ''}
           <dt>مستحقّك من الطلب</dt><dd class="num lk-strong">${money(o.agent_earning)} د.ك</dd>
         </dl>
+        ${o.cancel_requested ? '<p class="lk-notes lk-strong">الزبون طلب إلغاء الطلب — راجع المكتب قبل أن تتحرّك.</p>' : ''}
         ${o.notes ? `<p class="lk-notes">${esc(o.notes)}</p>` : ''}
       </div>
 

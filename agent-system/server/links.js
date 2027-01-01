@@ -162,6 +162,7 @@ function context(token) {
       governorate: order.governorate,
       cod_amount: order.cod_amount,
       pay: D.PAY[order.pay_method] || '',
+      cancel_requested: !!order.cancel_requested_at,
       agent_earning: order.agent_earning,
       notes: order.notes,
       priority: order.priority,
