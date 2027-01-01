@@ -807,7 +807,7 @@ export default function AssistantPanel({ onClose = () => {}, page = false }) {
         <div className={`grid grid-cols-2 gap-2.5 pb-1 sm:grid-cols-4 ${COLUMN}`}>
           {(T.categories || []).map((c) => (
             <button key={c.label} type="button" onClick={() => send(c.q, { from: 'chip' })}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-brand-bright bg-white px-2 py-2.5 text-center text-[0.8125rem] font-bold leading-snug text-slate-900 transition-colors hover:bg-brand-bright dark:bg-slate-900 dark:text-slate-100">
+              className="inline-flex min-h-14 items-center justify-center rounded-2xl border-[1.5px] border-brand-bright bg-brand-bright/15 px-2 py-3 text-center text-sm font-extrabold leading-snug text-slate-900 transition-colors hover:bg-brand-bright hover:text-ink dark:text-slate-50">
               {c.label}
             </button>
           ))}

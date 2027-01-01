@@ -334,7 +334,7 @@ export const translations = {
       // Said when the shop answers with a server error (5xx): the fix is to wait, not to check the phone.
       serverBusy: 'The assistant is busy at the moment. Please try again in a minute, or call us on +965 22091914.',
       tooFast: 'That was a lot of questions at once — give me a moment and ask again.',
-      starters: ['Something for the gym', 'What brands do you have?', 'Where is my order?', 'Can I return an item?'],
+      starters: ['Something for the gym', 'What brands do you have?', 'Where is my order?', 'How long does delivery take?'],
       // Three shopping cards above the starters: the label on the card, and the question it sends.
       categories: [
         { label: 'Men', q: 'Show me men\'s clothing' },
@@ -1073,7 +1073,7 @@ export const translations = {
       offline: 'يبدو أنك غير متصل بالإنترنت. تحقق من الاتصال ثم أرسل سؤالك مرة أخرى.',
       serverBusy: 'المساعد مشغول حاليًا. حاول مرة أخرى بعد دقيقة، أو اتصل بنا على \u2066+965 22091914\u2069.',
       tooFast: 'وصلتني أسئلة كثيرة في وقت واحد. انتظر لحظة ثم أعد السؤال.',
-      starters: ['شي للجيم', 'شنو الماركات عندكم؟', 'وين طلبي؟', 'أقدر أرجّع قطعة؟'],
+      starters: ['شي للجيم', 'شنو الماركات عندكم؟', 'وين طلبي؟', 'كم يوم يوصل الطلب؟'],
       // Three shopping cards above the starters (new Arabic copy: not yet read by a native speaker).
       categories: [
         { label: 'رجالي', q: 'ورّيني ملابس الرجال' },
