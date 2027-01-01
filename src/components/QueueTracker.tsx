@@ -38,8 +38,8 @@ import {
 const POLL_MS = 20_000;
 
 const TONE: Record<TicketStatus, string> = {
-  waiting: "bg-sun-100 text-ink-900",
-  called: "bg-sun-300 text-ink-900",
+  waiting: "bg-coral-50 text-ink-900",
+  called: "bg-coral-600 text-white",
   served: "bg-sand-200 text-ink-700",
   no_show: "bg-sand-200 text-ink-700",
   left: "bg-sand-200 text-ink-700",
@@ -119,7 +119,7 @@ function TicketCard({ ticket, onForget }: { ticket: HeldTicket; onForget: () => 
       </div>
 
       {status === "called" ? (
-        <p className="mt-4 rounded-2xl bg-sun-300 p-3 text-sm font-semibold text-ink-900" role="status">
+        <p className="mt-4 rounded-2xl bg-coral-600 p-3 text-sm font-semibold text-white" role="status">
           <IconCheck className="me-1.5 inline size-4" />
           نادوا على رقمك — روح لهم الحين.
         </p>
@@ -215,7 +215,7 @@ export default function QueueTracker() {
         </p>
         <Link
           href="/explore"
-          className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+          className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700"
         >
           شوف كل الأماكن
         </Link>

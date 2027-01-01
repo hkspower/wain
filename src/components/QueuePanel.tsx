@@ -108,7 +108,7 @@ export default function QueuePanel({ place }: { place: Place }) {
         </p>
         <Link
           href="/queue"
-          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700 active:scale-[0.98]"
+          className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700 active:scale-[0.98]"
         >
           تابع دورك
           <IconGo className="size-4" />
@@ -198,7 +198,7 @@ export default function QueuePanel({ place }: { place: Place }) {
         type="button"
         onClick={join}
         disabled={busy || !backendEnabled}
-        className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-ink-900 px-6 font-semibold text-white transition hover:bg-ink-700 active:scale-[0.99] disabled:opacity-50 sm:w-auto"
+        className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-coral-600 px-6 font-semibold text-white transition hover:bg-coral-700 active:scale-[0.99] disabled:opacity-50 sm:w-auto"
       >
         {busy ? "ناخذ لك دور…" : "خذ دوري"}
       </button>

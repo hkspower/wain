@@ -62,14 +62,14 @@ export function PinRing({ size, approx = false, pulse = false }: { size: number;
         <span
           aria-hidden="true"
           style={box}
-          className="pointer-events-none absolute animate-ping rounded-full bg-sun-300 motion-reduce:hidden"
+          className="pointer-events-none absolute animate-ping rounded-full bg-coral-200 motion-reduce:hidden"
         />
       )}
       <span
         aria-hidden="true"
         data-pin-ring=""
         style={box}
-        className="pointer-events-none absolute rounded-full border-4 border-sun-300 ring-1 ring-ink-900"
+        className="pointer-events-none absolute rounded-full border-4 border-coral-600 ring-1 ring-ink-900"
       />
     </>
   );

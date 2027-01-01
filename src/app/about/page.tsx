@@ -62,7 +62,7 @@ export default function AboutPage() {
             key={item.title}
             className="flex items-start gap-3 rounded-3xl border border-line bg-white p-4 shadow-xs sm:block sm:p-5"
           >
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sun-300 text-ink-900" aria-hidden="true">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-coral-100 text-coral-700" aria-hidden="true">
               {item.icon}
             </span>
             <div className="min-w-0 sm:mt-2.5">
@@ -75,14 +75,14 @@ export default function AboutPage() {
 
       {/* The page's one big box, with the way on inside it: the button stood
           alone under the count it was about. */}
-      <div className="mt-10 rounded-3xl bg-sea-400 px-5 py-8 text-center text-ink-900 sm:py-10">
+      <div className="mt-10 rounded-3xl bg-coral-50 px-5 py-8 text-center text-ink-900 sm:py-10">
         <p className="font-display text-2xl font-bold sm:text-3xl">
           {countAr(places.filter((p) => !p.closed).length, PLACES_COUNT)} جاهز لك
         </p>
         <p className="mt-1.5">من أبراج الكويت لين مقاهي المباركية.</p>
         <Link
           href="/explore"
-          className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink-900 px-6 font-display text-lg font-semibold text-white transition hover:bg-ink-700 active:scale-[0.98]"
+          className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-coral-600 px-6 font-display text-lg font-semibold text-white transition hover:bg-coral-700 active:scale-[0.98]"
         >
           شوف كل الأماكن
           <IconGo className="size-5" />

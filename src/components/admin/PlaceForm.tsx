@@ -279,7 +279,7 @@ export default function PlaceForm({
             type="checkbox"
             checked={!!p.acceptsOrders}
             onChange={(e) => set("acceptsOrders", e.target.checked)}
-            className="size-4 accent-ink-900"
+            className="size-4 accent-coral-600"
           />
           يستقبل طلبات مسبقة (الدفع عند الاستلام)
         </label>
@@ -384,7 +384,7 @@ export default function PlaceForm({
             checked={!!p.takesQueue}
             disabled={!p.salonKind}
             onChange={(e) => set("takesQueue", e.target.checked)}
-            className="size-4 accent-ink-900 disabled:opacity-40"
+            className="size-4 accent-coral-600 disabled:opacity-40"
           />
           يستقبل أدوار (طابور)
         </label>
@@ -505,7 +505,7 @@ export default function PlaceForm({
 
       <div className="flex flex-wrap gap-5">
         <label className="flex items-center gap-2 text-sm font-semibold text-ink-800">
-          <input type="checkbox" className="size-4 accent-ink-900" checked={!!p.featured} onChange={(e) => set("featured", e.target.checked)} />
+          <input type="checkbox" className="size-4 accent-coral-600" checked={!!p.featured} onChange={(e) => set("featured", e.target.checked)} />
           مميّز في الصفحة الرئيسية
         </label>
         <label className="flex items-center gap-2 text-sm font-semibold text-ink-800">
@@ -518,7 +518,7 @@ export default function PlaceForm({
         <button
           type="submit"
           disabled={busy}
-          className="rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-800 disabled:opacity-60"
+          className="rounded-xl bg-coral-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-coral-700 disabled:opacity-60"
         >
           {busy ? "نحفظ…" : "حفظ"}
         </button>

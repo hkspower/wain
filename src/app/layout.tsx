@@ -156,7 +156,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fffcf5",
+  themeColor: "#ffffff",
   colorScheme: "light",
   // The app draws its own background behind the status bar area; without this
   // iOS reserves an opaque bar and the launch reads as a web view.
@@ -206,7 +206,7 @@ export default function RootLayout({
           // Its own surface, so what it reads against is never the page's
           // business: over a page that ended dark the clipped link measured
           // 1.10:1 to audit:color. Focused, it is white on ink-900.
-          className="sr-only bg-white text-ink-900 focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-ink-900 focus:px-4 focus:py-2 focus:font-semibold focus:text-white focus:shadow-lg"
+          className="sr-only bg-white text-ink-900 focus:not-sr-only focus:absolute focus:start-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-coral-600 focus:px-4 focus:py-2 focus:font-semibold focus:text-white focus:shadow-lg"
         >
           تخطَّ إلى المحتوى
         </a>

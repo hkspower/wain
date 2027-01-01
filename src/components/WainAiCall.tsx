@@ -314,8 +314,8 @@ function Portrait({ persona, small = false, breathing = false, children }: { per
     <span className={`relative mx-auto grid shrink-0 place-items-center ${small ? "size-20" : "size-28 sm:size-32"}`}>
       {/* The halo breathes in place (`animate-pulse`) instead of `animate-ping`,
           which scaled it to 2× and laid it over the headline under the face. */}
-      {breathing && <span className="absolute -inset-9 animate-pulse rounded-full bg-sun-200 motion-reduce:animate-none" />}
-      <span className={`absolute rounded-full bg-sun-300 ${small ? "-inset-3.5" : "-inset-5"}`} />
+      {breathing && <span className="absolute -inset-9 animate-pulse rounded-full bg-coral-100 motion-reduce:animate-none" />}
+      <span className={`absolute rounded-full bg-coral-100 ${small ? "-inset-3.5" : "-inset-5"}`} />
       {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
       <img
         src={persona === "salem" ? "/find/salem-face.jpg" : "/find/shouq-face.jpg"}
@@ -2183,7 +2183,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
         <Link
           href={`/places/${lastSlug}/#share`}
           onClick={closeSheet}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700"
         >
           <IconSend className="size-4" aria-hidden="true" />
           رسّلها للربع
@@ -2203,7 +2203,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
         <Link
           href="/salem"
           onClick={closeSheet}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700"
         >
           <IconChat className="size-4" aria-hidden="true" />
           {fromHisChat ? WAIN_AI_COPY.backToSalem : WAIN_AI_COPY.typeToSalem}
@@ -2321,7 +2321,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
             width={320}
             height={320}
             decoding="async"
-            className="size-9 shrink-0 rounded-full object-cover ring-2 ring-sun-300"
+            className="size-9 shrink-0 rounded-full object-cover ring-2 ring-coral-200"
           />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-ink-900">{copy.name}</span>
@@ -2378,7 +2378,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
           // page underneath is fully covered either way, which is what
           // `tests/shouq-agent.test.mjs`'s "mostly behind it" note above
           // this component now reads as "entirely behind it".
-          className="wain-ai-panel fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain bg-sun-100"
+          className="wain-ai-panel fixed inset-0 z-[60] flex flex-col overflow-y-auto overscroll-contain bg-white"
         >
           {/* Her card on the call centre, opened to the whole screen (23
               December): its sky, whoever is on the line in front of the sun, and
@@ -2498,7 +2498,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                     short screen the header cut the face in half, so it goes. */}
                 <span className={`mb-10 block ${agentMode ? "[@media(max-height:40rem)]:hidden" : ""}`}>
                   <Portrait persona={persona} breathing={phase !== "answering"}>
-                    <span className="absolute -bottom-1 -end-1 grid size-9 place-items-center rounded-full bg-ink-900 text-white ring-2 ring-white">
+                    <span className="absolute -bottom-1 -end-1 grid size-9 place-items-center rounded-full bg-coral-600 text-white ring-2 ring-white">
                       {persona === "salem" ? (
                         <IconCall className={`size-5 ${talking ? "call--live" : ""}`} />
                       ) : (
@@ -2584,7 +2584,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                         phase === "live" && !started && !reached
                           ? view === "none"
                             ? "my-auto h-36"
-                            : "my-auto h-36 ring-2 ring-sun-400"
+                            : "my-auto h-36 ring-2 ring-coral-300"
                           : lineOpen
                             ? "min-h-[17rem] flex-1"
                             : "min-h-[19rem] flex-1"
@@ -2697,7 +2697,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
                     <Link
                       href="/salem"
                       onClick={closeSheet}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700"
                     >
                       <IconChat className="size-4" aria-hidden="true" />
                       {WAIN_AI_COPY.typeToSalem}
@@ -2715,7 +2715,7 @@ export default function WainAiCall({ startSignal, onPhase }: Props) {
               phone turned sideways, the widget's slot pushed them below the
               fold — 16px of the red button peeking over the edge, the link
               out of sight (2 December's call-centre scan, C31). */}
-          <div className="shrink-0 border-t-[3px] border-ink-900 bg-sea-400 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          <div className="shrink-0 border-t-[3px] border-ink-900 bg-coral-50 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <div className="mx-auto w-full max-w-xl">
               {/* The last two screens' buttons, where every other screen of the
                   sheet has its own. They stood in the middle of the page, over a

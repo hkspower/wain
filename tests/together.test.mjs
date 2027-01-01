@@ -95,7 +95,7 @@ console.log('\n── 1. a map under each reply, pointing with the cards and the
   const second = await soft(() => block.locator('fieldset button[aria-pressed]').nth(1).textContent({ timeout: 3000 }), '');
   await soft(() => block.locator('fieldset button[aria-pressed]').nth(1).click());
   await p.waitForTimeout(300);
-  const ringed = await soft(() => block.locator('li[data-slug][class*="ring-sun-300"]').getAttribute('data-slug', { timeout: 3000 }));
+  const ringed = await soft(() => block.locator('li[data-slug][class*="ring-coral-200"]').getAttribute('data-slug', { timeout: 3000 }));
   ok('choosing a place in the panel rings its card', ringed === slugs[1], `${ringed} vs ${slugs[1]} (${second})`);
   ok('and picks its pin', (await onMap()) === slugs[1], `${await onMap()} vs ${slugs[1]}`);
   ok('no page errors', errors.length === 0, errors.join(' | '));

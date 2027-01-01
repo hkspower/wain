@@ -66,22 +66,24 @@ await section('1. the tab you are on is solid, and only that one', async () => {
 await section('2. a kind of place keeps its colours when it is chosen', async () => {
   const { ctx, p } = await phone();
   await p.goto(`${B}/explore/?category=coffee`, { waitUntil: 'networkidle' });
-  const { chips, sun, sea, ink } = await p.evaluate(() => {
+  const { chips, sun, sea, held, ink } = await p.evaluate(() => {
     const chips = [...document.querySelectorAll('[data-rail] button')].map((b) => {
       const svg = b.querySelector('svg');
       const used = [...(svg?.children ?? [])].flatMap((s) => { const c = getComputedStyle(s); return [c.fill, c.stroke]; });
       return { name: b.textContent.trim(), chosen: b.getAttribute('aria-pressed') === 'true', line: svg && getComputedStyle(svg).stroke, used: [...new Set(used)].filter((c) => c !== 'none') };
     });
-    return { chips, sun: window.token('sun-300'), sea: window.token('sea-400'), ink: window.token('ink-900') };
+    return { chips, sun: window.token('coral-200'), sea: window.token('coral-600'), held: window.token('coral-100'), ink: window.token('ink-900') };
   });
   const white = 'rgb(255, 255, 255)';
   ok('every chip in the row has its picture', chips.length === 9 && chips.every((c) => c.line), JSON.stringify(chips));
-  ok('each has the sun and the sea in it', chips.every((c) => c.used.includes(sun) && c.used.includes(sea)),
-    chips.filter((c) => !c.used.includes(sun) || !c.used.includes(sea)).map((c) => `${c.name}: ${c.used.join(' ')}`).join('\n      '));
-  ok('and no colour of its own beside them', chips.every((c) => c.used.every((u) => [sun, sea, ink, white, c.line].includes(u))),
+  // Chosen, the chip is red, so its water turns blush.
+  const water = (c) => (c.chosen ? held : sea);
+  ok('each has the sun and the sea in it', chips.every((c) => c.used.includes(sun) && c.used.includes(water(c))),
+    chips.filter((c) => !c.used.includes(sun) || !c.used.includes(water(c))).map((c) => `${c.name}: ${c.used.join(' ')}`).join('\n      '));
+  ok('and no colour of its own beside them', chips.every((c) => c.used.every((u) => [sun, water(c), ink, white, c.line].includes(u))),
     chips.map((c) => `${c.name}: ${c.used.join(' ')}`).join('\n      '));
   const chosen = chips.filter((c) => c.chosen);
-  ok('the chosen one, on black, has a white line', chosen.length === 1 && chosen[0].name === 'قهوة' && chosen[0].line === white, JSON.stringify(chosen));
+  ok('the chosen one, on red, has a white line', chosen.length === 1 && chosen[0].name === 'قهوة' && chosen[0].line === white, JSON.stringify(chosen));
   ok('and the rest have a dark one', chips.filter((c) => !c.chosen).every((c) => c.line !== white));
   await ctx.close();
 });
@@ -99,7 +101,7 @@ await section('3. the facts under a place’s name', async () => {
     await p.goto(B + path, { waitUntil: 'domcontentloaded' });
     const facts = await p.evaluate(async () => {
       await document.fonts.ready;
-      const colours = ['sun-300', 'sea-400', 'sun-500'].map(window.token);
+      const colours = ['coral-200', 'coral-600'].map(window.token);
       return [...document.querySelectorAll('header[data-place-header] li')].map((li) => ({
         says: li.textContent.trim(),
         sign: !!li.querySelector('svg'),

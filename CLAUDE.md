@@ -7064,3 +7064,11 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - «use red logo»: the site draws his word white on his red (`WainLogo`'s default, `tile`), with a pin's eye of red round it: the header, every page's top and foot, /admin, and the 52 place link previews. His set has no red lettering, so this is its red version, as on the share picture. The app still draws the black one (`export-flutter-art` passes `tone="light"`): no Flutter here to test a change.
 - The tile is 17px wider than the black word and cut the search hint's end off at 320px. An empty box gives the clear button's room to it (`placeholder-shown:pe-3`). `app-shell` holds the logo and the hint; both checks were seen to fail.
 - On www, read 1 January, the home picture, the icons and the main link preview already carry the new logo; the place previews are still the old design until the zip is up.
+
+## White first, red second — 1 January (in the repository; not deployed)
+
+- «make main color white and second red»: the page and its boxes are white; what is pressed and what is chosen is red; the big box and the ground behind a drawing are blush; calls stay green. The home picture is the owner's and was not recoloured. The sand ramp is neutral white and grey now (the names stayed), so the phone app's backgrounds turn white too; its buttons and drawings keep the sun and the sea, untested here.
+- **Drawings take red through `--art-sun`, `--art-sea`, `--art-cut`** (`cards-and-icons.css`, the site only). The export scripts resolve a var() inside a var() now, or the app's artwork lost its colours.
+- **Red on red is the trap.** A place page's buttons stand on the drawing's red water: white with red words, and dark red (both keep a visible border with no water under them). Inside a red chip the drawing's water turns blush.
+- `tests/colours.test.mjs` reads what is painted (15 checks; 14 fail on the previous build).
+

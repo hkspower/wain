@@ -285,18 +285,19 @@ for (const [width, height] of [[390, 844], [393, 740], [1280, 800]]) {
   await ctx.close();
 }
 
-console.log('\n── 7. every place in front of the same sun (23 December) ──');
+console.log('\n── 7. every place on the same blush, the same sun and sea ──');
 {
   // Each category had a colour of its own until 22 December («remove rainbow
-  // colors»), and for a day every place was one blue. The owner's look since
-  // then: a black drawing on the sun's ground, and red for the map's pins alone.
+  // colors»), and for a day every place was one blue, then one sun. Since 1
+  // January 2027 («make main color white and second red»): a black drawing on
+  // blush, a pink sun and a red sea, and red for the pins.
   const kinds = (p, sel, of) => p.evaluate(([sel, of]) => [...new Set([...document.querySelectorAll(sel)].map((e) => getComputedStyle(e)[of]))], [sel, of]);
   let { ctx, p } = await open('/explore/');
-  const [sun, disc, sea, ink, red] = await Promise.all(['sun-100', 'sun-300', 'sea-400', 'ink-900', 'coral-600'].map((n) => token(p, n)));
+  const [sun, disc, sea, ink, red] = await Promise.all(['coral-50', 'coral-200', 'coral-600', 'ink-900', 'coral-600'].map((n) => token(p, n)));
   const cards = await p.locator('main a[href^="/places/"] [data-card-band]').count();
   const bands = await kinds(p, 'main [data-card-band]', 'backgroundColor');
   // 46 of the 52: one that has closed is on no list.
-  ok('every card on /explore stands on the sun', cards >= 40 && bands.join() === sun, `${cards} cards, ${bands.join(' ')}`);
+  ok('every card on /explore stands on blush', cards >= 40 && bands.join() === sun, `${cards} cards, ${bands.join(' ')}`);
   const marks = await kinds(p, 'main [data-card-band] svg[data-drawing]', 'stroke');
   ok('and the drawing on it is black', marks.join() === ink, marks.join(' '));
   await ctx.close();
@@ -321,7 +322,8 @@ console.log('\n── 7. every place in front of the same sun (23 December) ─�
     }));
     await ctx.close();
   }
-  ok('and every place page: the sun behind it, the sea under it', [...grounds].join(' | ') === [sun, disc, sea].join(' '), [...grounds].join(' | '));
+  // The page's own header is white: the blush is for the small places.
+  ok('and every place page: white, the sun behind it, the sea under it', [...grounds].join(' | ') === ['rgb(255, 255, 255)', disc, sea].join(' '), [...grounds].join(' | '));
 }
 
 console.log('\n── 8. the place page: its header, and nothing squashed, cut or missing under it ──');

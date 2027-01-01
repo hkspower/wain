@@ -338,11 +338,11 @@ export function takesQueue(place: Place): boolean {
    same edge this file was split out to close, one layer further in.
    ──────────────────────────────────────────────────────────────────────── */
 /** The ground a place's drawing stands on, on its card and in a result row:
- *  the light sky of the home picture, the same for every place. The drawing
+ *  blush, a light red, the same for every place. The drawing
  *  brings its own colours (PlaceIcon's `colour`) and is what tells places
  *  apart. It was a colour per category until 22 December, and the owner asked
  *  for no rainbow. */
-export const PLACE_TINT = "bg-sun-100 text-ink-900";
+export const PLACE_TINT = "bg-coral-50 text-ink-900";
 
 /** Great-circle distance in kilometres. */
 export function distanceKm(

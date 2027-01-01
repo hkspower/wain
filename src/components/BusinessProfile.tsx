@@ -46,7 +46,7 @@ export function BusinessBio({ place }: { place: Place }) {
         {place.bioAr}
       </blockquote>
       <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-500">
-        <IconCheck className="size-3.5 text-palm-600" />
+        <IconCheck className="size-3.5 text-coral-600" />
         من صاحب المكان، وراجعناها قبل النشر.
       </p>
     </section>
@@ -126,7 +126,7 @@ export function BusinessProducts({ place }: { place: Place }) {
             key={item}
             className="flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-sand-100 px-3.5 text-sm font-semibold text-ink-700"
           >
-            <IconCheck className="size-3.5 shrink-0 text-palm-600" />
+            <IconCheck className="size-3.5 shrink-0 text-coral-600" />
             {item}
           </li>
         ))}

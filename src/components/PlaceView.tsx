@@ -27,7 +27,7 @@ import type { Place } from "@/lib/places";
 import { PRICE_LABEL, SETTING_LABEL } from "@/lib/place-words";
 import { directionsLink } from "@/lib/directions";
 
-/** A chip on the header's sea: the facts that decide an outing, a sign and a word.
+/** A chip on the header's water: the facts that decide an outing, a sign and a word.
  *  The sign is there to be skipped by: four white pills of words were read one by
  *  one to find «مكيّف». It costs each chip 20px, so on a phone they stand closer:
  *  at the old spacing the signs pushed the last fact onto a line of its own. */
@@ -127,14 +127,17 @@ export default function PlaceView({
 
   // The two things to do about a place, where its name is: how to get there
   // (22 December, on request: the only link was a screen and a half down) and
-  // sending it to the group, whose panel is further down.
+  // sending it to the group, whose panel is further down. Under a drawing they
+  // stand on its water, which is red, so the first is white with red words and
+  // the second a darker red; both still read with no water under them.
+  const water = heroKind === "drawing";
   const actions = (
     <>
       <ul role="list" className="flex flex-wrap gap-1 sm:gap-1.5">
         {place.rating !== undefined && !place.closed && (
           <li className={CHIP}>
             <span role="img" aria-label={`التقييم ${toArabicNumber(place.rating)} من ٥`} className="flex items-center gap-1">
-              <IconStar className="size-3.5 text-sun-500" />
+              <IconStar className="size-3.5 text-coral-600" />
               {toArabicNumber(place.rating)}
             </span>
           </li>
@@ -175,7 +178,9 @@ export default function PlaceView({
             target="_blank"
             rel="noopener noreferrer"
             data-top-directions=""
-            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-ink-900 px-3 text-sm font-semibold text-white transition hover:bg-ink-700 sm:flex-none sm:px-6"
+            className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition sm:flex-none sm:px-6 ${
+              water ? "border-coral-600 bg-white text-coral-700 hover:bg-coral-50" : "border-coral-600 bg-coral-600 text-white hover:bg-coral-700"
+            }`}
           >
             <IconRoute className="size-5" aria-hidden="true" />
             الاتجاهات
@@ -183,7 +188,9 @@ export default function PlaceView({
           <a
             href="#share"
             data-top-share=""
-            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-semibold text-ink-900 transition hover:bg-sand-100 sm:flex-none sm:px-6"
+            className={`inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition sm:flex-none sm:px-6 ${
+              water ? "border-coral-800 bg-coral-800 text-white hover:bg-coral-900" : "border-line-control bg-white text-ink-900 hover:border-ink-900"
+            }`}
           >
             <IconSend className="size-5" aria-hidden="true" />
             رسّلها للربع
@@ -214,7 +221,7 @@ export default function PlaceView({
       <header
         data-place-header=""
         className={`relative overflow-hidden rounded-3xl text-ink-900 [--d:clamp(6.5rem,34vw,8.25rem)] sm:[--d:13rem] ${
-          heroKind === "picture" ? "bg-sea-400" : "bg-sun-100"
+          heroKind === "picture" ? "bg-coral-50" : "border border-line bg-white"
         }`}
       >
         {heroKind === "picture" ? (
@@ -292,7 +299,7 @@ export default function PlaceView({
             <ul role="list" className="mt-2 space-y-1.5">
               {place.highlightsAr.map((h) => (
                 <li key={h} className="flex items-start gap-2 text-sm text-ink-600">
-                  <IconCheck className="mt-0.5 size-4 shrink-0 text-palm-600" />
+                  <IconCheck className="mt-0.5 size-4 shrink-0 text-coral-600" />
                   {h}
                 </li>
               ))}

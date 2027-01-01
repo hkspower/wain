@@ -199,7 +199,7 @@ function Starters({ kit, list }: { kit: Kit; list: string[] }) {
             }}
             className="flex min-h-14 items-center gap-2.5 rounded-2xl border border-line-control bg-white px-2.5 py-2 text-start text-sm font-semibold leading-snug text-ink-900 transition hover:border-ink-900 disabled:opacity-50"
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sun-100">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-coral-50">
               <Subject of={q} />
             </span>
             {q}

@@ -51,12 +51,12 @@
   }
 }
 
-/* A link inside running text: black words on a line of sun. A coloured word was
+/* A link inside running text: black words on a line of red. A coloured word was
    the only sign before, and it was the colour of everything else on the page. */
 @utility link {
   color: var(--color-ink-900);
   text-decoration-line: underline;
-  text-decoration-color: var(--color-sun-300);
+  text-decoration-color: var(--color-coral-600);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   &:hover {

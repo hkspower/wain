@@ -42,8 +42,8 @@ const STATUS_LABEL = {
 } as const;
 
 const STATUS_TONE = {
-  placed: "bg-sun-100 text-ink-900",
-  ready: "bg-sun-50 text-ink-900",
+  placed: "bg-coral-50 text-ink-900",
+  ready: "bg-coral-50 text-ink-900",
   collected: "bg-palm-500/12 text-palm-700",
   cancelled: "bg-sand-200 text-ink-600",
 } as const;
@@ -208,7 +208,7 @@ export default function Orders({ onCountChange }: { onCountChange?: (n: number) 
               <li
                 key={row.id}
                 className={`rounded-3xl border bg-white p-4 sm:p-5 shadow-xs ${
-                  isFresh ? "border-ink-900 ring-2 ring-sun-200" : "border-line"
+                  isFresh ? "border-coral-600 ring-2 ring-coral-200" : "border-line"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -223,7 +223,7 @@ export default function Orders({ onCountChange }: { onCountChange?: (n: number) 
                       {isFresh && (
                         <span
                           role="status"
-                          className="rounded-full bg-ink-900 px-2.5 py-1 text-xs font-semibold text-white"
+                          className="rounded-full bg-coral-600 px-2.5 py-1 text-xs font-semibold text-white"
                         >
                           وصل الحين
                         </span>
@@ -275,7 +275,7 @@ export default function Orders({ onCountChange }: { onCountChange?: (n: number) 
                   <span className="ms-auto flex flex-wrap gap-2">
                     {row.status === "placed" && (
                       <button type="button" onClick={() => setStatus(row, "ready")}
-                        className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700">
+                        className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-coral-600 px-4 text-sm font-semibold text-white transition hover:bg-coral-700">
                         <IconCheck className="size-4" />
                         جاهز
                       </button>
@@ -283,7 +283,7 @@ export default function Orders({ onCountChange }: { onCountChange?: (n: number) 
                     {(row.status === "placed" || row.status === "ready") && (
                       <>
                         <button type="button" onClick={() => setStatus(row, "collected")}
-                          className="inline-flex min-h-tap items-center rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-800">
+                          className="inline-flex min-h-tap items-center rounded-xl bg-coral-600 px-4 text-sm font-semibold text-white transition hover:bg-coral-700">
                           تسلّم
                         </button>
                         <button type="button" onClick={() => setStatus(row, "cancelled")}

@@ -129,7 +129,7 @@ function Day({ trend, today }: { trend: Trend; today: string }) {
   const later = trend.from && trend.from > today;
   const [, m, d] = (trend.from ?? today).split("-");
   return (
-    <span aria-hidden="true" className="grid size-12 shrink-0 place-content-center rounded-2xl bg-sun-300 text-center leading-none text-ink-900">
+    <span aria-hidden="true" className="grid size-12 shrink-0 place-content-center rounded-2xl bg-coral-600 text-center leading-none text-white">
       {later || trend.from === today ? (
         <>
           <span className="font-display text-lg font-bold">{toArabicDigits(Number(d))}</span>

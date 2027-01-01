@@ -294,7 +294,7 @@ export default function ShareHangout({
               onClick={() => { haptic("select"); setMode(id); }}
               aria-pressed={mode === id}
               className={`min-h-10 rounded-full px-4 text-sm font-semibold transition ${
-                mode === id ? "bg-ink-900 text-white" : "text-ink-700 hover:text-ink-900"
+                mode === id ? "bg-coral-600 text-white" : "text-ink-700 hover:text-ink-900"
               }`}
             >
               {label}
@@ -327,7 +327,7 @@ export default function ShareHangout({
                   aria-pressed={active}
                   className={`min-h-10 max-w-full truncate rounded-full px-4 text-sm font-semibold transition disabled:opacity-40 ${
                     active
-                      ? "bg-ink-900 text-white"
+                      ? "bg-coral-600 text-white"
                       : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
                   }`}
                 >
@@ -352,7 +352,7 @@ export default function ShareHangout({
                 aria-pressed={active}
                 className={`min-h-10 rounded-full px-4 text-sm font-semibold transition ${
                   active
-                    ? "bg-ink-900 text-white"
+                    ? "bg-coral-600 text-white"
                     : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
                 }`}
               >
@@ -375,7 +375,7 @@ export default function ShareHangout({
           disabled={!ready || busy || (listMode && listed.length < 2)}
           // Not `min-h-tap`: that is 24px under a mouse, this line of type and
           // no more, so on a computer the panel's one button was a flat sliver.
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-6 text-base font-semibold text-white transition hover:bg-ink-700 disabled:opacity-60"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-coral-600 px-6 text-base font-semibold text-white transition hover:bg-coral-700 disabled:opacity-60"
         >
           <IconSend className="size-4" />
           {busy ? "لحظة…" : listMode ? "رسّل القائمة" : "رسّلها"}

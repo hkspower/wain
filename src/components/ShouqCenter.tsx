@@ -86,7 +86,7 @@ export default function ShouqCenter({ onCall }: { onCall?: "search" }) {
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start lg:gap-5">
         {/* A place's header (PlaceView) with a person in it: the sky with her in
             front of the sun, the ground's line, and the sea with the call. */}
-        <section aria-label="اتصال" className="overflow-hidden rounded-3xl bg-sun-100 text-center text-ink-900">
+        <section aria-label="اتصال" className="overflow-hidden rounded-3xl bg-coral-50 text-center text-ink-900">
           <div className="flex flex-col items-center overflow-hidden border-b-[3px] border-ink-900 px-2 pt-3 lg:pt-5">
             {/* One line at 390 at every hour of the year, the longest a summer
                 evening's; balanced where a narrower phone breaks it. */}
@@ -95,7 +95,7 @@ export default function ShouqCenter({ onCall }: { onCall?: "search" }) {
               <span aria-hidden="true" className="absolute inset-x-0 -bottom-1 mx-auto size-3 rotate-45 rounded-[2px] bg-white" />
             </p>
             <span className="relative mb-1.5 mt-3.5 grid size-25 place-items-center lg:mt-5 lg:size-36">
-              <span className="absolute -inset-4.5 rounded-full bg-sun-300 lg:-inset-6" />
+              <span className="absolute -inset-4.5 rounded-full bg-coral-100 lg:-inset-6" />
               {/* eslint-disable-next-line @next/next/no-img-element -- static export, no image optimiser */}
               <img
                 src="/find/shouq-face.jpg"
@@ -107,7 +107,7 @@ export default function ShouqCenter({ onCall }: { onCall?: "search" }) {
               />
             </span>
           </div>
-          <div className="bg-sea-400 px-4 pb-3 pt-2.5 lg:pb-5 lg:pt-4">
+          <div className="bg-coral-50 px-4 pb-3 pt-2.5 lg:pb-5 lg:pt-4">
             <h1 className="font-display text-3xl font-bold lg:text-4xl">
               {WAIN_AI_COPY.name}
               <span className="sr-only"> — {WAIN_AI_COPY.centre}</span>
@@ -151,7 +151,7 @@ export default function ShouqCenter({ onCall }: { onCall?: "search" }) {
                 alt=""
                 width={144}
                 height={144}
-                className="size-13 shrink-0 rounded-full object-cover ring-3 ring-sun-300"
+                className="size-13 shrink-0 rounded-full object-cover ring-3 ring-coral-200"
               />
               <div className="min-w-0 flex-1">
                 <h2 className="font-display text-lg font-semibold leading-tight text-ink-900">{SALEM_NAME}</h2>
@@ -161,7 +161,7 @@ export default function ShouqCenter({ onCall }: { onCall?: "search" }) {
             <div className="flex flex-wrap items-center gap-3">
               <Link
                 href="/salem/"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-coral-600 px-4 text-sm font-semibold text-white transition hover:bg-coral-700"
               >
                 <IconChat className="hidden size-4 sm:block" aria-hidden="true" />
                 اكتب له
@@ -194,7 +194,7 @@ export default function ShouqCenter({ onCall }: { onCall?: "search" }) {
                     // page's body with it.
                     keysHeading.current?.focus({ preventScroll: true });
                   }}
-                  className="min-h-tap rounded-lg px-2 text-sm font-semibold text-ink-900 underline decoration-sun-300 decoration-2 underline-offset-4 transition hover:decoration-current"
+                  className="min-h-tap rounded-lg px-2 text-sm font-semibold text-ink-900 underline decoration-coral-600 decoration-2 underline-offset-4 transition hover:decoration-current"
                 >
                   امسحها
                 </button>

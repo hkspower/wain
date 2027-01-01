@@ -62,7 +62,7 @@ export function submissionToPlace(s: SubmissionRow): EditablePlace {
 
 const STATUS_LABEL = { pending: "بانتظار المراجعة", approved: "معتمد", rejected: "مرفوض" } as const;
 const STATUS_TONE = {
-  pending: "bg-sun-100 text-ink-900",
+  pending: "bg-coral-50 text-ink-900",
   approved: "bg-palm-500/12 text-palm-700",
   rejected: "bg-sand-200 text-ink-600",
 } as const;
@@ -136,7 +136,7 @@ export default function Submissions({
             aria-pressed={filter === f}
             className={`min-h-tap rounded-full px-4 text-sm font-semibold transition ${
               filter === f
-                ? "bg-ink-900 text-white"
+                ? "bg-coral-600 text-white"
                 : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
             }`}
           >
@@ -178,7 +178,7 @@ export default function Submissions({
                         {STATUS_LABEL[s.status]}
                       </span>
                       {cat && (
-                        <span className="rounded-full bg-sun-50 px-2 py-0.5 text-xs font-semibold text-ink-900">
+                        <span className="rounded-full bg-coral-50 px-2 py-0.5 text-xs font-semibold text-ink-900">
                           {cat.ar}
                         </span>
                       )}

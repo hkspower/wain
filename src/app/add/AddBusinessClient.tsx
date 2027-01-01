@@ -198,7 +198,7 @@ export default function AddBusinessClient() {
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             href="/explore"
-            className="inline-flex min-h-11 items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+            className="inline-flex min-h-11 items-center rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700"
           >
             شوف الأماكن
           </Link>
@@ -228,7 +228,7 @@ export default function AddBusinessClient() {
   return (
     <form onSubmit={onSubmit} noValidate className="measure space-y-4">
       {!backendEnabled && (
-        <p className="rounded-2xl bg-sun-100 px-4 py-3 text-sm font-semibold text-ink-900">
+        <p className="rounded-2xl bg-coral-50 px-4 py-3 text-sm font-semibold text-ink-900">
           التسجيل مو شغّال الحين. جرّب بعدين.
         </p>
       )}
@@ -281,7 +281,7 @@ export default function AddBusinessClient() {
                 onClick={() => { haptic("tap"); set("category", c.id as CategoryId); }}
                 className={`flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${
                   v.category === c.id
-                    ? "bg-ink-900 text-white"
+                    ? "bg-coral-600 text-white"
                     : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
                 }`}
               >
@@ -318,7 +318,7 @@ export default function AddBusinessClient() {
                   aria-label={`مستوى السعر ${toArabicDigits(n)} من ٣`}
                   className={`flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition ${
                     v.priceLevel === n
-                      ? "bg-ink-900 text-white"
+                      ? "bg-coral-600 text-white"
                       : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
                   }`}
                 >
@@ -539,7 +539,7 @@ export default function AddBusinessClient() {
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink-900 px-6 font-display text-base font-semibold text-white transition hover:bg-ink-700 disabled:opacity-60"
+          className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-coral-600 px-6 font-display text-base font-semibold text-white transition hover:bg-coral-700 disabled:opacity-60"
         >
           <IconSparkle className="size-5" />
           {uploading || (busy ? "نرسل الطلب…" : "سجّل مكاني — مجاناً")}

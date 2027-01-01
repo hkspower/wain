@@ -183,6 +183,8 @@ console.log("\n════ الطلعة: the panel, and every way it can fail �
   console.log("\n════ 31 December: the UX review, round two ════");
   failed += (await run("node", ["tests/ux-polish.test.mjs"], { env })) === 0 ? 0 : 1;
   failed += (await run("node", ["tests/cards.test.mjs"], { env })) === 0 ? 0 : 1;
+  // White first and red second (the owner, 1 January 2027), read from what is painted.
+  failed += (await run("node", ["tests/colours.test.mjs"], { env })) === 0 ? 0 : 1;
 
   console.log("\n════ سالم: his own page ════");
   failed += (await run("node", ["tests/salem.test.mjs"], { env })) === 0 ? 0 : 1;

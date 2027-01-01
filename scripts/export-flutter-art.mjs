@@ -113,8 +113,15 @@ const grabbed = await page.evaluate(() => {
     // What the browser would paint: the property if this element has it, the
     // fallback if not. With neither, the browser drops the whole declaration
     // and the value is inherited (aqua-park's tube, on a pin), so it goes here.
-    const resolve = (from, v) =>
-      v.replace(/var\((--[\w-]+)(?:\s*,\s*([^()]*))?\)/g, (all, name, or) => getComputedStyle(from).getPropertyValue(name).trim() || or || all);
+    // A fallback may be a var() itself (a drawing's `var(--art-sea, var(--color-sea-400))`),
+    // so the innermost goes first and it runs until nothing changes.
+    const resolve = (from, v) => {
+      for (;;) {
+        const next = v.replace(/var\((--[\w-]+)(?:\s*,\s*([^()]*))?\)/g, (all, name, or) => getComputedStyle(from).getPropertyValue(name).trim() || or || all);
+        if (next === v) return v;
+        v = next;
+      }
+    };
     const walk = (n, from) => {
       for (const a of [...n.attributes]) {
         if (["class", "aria-hidden", "focusable", "role"].includes(a.name) || a.name.startsWith("data-")) n.removeAttribute(a.name);

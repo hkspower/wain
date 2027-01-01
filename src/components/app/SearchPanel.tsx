@@ -59,7 +59,7 @@ export default function SearchPanel({
       <ul id={listId} role="listbox" aria-label="اقتراحات البحث">
         {rows.map((row, i) => {
           const on = { id: rowId(listId, i), role: "option", "aria-selected": i === active, tabIndex: -1 };
-          const look = `${LINE} ${i === active ? "bg-sun-100" : "hover:bg-sand-200"}`;
+          const look = `${LINE} ${i === active ? "bg-coral-50" : "hover:bg-sand-200"}`;
           return (
             <li key={row.kind === "word" ? `w:${row.text}` : row.place.slug} role="presentation">
               {row.kind === "word" ? (
@@ -96,7 +96,7 @@ export default function SearchPanel({
                       aria-label={`التقييم ${toArabicNumber(row.place.rating)} من ٥`}
                       className="flex shrink-0 items-center gap-1 text-xs font-semibold text-ink-700"
                     >
-                      <IconStar className="size-3.5 text-sun-500" />
+                      <IconStar className="size-3.5 text-coral-600" />
                       {toArabicNumber(row.place.rating)}
                     </span>
                   )}
@@ -164,7 +164,7 @@ export default function SearchPanel({
         تبي تحكي بدال ما تكتب؟
         <Link
           href="/callcenter/"
-          className="inline-flex min-h-tap items-center gap-2 rounded-full bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
+          className="inline-flex min-h-tap items-center gap-2 rounded-full bg-coral-600 px-4 text-sm font-semibold text-white transition hover:bg-coral-700"
         >
           <IconCall className="size-4" aria-hidden="true" />
           كلّم شوق

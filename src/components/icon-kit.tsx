@@ -44,8 +44,8 @@ export const line = (d: string, solid?: "solid") =>
  * Styles and not `fill-sun-300`, as in PlaceIcon: the phone app and the Figma sheet
  * take these out of a page that has no stylesheet.
  */
-export const SUN = { fill: "var(--color-sun-300)" };
-export const SEA = { fill: "var(--color-sea-400)" };
+export const SUN = { fill: "var(--art-sun, var(--color-sun-300))" };
+export const SEA = { fill: "var(--art-sea, var(--color-sea-400))" };
 export const INK = { stroke: "var(--color-ink-900)" };
 
 /** The handset, and the two arcs of a call: drawn in outline (icons.tsx), solid on

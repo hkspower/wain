@@ -61,7 +61,7 @@ export default function HomePage() {
             },
           ].map((step) => (
             <div key={step.n} className="flex items-start gap-3 p-3.5">
-              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sun-300 text-ink-900">{step.icon}</span>
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-coral-100 text-coral-700">{step.icon}</span>
               <div className="min-w-0">
                 <h3 className="font-display text-lg font-semibold text-ink-900">
                   <span className="text-sand-700">{step.n} · </span>
@@ -77,12 +77,12 @@ export default function HomePage() {
       {/* ---------- The one big box ---------- */}
       {/* It sent people to the list of places; the list is on this screen now,
           so what it offers is the other way to get an answer. */}
-      <section className="mt-3 rounded-3xl bg-sea-400 px-6 py-7 text-center">
+      <section className="mt-3 rounded-3xl bg-coral-50 px-6 py-7 text-center">
         <h2 className="font-display text-3xl font-bold text-ink-900">بعدك تسأل «وين نروح»؟</h2>
         <p className="mx-auto mt-2 max-w-md text-ink-900">خلّ الجروب يرتاح — قول لشوق وش تبي.</p>
         <Link
           href="/callcenter/"
-          className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink-900 px-7 font-display text-lg font-semibold text-white transition hover:bg-ink-700 active:scale-[0.98]"
+          className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-coral-600 px-7 font-display text-lg font-semibold text-white transition hover:bg-coral-700 active:scale-[0.98]"
         >
           <IconCall className="size-5" />
           كلّم شوق

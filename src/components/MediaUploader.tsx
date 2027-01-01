@@ -107,7 +107,7 @@ export default function MediaUploader({
         <div className="flex flex-wrap items-center gap-4">
           <span
             aria-hidden="true"
-            className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-sun-300 text-ink-900"
+            className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-coral-100 text-coral-700"
           >
             {logo ? (
               // eslint-disable-next-line @next/next/no-img-element -- local object URL, never optimised
@@ -160,7 +160,7 @@ export default function MediaUploader({
             acceptPhotos(e.dataTransfer.files);
           }}
           className={`flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed px-4 py-5 text-center transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink-900 has-[:focus-visible]:ring-offset-2 ${
-            dragging ? "border-ink-900 bg-sun-100" : "border-line-strong bg-sand-100 hover:border-ink-900"
+            dragging ? "border-ink-900 bg-coral-50" : "border-line-strong bg-sand-100 hover:border-ink-900"
           }`}
         >
           <span className="text-sm font-semibold text-ink-700">

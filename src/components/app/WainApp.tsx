@@ -1232,7 +1232,7 @@ function Again({ what, onClick }: { what: string; onClick: () => void }) {
         type="button"
         data-again=""
         onClick={onClick}
-        className="mt-5 inline-flex min-h-tap items-center gap-2 rounded-2xl bg-ink-900 px-6 font-display text-lg font-semibold text-white transition hover:bg-ink-700"
+        className="mt-5 inline-flex min-h-tap items-center gap-2 rounded-2xl bg-coral-600 px-6 font-display text-lg font-semibold text-white transition hover:bg-coral-700"
       >
         <IconRetry className="size-5" />
         جرّب مرة ثانية
@@ -1283,7 +1283,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       onClick={onClick}
       aria-pressed={on}
       className={`group flex min-h-tap shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-        on ? "border-ink-900 bg-ink-900 text-white" : "border-line-control bg-white text-ink-700 hover:border-ink-900 hover:text-ink-900"
+        on ? "border-coral-600 bg-coral-600 text-white" : "border-line-control bg-white text-ink-700 hover:border-ink-900 hover:text-ink-900"
       }`}
     >
       {children}
@@ -1316,7 +1316,7 @@ function Suggestions({ onPick }: { onPick: (words: string) => void }) {
         تبي تحكي بدال ما تكتب؟
         <Link
           href="/callcenter/"
-          className="inline-flex min-h-tap items-center gap-2 rounded-full bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
+          className="inline-flex min-h-tap items-center gap-2 rounded-full bg-coral-600 px-4 text-sm font-semibold text-white transition hover:bg-coral-700"
         >
           <IconCall className="size-4" aria-hidden="true" />
           كلّم شوق

@@ -30,7 +30,7 @@ import { INK, SEA, SUN, base, dot, type IconProps } from "@/components/icon-kit"
 const Water = () => (
   <path
     d="M3.4 20.5c1.45 0 1.45-1.4 2.87-1.4s1.45 1.4 2.87 1.4 1.45-1.4 2.87-1.4 1.45 1.4 2.87 1.4 1.45-1.4 2.87-1.4 1.45 1.4 2.87 1.4"
-    style={{ stroke: "var(--color-sea-400)" }}
+    style={{ stroke: "var(--art-sea, var(--color-sea-400))" }}
   />
 );
 

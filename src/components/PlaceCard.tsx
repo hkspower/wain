@@ -118,7 +118,7 @@ export default function PlaceCard({
             role="img"
             aria-label={`التقييم ${toArabicNumber(place.rating)} من ٥`}
           >
-            <IconStar className="size-3 text-sun-500" />
+            <IconStar className="size-3 text-coral-600" />
             {toArabicNumber(place.rating)}
           </span>
         )}

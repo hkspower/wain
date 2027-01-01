@@ -54,6 +54,11 @@ A fill is written as a style (`fill: var(--color-sun-300)`), not a class: the ph
 app and the Figma sheet take the icons out of a page that has no stylesheet.
 `scripts/lib/theme-tokens.mjs` turns the tokens into colours for them.
 
+**On the site the two fills are red since 1 January 2027** (white first, red second):
+`var(--art-sun, …)` and `var(--art-sea, …)` are pink and red there, set in
+`src/app/styles/cards-and-icons.css`, and inside a red chip the water turns blush.
+The app and the Figma sheet have no such rule and keep the sun and the sea.
+
 ### Shown to somebody who had not been told the names
 
 The sheet can only be judged by whoever drew it, and he knows what each one is. So a

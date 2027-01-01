@@ -120,7 +120,7 @@ export default function PickClient() {
         <div className="mt-5 flex flex-wrap gap-2">
           <Link
             href="/search/"
-            className="inline-flex min-h-11 items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+            className="inline-flex min-h-11 items-center rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700"
           >
             دوّر
           </Link>
@@ -168,7 +168,7 @@ export default function PickClient() {
               // SalemChat's rail, 8 October).
               onPointerEnter={(e) => e.pointerType === "mouse" && setActive(place.slug)}
               className={`flex flex-wrap items-stretch gap-3 rounded-3xl border bg-white p-2 shadow-xs transition ${
-                active === place.slug ? "border-ink-900" : "border-line"
+                active === place.slug ? "border-coral-600" : "border-line"
               }`}
             >
               {/* The answer goes under the place when the letters are large:
@@ -176,9 +176,9 @@ export default function PickClient() {
               <div className="flex min-w-0 flex-[1_1_10rem] gap-3">
                 <span
                   aria-hidden="true"
-                  // Sun for the one they picked, or the one being pointed at.
+                  // Blush for the one they picked, or the one being pointed at.
                   className={`grid w-9 shrink-0 place-items-center rounded-2xl font-display text-lg font-bold text-ink-900 transition ${
-                    chosen || active === place.slug ? "bg-sun-300" : "bg-sand-100"
+                    chosen || active === place.slug ? "bg-coral-100" : "bg-sand-100"
                   }`}
                 >
                   {["١", "٢", "٣"][i]}
@@ -195,7 +195,7 @@ export default function PickClient() {
                   aria-label={`أنا مع ${["١", "٢", "٣"][i]}: ${place.nameAr}`}
                   aria-pressed={poll ? chosen : undefined}
                   className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition disabled:opacity-50 ${
-                    replied || chosen ? "bg-palm-600 text-white" : "bg-ink-900 text-white hover:bg-ink-700"
+                    replied || chosen ? "bg-coral-100 text-coral-800 ring-1 ring-coral-600" : "bg-coral-600 text-white hover:bg-coral-700"
                   }`}
                 >
                   {replied || chosen ? <IconCheck className="size-4" /> : <IconSend className="size-4" />}
@@ -209,7 +209,7 @@ export default function PickClient() {
                 {tally && tally.total > 0 && (
                   <span aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-sand-200">
                     <span
-                      className={`block h-full rounded-full ${top === place.slug ? "bg-ink-900" : "bg-sand-500"}`}
+                      className={`block h-full rounded-full ${top === place.slug ? "bg-coral-600" : "bg-sand-500"}`}
                       style={{ width: `${share}%` }}
                     />
                   </span>

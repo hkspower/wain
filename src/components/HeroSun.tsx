@@ -73,7 +73,7 @@ export default function HeroSun({
         style={labelStyle}
       >
         <span className="home-hero-title font-display font-bold text-ink-900">إلى وين؟</span>
-        <span className="home-hero-go rounded-full bg-ink-900 font-semibold text-sun-100 shadow-sm transition group-hover:bg-ink-800">
+        <span className="home-hero-go rounded-full bg-coral-600 font-semibold text-white shadow-sm transition group-hover:bg-coral-700">
           كلّم شوق
         </span>
       </span>

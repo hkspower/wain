@@ -93,7 +93,7 @@ function Missing({ again }: { again: () => void }) {
         type="button"
         data-again=""
         onClick={again}
-        className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink-900 px-6 font-display text-lg font-semibold text-white transition hover:bg-ink-700"
+        className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-coral-600 px-6 font-display text-lg font-semibold text-white transition hover:bg-coral-700"
       >
         <IconRetry className="size-5" />
         جرّب مرة ثانية

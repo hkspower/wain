@@ -189,7 +189,7 @@ export default function OrderPanel({ place }: { place: Place }) {
     return (
       <section
         className={`mt-5 rounded-3xl border p-4 sm:p-5 shadow-xs ${
-          blocked ? "border-sun-300 bg-sun-100" : "border-line bg-white"
+          blocked ? "border-coral-200 bg-coral-50" : "border-line bg-white"
         }`}
         data-order-placed={placed.channel}
       >
@@ -199,7 +199,7 @@ export default function OrderPanel({ place }: { place: Place }) {
           <span
             aria-hidden="true"
             className={`grid size-8 shrink-0 place-items-center rounded-full ${
-              blocked ? "bg-sun-300 text-ink-900" : "bg-palm-600 text-white"
+              blocked ? "bg-coral-100 text-coral-800" : "bg-palm-600 text-white"
             }`}
           >
             {blocked ? <IconWhatsApp className="size-4.5" /> : <IconCheck className="size-5" />}
@@ -238,7 +238,7 @@ export default function OrderPanel({ place }: { place: Place }) {
                 href={wa.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-coral-600 px-4 text-sm font-semibold text-white transition hover:bg-coral-700"
               >
                 <IconWhatsApp className="size-4" />
                 افتح واتساب
@@ -266,7 +266,7 @@ export default function OrderPanel({ place }: { place: Place }) {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Link
             href="/orders"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700 active:scale-[0.98]"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700 active:scale-[0.98]"
           >
             تابع طلبك
             <IconGo className="size-4" />
@@ -435,7 +435,7 @@ export default function OrderPanel({ place }: { place: Place }) {
         type="button"
         onClick={send}
         disabled={busy || count === 0}
-        className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-ink-900 px-6 font-display text-base font-semibold text-white transition hover:bg-ink-700 disabled:opacity-40"
+        className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-coral-600 px-6 font-display text-base font-semibold text-white transition hover:bg-coral-700 disabled:opacity-40"
       >
         {channel === "whatsapp" && <IconWhatsApp className="size-5" />}
         {channel === "whatsapp" ? "أرسل عبر واتساب" : busy ? "نرسل الطلب…" : "أرسل الطلب"}

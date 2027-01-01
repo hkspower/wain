@@ -25,7 +25,7 @@ const IconRoute = /* @__PURE__ */ line(
 );
 
 const BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition";
-const BLACK = "bg-ink-900 text-white hover:bg-ink-700";
+const BLACK = "bg-coral-600 text-white hover:bg-coral-700";
 const WHITE = "border border-line-control bg-white text-ink-900 hover:border-ink-900";
 /**
  * A row that scrolls sideways runs under the frame's own edges: it was cut 16px
@@ -39,7 +39,7 @@ const WHITE = "border border-line-control bg-white text-ink-900 hover:border-ink
 const BLEED =
   "-mx-4 flex gap-2 overflow-x-auto overscroll-x-contain scroll-px-4 px-4 py-1 [scrollbar-color:var(--color-sand-300)_transparent] [scrollbar-width:thin] md:mx-[calc(21rem-50cqw)] md:scroll-px-[calc(50cqw-21rem)] md:px-[calc(50cqw-21rem)]";
 /** «رسّلها للربع» while its panel is open: the sun is «this one». */
-const OPEN = "bg-sun-300 text-ink-900 hover:bg-sun-200";
+const OPEN = "bg-coral-100 text-ink-900 hover:bg-coral-200";
 
 /** Brings an open panel into view; `was` is how tall it stood before it grew. */
 type Reveal = (panel: HTMLElement, was: number) => void;
@@ -237,7 +237,7 @@ export function PlacesAnswer({
             // The mark of «this one» on the site's maps: black edge, sun round it,
             // on the card itself, which lifts under a mouse.
             className={`w-40 shrink-0 snap-start ${
-              place.slug === shown ? "[&>a]:border-ink-900! [&>a]:ring-2 [&>a]:ring-sun-300" : ""
+              place.slug === shown ? "[&>a]:border-coral-600! [&>a]:ring-2 [&>a]:ring-coral-200" : ""
             }`}
           >
             <PlaceCard place={place} headingLevel={2} />

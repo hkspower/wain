@@ -51,7 +51,7 @@ export default function NowRail({ cards, onAsk }: { cards: readonly NowCard[]; o
                 onClick={() => onAsk(c.id)}
                 className="flex w-full flex-col items-start gap-1.5 rounded-3xl border border-line-control bg-white p-3 text-start shadow-xs transition hover:border-ink-900"
               >
-                <span className="inline-flex h-6 items-center rounded-full bg-sun-300 px-2.5 text-xs font-bold leading-none text-ink-900">
+                <span className="inline-flex h-6 items-center rounded-full bg-coral-600 px-2.5 text-xs font-bold leading-none text-white">
                   {started ? "الحين" : `${toArabicDigits(Number(d))} ${MONTHS[Number(m) - 1]}`}
                 </span>
                 <span className="block w-full min-w-0">

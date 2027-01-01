@@ -330,7 +330,7 @@ export default function AdminApp() {
           <button
             type="button"
             onClick={signOut}
-            className="rounded-xl bg-ink-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-ink-800"
+            className="rounded-xl bg-coral-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-coral-700"
           >
             خروج
           </button>
@@ -351,28 +351,28 @@ export default function AdminApp() {
               onClick={() => setTab(id)}
               className={`flex min-h-tap items-center gap-2 rounded-full px-4 text-sm font-semibold transition ${
                 tab === id
-                  ? "bg-ink-900 text-white"
+                  ? "bg-coral-600 text-white"
                   : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
               }`}
             >
               {text}
               {id === "orders" && openOrders > 0 && (
                 <span className={`rounded-full px-1.5 py-0.5 text-xs font-semibold ${
-                  tab === id ? "bg-white/20 text-white" : "bg-sun-100 text-ink-900"
+                  tab === id ? "bg-white/20 text-white" : "bg-coral-50 text-ink-900"
                 }`}>
                   {toArabicDigits(openOrders)}
                 </span>
               )}
               {id === "queue" && waitingInQueue > 0 && (
                 <span className={`rounded-full px-1.5 py-0.5 text-xs font-semibold ${
-                  tab === id ? "bg-white/20 text-white" : "bg-sun-100 text-ink-900"
+                  tab === id ? "bg-white/20 text-white" : "bg-coral-50 text-ink-900"
                 }`}>
                   {toArabicDigits(waitingInQueue)}
                 </span>
               )}
               {id === "submissions" && pendingCount > 0 && (
                 <span className={`rounded-full px-1.5 py-0.5 text-xs font-semibold ${
-                  tab === id ? "bg-white/20 text-white" : "bg-sun-100 text-ink-900"
+                  tab === id ? "bg-white/20 text-white" : "bg-coral-50 text-ink-900"
                 }`}>
                   {toArabicDigits(pendingCount)}
                 </span>
@@ -394,7 +394,7 @@ export default function AdminApp() {
           </button>
           {approving && (
             <>
-              <p className="mb-4 rounded-2xl bg-sun-100 px-4 py-3 text-sm text-ink-900">
+              <p className="mb-4 rounded-2xl bg-coral-50 px-4 py-3 text-sm text-ink-900">
                 مراجعة طلب من <strong>{approving.contact_name}</strong> (
                 <span dir="ltr">{approving.contact_email}</span>). عبّي التقييم
                 والرابط، وبعد الحفظ ينقفل الطلب تلقائياً.
@@ -456,7 +456,7 @@ export default function AdminApp() {
             <button
               type="button"
               onClick={() => setView({ mode: "edit" })}
-              className="rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-700"
+              className="rounded-xl bg-coral-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-coral-700"
             >
               + مكان جديد
             </button>
@@ -467,7 +467,7 @@ export default function AdminApp() {
           </p>
 
           {rows.length === 0 && !error && (
-            <p className="mb-3 rounded-2xl bg-sun-100 p-4 text-sm leading-relaxed text-ink-900">
+            <p className="mb-3 rounded-2xl bg-coral-50 p-4 text-sm leading-relaxed text-ink-900">
               الجدول فاضي. الأماكن تنزرع من الكتالوق بأمر{" "}
               <code dir="ltr" className="rounded bg-white/70 px-1.5 py-0.5">php wain.php seed</code>{" "}
               على السيرفر — لين ذاك الوقت الموقع يعرض نسخة البناء.
@@ -490,7 +490,7 @@ export default function AdminApp() {
                   </span>
                 </span>
                 {p.featured && (
-                  <span className="rounded-full bg-sun-100 px-2.5 py-1 text-xs font-semibold text-ink-900">مميّز</span>
+                  <span className="rounded-full bg-coral-50 px-2.5 py-1 text-xs font-semibold text-ink-900">مميّز</span>
                 )}
                 <button
                   type="button"
@@ -636,7 +636,7 @@ function Unreachable({ message }: { message: string }) {
       <button
         type="button"
         onClick={() => window.location.reload()}
-        className="mt-6 inline-flex items-center gap-2 rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white"
+        className="mt-6 inline-flex items-center gap-2 rounded-xl bg-coral-600 px-5 py-2.5 text-sm font-semibold text-white"
       >
         <IconRetry className="size-4" />
         جرّب مرة ثانية
@@ -685,7 +685,7 @@ function SignIn({ error, onSubmit }: { error: string; onSubmit: (secret: string)
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-800 disabled:opacity-60"
+          className="w-full rounded-xl bg-coral-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-coral-700 disabled:opacity-60"
         >
           {busy ? "ندخّلك…" : "دخول"}
         </button>

@@ -22,7 +22,7 @@ const solid = (shape: string, cut?: string, width?: number, lines?: string) =>
       <svg {...base(props)}>
         {lines && <path d={lines} />}
         <path fill="currentColor" d={shape} />
-        {cut && <path strokeWidth={width} style={{ stroke: "var(--color-sun-300)" }} d={cut} />}
+        {cut && <path strokeWidth={width} style={{ stroke: "var(--art-cut, var(--color-sun-300))" }} d={cut} />}
       </svg>
     );
   };

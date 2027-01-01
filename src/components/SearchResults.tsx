@@ -35,7 +35,7 @@ function Marked({ text, matched, highlight, quiet = false }: { text: string; mat
     <>
       {highlight(text, matched).map((part, i) =>
         part.hit ? (
-          <mark key={i} className={quiet ? "bg-transparent font-semibold text-ink-700" : "rounded bg-sun-200 px-0.5 text-ink-900"}>
+          <mark key={i} className={quiet ? "bg-transparent font-semibold text-ink-700" : "rounded bg-coral-100 px-0.5 text-ink-900"}>
             {part.text}
           </mark>
         ) : (
@@ -94,7 +94,7 @@ function PlaceMeta({ place }: { place: Place }) {
       role="img"
       aria-label={`التقييم ${toArabicNumber(place.rating)} من ٥`}
     >
-      <IconStar className="size-3.5 text-sun-500" />
+      <IconStar className="size-3.5 text-coral-600" />
       {toArabicNumber(place.rating)}
     </span>
   );
@@ -176,9 +176,9 @@ export default function SearchResults({
             onBlur={() => slug && onActiveSlug?.(null)}
             className={`group flex items-center gap-2 rounded-2xl border p-2 transition ${
               i === activeIndex
-                ? "border-ink-900 bg-sun-100 ring-2 ring-sun-300"
+                ? "border-coral-600 bg-coral-50 ring-2 ring-coral-200"
                 : linked
-                  ? "border-ink-900 bg-sun-100"
+                  ? "border-coral-600 bg-coral-50"
                   : "border-line bg-white hover:border-line-strong hover:bg-sand-100"
             }`}
           >

@@ -1,5 +1,21 @@
 /* Pulses, the motion of a chosen icon, and content-visibility for cards below the fold. */
 
+/* White first and red second (the owner, 1 January 2027): on the site a drawing's
+   two fills are red, and the gap cut into the chosen tab's icon is the red of the
+   tab behind it. The phone app and the Figma sheet draw from a page without this
+   file, and keep the sun and the sea. Inside a red chip or button the water turns
+   blush, or it would not be seen. */
+:root {
+  --art-sun: var(--color-coral-200);
+  --art-sea: var(--color-coral-600);
+  --art-cut: var(--color-coral-600);
+}
+
+[aria-pressed="true"],
+.bg-coral-600 {
+  --art-sea: var(--color-coral-100);
+}
+
 @keyframes pulse-ring {
   0% {
     transform: scale(0.92);

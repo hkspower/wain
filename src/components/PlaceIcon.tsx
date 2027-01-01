@@ -910,9 +910,9 @@ export function Art({ slug }: { slug: string }) {
 }
 
 /** The sun a drawing stands in front of, and the two fills, for `style`. */
-export const IN_COLOUR = { "--white": "#fff", "--sea": "var(--color-sea-400)", "--tube": 6.2, "--no": "none" };
+export const IN_COLOUR = { "--white": "#fff", "--sea": "var(--art-sea, var(--color-sea-400))", "--tube": 6.2, "--no": "none" };
 export const Sun = (p: { cx?: number; cy?: number; r?: number }) => (
-  <circle data-sun="" cx="24" cy="24" r="19" {...p} style={{ fill: "var(--color-sun-300)", stroke: "none" }} />
+  <circle data-sun="" cx="24" cy="24" r="19" {...p} style={{ fill: "var(--art-sun, var(--color-sun-300))", stroke: "none" }} />
 );
 
 export default function PlaceIcon({ slug, className = "size-10", colour, style, ...rest }: Props) {

@@ -54,10 +54,13 @@ declare global {
 const SUN = "--color-sun-300";
 const SEA = "--color-sea-400";
 const INK = "--color-ink-900";
-/** What a shape is painted with: a token's name, a plain colour, or null for currentColor and none. */
+/** What a shape is painted with: a token's name, a plain colour, or null for currentColor and none.
+ *  The site paints a drawing red over its token (`var(--art-sea, var(--color-sea-400))`), and this
+ *  page, like the app, has no such rule: the token under it is what it is painted with here. */
 const paint = (el: SVGElement, prop: "fill" | "stroke") => {
   const v = el.style.getPropertyValue(prop) || el.getAttribute(prop) || "";
-  return /^var\((--[\w-]+)/.exec(v)?.[1] ?? (v && v !== "none" && v !== "currentColor" ? v : null);
+  const name = /^var\(--art-[\w-]+,\s*var\((--[\w-]+)/.exec(v) ?? /^var\((--[\w-]+)/.exec(v);
+  return name?.[1] ?? (v && v !== "none" && v !== "currentColor" ? v : null);
 };
 /** On the tab bar a piece is cut out of the solid shape by drawing over it in the
  *  bar's own sun, so it is not part of what the icon is the size of. */
@@ -73,8 +76,12 @@ async function pixels(svg: SVGSVGElement, ink: string, ground: string) {
   el.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   el.setAttribute("width", String(PX));
   el.setAttribute("height", String(PX));
-  const text = new XMLSerializer().serializeToString(el)
-    .replace(/var\((--[\w-]+)\)/g, (_, t) => token(t)).replace(/currentColor/g, ink);
+  // An image has no stylesheet: each var() becomes what it comes to, the innermost first.
+  let text = new XMLSerializer().serializeToString(el).replace(/currentColor/g, ink);
+  for (let before = ""; before !== text; ) {
+    before = text;
+    text = text.replace(/var\((--[\w-]+)(?:,\s*([^()]*))?\)/g, (_, t, otherwise) => token(t) || (otherwise ?? ""));
+  }
   const img = new Image();
   img.src = `data:image/svg+xml,${encodeURIComponent(text)}`;
   await img.decode();

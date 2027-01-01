@@ -1525,7 +1525,7 @@ export default function SalemChat() {
           aria-label={WAIN_AI_CHAT_COPY.readAloud}
           title={`${WAIN_AI_CHAT_COPY.readAloud}: ${readAloud ? WAIN_AI_CHAT_COPY.readAloudOn : WAIN_AI_CHAT_COPY.readAloudOff}`}
           className={`grid size-11 shrink-0 place-items-center rounded-full transition ${
-            readAloud ? "bg-ink-900 text-white hover:bg-ink-700" : "bg-sand-200 text-ink-900 hover:bg-sand-300"
+            readAloud ? "bg-coral-600 text-white hover:bg-coral-700" : "bg-sand-200 text-ink-900 hover:bg-sand-300"
           }`}
         >
           {readAloud ? <IconSpeaker className="size-5" /> : <IconSpeakerOff className="size-5" />}
@@ -1589,7 +1589,7 @@ export default function SalemChat() {
                 key={i}
                 data-line={i}
                 data-system=""
-                className="mx-auto max-w-[85%] wrap-anywhere rounded-2xl bg-sun-100 px-4 py-2 text-center text-xs text-ink-700"
+                className="mx-auto max-w-[85%] wrap-anywhere rounded-2xl bg-coral-50 px-4 py-2 text-center text-xs text-ink-700"
               >
                 {m.text}
               </p>
@@ -1606,7 +1606,7 @@ export default function SalemChat() {
             if (cards.length === 0) {
               return (
                 // It quotes the query, and a query can be a link with no place to break.
-                <p key={i} data-block={i} className="mx-auto max-w-[85%] wrap-anywhere rounded-2xl bg-sun-100 px-4 py-2 text-center text-xs text-ink-700">
+                <p key={i} data-block={i} className="mx-auto max-w-[85%] wrap-anywhere rounded-2xl bg-coral-50 px-4 py-2 text-center text-xs text-ink-700">
                   {WAIN_AI_CHAT_COPY.noResults} «{m.query}»
                 </p>
               );
@@ -1667,7 +1667,7 @@ export default function SalemChat() {
               <p
                 dir={textDir(m.text)}
                 className={`animate-bubble-in max-w-[80%] whitespace-pre-line wrap-anywhere text-pretty rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                  m.role === "user" ? "rounded-ee-md bg-sun-300" : "rounded-es-md border border-line bg-white"
+                  m.role === "user" ? "rounded-ee-md bg-coral-600 text-white" : "rounded-es-md border border-line bg-white"
                 }`}
               >
                 {m.text}
@@ -1722,7 +1722,7 @@ export default function SalemChat() {
                 restartByKeyboardRef.current = e.currentTarget.matches(":focus-visible");
                 connect();
               }}
-              className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
+              className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-xl bg-coral-600 px-4 text-sm font-semibold text-white transition hover:bg-coral-700"
             >
               {WAIN_AI_CHAT_COPY.reconnect}
             </button>
@@ -1803,7 +1803,7 @@ export default function SalemChat() {
           onMouseDown={(e) => e.preventDefault()}
           disabled={!ready || status !== "connected" || pending || awaitingGreeting || draft.trim() === ""}
           aria-label={WAIN_AI_CHAT_COPY.send}
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-ink-900 text-white transition hover:bg-ink-700 disabled:opacity-40"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-coral-600 text-white transition hover:bg-coral-700 disabled:opacity-40"
         >
           <IconSend className="size-5" />
         </button>

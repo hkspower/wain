@@ -88,7 +88,7 @@ export default function InviteBanner({ place }: { place: Place }) {
       // appears after hydration rather than in the markup they first saw.
       aria-label="دعوة"
       className={`mt-6 rounded-3xl border p-4 sm:p-5 shadow-xs ${
-        passed ? "border-line bg-sand-100" : "border-sun-300 bg-sun-100"
+        passed ? "border-line bg-sand-100" : "border-coral-200 bg-coral-50"
       }`}
     >
       <p className="font-display text-lg font-semibold text-ink-900">
@@ -114,7 +114,7 @@ export default function InviteBanner({ place }: { place: Place }) {
           <button
             type="button"
             onClick={propose}
-            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+            className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700"
           >
             <IconSend className="size-4" />
             اقترح وقت ثاني
@@ -126,7 +126,7 @@ export default function InviteBanner({ place }: { place: Place }) {
             type="button"
             onClick={accept}
             disabled={busy}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700 disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700 disabled:opacity-60"
           >
             {outcome ? <IconCheck className="size-4" /> : <IconSend className="size-4" />}
             {outcome ? "رديت عليهم" : "تمام، أنا معكم"}

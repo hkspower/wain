@@ -79,7 +79,7 @@ export default function PrivacyPage() {
       </p>
 
       {/* No cookies: the one big box, since it is the answer people come for. */}
-      <section className="mt-10 rounded-3xl bg-sea-400 p-4 sm:p-5 text-ink-900">
+      <section className="mt-10 rounded-3xl bg-coral-50 p-4 sm:p-5 text-ink-900">
         <h2 className="font-display text-xl font-semibold">
           ما نستخدم كوكيز — أبداً
         </h2>
@@ -475,7 +475,7 @@ export default function PrivacyPage() {
       <div className="mt-10 text-center">
         <Link
           href="/explore"
-          className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink-900 px-6 font-display text-lg font-semibold text-white transition hover:bg-ink-700 active:scale-[0.98]"
+          className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-coral-600 px-6 font-display text-lg font-semibold text-white transition hover:bg-coral-700 active:scale-[0.98]"
         >
           <IconBack className="size-5" />
           شوف كل الأماكن

@@ -22,40 +22,38 @@
  * live, and audit:color's palette count is unchanged.
  */
 @theme {
-  /* The colours are the logo's (22 December, the owner's pick «شمس وبحر»):
-     black letters, the pin's red, the cream they stand on, and the sun and the
-     sea of the home picture. Each does one job.
+  /* White first, red second (the owner, 1 January 2027). Before it, from 22
+     December, the sun and the sea of the home picture carried the site.
 
-       black   what is written, and what you press
-       sun     what is chosen or pointed at, and the ground behind a drawing
-       sea     water, and the one big box on a page
-       red     the logo, the map pins and what went wrong. Nothing else.
-       green   placing a call
+       white   the page and the boxes on it
+       black   what is written
+       red     what you press, what is chosen, the drawings' accents, the logo
+               and the map pins; also what went wrong, in pale boxes
+       blush   (coral 50-200) the one big box on a page, and behind a drawing
+       green   placing a call, and «done»
 
-     White on the sea is 2.7:1 and on the sun 1.5:1, so what lies on either is
-     black (7.1:1 and 12:1).
+     The sun and the sea below are the phone app's, and the home picture's.
 
-     Sand 50-300 are the surfaces: the page, panels, dividers. White until
-     22 December; the cream is what makes a white card a card. 400-900 are
-     gold, for the warm text accents. */
-  --color-sand-50: #fffcf5;
-  --color-sand-100: #fdf6e6;
-  --color-sand-200: #f4e8cd;
-  --color-sand-300: #e2d3b3;
+     Sand is the neutral ramp: the page, panels, dividers and quiet text. It
+     was cream and gold; the names stayed. */
+  --color-sand-50: #ffffff;
+  --color-sand-100: #f8f6f6;
+  --color-sand-200: #efebeb;
+  --color-sand-300: #e1dbdb;
   /* Three weights of edge, chosen by how much work the edge does. A card's
      border only hints at a seam, since the fill already draws the shape. A
      form control has nothing else: the border IS the «type here», which is why
      WCAG 1.4.11 asks 3:1 of it and nothing of a decorative line. */
-  --color-line: #ebdfc5; /* 1.32:1 on white — cards, dividers */
-  --color-line-strong: #d9c8a5; /* 1.65:1 — dashed empty states, card hover */
-  --color-line-control: #8d8068; /* 3.87:1 on white, 3.59:1 on sand-100 — inputs, bare buttons */
+  --color-line: #ebe6e6; /* 1.24:1 on white — cards, dividers */
+  --color-line-strong: #d6cdcd; /* 1.56:1 — dashed empty states, card hover */
+  --color-line-control: #857d7d; /* 4.0:1 on white, 3.7:1 on sand-100 — inputs, bare buttons */
 
-  --color-sand-400: #dcc287;
-  --color-sand-500: #c9a55f;
-  --color-sand-600: #ad8544;
-  --color-sand-700: #8b6836;
-  --color-sand-800: #6d5230;
-  --color-sand-900: #57422a;
+  --color-sand-400: #c8c0c0;
+  --color-sand-500: #a89f9f;
+  --color-sand-600: #897f7f;
+  --color-sand-700: #6c6363;
+  --color-sand-800: #524b4b;
+  --color-sand-900: #3e3838;
 
   /* Gulf water. 400 is the logo set's own sea. */
   --color-sea-50: #eff8fd;

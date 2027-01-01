@@ -37,7 +37,7 @@ export default function CallKeys({ onKey, tall = false }: { onKey: (q: string) =
             onPointerDown={warm}
             onFocus={warm}
             onClick={() => onKey(key.q)}
-            className={`flex h-full min-h-19 w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-line-control bg-white px-1 py-2 text-ink-900 transition hover:border-ink-900 active:bg-sun-100 ${tall ? "lg:min-h-28 lg:gap-2.5" : ""}`}
+            className={`flex h-full min-h-19 w-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-line-control bg-white px-1 py-2 text-ink-900 transition hover:border-ink-900 active:bg-coral-50 ${tall ? "lg:min-h-28 lg:gap-2.5" : ""}`}
           >
             <span className="font-display text-4xl font-bold leading-none">{toArabicDigits(i + 1)}</span>
             {/* 5.5rem is a key «مع العيال» fits beside its icon in. In a narrower

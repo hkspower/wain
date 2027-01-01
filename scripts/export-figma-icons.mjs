@@ -102,8 +102,18 @@ const grabbed = await page.evaluate((tokens) => {
        a token as its colour, and a place as the outline a map pin has, with no
        fill. One that is set only for the colour drawing comes to nothing, and is
        left out. */
-    const plain = (html) => html.replace(/([\w-]+):\s*var\((--[\w-]+)(?:,\s*([^()]+))?\);?\s*/g, (_, prop, name, otherwise) => {
-      const value = svg.style.getPropertyValue(name).trim() || tokens[name] || otherwise;
+    /* One var() may hold another, in its fallback or in what the drawing set
+       (--sea is `var(--art-sea, var(--color-sea-400))`): the innermost first,
+       until nothing changes. */
+    const comes = (v) => {
+      for (;;) {
+        const next = v.replace(/var\((--[\w-]+)(?:,\s*([^()]*))?\)/g, (_, name, otherwise) => svg.style.getPropertyValue(name).trim() || tokens[name] || otherwise || "");
+        if (next === v) return v.trim();
+        v = next;
+      }
+    };
+    const plain = (html) => html.replace(/([\w-]+):\s*(var\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\));?\s*/g, (_, prop, said) => {
+      const value = comes(said);
       return value ? `${prop}: ${value};` : "";
     });
     delete attrs.style;

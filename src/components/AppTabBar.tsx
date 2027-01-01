@@ -97,14 +97,13 @@ export default function AppTabBar() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={`flex flex-col items-center gap-0.5 pb-2 pt-1.5 text-2xs font-semibold transition ${
-                active ? "text-ink-900" : "text-ink-500 hover:text-ink-700"
+                active ? "text-coral-700" : "text-ink-500 hover:text-ink-700"
               }`}
             >
-              {/* The sun behind the tab you are on, and its icon solid. A
-                  picked place has the sun round it too; a chosen chip is black.
-                  Decorative — the state a screen reader needs is on
+              {/* Red behind the tab you are on, and its icon solid and white.
+                  A chosen chip is red too. Decorative — the state a screen reader needs is on
                   aria-current above. */}
-              <span className={`grid h-8 w-14 max-w-full place-items-center rounded-full transition duration-200 ease-out ${active ? "bg-sun-300" : ""}`}>
+              <span className={`grid h-8 w-14 max-w-full place-items-center rounded-full transition duration-200 ease-out ${active ? "bg-coral-600 text-white" : ""}`}>
                 <Icon className="icon-pop size-6" />
               </span>
               {label}

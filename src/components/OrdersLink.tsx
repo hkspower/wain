@@ -82,8 +82,8 @@ export function useTicketCount(): number {
  * is where they live now.
  */
 const PILL =
-  "flex min-h-tap items-center gap-1.5 whitespace-nowrap rounded-full bg-sun-50 px-3 py-1.5 text-sm font-semibold text-ink-900 shadow-sm border border-line-strong transition hover:bg-sun-100";
-const BADGE = "rounded-full bg-sun-100 px-1.5 py-0.5 text-xs font-semibold text-ink-900";
+  "flex min-h-tap items-center gap-1.5 whitespace-nowrap rounded-full bg-coral-50 px-3 py-1.5 text-sm font-semibold text-ink-900 shadow-sm border border-line-strong transition hover:bg-coral-50";
+const BADGE = "rounded-full bg-coral-50 px-1.5 py-0.5 text-xs font-semibold text-ink-900";
 
 export function QueueLink() {
   const count = useTicketCount();

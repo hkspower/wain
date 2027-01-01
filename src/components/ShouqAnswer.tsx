@@ -127,7 +127,7 @@ export default function ShouqAnswer({
         aria-atomic="true"
       >
         <div className="flex items-start gap-2.5">
-          <span aria-hidden="true" className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-sun-300 text-ink-900">
+          <span aria-hidden="true" className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-coral-100 text-coral-700">
             <IconShouq className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
@@ -165,7 +165,7 @@ export default function ShouqAnswer({
           <button
             type="button"
             onClick={() => onShare(recommended)}
-            className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-ink-900 px-2.5 text-sm font-semibold text-white transition hover:bg-ink-700 max-[374px]:px-2 sm:px-3"
+            className="inline-flex min-h-tap items-center gap-1.5 rounded-xl bg-coral-600 px-2.5 text-sm font-semibold text-white transition hover:bg-coral-700 max-[374px]:px-2 sm:px-3"
           >
             <IconSend className="size-4 max-[389px]:hidden" aria-hidden="true" />
             رسّلها للربع
@@ -211,7 +211,7 @@ function Part({ part, lead = false }: { part: SpeechPart; lead?: boolean }) {
     return (
       <Link
         href={`/places/${slug}/`}
-        className="group mt-0.5 -mx-1 flex items-start gap-2 rounded-xl px-1 py-0.5 transition hover:bg-sun-100/70"
+        className="group mt-0.5 -mx-1 flex items-start gap-2 rounded-xl px-1 py-0.5 transition hover:bg-coral-50"
       >
         <span className="text-sm font-semibold leading-relaxed text-ink-900">
           {part.text}
@@ -222,7 +222,7 @@ function Part({ part, lead = false }: { part: SpeechPart; lead?: boolean }) {
 
   if (isWarning(part.key)) {
     return (
-      <p className="mt-2 rounded-2xl bg-sun-100 px-3 py-2 text-sm leading-relaxed text-ink-900">
+      <p className="mt-2 rounded-2xl bg-coral-50 px-3 py-2 text-sm leading-relaxed text-ink-900">
         {part.text}
       </p>
     );

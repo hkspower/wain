@@ -57,13 +57,13 @@ function card({ nameAr, name, areaAr, rating, closed, art, wide }) {
   const size = 456, top = 50, ground = top + (size * 40) / 48;
   return `
 <div dir="ltr" style="width:${W}px;height:${H}px;position:relative;overflow:hidden;
-            background:${C("sun-100")};color:${C("ink-900")};font-family:${FONT};">
+            background:#fff;color:${C("ink-900")};font-family:${FONT};">
 
   <!-- PlaceDrawing, as the page draws it: its own sun, line and sea. The sea is
        part of it, so the card's whole lower half is the drawing's. -->
   <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.3"
        stroke-linecap="round" stroke-linejoin="round"
-       style="--w2:1.15;--white:#fff;--sea:${C("sea-400")};--tube:6.2;--no:none;
+       style="--w2:1.15;--white:#fff;--sea:${C("coral-600")};--tube:6.2;--no:none;
               position:absolute;left:76px;top:${top}px;width:${size}px;height:${size}px;overflow:visible;">${art}</svg>
 
   <!-- Above the line: what and where. -->
@@ -77,15 +77,15 @@ function card({ nameAr, name, areaAr, rating, closed, art, wide }) {
 
   <!-- Under it: whose card this is. 224px here is the logo's smallest, 56px,
        in the 300px picture a chat shows. White on his red, the site's logo
-       since 1 January, with a pin's eye of red round it: on the sea, red alone
-       sinks. From the bottom, so it clears the waves of the places that stand
-       in water. -->
-  <div dir="rtl" style="position:absolute;right:64px;bottom:14px;display:flex;align-items:center;gap:30px;">
+       since 1 January; the water under it is the same red now, so the words
+       beside it are white. From the bottom, so it clears the waves of the
+       places that stand in water. -->
+  <div dir="rtl" style="position:absolute;right:64px;bottom:14px;display:flex;align-items:center;gap:30px;color:#fff;">
     <span style="display:flex;background:${C("coral-600")};border-radius:28px;padding:26px;">${logoWord(224, "white")}</span>
     <span style="display:flex;flex-direction:column;align-items:flex-start;gap:12px;">
       ${closed ? `<span style="background:${C("ink-900")};color:#fff;padding:13px 28px;border-radius:999px;font-size:34px;font-weight:700;line-height:1.1;">مسكّر</span>` : rating ? `<span style="display:inline-flex;align-items:center;gap:10px;background:#fff;
-                 padding:11px 20px;border-radius:999px;font-size:32px;font-weight:700;line-height:1;">
-        <svg viewBox="0 0 24 24" style="width:30px;height:30px;" fill="${C("sun-500")}"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>
+                 color:${C("ink-900")};padding:11px 20px;border-radius:999px;font-size:32px;font-weight:700;line-height:1;">
+        <svg viewBox="0 0 24 24" style="width:30px;height:30px;" fill="${C("coral-600")}"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>
         ${rating}
       </span>` : ""}
       ${closed ? "" : `<span style="font-size:32px;font-weight:600;line-height:1.3;">وين الطلعة اليوم؟</span>`}
@@ -123,26 +123,26 @@ const SKYLINE = [
 ];
 const mixCard = (bare) => `
 <div dir="ltr" style="width:${W}px;height:${H}px;position:relative;overflow:hidden;
-            background:${C("sun-100")};color:${C("ink-900")};font-family:${FONT};">
+            background:#fff;color:${C("ink-900")};font-family:${FONT};">
   <svg viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0;" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
-    <circle cx="606" cy="292" r="236" stroke="none" fill="${C("sun-300")}"/>
+    <circle cx="606" cy="292" r="236" stroke="none" fill="${C("coral-200")}"/>
     <path d="M241 ${GROUND_Y}V52"/>
     <path d="M241 66c-54-12-108 12-162 0v88c54 12 108-12 162 0Z" fill="#fff"/>
     <path d="M241 66c-54-12-108 12-162 0v29c54 12 108-12 162 0Z" stroke="none" fill="${C("palm-600")}"/>
     <path d="M241 125c-54-12-108 12-162 0v29c54 12 108-12 162 0Z" stroke="none" fill="${C("coral-600")}"/>
     <path d="M241 66 199 93v30l42 31Z" stroke="none" fill="currentColor"/>
     <path d="M241 66c-54-12-108 12-162 0v88c54 12 108-12 162 0Z"/>
-    <rect x="-20" y="${GROUND_Y}" width="${W + 40}" height="200" fill="${C("sea-400")}"/>
+    <rect x="-20" y="${GROUND_Y}" width="${W + 40}" height="200" fill="${C("coral-600")}"/>
   </svg>
   ${SKYLINE.map(([slug, x, size]) => `
   <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="${(9 * 48) / size}" stroke-linecap="round" stroke-linejoin="round"
-       style="--w2:${(8 * 48) / size};--white:#fff;--sea:${C("sea-400")};--tube:6.2;--no:none;
+       style="--w2:${(8 * 48) / size};--white:#fff;--sea:${C("coral-600")};--tube:6.2;--no:none;
               position:absolute;left:${x - size / 2}px;top:${GROUND_Y - (size * 40) / 48}px;width:${size}px;height:${size}px;overflow:visible;">${bare[slug]}</svg>`).join("")}
   <div dir="rtl" style="position:absolute;right:64px;top:54px;display:flex;flex-direction:column;align-items:flex-start;gap:14px;">
     <span style="display:flex;background:${C("coral-600")};border-radius:32px;padding:30px;">${logoWord(256, "white")}</span>
     <span style="font-size:35px;font-weight:700;line-height:1.3;">وين الطلعة اليوم؟</span>
   </div>
-  <div style="position:absolute;left:0;right:0;top:${GROUND_Y + 34}px;text-align:center;font-size:48px;font-weight:700;line-height:1.3;">www.wainkw.com</div>
+  <div style="position:absolute;left:0;right:0;top:${GROUND_Y + 34}px;color:#fff;text-align:center;font-size:48px;font-weight:700;line-height:1.3;">www.wainkw.com</div>
 </div>`;
 
 const homePicture = () =>

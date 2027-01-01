@@ -32,7 +32,7 @@ export default function AddBusinessPage() {
     <PageTop />
     <div className="mx-auto max-w-3xl gutter py-2 sm:py-3">
       <header className="mb-7">
-        <p className="mb-2 inline-flex items-center rounded-full bg-sun-300 px-3 py-1 text-xs font-semibold text-ink-900">
+        <p className="mb-2 inline-flex items-center rounded-full bg-coral-100 px-3 py-1 text-xs font-semibold text-coral-800">
           مجاناً
         </p>
         <h1 className="font-display text-3xl font-bold text-ink-900 sm:text-4xl">
@@ -45,7 +45,7 @@ export default function AddBusinessPage() {
         <ul role="list" className="mt-4 space-y-1.5">
           {PROMISES.map((p) => (
             <li key={p} className="flex items-start gap-2 text-sm text-ink-600">
-              <IconCheck className="mt-0.5 size-4 shrink-0 text-palm-600" />
+              <IconCheck className="mt-0.5 size-4 shrink-0 text-coral-600" />
               {p}
             </li>
           ))}

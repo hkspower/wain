@@ -21,7 +21,7 @@ export default function SiteNav({ className = "", list = "/", map = "/map/" }: {
       </Link>
       <Link
         href="/callcenter/"
-        className="ms-1 inline-flex min-h-10 items-center gap-2 rounded-full bg-ink-900 px-4 text-sm font-semibold text-white transition hover:bg-ink-700"
+        className="ms-1 inline-flex min-h-10 items-center gap-2 rounded-full bg-coral-600 px-4 text-sm font-semibold text-white transition hover:bg-coral-700"
       >
         <IconCall className="size-4" />
         كلّم شوق

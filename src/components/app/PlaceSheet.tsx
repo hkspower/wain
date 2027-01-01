@@ -189,10 +189,10 @@ function Waiting({ name }: { name?: string }) {
   return (
     <div aria-busy="true" className="mx-auto max-w-3xl gutter pb-6">
       <div className="overflow-hidden rounded-3xl">
-        <div className="flex h-38 items-center bg-sun-100 px-5">
+        <div className="flex h-38 items-center border-x border-t border-line bg-white px-5">
           <p className="font-display text-3xl font-bold text-ink-900">{name}</p>
         </div>
-        <div className="h-36 border-t-[3px] border-ink-900 bg-sea-400" />
+        <div className="h-36 border-t-[3px] border-ink-900 bg-coral-600" />
       </div>
       <div className="mt-4 space-y-2.5" aria-hidden="true">
         <div className="h-4 rounded-full bg-sand-200" />

@@ -13,7 +13,7 @@ export default function NotFound() {
       <PageTop />
       <div className="mx-auto flex max-w-2xl flex-col items-center gutter py-8 text-center">
         <span
-          className="grid size-24 place-items-center rounded-3xl bg-sun-300 text-ink-900"
+          className="grid size-24 place-items-center rounded-3xl bg-coral-100 text-coral-700"
           aria-hidden="true"
         >
           <IconCompass className="size-12" />
@@ -26,7 +26,7 @@ export default function NotFound() {
         </p>
         <Link
           href="/explore"
-          className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-ink-900 px-6 font-display text-lg font-semibold text-white transition hover:bg-ink-700 active:scale-[0.98]"
+          className="mt-8 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-coral-600 px-6 font-display text-lg font-semibold text-white transition hover:bg-coral-700 active:scale-[0.98]"
         >
           شوف كل الأماكن
           <IconGo className="size-5" />

@@ -54,9 +54,9 @@ const STEPS: { id: OrderStatus; labelAr: string }[] = [
 ];
 
 const TONE: Record<OrderStatus, string> = {
-  // Sun is what wants looking at, and full sun is the one to act on: ready.
-  placed: "bg-sun-100 text-ink-900",
-  ready: "bg-sun-300 text-ink-900",
+  // Red is what wants looking at, and full red is the one to act on: ready.
+  placed: "bg-coral-50 text-ink-900",
+  ready: "bg-coral-600 text-white",
   collected: "bg-sand-200 text-ink-700",
   cancelled: "bg-sand-200 text-ink-700",
 };
@@ -312,7 +312,7 @@ function DbCard({ order, onForget }: { order: TrackedOrder; onForget: () => void
       )}
 
       {status === "ready" && (
-        <p className="mt-4 rounded-2xl bg-sun-100 p-3 text-sm font-semibold text-ink-900" role="status">
+        <p className="mt-4 rounded-2xl bg-coral-50 p-3 text-sm font-semibold text-ink-900" role="status">
           طلبك جاهز — قول رقم <span dir="ltr">{order.reference}</span> عند الاستلام، والدفع عندهم.
         </p>
       )}
@@ -393,7 +393,7 @@ export default function OrderTracker() {
         </p>
         <Link
           href="/explore"
-          className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700"
+          className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700"
         >
           شوف كل الأماكن
         </Link>

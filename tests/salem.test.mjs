@@ -169,7 +169,7 @@ await section('a finger on a card does not move the map under it (iPhone)', asyn
   const { ctx, p } = await fresh('/salem/');
   await ask(p, 'قهوة');
   const second = p.locator('[data-salem-places]').last().locator('li[data-slug]').nth(1);
-  const ringed = () => second.evaluate((li) => li.className.includes('ring-sun-300'), null, { timeout: 2000 }).catch(() => null);
+  const ringed = () => second.evaluate((li) => li.className.includes('ring-coral-200'), null, { timeout: 2000 }).catch(() => null);
   // What a tap sends on iOS, and what a mouse sends: a pointerover of its
   // own type, then the mouseover every tap also produces for compatibility.
   const enter = (type) => second.evaluate((li, t) => {
@@ -203,7 +203,7 @@ const choiceState = (p) => p.evaluate(() => {
     // The share panel's place: its plan line names it.
     pressed: block?.querySelector('[data-plan-what]')?.textContent.trim() ?? null,
     picked: job?.picked ?? null,
-    ringed: [...(block?.querySelectorAll('li[data-slug]') ?? [])].filter((li) => li.className.includes('ring-sun-300')).map((li) => li.dataset.slug),
+    ringed: [...(block?.querySelectorAll('li[data-slug]') ?? [])].filter((li) => li.className.includes('ring-coral-200')).map((li) => li.dataset.slug),
   };
 }).catch(() => null);
 /** The newest answer's cards: slug and name, in order. */
@@ -259,13 +259,13 @@ await section('a mouse crossing a card lights it; only a choice moves the panel,
   await p.waitForTimeout(400);
   const ring = await card3.evaluate((li) => {
     const sun = document.createElement('i');
-    sun.style.color = 'var(--color-sun-300)';
+    sun.style.color = 'var(--color-coral-200)';
     document.body.append(sun);
     const c = getComputedStyle(sun).color;
     sun.remove();
     return { card: getComputedStyle(li.querySelector('a')).boxShadow.includes(c), row: getComputedStyle(li).boxShadow };
   }, null, { timeout: 2000 }).catch(() => null);
-  ok('…with the sun round the card itself', ring?.card === true && ring.row === 'none', JSON.stringify(ring));
+  ok('…with the pink ring round the card itself', ring?.card === true && ring.row === 'none', JSON.stringify(ring));
   ok('…and the share panel stays on the first place', s?.pressed === first?.name, JSON.stringify(s));
   ok('…and the job is not told it was picked', s?.picked === null, JSON.stringify(s));
   const input = await p.locator('#salem-q').boundingBox().catch(() => null);
@@ -2137,7 +2137,8 @@ await section('the chat\'s colours: a light page, his words white, the visitor\'
     const probe = document.createElement('i');
     document.body.append(probe);
     const token = (t) => { probe.style.color = `var(--color-${t})`; return getComputedStyle(probe).color; };
-    const tokens = Object.fromEntries(['sun-300', 'sun-100', 'ink-900', 'sand-100', 'sand-50', 'line', 'line-control', 'white'].map((t) => [t, token(t)]));
+    // No sand-50: it is white now, and one name per colour.
+    const tokens = Object.fromEntries(['coral-600', 'coral-50', 'ink-900', 'sand-100', 'line', 'line-control', 'white'].map((t) => [t, token(t)]));
     probe.remove();
     const css = (sel) => {
       const el = [...document.querySelectorAll(sel)].at(-1);
@@ -2158,11 +2159,11 @@ await section('the chat\'s colours: a light page, his words white, the visitor\'
   await p.locator('#salem-q').fill('بحر', { timeout: 3000 }).catch(() => {});
   await p.waitForTimeout(400);
   const c = await paint(p);
-  ok('the page is cream, its header and its box\'s row lighter', c?.ground?.bg === 'sand-100' && c.header?.bg === 'sand-50' && c.form?.bg === 'sand-50', JSON.stringify(c));
-  ok('the visitor\'s bubble is the sun, in black', c?.mine?.bg === 'sun-300' && c.mine.text === 'ink-900', JSON.stringify(c?.mine));
+  ok('the page is light grey, its header and its box\'s row white', c?.ground?.bg === 'sand-100' && c.header?.bg === 'white' && c.form?.bg === 'white', JSON.stringify(c));
+  ok('the visitor\'s bubble is red, in white', c?.mine?.bg === 'coral-600' && c.mine.text === 'white', JSON.stringify(c?.mine));
   ok('his is white with an edge, in black', c?.his?.bg === 'white' && c.his.edge === 'line' && c.his.text === 'ink-900', JSON.stringify(c?.his));
-  ok('a line from the page is the quiet sun', c?.system?.bg === 'sun-100', JSON.stringify(c?.system));
-  ok('the box is white, and «إرسال» black', c?.box?.bg === 'white' && c.box.edge === 'line-control' && c.send?.bg === 'ink-900', JSON.stringify({ box: c?.box, send: c?.send }));
+  ok('a line from the page is blush', c?.system?.bg === 'coral-50', JSON.stringify(c?.system));
+  ok('the box is white, and «إرسال» red', c?.box?.bg === 'white' && c.box.edge === 'line-control' && c.send?.bg === 'coral-600', JSON.stringify({ box: c?.box, send: c?.send }));
   ok('no dark blue is left on the page, with an answer on it', c?.dark === 0, String(c?.dark));
   await ctx.close();
   const start = await at('/salem/');
@@ -2179,7 +2180,7 @@ await section('the start: four ways in under the greeting, and what happens to t
     const log = document.querySelector('[role="log"]').getBoundingClientRect();
     const tiles = [...document.querySelectorAll('[data-starters] button')].map((b) => {
       const r = b.getBoundingClientRect();
-      return { l: Math.round(r.left), t: Math.round(r.top), h: r.height, icon: !!b.querySelector('svg'), sun: !!b.querySelector('[class*="bg-sun-"]') };
+      return { l: Math.round(r.left), t: Math.round(r.top), h: r.height, icon: !!b.querySelector('svg'), sun: !!b.querySelector('[class*="bg-coral-"]') };
     });
     // Under the greeting, at the top (31 December): the gap from the greeting's
     // bottom to the first starter. The label «جرّب تسأل:» may sit in between.
@@ -2189,7 +2190,7 @@ await section('the start: four ways in under the greeting, and what happens to t
     return { tiles, under: first && greetBottom !== null ? Math.round(first.top - greetBottom) : null };
   }).catch(() => null);
   ok('four of them, two by two', m?.tiles.length === 4 && new Set(m.tiles.map((x) => x.l)).size === 2 && new Set(m.tiles.map((x) => x.t)).size === 2, JSON.stringify(m));
-  ok('…each with its drawing on the sun, a finger tall', !!m && m.tiles.length > 0 && m.tiles.every((x) => x.icon && x.sun && x.h >= 40), JSON.stringify(m?.tiles));
+  ok('…each with its drawing on blush, a finger tall', !!m && m.tiles.length > 0 && m.tiles.every((x) => x.icon && x.sun && x.h >= 40), JSON.stringify(m?.tiles));
   ok('…under the greeting, at the top, not down by the box', !!m && m.under >= 0 && m.under <= 80, String(m?.under));
   // What is typed stays on the device: said before anything is, and then the
   // line leaves its room to the answer, with the page one press away.

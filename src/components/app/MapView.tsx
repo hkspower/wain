@@ -314,7 +314,7 @@ export default function MapView({
                   onClick={locate}
                   aria-label="موقعي: رتّب الأماكن من الأقرب لي"
                   aria-busy={locating}
-                  className={`grid size-11 place-items-center rounded-xl border shadow-sm transition ${me ? "border-ink-900 bg-ink-900 text-white hover:bg-ink-700" : "border-line bg-white text-ink-900 hover:bg-sand-100"}`}
+                  className={`grid size-11 place-items-center rounded-xl border shadow-sm transition ${me ? "border-coral-600 bg-coral-600 text-white hover:bg-coral-700" : "border-line bg-white text-ink-900 hover:bg-sand-100"}`}
                 >
                   <IconLocate className={`size-6 ${locating ? "animate-spin motion-reduce:animate-none" : ""}`} />
                 </button>
@@ -354,7 +354,7 @@ export default function MapView({
         <div className="absolute inset-x-0 top-1/3 z-20 px-4 text-center">
           <div className="mx-auto max-w-xs rounded-3xl border border-line bg-white p-4 shadow-xs sm:p-5">
             <p className="font-semibold text-ink-900">ما فيه مكان على الخريطة لهالكلمة</p>
-            <Link href={at.list} className="mt-3 inline-flex min-h-11 items-center rounded-full bg-ink-900 px-5 text-sm font-semibold text-white transition hover:bg-ink-700">
+            <Link href={at.list} className="mt-3 inline-flex min-h-11 items-center rounded-full bg-coral-600 px-5 text-sm font-semibold text-white transition hover:bg-coral-700">
               شوف جواب شوق
             </Link>
           </div>
@@ -429,7 +429,7 @@ function Card({
     <li
       data-card={p.slug}
       onMouseEnter={onPoint && (() => onPoint(p.slug))}
-      className={`relative flex h-23 shrink-0 items-center gap-2.5 rounded-2xl border bg-white p-2.5 shadow-md transition ${beside ? "w-full" : "w-[min(19rem,calc(100vw-72px))] snap-center"} ${on ? "border-ink-900 ring-2 ring-sun-300" : "border-line"}`}
+      className={`relative flex h-23 shrink-0 items-center gap-2.5 rounded-2xl border bg-white p-2.5 shadow-md transition ${beside ? "w-full" : "w-[min(19rem,calc(100vw-72px))] snap-center"} ${on ? "border-coral-600 ring-2 ring-coral-200" : "border-line"}`}
     >
       {/* These two are in px: twice their size, with large letters, they left the
           name between them no room at all. */}
@@ -459,7 +459,7 @@ function Card({
           ) : (
             p.rating !== undefined && (
               <span role="img" aria-label={`التقييم ${toArabicNumber(p.rating)} من ٥`} className="flex items-center gap-0.5">
-                <IconStar className="size-3 text-sun-500" />
+                <IconStar className="size-3 text-coral-600" />
                 {toArabicNumber(p.rating)}
               </span>
             )
@@ -472,7 +472,7 @@ function Card({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`الاتجاهات إلى ${p.nameAr}`}
-          className="relative z-10 grid size-[44px] shrink-0 place-items-center rounded-full bg-ink-900 text-white transition hover:bg-ink-700"
+          className="relative z-10 grid size-[44px] shrink-0 place-items-center rounded-full bg-coral-600 text-white transition hover:bg-coral-700"
         >
           <IconRoute className="size-[20px]" />
         </a>
