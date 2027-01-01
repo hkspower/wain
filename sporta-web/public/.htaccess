@@ -10,6 +10,7 @@
 # .well-known stays reachable so SSL/ACME renewal keeps working.
 <IfModule mod_rewrite.c>
   RewriteEngine On
+RewriteRule ^catalogue$ /catalogue/ [R=301,L]
   RewriteRule "(?i)(^|/)\.(?!well-known(/|$))" - [F,L]
   # The owner's picture folders hold files the owner puts there by hand (/hero, /cats). A PHP file dropped in one must never run:
   # refused here, before the PHP handler sees it (htaccess-9). /cats/x.jpg.php is refused too: the name ends in .php.
@@ -73,7 +74,12 @@ Options -Indexes
   # those URLs sooner than a 404 does; today's photos live under /images/.
   RewriteRule ^image/(cache|catalog)/ - [NC,G,L]
 
-  # 0) The old file names of the home page and the panel go straight to their
+  # SEO redirects 2026-12-22: legacy index.php routes (before Rule 0 below)
+RewriteCond %{QUERY_STRING} (^|&)route=product/ [NC]
+RewriteRule ^index\.php$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteCond %{QUERY_STRING} (^|&)route=(information|account)/ [NC]
+RewriteRule ^index\.php$ https://www.sporta.com.kw/? [R=301,L]
+# 0) The old file names of the home page and the panel go straight to their
   #    canonical URL. Rule 1 below would send them to https://www/index.html
   #    first and only then to "/": two hops for one page. THE_REQUEST keeps the
   #    original request line, so the internal SPA rewrite to /index.html (further
@@ -81,6 +87,8 @@ Options -Indexes
   RewriteCond %{THE_REQUEST} \s/+index\.(html|php)[\s?] [NC]
   RewriteCond %{QUERY_STRING} ^$
   RewriteRule ^index\.(html|php)$ https://www.sporta.com.kw/ [R=301,L]
+RewriteCond %{QUERY_STRING} (^|&)route=journal3/blog(&|$) [NC]
+RewriteRule ^(index\.php)?$ https://www.sporta.com.kw/shop? [R=301,L]
   RewriteCond %{THE_REQUEST} \s/+index\.(html|php)[\s?] [NC]
   RewriteRule ^index\.(html|php)$ https://www.sporta.com.kw/?%{QUERY_STRING} [R=301,L]
   RewriteCond %{THE_REQUEST} \s/+panel\.php[\s?] [NC]
@@ -145,6 +153,96 @@ Options -Indexes
   # are accepted by the explicit SPA rules below, avoiding redirect loops.
 </IfModule>
 
+# ---- SEO redirects 2026-12-22 (301, old dead URLs) ----
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteRule ^accessories/?$ https://www.sporta.com.kw/shop/accessories? [R=301,L]
+RewriteRule ^ai\-search/?$ https://www.sporta.com.kw/ai? [R=301,L]
+RewriteRule ^blog/?$ https://www.sporta.com.kw/? [R=301,L]
+RewriteRule ^blog/best\-sportswear\-brands\-comparison\-kuwait/?$ https://www.sporta.com.kw/? [R=301,L]
+RewriteRule ^blog/new\-balance\-530\-vs\-327\-comparison/?$ https://www.sporta.com.kw/? [R=301,L]
+RewriteRule ^blog/top\-sports\-brands\-kuwait/?$ https://www.sporta.com.kw/? [R=301,L]
+RewriteRule ^brand/ahed/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^brand/ahed\sactivewear/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^brand/empower/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^brand/eyesportwear/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^brand/nike/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^brand/vanquish/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^categories/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
+RewriteRule ^category$ /shop?lang=en [R=301,L]
+RewriteRule ^category/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^category/ahed/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^category/eyesportwear/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^category/vanquish/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^customer\-service/?$ https://www.sporta.com.kw/contact? [R=301,L]
+RewriteRule ^gift\-cards/?$ https://www.sporta.com.kw/? [R=301,L]
+RewriteRule ^gift\-cards/balance/?$ https://www.sporta.com.kw/? [R=301,L]
+RewriteRule ^hazem/?$ https://www.sporta.com.kw/? [R=301,L]
+RewriteRule ^hazem/ar/?$ https://www.sporta.com.kw/? [R=301,L]
+RewriteRule ^loyalty/?$ https://www.sporta.com.kw/? [R=301,L]
+RewriteRule ^men/?$ https://www.sporta.com.kw/shop/men? [R=301,L]
+RewriteRule ^outlet/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/0184f4b8\-5c9a\-4ecf\-ad9c\-18e91315f214/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/138/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/144/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/160/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/16c30a02\-cd7c\-4fbe\-aead\-c0b8dce8b358/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/183/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/187/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/325eff7e\-ccc9\-4eeb\-920b\-1c3075ee2120/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/38c77989\-3b2b\-4d6c\-bc44\-3b181f80c714/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/3e7b2a8a\-7f4e\-495e\-a884\-e787e17d2432/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/43cf982e\-07f8\-4121\-81c3\-d78dd430a34a/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/55149152\-2a11\-4741\-8bce\-c3cd01e2b282/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/65bdb12d\-07a9\-4a55\-ad00\-74a093d52c46/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/6774d5c8\-4ec5\-4fac\-958e\-c90d5a257523/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/6a5e297a\-9066\-4423\-aa33\-ba03896840b0/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/7166c519\-48ed\-48cf\-8e84\-64fe5a2acae4/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/75625f42\-3d45\-4457\-a7a2\-42525db4ae3a/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/77c1fc15\-6ee2\-4940\-bb8e\-e78b14bfae50/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/82825e73\-e280\-4125\-b9fe\-f8c45d7a2239/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/82a9bbcf\-bdc6\-42eb\-bb2e\-c4827bcfbd68/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/862aa0af\-fba8\-4eaa\-90b4\-439f706a214a/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/8a20d118\-db92\-469a\-92a5\-2ec1f5523c67/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/ate\-smart\-jacket/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/ba4b5fb1\-c52f\-4b08\-8383\-98922efad8bc/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/be08d088\-5e30\-413a\-be00\-a4761ea3d032/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/c22c8b2f\-1e2a\-448e\-982e\-33aee6d133ba/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/dbfe32ba\-8f38\-4e70\-9a35\-0254d432ec71/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/dc6eff46\-5996\-426f\-ac8d\-fd9776fa3e7a/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/dd44a1b5\-a8b9\-4e5a\-b386\-d874cc0dc012/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/e3718835\-ed71\-4baa\-8724\-b0fb874bcd69/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/e526e068\-9291\-4ed1\-85b6\-b277ab4d40e6/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/f2401cbc\-7517\-4a48\-b10f\-524de2c2c886/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/f505577c\-2a9a\-4ad9\-aa17\-5bebcaba88b8/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/f672bdd4\-f118\-4838\-9c66\-42e153d28522/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/f90f2795\-176d\-42e4\-9245\-2fe96aa65a94/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/fb12c430\-c582\-4e8f\-ab8a\-c0f5706c8340/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/predator\-elite\-fg/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/shaker\-bottle/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^product/بلوزة\-من\-مجموعة\-سكلبت\-رمادي\-مقاس\-متوسط\-170/?$ https://www.sporta.com.kw/product/sculpt-top-grey? [R=301,L]
+RewriteRule ^product/جاكيت\-من\-مجموعة\-سكلبت\-رمادي\-مقاس\-كبير\-184/?$ https://www.sporta.com.kw/product/sculpt-jacket-grey? [R=301,L]
+RewriteRule ^product/مجموعة\-سكلبت\-بلوزة\-بني\-رمادي\-داكن\-مقاس\-متوسط\-180/?$ https://www.sporta.com.kw/product/sculpt-top-taupe-brown? [R=301,L]
+RewriteRule ^quick\-checkout/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteRule ^register/?$ https://www.sporta.com.kw/? [R=301,L]
+RewriteRule ^return\-policy/?$ https://www.sporta.com.kw/returns? [R=301,L]
+RewriteRule ^shipping\-policy/?$ https://www.sporta.com.kw/about? [R=301,L]
+RewriteRule ^strength/?$ https://www.sporta.com.kw/? [R=301,L]
+RewriteRule ^who\-we\-are/?$ https://www.sporta.com.kw/about? [R=301,L]
+RewriteRule ^why\-sporta/?$ https://www.sporta.com.kw/about? [R=301,L]
+RewriteRule ^women/?$ https://www.sporta.com.kw/shop/women? [R=301,L]
+RewriteRule ^worldcup\-guess/?$ https://www.sporta.com.kw/? [R=301,L]
+# INDEX-FIX-1230 legacy catalogue URLs
+RewriteRule ^hero/$ https://www.sporta.com.kw/ [R=301,L]
+RewriteRule ^brand/.*$ https://www.sporta.com.kw/shop [R=301,L]
+RewriteCond %{QUERY_STRING} (^|&)lang=en(&|$)
+RewriteRule ^product$ /shop?lang=en [R=301,L]
+RewriteRule ^product$ https://www.sporta.com.kw/shop [R=301,L]
+RewriteRule ^product/(ahed-sportswear|eyesportwear|gymshark)-.*$ https://www.sporta.com.kw/shop [R=301,L]
+RewriteRule ^product/.*[^\x00-\x7F].*$ https://www.sporta.com.kw/shop [R=301,L]
+</IfModule>
+
 # ---- SPA routing: only KNOWN routes become 200 ----
 # Internal rewrites (no R flag), so deep links cost zero redirect hops and the
 # browser keeps /shop in the address bar.
@@ -159,6 +257,10 @@ Options -Indexes
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+# 2026-12-24 SEO fix 2: legacy UUID product URLs and leftover OpenCart routes
+RewriteRule ^product/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/?$ https://www.sporta.com.kw/shop? [R=301,L]
+RewriteCond %{QUERY_STRING} (^|&)route=product/manufacturer/info(&|$) [NC]
+RewriteRule ^(index\.php)?$ https://www.sporta.com.kw/shop? [R=301,L]
   RewriteRule ^index\.html$ - [L]
 
   # Resolve the XML endpoints before the real-file guard: generated static XML
@@ -204,21 +306,25 @@ Options -Indexes
   # public/sporta-account.html and public/assets/sporta-account-6a2a53b169.js (byte-for-byte the live ones). [END] so the
   # seo-page rule below never sees /account.
   RewriteRule ^account/?$ /sporta-account.html [END]
+  RewriteRule ^card/?$ /card.html [END]
 
   # /exchange and /support have no page in this build (the support tickets page is still to be rebuilt). Exchanges are
   # requested on the Returns page, so both addresses go there: one hop, and the query string is kept.
   RewriteRule ^(exchange|support)/?$ https://www.sporta.com.kw/returns [R=301,L]
 
   RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
-  RewriteRule ^(shop|cart|checkout|account|about|contact|wishlist|track|returns|terms|privacy|review|catalogue)/?$ /api/seo-page.php [END]
+  RewriteRule ^(shop|cart|checkout|account|about|contact|wishlist|track|returns|terms|privacy|review|catalogue|size-guide)/?$ /api/seo-page.php [END]
   RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
   RewriteRule ^product/[^/]+/?$ /api/seo-page.php [END]
+  # CAT-1219: the six category pages get their own head (title, description, canonical) from seo-page.php, not the home page's.
+  RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
+  RewriteRule ^shop/(women|men|leggings|tops|jackets|accessories)/?$ /api/seo-page.php [END]
   RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
   RewriteRule ^payment/result/?$ /api/seo-page.php [END]
   RewriteCond %{DOCUMENT_ROOT}/api/seo-page.php -f
   RewriteRule ^invoice/[A-Za-z0-9]{1,30}/?$ /api/seo-page.php [END]
 
-  RewriteRule ^(shop|cart|checkout|account|about|contact|support|wishlist|track|returns|exchange|terms|privacy|review|catalogue|ai)/?$ /index.html [L]
+  RewriteRule ^(shop|cart|checkout|account|about|contact|support|wishlist|track|returns|exchange|terms|privacy|review|catalogue|ai|size-guide)/?$ /index.html [L]
   RewriteRule ^shop/(women|men|leggings|tops|jackets|accessories)/?$ /index.html [L]
   RewriteRule ^product/[^/]+/?$        /index.html [L]
   RewriteRule ^payment/result/?$       /index.html [L]
@@ -618,4 +724,11 @@ ServerSignature Off
 php_value session.gc_maxlifetime 7200
 php_flag session.cookie_httponly on
 php_value session.cookie_samesite Lax
+</IfModule>
+
+# Sporta wallet card (added 2026-12-20): always fetch the newest card script
+<IfModule mod_headers.c>
+<Files "card.js">
+Header set Cache-Control "no-cache"
+</Files>
 </IfModule>
