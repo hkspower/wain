@@ -231,7 +231,9 @@
       }));
     }
     if (!words.length) return;
-    const now = performance.now(), start = Math.max(now + after, typedUntil);
+    /* **ولا ينتظر أكثر من ثانيةٍ ونصف**: من أرسل رسائلَ متتابعةً تراكم
+       انتظارُها فبقيت فقاعةُ آخرِها فارغةً إحدى عشرة ثانية */
+    const now = performance.now(), start = Math.min(Math.max(now + after, typedUntil), now + 1500);
     const step = Math.min(110, 1500 / words.length);   // والطويلُ لا يتجاوز ثانيةً ونصفًا
     words.forEach((s, i) => { s.style.animationDelay = `${Math.round(start - now + i * step)}ms`; });
     typedUntil = start + words.length * step;          // التالي يبدأ بعده

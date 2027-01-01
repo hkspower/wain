@@ -508,6 +508,23 @@ flow('reply-still', { setup: (p) => p.emulateMedia({ reducedMotion: 'reduce' }) 
   t.ok('بلا كتابة', await count(t, '#voChat .vo-word') === 0);
 });
 
+/* **ولا يتراكم الانتظار**: كان كلُّ ردٍّ ينتظر ما قبله كلَّه، فمن أرسل رسائلَ
+   متتابعةً بقيت فقاعةُ آخرِها فارغةً إحدى عشرة ثانية. فلا يبقى نصٌّ خفيًّا فوق
+   ثلاث ثوانٍ وبعضِها */
+flow('reply-backlog', async (t) => {
+  await t.ask.waitFor(); await t.pick('توصيل'); await t.asks('من أين'); await t.pick('حولي'); await t.pick('السالمية'); await t.asks('إلى أين');
+  await t.pick('الجهراء'); await t.pick('السالمي'); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك'); await t.say('نورة'); await t.asks('هاتفك');
+  for (let i = 0; i < 8; i++) { await t.say('ما عندي'); await sleep(150); }
+  await sleep(3500);
+  const r = await t.page.evaluate(() => {
+    const words = [...document.querySelectorAll('#voChat .vo-msg--agent .vo-word')];
+    return { faint: words.filter((w) => +getComputedStyle(w).opacity < 1).length, longest: Math.max(...words.map((w) => parseFloat(w.style.animationDelay))),
+      replies: [...document.querySelectorAll('#voChat .vo-msg--agent')].filter((m) => m.textContent.includes('رقم هاتف')).length };
+  });
+  t.ok('رسائلُ متتابعةٌ وردودُها', r.replies >= 4, JSON.stringify(r));
+  t.ok('ولا يبقى منها خفيّ', r.faint === 0 && r.longest <= 3000, JSON.stringify(r));
+});
+
 /* **إطارٌ ثابت**: لا فُرجة حول السطر تظهر منها الفقاعات، والترويسة لا تذهب وتعود */
 for (const [w, h] of [[390, 844], [320, 568], [820, 1180], [360, 420]]) flow(`frame-${w}`, { w, h }, async (t) => {
   const stays = h >= 600, seen = [];
