@@ -1346,7 +1346,11 @@ function ProductCard({ p, T, ar, lines, onAdd }) {
   const price = Number(p.price_kwd ?? p.price)
 
   const to = p.url || `/product/${p.slug}`
-  const meta = [p.brand, p.fabric && `${ar ? 'القماش: ' : 'Fabric: '}${p.fabric}`].filter(Boolean).join(' · ')
+  // Material and sizes get their own lines (the product page's own words: "Material / الخامة"), so a shopper reads them
+  // without tapping; the size buttons below still pick the size.
+  const meta = [p.brand].filter(Boolean).join(' · ')
+  const material = p.fabric ? `${ar ? 'الخامة: ' : 'Material: '}${p.fabric}` : ''
+  const sizeLine = needsSize && sizes.length > 0 && !soldOut ? `${ar ? 'المقاسات: ' : 'Sizes: '}${sizes.join(' · ')}` : ''
 
   // COMPACT (LAYOUT 1222): photograph, then name, price, one line of each thing the owner wrote, sizes, one button. It was
   // 270-318px tall on a phone, so an answer of four pieces showed one and a half. The quantity is set in the order sheet
@@ -1376,6 +1380,8 @@ function ProductCard({ p, T, ar, lines, onAdd }) {
         </p>
         {p.desc && <p className="mt-0.5 line-clamp-1 text-slate-600 dark:text-slate-300">{p.desc}</p>}
         {meta && <p className="mt-0.5 line-clamp-2 text-slate-600 dark:text-slate-300">{meta}</p>}
+        {material && <p className="mt-0.5 text-slate-600 dark:text-slate-300">{material}</p>}
+        {sizeLine && <p className="mt-0.5 text-slate-600 dark:text-slate-300">{sizeLine}</p>}
 
         {/* The controls stand at the foot of the card, so two cards side by side have their buttons on one line. */}
         <div className="mt-auto space-y-2 pt-2">
