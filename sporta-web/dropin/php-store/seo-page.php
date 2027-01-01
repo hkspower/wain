@@ -557,8 +557,9 @@ function sporta_seo_serve(): void {
         catch (Throwable $e) { error_log('Sporta category catalogue unavailable: ' . get_class($e)); $catalogue = null; }
     }
     $meta = sporta_seo_meta($route, $lang, $payload ?? [], $product, $catalogue);
-    if ($route['path'] === '/track'
-        && sporta_seo_track_identified((string)($_SERVER['REQUEST_URI'] ?? ''))) {
+    // The track page is a one-field page with nothing to rank: noindex for every address, with or without a tracking id
+    // (was only noindex when the link carried an id; a bare /track was indexable). The React page says the same.
+    if ($route['path'] === '/track') {
         $meta['indexable'] = false;
     }
     // A temporary database outage is not evidence a product disappeared.
