@@ -3278,6 +3278,11 @@ head('Arabic as it is typed: dialect, stretched letters and correct spellings')
     ['شي حلو للعيد', 'recommend', 'something nice for Eid'],
     ['هل لديكم متجر في الكويت؟', 'location', 'do you have a store in Kuwait'],
     ['تغيير المقاس ممكن', 'returns', 'change the size, spelled with two yaas: still a size exchange'],
+    // Kuwaiti words added 2026-12-23: a no-reply complaint, a headgear, a knit top, an ordering opener.
+    ['شفيكم ما رديتوا علي من الصبح', 'contact', 'no reply from the shop: a complaint, not a search'],
+    ['عندكم طاقيه للركض؟', 'search', 'a cap (طاقية) is a product word'],
+    ['عندكم كنزه شتويه؟', 'search', 'a knit top (كنزة) is a sweatshirt in the shop'],
+    ['خلاص ابي اطلب', 'checkout', 'a filler word in front of an ordering phrase'],
   ]
   const got = await answersIn([], rows.map(([q]) => [q, 'ar']))
   rows.forEach(([q, want, why], i) => {
