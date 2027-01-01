@@ -5,9 +5,10 @@ import CategoryIcon from "@/components/CategoryIcon";
 import PlaceIcon from "@/components/PlaceIcon";
 import ClosedPill from "@/components/ClosedPill";
 import { IconGo, IconInfo, IconPinSolid, IconStar } from "@/components/icons";
-import { PLACE_TINT, getCategory, toArabicDigits, toArabicNumber } from "@/lib/place-kit";
+import { PLACE_TINT, getCategory, toArabicNumber } from "@/lib/place-kit";
+import { PRICE_LABEL } from "@/lib/place-words";
 // Search reads every record, so this one keeps the catalogue on purpose.
-import { places } from "@/lib/places";
+import { places, type Place } from "@/lib/places";
 import type { DocKind, SearchHit, highlight as Highlight } from "@/lib/search";
 
 /** What a row is, where it is not a place: 40 rows each saying «مكان» said nothing (23 December). */
@@ -79,48 +80,22 @@ function Thumb({ hit }: { hit: SearchHit }) {
   );
 }
 
-/**
- * Rating and price for a place hit: the two things that decide whether it is
- * worth opening. The price has room from `sm`; a phone's row keeps the rating,
- * which it did not have until the «مكان» badge gave up the room for it.
- */
-function PlaceMeta({ id }: { id: string }) {
-  const place = places.find((p) => p.slug === id.replace(/^place:/, ""));
-  if (!place) return null;
+/** How a place hit was rated. What it costs is on the line under its name. */
+function PlaceMeta({ place }: { place: Place }) {
   // Found by its name, and shut: how it was rated is not the news.
   if (place.closed) return <ClosedPill />;
+  if (place.rating === undefined) return null;
   return (
-    <span className="flex shrink-0 items-center gap-3">
-      {place.rating !== undefined && (
-        // text-xs, matching PlaceView's hero badge — this is a result row,
-        // not an image overlay, so there is no thumbnail scale to match. See
-        // PlaceCard.tsx for the full note.
-        <span
-          className="flex items-center gap-1 text-xs font-semibold text-ink-700"
-          role="img"
-          aria-label={`التقييم ${toArabicNumber(place.rating)} من ٥`}
-        >
-          <IconStar className="size-3.5 text-sun-500" />
-          {toArabicNumber(place.rating)}
-        </span>
-      )}
-      <span
-        className="hidden items-center gap-1 text-2xs font-semibold text-sand-700 sm:flex"
-        role="img"
-        aria-label={`مستوى السعر ${toArabicDigits(place.priceLevel)} من ٣، د.ك`}
-      >
-        <span className="flex gap-0.5" aria-hidden="true">
-          {[1, 2, 3].map((i) => (
-            <span
-              key={i}
-              className={`size-1.5 rounded-full ${
-                i <= place.priceLevel ? "bg-sand-700" : "bg-sand-300"
-              }`}
-            />
-          ))}
-        </span>
-        د.ك
-      </span>
+    // text-xs, matching PlaceView's hero badge — this is a result row,
+    // not an image overlay, so there is no thumbnail scale to match. See
+    // PlaceCard.tsx for the full note.
+    <span
+      className="flex shrink-0 items-center gap-1 text-xs font-semibold text-ink-700"
+      role="img"
+      aria-label={`التقييم ${toArabicNumber(place.rating)} من ٥`}
+    >
+      <IconStar className="size-3.5 text-sun-500" />
+      {toArabicNumber(place.rating)}
     </span>
   );
 }
@@ -178,6 +153,7 @@ export default function SearchResults({
     >
       {hits.map((hit, i) => {
         const slug = hit.doc.kind === "place" ? hit.doc.id.replace(/^place:/, "") : null;
+        const place = slug ? places.find((p) => p.slug === slug) : undefined;
         const linked = !!slug && slug === activeSlug;
         return (
         <li key={hit.doc.id} role={listboxId ? "presentation" : undefined}>
@@ -218,11 +194,27 @@ export default function SearchResults({
                   </span>
                 )}
               </span>
-              <span className="mt-0.5 block truncate text-xs text-ink-500 empty:hidden">
-                {under(hit.doc) && <Marked text={under(hit.doc)} matched={hit.matched} highlight={highlight} quiet />}
+              {/* Where it is, then what it costs, in the card's own words and
+                  order (1 January 2027). It was three dots and «د.ك» at the far
+                  end, from 640px up, and a phone's row said no price at all.
+                  One line, always: with no room for both, the price wraps under
+                  it, out of sight, and the area keeps its whole name. */}
+              <span className="mt-0.5 flex max-h-[1lh] flex-wrap items-center gap-x-1.5 overflow-hidden text-xs text-ink-500 empty:hidden">
+                {under(hit.doc) && (
+                  <span className="max-w-full truncate">
+                    <Marked text={under(hit.doc)} matched={hit.matched} highlight={highlight} quiet />
+                  </span>
+                )}
+                {place && !place.closed && (
+                  <span className="flex items-center gap-1.5 whitespace-nowrap">
+                    <span aria-hidden="true" className="size-[3px] rounded-full bg-ink-400" />
+                    <span className="sr-only">مستوى الأسعار: </span>
+                    {PRICE_LABEL[place.priceLevel]}
+                  </span>
+                )}
               </span>
             </span>
-            {hit.doc.kind === "place" && <PlaceMeta id={hit.doc.id} />}
+            {place && <PlaceMeta place={place} />}
             <IconGo className="size-4 shrink-0 text-ink-400 transition group-hover:-translate-x-1 group-hover:text-ink-900" />
           </Link>
         </li>

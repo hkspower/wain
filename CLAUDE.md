@@ -6936,7 +6936,7 @@ Asked as «fix htacess». Measured, not read from source: `public/.htaccess` run
   2. Visitors get Traefik's `wain-security` CSP, not the file's. The only difference is `media-src`, which also allows `https://api.elevenlabs.io`. The repo copy is the one `audit:htaccess` and `test:widget-csp` check.
   3. The site is still the 9 December build. Its `.htaccess` differs from HEAD only by the hashed-hero rule. The live file itself was not read; its behaviour matches the 9 December file.
 - **Waiting for the owner's yes (VPS changes):**
-  - (A) Remove the five `wain-live.*` labels from project `wain-web`, or set `wain-live.priority` below 2000. Recreates that project's one container (the old staging stack). Expected: `/shoug/` redirects to `/find/`.
+  - (A) Remove the five `wain-live.*` labels from project `wain-web`, or set `wain-live.priority` below 2000. Recreates that project's one container (the old staging stack). Expected: `/shoug/` redirects to `/find/`. **Done 1 January.**
   - (B) Remove the `Content-Security-Policy` label from middleware `wain-security` in project `apache`. Recreates every container of that project (the compose file lists six services), so every site restarts briefly; the 19 November change did the same. Run `test:widget-csp` on an agent build first.
   - (C) Everything else reaches www only through a deploy, which the owner starts by uploading `wain.zip` to `/srv/deploy/inbox`.
 - **Low, not changed.** `/explore` (no slash) answers `Location: http://www.wainkw.com/explore/`, because Apache builds the scheme from the connection, which is plain http behind Traefik. HSTS covers returning visitors; a first visit takes one extra hop (not measured). A fix needs a rewrite rule that `audit:htaccess` does not allow today.
@@ -6960,7 +6960,7 @@ The free build and the agent build were made and gated at `354cb3ab`. The live s
 - **Deployer log** (local time, UTC+3): `wain` was deployed on 2 December (285 files, 4.5 MB zip), 22 December (1 file, 12 KB) and 23 December at 01:41 (11 files, 292 KB). Each ended with "wain rebuilt". There are no rollback entries. The last line is "deployer up" at 03:06 on 30 December.
 - **Other activity on the VPS:** the helper projects `web-storage-*`, `fix-both-20261230`, `code-copy-20261230-refresh-1` and `web-store-look-20261230` were created in the last days. `mawsoool-panel` and `nr-hub` were recreated within the hour. None of them was touched.
 - **Endpoints:** no commits to `scripts/publish/wain-api.php` or `media-endpoint.php` since 16 December, so the copies installed that day still match HEAD.
-- **Open:** `/shoug/` on `www` needs the `wain-live` labels removed from the `wain-web` project. That recreates the staging container, so it waits for the owner's decision.
+- **Closed 1 January:** `/shoug/` on `www` needed the `wain-live` labels off the `wain-web` project, and they are.
 - The closing text that `npm run ship` prints (commit the archive, then the cron route) is out of date. `docs/vps.md` governs the route.
 
 ## The stylesheet, the .htaccess and the sitemap rearranged — 30 December (in the repository; not deployed)
@@ -7030,8 +7030,8 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - **Why:** the `wain-golive` router asked for `wain-security@docker`, and the `apache` project (recreated on the evening of 30 December) defines `wsec` instead. Traefik drops a router whose middleware does not exist, and `wain-live` (priority 2000, project `wain-web`) catches `www`.
 - **Fixed 1 January, 08:58 UTC:** that one label is `wsec@docker`, sent with `vps_docker_create` and the project's own compose. Only `wain-golive`'s dummy container was recreated. To undo it, send the same compose with `wain-security@docker`.
 - **Read afterwards through the edge:** `/build.json` is `f493bb2d` (9 December, a free build), the API ping answers, `/shoug/` goes to `/find/`, and five pages open in a browser with no error and no CSP violation. `/map/` stays 404 until a newer build is uploaded.
-- **It can come back.** `wain-live` is still there, so a renamed middleware sends `www` to the old copy again. **`/build.json` answering 404 is the sign.** Taking the `wain-live` labels off `wain-web` ends it, and needs the owner's yes.
-- **Waiting for the owner's upload:** `wain.zip` of `7b7f3155` (digest `70578e169b7c4bc7`), served here with `www`'s own headers: 11 pages, no CSP violation, map tiles drawn.
+- **The old copy can no longer take `www`** (09:39 UTC, the owner's yes): the five `wain-live` labels are off project `wain-web`, whose one container was recreated. Without `wain-golive`, `www` falls to the `apache` project's own `wain-www` router, which is the right copy (read from its labels, not tried). `/shoug/` no longer ties with anything. **Keep `wain-places` in that same project**: it is what sends `/places/` to `/explore/`.
+- **Waiting for the owner's upload** of `wain.zip`; once it is up, `/build.json` names its commit. Served here with `www`'s own headers: 11 pages, no CSP violation, map tiles drawn.
 
 ## The place cards — 1 January (in the repository; not deployed)
 
@@ -7043,7 +7043,8 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - **Large letters and a zoomed page** got two cards too narrow to read (the area cut on 42 of 46 at 200%). The list goes to one card a row there, by the rule «أماكن ثانية» already had. Chromium takes the visitor's own letter size from `--blink-settings=defaultFontSize=32`; `html{font-size:200%}` does not move a media query.
 - **`contain-intrinsic-size` was out of date again** (140px from `sm` up, for cards of 154 to 157). `cards.test` compares it with what is drawn, so the next change to the card cannot leave it behind.
 - `tests/cards.test.mjs` holds all of it, each check red first. The suites before it read one phone and one computer, and the faults were between them.
-- **Not done:** the app's card (`place_card.dart`) is still the old one, and a result row still shows the price as dots.
+- **A search result says its price in the same word**, on the line under its name (the owner's yes, the same day). It was three dots, and nothing on a phone. With no room for both the price goes and the area stays: 10 of 46 at 320px, none from 390.
+- **Not done:** the app's card (`place_card.dart`) is still the old one.
 
 ## The JavaScript packages brought up to date — 1 January (in the repository; not deployed)
 

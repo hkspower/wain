@@ -14,7 +14,8 @@ import { serveTiles } from './harness/tiles.mjs';
  * And the look the owner picked the same day: the top of the place's own page in
  * small. Its drawing stands on a line that reaches both edges of the card, with
  * the sea under it; the name has its line to itself; the price is in the words
- * the page uses; the send button is bare and clear of the card's edge.
+ * the page uses; the send button is bare and clear of the card's edge. A search
+ * result says its price the same way: it was three dots, and nothing on a phone.
  */
 const B = process.env.WAIN_URL || 'http://127.0.0.1:4207';
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -185,6 +186,44 @@ await section('the name has its line to itself, and the price is a word', async 
     ok(`أماكن ثانية at ${w}px: the distance, the whole area, and no price`, r.length === 4 && r.every((x) => x.km && !x.price && !x.cut), JSON.stringify(r));
     await ctx.close();
   }
+});
+
+await section('a search result says its price in the same words', async () => {
+  const level = Object.fromEntries((await (await fetch(`${B}/data/places.json`)).json()).map((r) => [r.slug, r]));
+  const WORD = ['', 'اقتصادي', 'متوسط', 'راقي'];
+  for (const w of [320, 390, 768, 1280]) {
+    const seen = {};
+    for (const q of ['مدينة الكويت', 'العيال']) {
+      const { ctx, p } = await open(`/search/?q=${encodeURIComponent(q)}`, w);
+      await p.waitForSelector('[data-result-index]', { timeout: 10000 }).catch(() => {});
+      for (const r of await p.locator('[data-result-index]').evaluateAll((rows) => rows.map((a) => {
+        const inside = a.getBoundingClientRect();
+        // On screen: a word that wrapped out of its one line is in the page and drawn nowhere.
+        const shown = (e) => { const g = document.createRange(); g.selectNodeContents(e); const b = [...g.getClientRects()].at(-1), c = e.closest('.overflow-hidden')?.getBoundingClientRect() ?? inside; return !!b && b.width > 1 && b.top >= c.top - 1 && b.bottom <= c.bottom + 1; };
+        const word = [...a.querySelectorAll('span')].find((e) => /^(اقتصادي|متوسط|راقي)$/.test([...e.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim()));
+        return {
+          slug: a.getAttribute('href').split('/')[2], place: a.getAttribute('href').startsWith('/places/'), h: Math.round(inside.height),
+          says: word?.textContent.replace(/\s+/g, ' ').trim() ?? '', drawn: !!word && shown(word), dots: /د\.ك/.test(a.textContent),
+          cut: [...a.querySelectorAll('.text-xs.truncate, .text-xs .truncate')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+        };
+      }))) seen[r.slug] = r;
+      await ctx.close();
+    }
+    const rows = Object.values(seen), places = rows.filter((r) => r.place);
+    const right = (r) => r.says === `مستوى الأسعار: ${WORD[level[r.slug]?.price_level]}`;
+    // On the narrowest phone the longest areas leave it no room, and it gives way to them.
+    const shown = places.filter((r) => r.drawn).length;
+    ok(`${w}px: every place found says its word${w === 320 ? ', on screen where there is room' : ', on screen'}`, places.length > 20 && places.every(right) && (w === 320 ? shown > places.length / 2 : shown === places.length), `${shown} of ${places.length} on screen: ${JSON.stringify(places.find((r) => !right(r) || !r.drawn) ?? '')}`);
+    ok(`${w}px: no dots, and no area cut for it`, places.length > 20 && places.every((r) => !r.dots && r.cut.length === 0), JSON.stringify(places.find((r) => r.dots || r.cut.length) ?? ''));
+    ok(`${w}px: the row is as tall as it was, 64px`, places.every((r) => r.h === 64), [...new Set(places.map((r) => r.h))].join('/'));
+    ok(`${w}px: what is not a place has no price`, rows.filter((r) => !r.place).every((r) => !r.says), rows.filter((r) => !r.place && r.says).map((r) => r.slug).join(', '));
+  }
+  // Found by its name, and shut: what it cost is not the news.
+  const shut = await open(`/search/?q=${encodeURIComponent('بيت ديكسون')}`, 390);
+  await shut.p.waitForSelector('[data-result-index]', { timeout: 10000 }).catch(() => {});
+  const t = await shut.p.locator('[data-result-index][href*="dickson"]').first().textContent().catch(() => '');
+  ok('one that has closed says so, and no price', /مسكّر/.test(t) && !/مستوى الأسعار/.test(t), t);
+  await shut.ctx.close();
 });
 
 await section('the send button: bare, clear of the edge, and moving with its card', async () => {
