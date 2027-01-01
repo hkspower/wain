@@ -1161,7 +1161,11 @@ export default function WainApp({
                       <h2 className="font-display text-xl font-bold text-ink-900">{chosen?.ar ?? "كل الأماكن"}</h2>
                       <p className="shrink-0 text-xs font-semibold text-ink-500">{countAr(listed.length, PLACES_COUNT)}</p>
                     </div>
-                    <div data-list="" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {/* Two to a row on a phone; one when half the row is under
+                        8.5rem, which is large letters or a zoomed page. There the
+                        area was cut on 42 of 46 cards, and the rating lay on the
+                        drawing. «أماكن ثانية» on a place's page has the same rule. */}
+                    <div data-list="" className="grid grid-cols-[repeat(auto-fill,minmax(max(8.5rem,calc(50%-0.25rem)),1fr))] gap-2 sm:grid-cols-3">
                       {listed.map((p) => (
                         <PlaceCard key={p.slug} place={p} shareable />
                       ))}

@@ -302,7 +302,7 @@ console.log('\n── a tap opens the place ──');
   await ctx.close();
 }
 
-console.log('\n── the cards: the picture in the band the icon sat in ──');
+console.log('\n── the cards: the picture where the drawing stands ──');
 {
   const { ctx, p } = await open('/explore/');
   const bands = await p.locator('[data-card-band]').evaluateAll((els) => els.map((e) => ({
@@ -310,7 +310,8 @@ console.log('\n── the cards: the picture in the band the icon sat in ──'
   })));
   const pics = bands.filter((b) => b.kind === 'picture');
   ok('/explore: the five «معالم الكويت» cards carry their picture', JSON.stringify(pics.map((b) => b.slug).sort()) === JSON.stringify([...SLOTS].sort()), JSON.stringify(pics.map((b) => b.slug)));
-  ok('…and the other 47 keep their icon', bands.filter((b) => b.kind === 'icon').length === 47, String(bands.filter((b) => b.kind === 'icon').length));
+  // 41 of them: 46 on the list, since one that has closed is on none.
+  ok('…and every other card keeps its drawing', bands.length >= 40 && bands.filter((b) => b.kind === 'icon').length === bands.length - SLOTS.length, `${bands.filter((b) => b.kind === 'icon').length} of ${bands.length}`);
   // Each measured on screen: a card off it is skipped by content-visibility
   // (.card-defer), and what it reports there is its placeholder, not its band.
   const heights = [];
@@ -319,7 +320,7 @@ console.log('\n── the cards: the picture in the band the icon sat in ──'
     await band.scrollIntoViewIfNeeded().catch(() => {});
     heights.push(Math.round(((await band.boundingBox().catch(() => null))?.height ?? 0) * 10) / 10);
   }
-  ok('…in the same 56px band as an icon', heights.every((h) => Math.abs(h - 56) < 0.5), JSON.stringify(heights));
+  ok('…in the same 58px band as a drawing', heights.every((h) => Math.abs(h - 58) < 0.5), JSON.stringify(heights));
   await p.evaluate(() => scrollTo(0, 0));
   const row = await p.evaluate(() => {
     const card = document.querySelector('a[href="/places/kuwait-towers/"]');
@@ -346,7 +347,7 @@ console.log('\n── the cards: the picture in the band the icon sat in ──'
   const { ctx, p } = await open('/');
   const rail = await p.locator('main a[href^="/places/"] [data-card-band]').evaluateAll((els) => Object.fromEntries(els.map((e) => [e.closest('a').getAttribute('href').split('/')[2], e.getAttribute('data-card-band')])));
   ok('the home rail: أبراج الكويت\'s card has its picture', rail['kuwait-towers'] === 'picture', JSON.stringify(rail));
-  ok('…while the souq and the beach, in the slideshow but not the category, keep their icon', rail['souq-al-mubarakiya'] === 'icon' && rail['marina-beach'] === 'icon', JSON.stringify(rail));
+  ok('…while the souq and the beach, in the slideshow but not the category, keep their drawing', rail['souq-al-mubarakiya'] === 'icon' && rail['marina-beach'] === 'icon', JSON.stringify(rail));
   await ctx.close();
 }
 {

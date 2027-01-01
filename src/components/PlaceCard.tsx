@@ -1,17 +1,12 @@
 import Link from "next/link";
 import GeneratedPicture from "@/components/GeneratedPicture";
 import IllustrativeTag from "@/components/IllustrativeTag";
-import PlaceIcon from "@/components/PlaceIcon";
-import { IconGo, IconPinSolid, IconSend, IconStar } from "@/components/icons";
+import PlaceDrawing from "@/components/PlaceDrawing";
+import { IconPinSolid, IconSend, IconStar } from "@/components/icons";
 import { LANDMARK_CARDS } from "@/lib/landmark-cards.g";
 import { shown } from "@/lib/landmark-gate";
-import {
-  PLACE_TINT,
-  distanceAr,
-  getCategory,
-  toArabicDigits,
-  toArabicNumber,
-} from "@/lib/place-kit";
+import { PLACE_TINT, distanceAr, getCategory, toArabicNumber } from "@/lib/place-kit";
+import { PRICE_LABEL } from "@/lib/place-words";
 import type { Place } from "@/lib/places";
 
 /**
@@ -36,7 +31,7 @@ export default function PlaceCard({
   /**
    * «رسّلها» on the card itself — the share panel is three doors away from
    * a visitor on /explore or the home page (open the place, scroll to the
-   * foot), so a small button on the band leads straight to it (3 October, on
+   * foot), so a small button on the card leads straight to it (3 October, on
    * request). Only where there is no panel already on the page: /pick and
    * سالم's rail draw one next to the card.
    */
@@ -50,36 +45,37 @@ export default function PlaceCard({
   headingLevel?: 2 | 3;
 }) {
   const category = getCategory(place.category);
-  // The five «معالم الكويت» places carry their picture in the band the icon
-  // sat in — the owner's pick (card A, 3 October): the same 56px, so no card
-  // on the site changes height, and the other 47 keep their icon. A picture
-  // that is still a drawn stand-in is not shown outside a preview build.
+  // The five «معالم الكويت» places carry their picture where the drawing is —
+  // the owner's pick (card A, 3 October): the same height, so no card on the
+  // site is taller than its neighbour, and the other 47 keep their drawing. A
+  // picture that is still a stand-in is not shown outside a preview build.
   const picture = LANDMARK_CARDS.find((c) => c.slug === place.slug);
   const pictured = picture !== undefined && shown(picture);
   const Heading = headingLevel === 2 ? "h2" : "h3";
 
   // A link cannot hold a link, so the card stays the one <a> it always was
-  // and the share button is its SIBLING, laid over the band's far corner in
-  // a wrapper that sets the frame. The card's own markup is untouched —
-  // every suite that reads `a[href^="/places/"] [data-card-band]` still finds
-  // the band inside the anchor. audit:mobile reads an overlapped target as
-  // overlapped, not as crowded, so the two may sit on one another.
+  // and the share button is its SIBLING, laid over the card's end corner in a
+  // wrapper that sets the frame — every suite that reads
+  // `a[href^="/places/"] [data-card-band]` still finds the band inside the
+  // anchor. audit:mobile reads an overlapped target as overlapped, not as
+  // crowded, so the two may sit on one another.
   const card = (
     <Link
       href={`/places/${place.slug}`}
       // h-full so the card fills whatever holds it. In a grid it already did,
       // because grid items stretch; in the home page's scroll rail the <li>
       // stretches and the card inside it would not, leaving short cards
-      // floating above a ragged bottom edge.
-      className="card-defer group @container flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-xs transition duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md"
+      // floating above a ragged bottom edge. With a share button the wrapper
+      // is what rises under a mouse: the card rose and left the button behind.
+      className={`card-defer group @container flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-xs transition duration-300 hover:border-line-strong hover:shadow-md ${shareable ? "" : "hover:-translate-y-0.5"}`}
     >
-      {/* The tint band was h-24 with a size-14 mark floating in it — most of a
-          card's height spent on one icon, repeated 52 times down /explore.
-          It is a category cue, not a picture, and a cue does not need 96px to
-          land. */}
+      {/* The top of the place's own page in small (the owner's pick, 1
+          January): its drawing on a line that reaches both edges, the sea
+          under it. 58px, the 56 it was and two the words below gave up, so a
+          phone's card is as tall as it was. */}
       <div
         data-card-band={pictured ? "picture" : "icon"}
-        className={`relative flex h-14 items-center justify-center overflow-hidden border-b border-line ${PLACE_TINT}`}
+        className={`relative h-[3.625rem] shrink-0 overflow-hidden ${PLACE_TINT}`}
       >
         {pictured ? (
           <>
@@ -91,17 +87,14 @@ export default function PlaceCard({
               sizes="(min-width: 1024px) 280px, (min-width: 640px) 33vw, 256px"
               className="absolute inset-0 size-full transition duration-500 group-hover:scale-105"
             />
-            {/* The tag takes the start corner under a share button, which
-                holds the end corner and, at a finger's 40px, would reach
-                down into it. The rating chip sits above it, at the top. */}
-            <IllustrativeTag className={shareable ? "start-1.5 bottom-1.5" : "end-1.5 bottom-1.5"} />
+            <IllustrativeTag className="end-1.5 bottom-1.5" />
           </>
         ) : (
-          <PlaceIcon
-            slug={place.slug}
-            colour
-            className="size-9 transition duration-500 group-hover:scale-105"
-          />
+          // 6px off the middle on the smallest phone's card (146px), where the
+          // rating lay on a lamp, a star and a roof.
+          <div className="absolute inset-x-0 top-0.5 mx-auto size-14 @max-[9.5rem]:start-3">
+            <PlaceDrawing slug={place.slug} icon={category?.icon ?? "all"} card />
+          </div>
         )}
         {/* No chip at all when there is no rating. A placeholder — a dash, a
             greyed star — would be a worse answer than silence: it draws the
@@ -113,12 +106,12 @@ export default function PlaceCard({
         {place.rating !== undefined && !place.closed && (
           <span
             // text-2xs, matching MapPin's tooltip badge — both sit on a
-            // thumbnail-scale image (this card's h-14 tint band, the
-            // tooltip's own compact type). PlaceView's hero badge and
-            // SearchResults' row are one size up (text-xs) because their own
-            // images, or the row itself, are bigger — audit:type surfaced
-            // all four as one ٤٫٧-shaped bucket at two sizes; this is the
-            // rule that explains the two, not a slip.
+            // thumbnail-scale image (this card's band, the tooltip's own
+            // compact type). PlaceView's hero badge and SearchResults' row are
+            // one size up (text-xs) because their own images, or the row
+            // itself, are bigger — audit:type surfaced all four as one
+            // ٤٫٧-shaped bucket at two sizes; this is the rule that explains
+            // the two, not a slip.
             className="absolute start-1.5 top-1.5 flex items-center gap-0.5 rounded-full bg-white px-1.5 py-0.5 text-2xs font-semibold text-ink-900"
             // A label needs a role. ARIA forbids a name on a bare span, and a
             // screen reader that honours that reads only the digits.
@@ -131,74 +124,44 @@ export default function PlaceCard({
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-2">
-        <div className="flex flex-wrap items-start justify-between gap-x-1.5">
-          {/* text-sm, not text-lg. Two cards to a phone row leaves ~181px of
-              card, and an 18px display face wrapped every second name onto a
-              third line. From 5rem it gives the price a line of its own, which
-              only large letters come to: the price was cut at the card's edge. */}
-          <Heading className="min-w-0 flex-[1_1_5rem] font-display text-sm font-semibold leading-snug text-ink-900">
-            {place.nameAr}
-          </Heading>
-          {/* role="img" for the same reason as the rating chip. Its children
-              are presentational, so the currency is said in the label, which
-              is the whole of what the badge means to a reader. */}
-          <span
-            role="img"
-            className="flex shrink-0 items-center gap-1 pt-0.5 text-2xs font-semibold text-sand-700"
-            aria-label={`مستوى السعر ${toArabicDigits(place.priceLevel)} من ٣، د.ك`}
-          >
-            <span className="flex gap-0.5" aria-hidden="true">
-              {[1, 2, 3].map((i) => (
-                <span
-                  key={i}
-                  className={`size-1 rounded-full ${
-                    i <= place.priceLevel ? "bg-sand-700" : "bg-sand-300"
-                  }`}
-                />
-              ))}
-            </span>
-            د.ك
-          </span>
-        </div>
-
-        <p className="mt-0.5 line-clamp-2 flex-1 text-xs text-ink-500">
+      {/* Every size from here down asks the CARD's width, not the screen's:
+          beside the map on a computer it is 173 to 216px, as narrow as on a
+          phone. A rule keyed on the screen cut the area's name («مدينة الك…»)
+          there, on up to 35 of 46 cards (1 January 2027). */}
+      <div className="flex flex-1 flex-col px-2 pb-2 pt-1.5 @[11rem]:px-2.5">
+        {/* The name has its line to itself: with the price at the end of it, 7
+            of 46 broke onto a second line on a phone, and 1 does now. 16px only
+            from 13rem of card; an 18px one wrapped every second name onto a
+            third line, two cards to a phone row. */}
+        <Heading className="font-display text-sm font-bold leading-snug text-ink-900 @[13rem]:text-base">
+          {place.nameAr}
+        </Heading>
+        <p className="mt-0.5 line-clamp-2 flex-1 text-xs text-ink-600">
           {place.taglineAr}
         </p>
 
-        {/* Room for the send button at the end of the line (below). */}
-        <div className={`mt-1.5 flex items-center gap-1 text-2xs ${shareable ? "pe-10" : ""}`}>
-          {/* The category name is the first thing to go when the card is narrow:
-              the mark on the band is the kind of place it is, and the list
-              filters by it. It asks the CARD's width, not the screen's: it came
-              back at `sm`, when a card there was 270px wide, and beside the map
-              one is 173 to 216 on every computer, so it broke over two lines
-              and cut the area short («مدينة الك…») on up to 35 of 46 cards (1
-              January 2027). 16rem is the widest pill, the longest area and the
-              send button on one line. Not beside a distance: «أماكن مشابهة» are
-              the page's own kind. */}
-          {category && awayKm === undefined && (
-            <span className="hidden shrink-0 whitespace-nowrap rounded-full bg-sand-100 px-2 py-0.5 font-semibold text-ink-700 @min-[16rem]:inline-block">
-              {category.ar}
-            </span>
-          )}
-          <span className="flex min-w-0 items-center gap-1 text-ink-500">
-            <IconPinSolid className={`size-3 shrink-0 text-coral-600 ${awayKm === undefined ? "" : "max-[374px]:hidden"}`} />
-            <span className="truncate">{place.areaAr}</span>
-          </span>
-          {/* Hedged for the places whose pin is the right area rather than the
-              right building — «قريب جداً» instead of a metre count nobody
-              measured. See distanceAr. */}
-          {awayKm !== undefined && (
+        {/* Where it is, then what it costs in the word its page uses — or, on a
+            place's own page, how far it is from there. Not the kind of place:
+            the drawing says it, and the list filters by it. The end of the line
+            is the send button's. When the words need more room the pin goes
+            first, then the price (and the pin is back); the area never does. */}
+        <div className={`mt-1.5 flex items-center gap-1 text-2xs text-ink-600 ${shareable ? "pe-[1.625rem]" : ""}`}>
+          <IconPinSolid className={`size-3 shrink-0 text-coral-600 ${shareable ? "@min-[10rem]:@max-[11.1rem]:hidden" : awayKm !== undefined ? "@max-[10.9rem]:hidden" : ""}`} />
+          <span className="truncate font-medium text-ink-700">{place.areaAr}</span>
+          {awayKm !== undefined ? (
+            // Hedged for the places whose pin is the right area rather than the
+            // right building — «قريب جداً» instead of a metre count nobody
+            // measured. See distanceAr.
             <span className="shrink-0 whitespace-nowrap font-semibold text-sand-700">
               {distanceAr(awayKm, place.coordsUnverified)}
             </span>
+          ) : (
+            <span className={`flex shrink-0 items-center gap-1 whitespace-nowrap ${shareable ? "@max-[9.99rem]:hidden" : "@max-[9.4rem]:hidden"}`}>
+              <span aria-hidden="true" className="size-[3px] rounded-full bg-ink-400" />
+              <span className="sr-only">مستوى الأسعار: </span>
+              {PRICE_LABEL[place.priceLevel]}
+            </span>
           )}
-          {/* On the narrowest phones a distance needs this arrow's room, and
-              the pin's, or the area beside it is cut: Rubik is wider than the
-              font before it, and «مدينة الكويت» lost its end on 12 cards at 360.
-              Beside the send button it does at 320, on 17. */}
-          <IconGo className={`ms-auto size-3.5 shrink-0 text-ink-400 transition duration-300 group-hover:-translate-x-1 group-hover:text-ink-900 ${awayKm === undefined ? "" : "max-[360px]:hidden"} ${shareable ? "@max-[10rem]:hidden" : ""}`} />
         </div>
       </div>
     </Link>
@@ -206,25 +169,21 @@ export default function PlaceCard({
 
   if (!shareable) return card;
   return (
-    <div className="relative h-full">
+    <div className="relative h-full transition duration-300 hover:-translate-y-0.5">
       {card}
-      {/* On the card's bottom line, beside the arrow, not on the picture (31
-          December, on the review sheet): the picture stays clean. A finger gets
-          40px, so the link is a 40px box whose visible circle is 32px and sits
-          on the arrow's centre. The box reaches 3px below the card and up into
-          the card's padding and the gap above the line, where no words are —
-          the line ends 40px inward (`pe-10`) to clear it. `#share` is
-          the panel's anchor on the place page, which scrolls itself into view
-          once drawn. */}
+      {/* On the card's bottom line, not on the picture (31 December, on the
+          review sheet). A finger gets 40px, so the link is a 40px box with the
+          bare mark in its middle, level with the words: the ring it had touched
+          the card's edge. The box reaches 3px below the card, and the next one
+          is 8 away. `#share` is the panel's anchor on the place page, which
+          scrolls itself into view once drawn. */}
       <Link
         href={`/places/${place.slug}/#share`}
         data-share=""
         aria-label={`رسّل ${place.nameAr} للربع`}
-        className="group absolute end-2 -bottom-[3px] z-10 grid size-10 place-items-center"
+        className="absolute -bottom-[3px] end-0 z-10 grid size-10 place-items-center rounded-full text-ink-700 transition hover:text-ink-900"
       >
-        <span className="grid size-8 place-items-center rounded-full border border-line-control bg-white text-ink-900 shadow-sm transition group-hover:border-ink-900 group-hover:bg-ink-900 group-hover:text-white">
-          <IconSend className="size-4" />
-        </span>
+        <IconSend className="size-[1.125rem]" />
       </Link>
     </div>
   );

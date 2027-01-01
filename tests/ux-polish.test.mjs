@@ -5,8 +5,9 @@ import { makeCheck, makeSection } from './harness/check.mjs';
  * The 31 December UX review, round two: the six findings the owner approved
  * with "all", each at the option recommended on the sheet.
  *
- *   1  An explore card's go-arrow is as visible as a search row's: 3:1 or
- *      better on its card. It was sand-400, 1.73:1 on white.
+ *   1  The sign on an explore card's bottom line is 3:1 or better on its card.
+ *      It was a go-arrow in sand-400, 1.73:1 on white; since 1 January it is
+ *      the send mark alone.
  *   2  The two map controls on a desktop search are bordered pills, one style.
  *      «كبّر الخريطة» was underlined text beside «حرّك الخريطة».
  *   3  Decided by the owner (31 December): keep the one row. The answer's
@@ -14,8 +15,8 @@ import { makeCheck, makeSection } from './harness/check.mjs';
  *      there is no section for it here.
  *   4  The call centre's «ترد عليك من دليل وين» pill uses the chat-bubble icon
  *      the call centre already uses, not the search magnifier.
- *   5  The share button sits on the card's bottom line, beside the arrow, not
- *      on the picture. It keeps a 40px target, and it covers no words.
+ *   5  The share button sits on the card's bottom line, not on the picture. It
+ *      keeps a 40px target, and it covers no words.
  *   6  A trend card's «الحين» badge sits above its title as a pill, and the
  *      sub-line takes the card's full text width.
  */
@@ -34,26 +35,25 @@ async function open(path, opts) {
   return { ctx, p };
 }
 
-await section('finding 1: an explore card\'s go-arrow is as visible as a search row\'s', async () => {
+await section('finding 1: the sign on an explore card\'s bottom line can be seen', async () => {
   const { ctx, p } = await open('/explore/', PHONE);
   const ratio = await p.evaluate(() => {
-    const card = document.querySelector('[data-list] a[href^="/places/"]:not([data-share])');
-    const arrow = card ? [...card.querySelectorAll('svg.size-3\\.5')].pop() : null;
-    if (!arrow) return null;
+    const mark = document.querySelector('[data-list] a[data-share] svg');
+    if (!mark) return null;
     const parse = (c) => c.match(/[\d.]+/g).map(Number);
     const lum = (c) => {
       const [r, g, b] = parse(c).slice(0, 3).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; });
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
     let bg = 'rgb(255, 255, 255)';
-    for (let e = arrow.parentElement; e; e = e.parentElement) {
+    for (let e = mark.closest('li, div').querySelector('a'); e; e = e.parentElement) {
       const c = getComputedStyle(e).backgroundColor;
       if (c !== 'rgba(0, 0, 0, 0)' && (parse(c)[3] ?? 1) > 0.5) { bg = c; break; }
     }
-    const a = lum(getComputedStyle(arrow).color), b = lum(bg);
+    const a = lum(getComputedStyle(mark).color), b = lum(bg);
     return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 100) / 100;
   });
-  ok('the arrow on the first explore card contrasts 3:1 or better with its card', ratio !== null && ratio >= 3, `ratio ${ratio}`);
+  ok('the send mark on the first explore card contrasts 3:1 or better with its card', ratio !== null && ratio >= 3, `ratio ${ratio}`);
   await ctx.close();
 });
 
@@ -90,7 +90,7 @@ await section('finding 4: the call centre\'s «ترد عليك من دليل و�
   await ctx.close();
 });
 
-await section('finding 5: the share button is on the card\'s bottom line, beside the arrow, and covers no words', async () => {
+await section('finding 5: the share button is on the card\'s bottom line, and covers no words', async () => {
   const { ctx, p } = await open('/explore/', PHONE);
   const s = await p.evaluate(() => {
     const share = document.querySelector('[data-list] a[data-share]');
@@ -99,13 +99,12 @@ await section('finding 5: the share button is on the card\'s bottom line, beside
     const cr = card.getBoundingClientRect();
     const sr = share.getBoundingClientRect();
     const disc = (share.firstElementChild || share).getBoundingClientRect();
-    const arrow = [...card.querySelectorAll('svg.size-3\\.5')].pop();
-    const ar = arrow ? arrow.getBoundingClientRect() : null;
     const hit = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
     const texts = [];
     const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (!n.textContent.trim()) continue;
+      // A label for a screen reader is on the page and not on the screen.
+      if (!n.textContent.trim() || n.parentElement.closest('.sr-only')) continue;
       const rg = document.createRange();
       rg.selectNodeContents(n);
       for (const rr of rg.getClientRects()) if (rr.width > 0 && hit(rr, disc)) texts.push(n.textContent.trim().slice(0, 18));
@@ -114,13 +113,11 @@ await section('finding 5: the share button is on the card\'s bottom line, beside
       w: Math.round(sr.width), h: Math.round(sr.height),
       lowerHalf: sr.top > cr.top + cr.height / 2,
       texts,
-      arrowClear: !ar || !hit(ar, disc),
     };
   });
   ok('the share button is on the card\'s lower half, not its picture', !!s && s.lowerHalf, JSON.stringify(s));
   ok('…a 40px target, as a finger needs', !!s && s.w >= 40 && s.h >= 40, JSON.stringify(s));
   ok('…and it covers no words of the card', !!s && s.texts.length === 0, JSON.stringify(s));
-  ok('…nor the arrow', !!s && s.arrowClear, JSON.stringify(s));
   await ctx.close();
 });
 

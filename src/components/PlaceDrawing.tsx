@@ -5,12 +5,13 @@ import { Art, IN_COLOUR, Sun } from "@/components/PlaceIcon";
 /**
  * The place's own drawing at the top of its page: in front of the sun, standing
  * on a line that runs the width of the header, with the sea under it (the
- * owner's pick, 23 December, after the home page's own picture).
+ * owner's pick, 23 December, after the home page's own picture). Its card is
+ * the same in small (1 January).
  *
- * It is the drawing its card shows. The page used to draw something else:
- * thirteen places had a scene of their own and the other thirty-nine borrowed
- * one per category, so برج التحرير, برج الحمرا and قصر السيف all opened under
- * أبراج الكويت. `audit:hero` holds all 52 to their own.
+ * The page used to draw something else: thirteen places had a scene of their
+ * own and the other thirty-nine borrowed one per category, so برج التحرير,
+ * برج الحمرا and قصر السيف all opened under أبراج الكويت. `audit:hero` holds
+ * all 52 to their own.
  *
  * The line is the drawing's own ground, carried past its edges at the same
  * height and weight, so there is no join to line up. A drawing that stands in
@@ -21,13 +22,14 @@ import { Art, IN_COLOUR, Sun } from "@/components/PlaceIcon";
  */
 
 /** How far past each edge the line is drawn, in the drawing's own 48 units.
- *  The widest the header gets is 225 of them. A multiple of 16, one wave. */
+ *  The widest the header gets is 225 of them, and a card 221 (/pick on a
+ *  computer). A multiple of 16, one wave. */
 const REACH = 240;
 /** And how far down the sea goes: past the end of the tallest header. */
 const DEEP = 400;
 
 /**
- * How far down a drawing comes to stand in the sea. On a card these have a line
+ * How far down a drawing comes to stand in the sea. As an icon these have a line
  * or two of water under them and air between; here the sea itself is under
  * them, and they floated over it. Their upper wave goes too, for the same
  * reason. A wall, a dome and a hull go below the lowest of the wave, which the
@@ -61,9 +63,9 @@ function across(line: Line | undefined): string {
   return `M${Number(x) - REACH} ${y}c4 0 4 ${a} 8 ${a}s4-${a} 8-${a}${` 4 ${a} 8 ${a} 4-${a} 8-${a}`.repeat((2 * REACH) / 16 + 2)}`;
 }
 
-export default function PlaceDrawing({ slug, icon }: { slug: string; icon: string }) {
+export default function PlaceDrawing({ slug, icon, card = false }: { slug: string; icon: string; card?: boolean }) {
   const art = Art({ slug });
-  // A place added after its drawing: what kind of place it is, as on its card.
+  // A place added after its drawing: what kind of place it is.
   if (!art) return <CategoryIcon name={icon} className="size-full p-[17%]" />;
 
   const parts = Children.toArray((art as ReactElement<{ children: ReactNode }>).props.children);
@@ -88,8 +90,9 @@ export default function PlaceDrawing({ slug, icon }: { slug: string; icon: strin
       strokeLinejoin="round"
       style={IN_COLOUR as CSSProperties}
       // --w2 is the drawing's detail weight, as PlaceIcon sets it; both come
-      // down on a computer, where the drawing is half as big again.
-      className="size-full overflow-visible [--w2:1.5] [stroke-width:1.65] sm:[--w2:1.25] sm:[stroke-width:1.4]"
+      // down on a computer, where the drawing is half as big again, and go up
+      // on a card, where it is 56px.
+      className={`size-full overflow-visible ${card ? "[--w2:1.85] [stroke-width:2]" : "[--w2:1.5] [stroke-width:1.65] sm:[--w2:1.25] sm:[stroke-width:1.4]"}`}
       aria-hidden="true"
       focusable="false"
       data-drawing={slug}

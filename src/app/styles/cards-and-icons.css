@@ -69,33 +69,24 @@
    with this off, the largest contentful paint on explore landed at ~2.6s,
    arriving immediately after the long tasks it was queued behind.
 
-   contain-intrinsic-size carries the real card height (268px, uniform across
-   the grid) so the scrollbar and the page height are correct before anything
-   offscreen is rendered — without it the page would jump as cards resolve.
-   The `auto` keyword lets the browser remember each card's measured size once
-   it has been rendered, so scrolling back up is free.
+   contain-intrinsic-size carries the real card height, so the scrollbar and the
+   page height are correct before anything offscreen is rendered — without it
+   the page would jump as cards resolve. The `auto` keyword lets the browser
+   remember each card's measured size once it has been rendered, so scrolling
+   back up is free.
 
    Find-in-page and anchor navigation still reach inside a skipped card; this
    defers work, it does not hide content. */
 .card-defer {
   content-visibility: auto;
-  /* Re-measured after the compact pass, and it had to be: the old hint said
-     272px, from when cards were one to a phone row. They are two to a row now
-     and 136-174px tall, most of them 154px, so explore claimed 6815px of
-     document and settled at 5601px once the cards below the fold rendered.
-     A 1214px lie is not a rounding error — it is the page shrinking under a
-     reader's thumb, and it put the browser in the wrong place when they came
-     back to the list. The one number this property exists to get right had
-     gone wrong in exactly the way its own comment warned about.
-
-     Two values because the grid is not the same shape at both widths: 52 cards
-     of 154px on a phone, a uniform 140px from `sm` up. */
+  /* This number goes wrong in silence each time the card changes, twice so far.
+     It said 272px, from when cards were one to a phone row, and explore claimed
+     6815px of document and settled at 5601: the page shrinking under a reader's
+     thumb, and the browser in the wrong place when they came back to the list.
+     Then 140px, from `sm` up, outlived the card it was measured on. A card is
+     154px on a phone and 154 to 157 on a computer (1 January); cards.test
+     compares it with what is drawn. */
   contain-intrinsic-size: auto 154px;
-}
-@media (min-width: 640px) {
-  .card-defer {
-    contain-intrinsic-size: auto 140px;
-  }
 }
 /* …and not at all where the browser cannot hold the page still while a card
    it skipped comes in at its real height. Chrome and Firefox anchor the scroll

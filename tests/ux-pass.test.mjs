@@ -297,7 +297,7 @@ console.log('\n── 7. every place in front of the same sun (23 December) ─�
   const bands = await kinds(p, 'main [data-card-band]', 'backgroundColor');
   // 46 of the 52: one that has closed is on no list.
   ok('every card on /explore stands on the sun', cards >= 40 && bands.join() === sun, `${cards} cards, ${bands.join(' ')}`);
-  const marks = await kinds(p, 'main [data-card-band] > svg', 'stroke');
+  const marks = await kinds(p, 'main [data-card-band] svg[data-drawing]', 'stroke');
   ok('and the drawing on it is black', marks.join() === ink, marks.join(' '));
   await ctx.close();
   ({ ctx, p } = await open('/search/?q=' + encodeURIComponent('الكويت')));

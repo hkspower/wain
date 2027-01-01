@@ -9,8 +9,10 @@ On a 24-unit grid with 2px rounded strokes (1.5 until 23 December), in four file
 | `icons-category.tsx` | the kinds of place, in two colours: `CategoryIcon` draws them |
 | `icons-tabs.tsx` | the tab you are on, solid: `AppTabBar` draws them |
 
-The 52 places' own drawings are `PlaceIcon.tsx`, on a 48 grid, in colour on a card
-and an outline on a map pin (`npm run audit:place-icons`).
+The 52 places' own drawings are `PlaceIcon.tsx`, on a 48 grid: in colour on a result
+row, an outline on a map pin (`npm run audit:place-icons`). On a card and on the place's
+page `PlaceDrawing.tsx` stands the same drawing on a line as wide as the box, with the
+sea under it (`npm run audit:hero` holds the two to one another).
 
 ```
 npm run audit:icons

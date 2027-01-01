@@ -126,14 +126,11 @@ const read = ({ shapes, card, ratio }) => {
 
   const svg = hero.querySelector("svg");
   if (!svg) return { kind: "drawing", bad: ["no drawing"] };
-  // The same drawing as the card's. The header takes out only what it stands
-  // on: its own ground, which it draws as wide as the box, and its waves where
-  // it stands in water, because the sea itself is there.
+  // The same drawing as the card's, shape for shape.
   const mine = new Function(`return ${shapes}`)()(svg);
   if (!mine.length) return { kind: "drawing", bad: ["no drawing"] };
-  const stands = (s) => /^pathM\d+ [\d.]+(h(36|40),|c4 0 4 )/.test(s);
   const extra = mine.filter((s) => !card?.includes(s));
-  const missing = (card ?? []).filter((s) => !mine.includes(s) && !stands(s));
+  const missing = (card ?? []).filter((s) => !mine.includes(s));
   if (!card && !document.querySelector("[data-closed]")) bad.push("no card to compare with");
   if (card && (extra.length || missing.length)) bad.push(`not the drawing on its card (${extra.length} other shapes, ${missing.length} missing)`);
 

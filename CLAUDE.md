@@ -7029,11 +7029,14 @@ Asked as «fix map». The still maps (place pages, the list, سالم's chat, th
 - So **an upload to the deployer's inbox changes nothing visible** until the route is fixed: the deployer rebuilds `wain` only.
 - Proposed, waiting for the owner's yes: set that one label in project `wain-golive` to `wsec@docker` (only its dummy container is recreated). `www` then shows what `wain` holds (the 9 December build when read on 30 December), whose maps are the old frame too. The build of `134662bf` (digest `fab6e4aef1836163`, checked under the `wsec` headers: tiles drawn, no CSP violation) fixes them and brings the 23 December design.
 
-## The cards cut the area's name on computers — 1 January (in the repository; not deployed)
+## The place cards — 1 January (in the repository; not deployed)
 
-«improve cards ux ui». Every card was measured at eleven widths.
+«improve cards ux ui»: every card was measured at eleven widths and its faults fixed, then the owner said yes to a new look.
 
-- **A rule about the card was keyed on the screen.** The kind of place came back as a pill from `sm`, when a card there was 270px wide. Beside the map a card is 173 to 216px on every computer, so the pill broke over two lines and cut the area («مدينة الك…») on 11 to 35 of 46 cards. It asks the card's own width now (`@container` on `PlaceCard`, `@min-[16rem]`). Use that for anything inside a card.
-- At 320px the arrow beside the send button did the same on 17 cards. It gives way there.
-- `tests/cards.test.mjs` holds both at eight widths (11 red on the old build). The suites before it read one phone and one computer, and the faults were between them.
-- **Waiting for the owner:** a new look for the card, sent as a before/after picture (the drawing stands on a line with the sea under it, as on its own page; the price in words; the send button without its circle).
+- **A rule about the card was keyed on the screen.** The kind of place came back as a pill from `sm`, when a card there was 270px wide. Beside the map a card is 173 to 216px on every computer, so the pill broke over two lines and cut the area («مدينة الك…») on 11 to 35 of 46 cards. Anything inside a card asks the card's own width (`@container` on `PlaceCard`, `@[13rem]:`).
+- **The card is the top of the place's page in small** (`PlaceDrawing`, `card`): its own drawing, half as big again, on a line from edge to edge with the sea under it. The name has its line to itself, the price is the page's word, the send mark is bare, and there is no arrow and no kind of place. A phone's card is as tall as it was; a 320px phone's has no room for the price.
+- **A bigger drawing met the rating** on that phone: the pill lay on three of them. The drawing stands 6px off the middle there.
+- **Large letters and a zoomed page** got two cards too narrow to read (the area cut on 42 of 46 at 200%). The list goes to one card a row there, by the rule «أماكن ثانية» already had. Chromium takes the visitor's own letter size from `--blink-settings=defaultFontSize=32`; `html{font-size:200%}` does not move a media query.
+- **`contain-intrinsic-size` was out of date again** (140px from `sm` up, for cards of 154 to 157). `cards.test` compares it with what is drawn, so the next change to the card cannot leave it behind.
+- `tests/cards.test.mjs` holds all of it, each check red first. The suites before it read one phone and one computer, and the faults were between them.
+- **Not done:** the app's card (`place_card.dart`) is still the old one, and a result row still shows the price as dots.
