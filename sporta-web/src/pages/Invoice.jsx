@@ -107,6 +107,8 @@ export default function Invoice() {
   if (!state.data) {
     return (
       <section ref={page} tabIndex={-1} data-order-page="invoice" data-state={state.error} className="op-page mx-auto max-w-3xl px-4 py-20 text-center">
+        {/* A heading on the empty states too: the page has no other h1 when no invoice loads. */}
+        <h1 className="font-display text-2xl font-extrabold text-slate-900">{t.invoice.title}</h1>
         <p role="status" className="text-lg text-slate-900">
           {state.error === 'notfound' ? t.track.notfound : t.track.error}
         </p>
