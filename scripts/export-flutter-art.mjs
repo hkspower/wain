@@ -75,7 +75,7 @@ createRoot(document.getElementById("r")!).render(
     <div id="pin">{places.map((p) => <i key={p.slug} data-name={p.slug}><PlaceIcon slug={p.slug} className="size-5" /></i>)}</div>
     <div id="category-icon">{[...categories.map((c) => c.icon), "all"].map((n) => <i key={n} data-name={n}><CategoryIcon name={n} className="size-12" /></i>)}</div>
     <div id="icon">{uiNames.map((n) => { const C = (Icons as Record<string, any>)[n]; return <i key={n} data-name={n.replace(/^Icon/, "").toLowerCase()}><C /></i>; })}</div>
-    <div id="single"><i data-name="logo"><WainLogo /></i><i data-name="map-pin"><PinShape slug={places[0].slug} size={PIN_HEAD} /></i></div>
+    <div id="single"><i data-name="logo"><WainLogo tone="light" /></i><i data-name="map-pin"><PinShape slug={places[0].slug} size={PIN_HEAD} /></i></div>
   </>
 );
 `

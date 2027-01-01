@@ -76,11 +76,12 @@ function card({ nameAr, name, areaAr, rating, closed, art, wide }) {
   </div>
 
   <!-- Under it: whose card this is. 224px here is the logo's smallest, 56px,
-       in the 300px picture a chat shows. It stands on white, because his red
-       sinks into the sea, and the white is the clear space he asks for. From the
-       bottom, so it clears the waves of the places that stand in water. -->
-  <div dir="rtl" style="position:absolute;right:64px;bottom:26px;display:flex;align-items:center;gap:30px;">
-    <span style="display:flex;background:#fff;border-radius:28px;padding:14px 26px;">${logoWord(224, "light")}</span>
+       in the 300px picture a chat shows. White on his red, the site's logo
+       since 1 January, with a pin's eye of red round it: on the sea, red alone
+       sinks. From the bottom, so it clears the waves of the places that stand
+       in water. -->
+  <div dir="rtl" style="position:absolute;right:64px;bottom:14px;display:flex;align-items:center;gap:30px;">
+    <span style="display:flex;background:${C("coral-600")};border-radius:28px;padding:26px;">${logoWord(224, "white")}</span>
     <span style="display:flex;flex-direction:column;align-items:flex-start;gap:12px;">
       ${closed ? `<span style="background:${C("ink-900")};color:#fff;padding:13px 28px;border-radius:999px;font-size:34px;font-weight:700;line-height:1.1;">مسكّر</span>` : rating ? `<span style="display:inline-flex;align-items:center;gap:10px;background:#fff;
                  padding:11px 20px;border-radius:999px;font-size:32px;font-weight:700;line-height:1;">
@@ -138,7 +139,7 @@ const mixCard = (bare) => `
        style="--w2:${(8 * 48) / size};--white:#fff;--sea:${C("sea-400")};--tube:6.2;--no:none;
               position:absolute;left:${x - size / 2}px;top:${GROUND_Y - (size * 40) / 48}px;width:${size}px;height:${size}px;overflow:visible;">${bare[slug]}</svg>`).join("")}
   <div dir="rtl" style="position:absolute;right:64px;top:54px;display:flex;flex-direction:column;align-items:flex-start;gap:14px;">
-    ${logoWord(256, "light")}
+    <span style="display:flex;background:${C("coral-600")};border-radius:32px;padding:30px;">${logoWord(256, "white")}</span>
     <span style="font-size:35px;font-weight:700;line-height:1.3;">وين الطلعة اليوم؟</span>
   </div>
   <div style="position:absolute;left:0;right:0;top:${GROUND_Y + 34}px;text-align:center;font-size:48px;font-weight:700;line-height:1.3;">www.wainkw.com</div>

@@ -26,7 +26,8 @@ import { makeCheck, makeSection } from './harness/check.mjs';
  *  16. what is typed there is kept when the visitor looks away;
  *  17. on a computer, a letter is not a question, and Enter on the map opens nothing;
  *  18. the still map adds no step to the history;
- *  19. an area asked for has no row that leads back to the same results.
+ *  19. an area asked for has no row that leads back to the same results;
+ *  20. the logo is the red one, and the box beside it still holds its hint.
  */
 const B = process.env.WAIN_URL || 'http://127.0.0.1:4207';
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -733,6 +734,29 @@ await section('20. an area', async () => {
   const rows = await p.locator('[data-result-index]').evaluateAll((els) => els.map((e) => decodeURIComponent(e.getAttribute('href'))));
   ok('its places, and no row that leads back here', rows.length > 6 && !rows.some((h) => h.includes('?q=السالمية')), rows.join(' '));
   await ctx.close();
+});
+
+await section('20. the red logo, and the hint beside it', async () => {
+  for (const [path, width] of [['/', 320], ['/', 390], ['/', 1280], ['/about/', 390]]) {
+    const { ctx, p } = await open(path, { width });
+    const logo = await p.$eval('a[aria-label="وين — الصفحة الرئيسية"] svg', (s) => {
+      const tile = s.querySelector('rect');
+      return { fill: tile && getComputedStyle(tile).fill, word: s.getBoundingClientRect().width * 974 / s.viewBox.baseVal.width };
+    });
+    ok(`${path} at ${width}: white on his red, and the word 56px or wider`, logo.fill === 'rgb(208, 18, 39)' && logo.word >= 56);
+    if (path === '/' && width < 1024) {
+      // The red tile is wider than the black word was, and cut the hint's end off at 320.
+      const fits = await p.$eval(BOX, async (i) => {
+        await document.fonts.ready;
+        const s = getComputedStyle(i), c = document.createElement('canvas').getContext('2d');
+        c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+        const around = ['borderLeftWidth', 'borderRightWidth', 'paddingLeft', 'paddingRight'].reduce((n, k) => n + parseFloat(s[k]), 0);
+        return i.getBoundingClientRect().width - around >= c.measureText(i.placeholder).width;
+      });
+      ok(`${width}: the whole hint is in the box`, fits);
+    }
+    await ctx.close();
+  }
 });
 
 await browser.close();

@@ -21,7 +21,7 @@ export default function PageTop({ fallback = "/" }: { fallback?: string }) {
         className="mx-auto flex h-13 max-w-6xl items-center justify-end gutter lg:justify-between lg:ps-20"
       >
         <Link href="/" aria-label="وين — الصفحة الرئيسية" className="inline-flex min-h-tap items-center px-2">
-          <WainLogo className="h-[min(1.75rem,9vw)] w-auto" />
+          <WainLogo className="h-[44px] w-auto" />
         </Link>
         <SiteNav />
       </div>

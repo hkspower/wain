@@ -279,7 +279,7 @@ export default function SearchBar({
         >
           {/* The logo, the glass and the room round the words do not grow with
               large letters: they had left the words 54px of a 390px screen. */}
-          <WainLogo className="h-[min(1.75rem,9vw)] w-auto" />
+          <WainLogo className="h-[44px] w-auto" />
         </Link>
         <div
           className="relative min-w-0 flex-1"
@@ -323,8 +323,11 @@ export default function SearchBar({
             aria-activedescendant={listed ? (active >= 0 ? `${PANEL_LIST}-r${active}` : undefined) : results.activeId}
             aria-label="ابحث في كل محتوى وين"
             placeholder="دوّر على مكان أو جو…"
-            className="h-11 w-full rounded-full border border-line-control bg-white pe-[44px] ps-[44px] text-base text-ink-900 outline-none transition placeholder:text-ink-500/80 focus:border-ink-900"
+            className="h-11 w-full rounded-full border border-line-control bg-white pe-[44px] ps-[44px] placeholder-shown:pe-3 text-base text-ink-900 outline-none transition placeholder:text-ink-500/80 focus:border-ink-900"
           />
+          {/* The room at the end is the clear button's, which only typed words bring:
+              an empty box gives it to the hint, which the red logo had cut at 320px
+              (1 January). */}
           {words && (
             <button
               type="button"

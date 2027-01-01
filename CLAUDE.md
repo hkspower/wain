@@ -7058,3 +7058,9 @@ Found while answering «fix map» a second time; the owner said yes to the chang
   - Since 0.31.2 it writes a plain sentence where the server's own reason was, so the sheet cannot tell a call refused for credits, and never offers the free one.
   - It sets `onConversationCreated` itself, which is how the sheet ends a line that opens after a hang-up: 92 chunks of microphone audio left the page after «إنهاء», and her tools still moved it.
 - **Held, each for its reason:** Playwright 1.63 (the browser here is its own), ESLint 10 (Next 15's rules stop at 9), TypeScript 7 (typescript-eslint), Capacitor 9 (a new major of the iPhone wrapper, and no Mac here to build one), Next 16 (29K more on every page, measured in September).
+
+## The red logo — 1 January (in the repository; not deployed)
+
+- «use red logo»: the site draws his word white on his red (`WainLogo`'s default, `tile`), with a pin's eye of red round it: the header, every page's top and foot, /admin, and the 52 place link previews. His set has no red lettering, so this is its red version, as on the share picture. The app still draws the black one (`export-flutter-art` passes `tone="light"`): no Flutter here to test a change.
+- The tile is 17px wider than the black word and cut the search hint's end off at 320px. An empty box gives the clear button's room to it (`placeholder-shown:pe-3`). `app-shell` holds the logo and the hint; both checks were seen to fail.
+- On www, read 1 January, the home picture, the icons and the main link preview already carry the new logo; the place previews are still the old design until the zip is up.

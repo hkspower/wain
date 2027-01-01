@@ -22,7 +22,7 @@ export default function SalemPage() {
           back button would be a second one beside the chat's. */}
       <div className="mx-auto hidden h-13 max-w-6xl items-center justify-between gutter lg:flex">
         <Link href="/" aria-label="وين — الصفحة الرئيسية" className="inline-flex min-h-tap items-center px-2">
-          <WainLogo className="h-7 w-auto" />
+          <WainLogo className="h-11 w-auto" />
         </Link>
         <SiteNav />
       </div>
