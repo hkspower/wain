@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
+import '../l10n.dart';
 import '../models.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -149,7 +150,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     ]);
   }
 
-  Widget _body(s) {
+  Widget _body(Strings s) {
     if (_loading && _orders.isEmpty) return const Center(child: CircularProgressIndicator());
     if (_error != null && _orders.isEmpty) return ErrorBox(error: _error!, onRetry: _reload);
     if (_orders.isEmpty) return Center(child: Text(s.t('nothing')));
