@@ -569,6 +569,9 @@ function assistant_faq_kuwaiti_words(): array
         "$b(?:كم) ?(?:ال)?سعر(?:ه|ها)?(?: عندكم)?(?: تقريبا)?$e" => 'كم السعر',
         "$b(?:يلا|خلاص|طيب)[ ]+(?=(?:ابي|ابغي|ابا|ودي) (?:اطلب|اشتري)$e)" => '',
         "$b(?:ابي|ابغي|ودي|ابا) (?:اسال|اسأل|اسولف|اسألكم|اسالكم)$e" => 'عندي سؤال',
+        // «الخامه تنكمش بالغسيل؟» asks about washing, not the list of fabrics: the word الخامه is dropped before a washing verb.
+        "$b(?:ال)?(?:خامه|قماش) (?=(?:تنكمش|ينكمش|تتقلص|يتقلص|تصغر|يصغر|تبهت|يبهت)$e)" => '',
+        "$b(?:ال|لل)?(?:خامه|قماش) (?=(?:ب|بعد )(?:ال)?(?:غسيل|غسل)$e)" => '',
         "$b(?:شفيكم|وش فيكم|شفيكم يا) ?ما (?:رديتوا|رديتو|رديتم|ترد|تردون)$e" => 'محد يرد علي',
     ];
     return $out;
@@ -1335,6 +1338,12 @@ function assistant_faq_fresh(string $t, string $text, string $b, ?string $bt): ?
     if ($lineWords >= 2 && in_array($b, ['sizes', 'search', 'info', 'recommend'], true)
         && $has(['difference', 'differ', 'different', 'compare', 'comparison', 'versus', 'vs', 'better', 'الفرق', 'يفرق', 'تفرق', 'قارن', 'مقارنه', 'احسن', 'افضل'])) {
         return ['info', 'compare'];
+    }
+    // «ماركة سبورتا وش تميزها؟»: what makes the shop's own brand. Its name is a brand token too, so the check below skips it.
+    if (in_array($b, ['search', 'info', 'recommend'], true) && !$c['type']
+        && $has(['ماركه سبورتا', 'براند سبورتا', 'سبورتا ماركه', 'سبورتا براند', 'ماركتكم', 'براندكم', 'ماركه sporta', 'sporta ماركه', 'sporta براند', 'sporta brand', 'sporta ماركة'])
+        && $has(['تميز', 'يميز', 'تميزها', 'فرق', 'وش', 'شنو', 'ايش', 'what makes', 'what is', 'difference'])) {
+        return ['info', 'own_brand'];
     }
     // «الماركة مالتكم سبورتا لها منتجات خاصة؟»: the shop's own brand.
     if (in_array($b, ['search', 'info', 'recommend'], true) && $bt === null
@@ -2109,6 +2118,11 @@ function assistant_faq_route(string $text, array $base): ?array
             return ['returns', null];
         }
     }
+    // «قماش الكوتن يصير ريحته وحده بعد التمرين؟»: how a fabric holds smell, which is the fabric question.
+    if (!$c['type'] && $has(['ريحه', 'ريحته', 'ريحتها', 'ريحة', 'smell', 'odour', 'odor', 'stink'])
+        && $has(['قطن', 'الكوتن', 'كوتن', 'cotton', 'قماش', 'القماش', 'خامه', 'الخامه'])) {
+        return ['info', 'fabric'];
+    }
     if ($b === 'sizes' && $bt === null) {
         if ($has(['fabric', 'material', 'خامه', 'خامته', 'قماش', 'القماش'])
             || ($has(['dry fit', 'dri fit', 'dri-fit', 'dryfit']) && ($question || !$c['type']))) return ['info', 'fabric'];
@@ -2664,7 +2678,8 @@ function assistant_faq_route(string $text, array $base): ?array
     }
     if ($has(['what brands', 'which brands', 'brands do you', 'brands you', 'your brands', 'list of brands', 'brand list', 'any brands',
               'what brand', 'which brand', '^brands$', 'ال brands', 'الماركات', 'ماركاتكم', 'عندكم ماركات', 'ماركات مشهوره', 'ماركات عالميه', 'famous brands', 'known brands', 'البراندات', 'براندات', 'براندكم', 'اي ماركه', 'اي ماركات', 'شنو الماركات',
-              'وش الماركات', 'ايش الماركات', 'شنو البراندات', 'اي براند', 'شنو الماركه'])
+              'وش الماركات', 'ايش الماركات', 'شنو البراندات', 'اي براند', 'شنو الماركه',
+              '^كم ماركه', '^كم ماركات', '^كم براند', '^كم براندات', 'how many brands', 'how many brand'])
         && !$c['type']) {
         return ['info', 'brands'];
     }
@@ -2772,7 +2787,7 @@ function assistant_faq_route(string $text, array $base): ?array
     if ($has(['made in', 'where is it made', 'where are they made', 'where is this made', 'where are your clothes made', 'where are your products made',
               'where its made', 'country of origin', 'manufactured', 'صنع وين', 'مصنوعه وين', 'مصنوع وين',
               'وين مصنوع', 'وين مصنوعه', 'وين صناعه', 'صناعه وين', 'صناعته', 'صناعتها', 'بلد المنشا', 'بلد الصنع', 'صناعه شنو', '^صيني$', '^تركي$',
-              'صناعه كويتيه'])
+              'صناعه كويتيه', 'وين تصنعون', 'وين تصنعونها', 'تصنعون الملابس', 'تصنعونها', 'من وين الملابس', 'وين مصنعكم'])
         || (!$c['type'] && !$has(['jersey', 'jerseys', 'team', 'teams', 'فانيله', 'منتخب', 'منتخبات'])
             && $has(['which country', 'what country', 'من اي بلد', 'اي دوله']))) {
         return ['info', 'made_where'];

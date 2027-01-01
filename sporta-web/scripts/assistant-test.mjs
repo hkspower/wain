@@ -3283,6 +3283,12 @@ head('Arabic as it is typed: dialect, stretched letters and correct spellings')
     ['عندكم طاقيه للركض؟', 'search', 'a cap (طاقية) is a product word'],
     ['عندكم كنزه شتويه؟', 'search', 'a knit top (كنزة) is a sweatshirt in the shop'],
     ['خلاص ابي اطلب', 'checkout', 'a filler word in front of an ordering phrase'],
+    // Brands and materials, added 2026-12-23: the shop's brand, where it is made, the own brand, smell, washing.
+    ['كم ماركة عندكم؟', 'info', 'how many brands: the brand answer, not a product search'],
+    ['وين تصنعون الملابس؟', 'info', 'where the clothes are made, in Kuwaiti speech'],
+    ['ماركة Sporta وش تميزها؟', 'info', 'what makes the shop\'s own brand: the own-brand answer'],
+    ['قماش الكوتن يصير ريحته وحده بعد التمرين؟', 'info', 'cotton after a workout: a fabric question, not fitness advice'],
+    ['الخامه تنكمش بالغسيل؟', 'info', 'washing shrink on a fabric: the care answer, not the fabric list'],
   ]
   const got = await answersIn([], rows.map(([q]) => [q, 'ar']))
   rows.forEach(([q, want, why], i) => {
