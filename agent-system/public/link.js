@@ -50,15 +50,29 @@ const ICON_X = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" ' +
     setTimeout(() => n.remove(), 4200);
   }
 
+  /* **لا يُنتظر ردٌّ بلا حدّ**: شبكةُ الكابتن تَعلق ولا تنقطع. والمهلةُ تُبنى باليد
+     لهواتفَ لا تعرف `AbortSignal.timeout`، ورفعُ الصوت أطولُها — قطعُه يضيّع
+     التسجيل. وخطأُ المتصفّح بالإنجليزيّة لا يُعرض. */
   async function api(path, opts) {
     const o = opts || {};
-    const res = await fetch('/api/link/' + encodeURIComponent(TOKEN) + path, {
-      method: o.method || 'GET',
-      headers: o.headers || (o.body ? { 'Content-Type': 'application/json' } : undefined),
-      body: o.raw ? o.raw : (o.body ? JSON.stringify(o.body) : undefined),
-    });
-    let data = {};
-    try { data = await res.json(); } catch (e) { /* بلا جسم */ }
+    const read = !o.method || o.method === 'GET';
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), o.raw ? 300000 : read ? 20000 : 60000);
+    let res, data = {};
+    try {
+      res = await fetch('/api/link/' + encodeURIComponent(TOKEN) + path, {
+        method: o.method || 'GET',
+        headers: o.headers || (o.body ? { 'Content-Type': 'application/json' } : undefined),
+        body: o.raw ? o.raw : (o.body ? JSON.stringify(o.body) : undefined),
+        signal: stop.signal,
+      });
+      data = await res.json();
+    } catch (e) {
+      /* ردٌّ بالخطأ بلا جسم يُقال كما كان. وما يكتب ثمّ انقضت مهلتُه قد يكون وصل */
+      if (!res || res.ok) {
+        throw new Error(stop.signal.aborted && !read ? 'لم يصل ردّ — تحقّق قبل أن تعيد' : 'تعذّر الاتصال — أعد المحاولة');
+      }
+    } finally { clearTimeout(timer); }
     if (!res.ok) {
       const err = new Error(data.error || 'تعذّر تنفيذ الطلب');
       err.code = data.code || '';

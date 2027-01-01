@@ -1255,6 +1255,50 @@ flow('panel-slow-screen', { panel: true }, async (t) => {
   t.ok('تصفية المندوبين تعمل', await shown() === 'المندوبون', await shown());
 });
 
+/* ---- شبكةٌ تنقطع أو تَعلق: صفحةُ الكابتن واللوحة ---- */
+
+/* كان خطأ المتصفّح بالإنجليزيّة يُعرض («Failed to fetch»)، والمعلَّق لا ينتهي */
+const OFFLINE = 'تعذّر الاتصال — أعد المحاولة', UNSURE = 'لم يصل ردّ — تحقّق قبل أن تعيد';
+
+flow('link-stalled', { panel: true }, async (t) => {
+  const { page } = t;
+  const { order } = await office('POST', '/api/orders', { customer_name: 'نورة', customer_phone: '99000000',
+    pickup_address: 'حولي، قطعة ١', dropoff_address: 'بيان', governorate: 'حولي', vehicle: 'sedan', delivery_fee: 2, agent_id: desk.captain });
+  const { link } = await office('POST', `/api/orders/${order.id}/link`);
+  await page.goto(link.url); await page.waitForSelector('[data-outcome="delivered"]');
+  await page.clock.install();
+  await page.click('[data-outcome="delivered"]');
+  const send = page.locator('#lkOutF button[type=submit]'), said = () => page.innerText('#lkOutMsg');
+  await page.route('**/outcome', (r) => r.abort());
+  await send.click(); await sleep(300);
+  t.ok('انقطاعٌ يُقال بالعربيّة', await said() === OFFLINE && await send.isEnabled(), await said());
+  await page.unroute('**/outcome'); await page.route('**/outcome', () => {});
+  await send.click(); await page.clock.fastForward(61_000); await sleep(300);
+  t.ok('ومعلَّقٌ ينتهي ويُعاد زرُّه', await said() === UNSURE && await send.isEnabled(), await said());
+  await page.unroute('**/outcome');
+  await page.route('**/api/link/*', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>بوّابة الشبكة</p>' }));
+  await page.reload(); await page.waitForSelector('.lk-card--msg');
+  t.ok('وصفحةُ بوّابةٍ لا تصير خطأً إنجليزيًّا', (await page.innerText('.lk-card--msg')).includes(OFFLINE), await page.innerText('.lk-card--msg'));
+  await page.unroute('**/api/link/*'); await page.reload(); await page.waitForSelector('[data-outcome="delivered"]');
+  await page.click('[data-outcome="delivered"]'); await send.click(); await page.waitForSelector('.lk-msg__ic--ok');
+  t.ok('ثمّ يصل البلاغ', true);
+});
+
+flow('panel-stalled', { panel: true, w: 1280, h: 860, touch: false }, async (t) => {
+  const { page } = t;
+  await enter(page, ADMIN.username); await page.waitForSelector('#askForm');
+  await page.clock.install();
+  const go = (h) => page.evaluate((x) => { location.hash = x; }, h);
+  const view = () => page.innerText('#view');
+  await page.route('**/api/agents*', (r) => r.abort());
+  await go('#/agents'); await sleep(500);
+  t.ok('انقطاعٌ يُقال بالعربيّة', (await view()).includes(OFFLINE), await view());
+  await page.unroute('**/api/agents*'); await page.route('**/api/agents*', () => {});
+  await go('#/'); await sleep(300); await go('#/agents'); await sleep(300);
+  await page.clock.fastForward(31_000); await sleep(500);
+  t.ok('ومعلَّقٌ لا يبقى بلا كلمة', (await view()).includes(OFFLINE), await view());
+});
+
 /* ---- نصٌّ عدائيّ في كلّ حقل (XSS) ---- */
 
 /* يُفلت من سمةٍ بعلامتيها ويزرع عنصرًا. والسياسة **معطَّلة** هنا عمدًا: يُفحص

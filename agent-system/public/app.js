@@ -82,16 +82,28 @@
 
   /* ------------------------------- الشبكة ------------------------------- */
 
+  /* **لا يُنتظر ردٌّ بلا حدّ**، وخطأُ المتصفّح بالإنجليزيّة لا يُعرض (كما في
+     `link.js`). */
   async function api(path, { method = 'GET', body } = {}) {
-    const res = await fetch('/api' + path, {
-      method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
-      credentials: 'same-origin',
-    });
-
-    let data = {};
-    try { data = await res.json(); } catch { /* استجابة بلا جسم */ }
+    const read = method === 'GET';
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), read ? 30000 : 60000);
+    let res, data = {};
+    try {
+      res = await fetch('/api' + path, {
+        method,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: 'same-origin',
+        signal: stop.signal,
+      });
+      data = await res.json();
+    } catch {
+      /* ردٌّ بالخطأ بلا جسم يُقال كما كان. وما يكتب ثمّ انقضت مهلتُه قد يكون وصل */
+      if (!res || res.ok) {
+        throw new Error(stop.signal.aborted && !read ? 'لم يصل ردّ — تحقّق قبل أن تعيد' : 'تعذّر الاتصال — أعد المحاولة');
+      }
+    } finally { clearTimeout(timer); }
 
     if (res.status === 401 && state.me) { logout(true); throw new Error(data.error || 'انتهت الجلسة'); }
     if (!res.ok) throw new Error(data.error || 'تعذّر تنفيذ الطلب');

@@ -6,7 +6,7 @@
   "type": "commonjs",
   "main": "server/index.js",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "setup": "node server/setup.js",
@@ -20,6 +20,6 @@
   "dependencies": {
     "arabic-kit": "file:../arabic-kit",
     "better-sqlite3": "^12.4.1",
-    "nodemailer": "^9.0.5"
+    "nodemailer": "^11.4.1"
   }
 }
