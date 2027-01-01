@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S27qMH7nH0IpgRtTVpYQEp6HUFlEbSTh6XjZaneCwaI=' 'sha256-69NEeDYtiWErMoZd/w8bidWywqYthZLnpnbjysj1Szs=' 'sha256-37G2QeB8fsxIzcSdp5wQbSuenf+SP4X4DW55bK5cvw0=' 'sha256-Mp6eCveS8jGxRJtLnMNbB1Wp4oaZ9uErqB8ydu9+Jfs='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S27qMH7nH0IpgRtTVpYQEp6HUFlEbSTh6XjZaneCwaI=' 'sha256-69NEeDYtiWErMoZd/w8bidWywqYthZLnpnbjysj1Szs=' 'sha256-kaM86Up7iWTjxVoQiorMuGDzOjZIlwXmp5G+U0LarH0=' 'sha256-Mp6eCveS8jGxRJtLnMNbB1Wp4oaZ9uErqB8ydu9+Jfs='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#000000" />
@@ -1269,7 +1269,7 @@
 
   /* ---- derived figures: the single place these numbers are defined ---- */
   function safiTotals() {
-    let h = holdings(), cost = 0, value = 0;
+    const h = holdings(); let cost = 0; let value = 0;
     h.forEach(function (x) { cost += x.qty * x.cost / 1000; value += x.qty * x.price / 1000; });
     return { count: h.length, cost: cost, value: value, pl: value - cost,
              pct: cost > 0 ? (value - cost) / cost * 100 : 0,
@@ -1565,7 +1565,7 @@
     return [new Date(Date.UTC(end[0], end[1] - (d.period === "FY" ? 12 : 3), 1)).toISOString().slice(0, 10), d.periodEnd];
   }
   el("xbrl-derive").addEventListener("click", function () {
-    let d = draftOf(), p = position(), put = [], days = d.periodEnd ? span(d) : null, made = p.revenue;
+    const d = draftOf(); const p = position(); const put = []; const days = d.periodEnd ? span(d) : null; let made = p.revenue;
     /* a filing is made after its year has ended, when the new year's orders are already in the
        log: it takes its own year's, by the day each came */
     if (days) made = orders().reduce(function (s, o) {
@@ -1574,7 +1574,7 @@
     }, 0);
     const year = days ? (d.period === "FY" ? "السنة" : "الفترة") + " المنتهية في " + dated(days[1]) : "";
     /* with no year typed, orders of two years and more would be added into one filing: ask for it */
-    let years = {}, ask = "";
+    const years = {}; let ask = "";
     if (!days) orders().forEach(function (o) {
       const t = new Date(o.createdAt);
       if (o.status === DELIVERED && !isNaN(t)) years[today(t).slice(0, 4)] = 1;
@@ -1833,7 +1833,7 @@
   });
 
   /* ════════════════════ Delivery ════════════════════ */
-  let delFilter = -1, LATEST = 30, delShown = LATEST;
+  let delFilter = -1; const LATEST = 30; let delShown = LATEST;
   /* What is looked for and what is kept are compared as a person reads them: one alef for every
      alef, no vowel marks, small letters, and the digits of either keyboard */
   function plain(s) {
@@ -1922,7 +1922,8 @@
     const q = el("del-q").value, found = finder(q);
     el("del-find").hidden = all.length < 6 && !found;          // a few cards are read faster than a name is typed
     el("del-q-clear").hidden = !q;
-    let old = 0, list = all.filter(function (o) { return (delFilter < 0 || o.status === delFilter) && (!found || found(o)); }).reverse()
+    let old = 0;
+    const list = all.filter(function (o) { return (delFilter < 0 || o.status === delFilter) && (!found || found(o)); }).reverse()
       .filter(function (o) { return o.status < DELIVERED || ++old <= delShown; });
     el("del-more").hidden = old <= delShown;
     el("del-older").textContent = "اعرض الأقدم (" + (old - delShown) + ")";
@@ -1945,7 +1946,7 @@
   }
   /* the form that takes an order is the one that corrects it: an address, an amount and a
      trial order used to stay as they were typed, and an amount goes on into the filing */
-  let fixing = null, ORDER = ["customer", "phone", "address", "items", "amount", "courier"];
+  let fixing = null; const ORDER = ["customer", "phone", "address", "items", "amount", "courier"];
   function fixOrder(o) {
     const f = el("del-form"); f.reset(); fixing = o.id;
     f.courier.innerHTML = '<option value="">بلا مندوب</option>' + named(couriers(), o.courier).map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
@@ -2202,7 +2203,7 @@
   /* «سهم جديد», «طلب جديد» and «نسخة احتياطية» go to a place on a screen, not only to the
      screen: a form is opened, and its first field is ready to be typed in */
   document.addEventListener("click", function (e) {
-    let a = e.target.closest("a[data-show]"), box, form;
+    const a = e.target.closest("a[data-show]");
     [el("plus"), document.querySelector(".menu")].forEach(function (d) {
       if (d.open && !e.target.closest("summary") && (e.target.closest("a") || !d.querySelector("nav, .sheet").contains(e.target))) d.open = false;
     });
@@ -2211,8 +2212,8 @@
     location.hash = a.getAttribute("href"); route();
     /* a record is led to, not its list: whatever the log was filtered by, this one is in it */
     if (/^order-/.test(a.getAttribute("data-show")) && (delFilter >= 0 || el("del-q").value)) { delFilter = -1; el("del-q").value = ""; renderDelivery(); }
-    box = el(a.getAttribute("data-show")); if (!box) return;
-    form = box.querySelector("form");
+    const box = el(a.getAttribute("data-show")); if (!box) return;
+    const form = box.querySelector("form");
     if (changing) el("safi-form").reset();       // what is being changed is not a new one
     if (fixing) el("del-form").reset();
     if (form) box.open = true;
@@ -2421,7 +2422,7 @@
       return saveList(K.orders, list, "delivery");
     },
     setOrderStatus: function (id, status) {
-      let list = orders(), found = false;
+      const list = orders(); let found = false;
       // here nothing is not 0: a status left out moved the order back to its first stop
       const n = status === undefined || status === null || status === "" ? null : given(status, STATUSES.length - 1);
       if (n === null || n % 1) return fail(BAD_STATUS);
@@ -2446,7 +2447,7 @@
       // how to resolve a clash is a way to invent a third set, so a clash
       // keeps what is already stored and is counted rather than guessed at.
       if (!data || typeof data !== "object") return fail("بيانات غير صالحة");
-      let merge = !!(opts && opts.merge), added = 0, skipped = 0, lists = [];
+      const merge = !!(opts && opts.merge); let added = 0; let skipped = 0; const lists = [];
 
       // Built in memory, written once per unit, and only when every list is ready. Each record is validated
       // against what is already accepted in this same batch, so a backup

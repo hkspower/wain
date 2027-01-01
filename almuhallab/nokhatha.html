@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S27qMH7nH0IpgRtTVpYQEp6HUFlEbSTh6XjZaneCwaI=' 'sha256-69NEeDYtiWErMoZd/w8bidWywqYthZLnpnbjysj1Szs=' 'sha256-byYM6YxM8GvX1qr6dKYKusP6x+oZmT+StZ7ICvbZGP4=' 'sha256-Etpyn1c13VVoyQZhCfqjCEg822qNl7DUc7R4jGzhIXQ='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S27qMH7nH0IpgRtTVpYQEp6HUFlEbSTh6XjZaneCwaI=' 'sha256-69NEeDYtiWErMoZd/w8bidWywqYthZLnpnbjysj1Szs=' 'sha256-YfEvAO5pEbp7u0YnVWgl0Nf47yKfAkMjdtgNl31dVZ4=' 'sha256-Etpyn1c13VVoyQZhCfqjCEg822qNl7DUc7R4jGzhIXQ='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#000000" />
@@ -715,7 +715,7 @@
       function nowIn() {
         const held = list("nokhatha-safi-v1").filter(function (h) { return h.ticker; });
         const orders = list("nokhatha-delivery-orders-v1").filter(function (o) { return o.id; });
-        let reports = list("nokhatha-xbrl-reports-v1").length, draft = false;
+        const reports = list("nokhatha-xbrl-reports-v1").length; let draft = false;
         /* a filing whose file has been made is finished: it is not asked for again */
         try { const d = JSON.parse(localStorage.getItem("nokhatha-xbrl-draft-v1")); draft = !!d && !d.filed; } catch { /* ignored on purpose */ }
         const value = held.reduce(function (s, h) { return s + Math.floor(num(h.qty, 1e9)) * num(h.price, 1e7) / 1000; }, 0);
@@ -757,7 +757,7 @@
         return "القيمة غير صحيحة";
       }
       function mark(i, msg) {
-        let box = i.closest("label") || i.closest(".field"), h = box.querySelector(".hint");
+        const box = i.closest("label") || i.closest(".field"); let h = box.querySelector(".hint");
         if (!msg) { i.removeAttribute("aria-invalid"); i.removeAttribute("aria-describedby"); if (h) h.remove(); return; }
         if (!h) { h = document.createElement("span"); h.className = "hint"; h.id = "hint-" + i.form.id + "-" + i.name; box.appendChild(h); }
         h.textContent = msg; i.setAttribute("aria-invalid", "true"); i.setAttribute("aria-describedby", h.id);

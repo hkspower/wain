@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OPRN+KtGck/LZf87pDfBtNa6vqi83HtTYAwv9IS9IsM=' 'sha256-HeZy4TLgRlnl+OCI3sUNvWZMJmRG9A+AQ62gUny7Uz0='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OPRN+KtGck/LZf87pDfBtNa6vqi83HtTYAwv9IS9IsM=' 'sha256-MHhCTZIZO2F0zzj+wAx1T0mwIrkvRTZlElGofUZo/jI='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#000000" />
   <link rel="preload" as="font" type="font/woff2" href="/fonts/alexandria-arabic.woff2" crossorigin />
@@ -1031,11 +1031,11 @@
   <script>
     var root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     root.classList.add("js");
-    try { localStorage.setItem("alm-lang", root.lang); } catch { }
+    try { localStorage.setItem("alm-lang", root.lang); } catch { /* ignored on purpose */ }
     if (!still) root.classList.add("motion");
 
     var follow = (function () {
-      let parts = [], waiting = false;
+      const parts = []; let waiting = false;
       function run() {
         waiting = false;
         parts.map(function (read) { return read(); }).forEach(function (write) { write(); });
@@ -1109,10 +1109,10 @@
     })();
 
     (function () {
-      let links = [].slice.call(document.querySelectorAll("nav.site a, .menu .go")), shown;
+      const links = [].slice.call(document.querySelectorAll("nav.site a, .menu .go")); let shown;
       const home = links.map(function (a) { const t = document.querySelector(a.getAttribute("href")); return t.closest("section") || t; });
       follow(function () {
-        let foot = innerHeight + scrollY >= document.documentElement.scrollHeight - 8, here = null, low = -1e9;
+        const foot = innerHeight + scrollY >= document.documentElement.scrollHeight - 8; let here = null; let low = -1e9;
         home.forEach(function (el) {
           const top = el.getBoundingClientRect().top;
           if ((foot || top <= innerHeight * .4) && top > low) { low = top; here = el; }
@@ -1130,8 +1130,8 @@
     var order = (function () {
       const card = document.getElementById("order"), say = card.querySelector(".say"), said = card.querySelector(".said");
       const tip = card.querySelector(".tip"), told = card.querySelector("[role=status]"), send = card.querySelector(".send");
-      let chips = [].slice.call(card.querySelectorAll(".chip")), timer;
-      let WANT = "I need", AND = " and ", HELLO = "Hello, ", OPEN = "I'd like to talk to you about a project", shown = WANT;
+      const chips = [].slice.call(card.querySelectorAll(".chip")); let timer;
+      const WANT = "I need"; const AND = " and "; const HELLO = "Hello, "; const OPEN = "I'd like to talk to you about a project"; let shown = WANT;
       const ways = [].filter.call(document.querySelectorAll('a[href^="https://wa.me/"]'), function (a) { return a !== send; }).map(function (a) { return [a, a.href]; });
       function chosen() { return chips.filter(function (c) { return c.getAttribute("aria-pressed") === "true"; }).map(function (c) { return c.dataset.say; }); }
       function write(words, n) {
@@ -1150,7 +1150,7 @@
       }
       function sentence(words) { return WANT + (words.length ? " " + words.join(AND) : ""); }
       function update() {
-        let words = chosen(), all = sentence(words), from = 0;
+        const words = chosen(); const all = sentence(words); let from = 0;
         while (from < shown.length && shown[from] === all[from]) from++;
         clearInterval(timer);
         tip.hidden = words.length > 0;
@@ -1184,7 +1184,7 @@
     })();
 
     (function () {
-      let svcs = [].slice.call(document.querySelectorAll(".svc")), wide = matchMedia("(min-width: 1001px)"), last;
+      const svcs = [].slice.call(document.querySelectorAll(".svc")); const wide = matchMedia("(min-width: 1001px)"); let last;
       function open(el, yes) {
         svcs.forEach(function (d) {
           if (d === el) return;

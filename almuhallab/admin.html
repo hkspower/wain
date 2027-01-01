@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S27qMH7nH0IpgRtTVpYQEp6HUFlEbSTh6XjZaneCwaI=' 'sha256-69NEeDYtiWErMoZd/w8bidWywqYthZLnpnbjysj1Szs=' 'sha256-oMtv7vjtXcJ9qEDwuPXAIwFuGDlzxOG7N2jw79TzyC0=' 'sha256-Mp6eCveS8jGxRJtLnMNbB1Wp4oaZ9uErqB8ydu9+Jfs='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S27qMH7nH0IpgRtTVpYQEp6HUFlEbSTh6XjZaneCwaI=' 'sha256-69NEeDYtiWErMoZd/w8bidWywqYthZLnpnbjysj1Szs=' 'sha256-ACQQoUGdVec951/LQyYa5g7R35oPDHb4of0BIxMzTjY=' 'sha256-Mp6eCveS8jGxRJtLnMNbB1Wp4oaZ9uErqB8ydu9+Jfs='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="robots" content="noindex, nofollow" />
   <link rel="manifest" href="manifest.webmanifest" />
@@ -908,7 +908,7 @@
   }
 
   /* ---------- customers ---------- */
-  let custSort = { key: "createdAt", dir: -1 }, selected = {};
+  const custSort = { key: "createdAt", dir: -1 }; let selected = {};
   function custList() {
     const q = latin(el("cust-q").value.trim().toLowerCase());
     const fs = el("cust-status").value;
@@ -956,7 +956,7 @@
   }
 
   /* ---------- operations ---------- */
-  let opsSort = { key: "id", dir: -1 }, SOME = 50, opsShown = SOME;
+  const opsSort = { key: "id", dir: -1 }; const SOME = 50; let opsShown = SOME;
   function renderOps() {
     const q = latin(el("ops-q").value.trim().toLowerCase()), fs = el("ops-status").value;
     const list = ordersArr().filter(function (o) {
@@ -1157,7 +1157,7 @@
       const f = inp.files && inp.files[0]; if (!f) return;
       const rdr = new FileReader();
       rdr.onload = function () {
-        let d = null, from, put = {}; try { d = JSON.parse(rdr.result); } catch { /* ignored on purpose */ }
+        let d = null; let from; const put = {}; try { d = JSON.parse(rdr.result); } catch { /* ignored on purpose */ }
         from = d && d.data;
         /* النوخذة's own copy names its lists, and this console's the keys they are kept under */
         if (d && !from) { from = {}; from[K.safi] = d.safi; from[K.orders] = d.orders; from[K.couriers] = d.couriers; from[K.xbrl] = d.reports; from[K.draft] = d.draft; }

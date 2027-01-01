@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-69NEeDYtiWErMoZd/w8bidWywqYthZLnpnbjysj1Szs=' 'sha256-7QOsSjrEXudHwaBfvdL/t/hmntq7j3Df5QYxfJGanV8='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-69NEeDYtiWErMoZd/w8bidWywqYthZLnpnbjysj1Szs=' 'sha256-I77XQtw/ex3rzQ/g7NO+9zXfFRMADnOdpiWitdP8IBQ='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#000000" />
   <!-- Both font files, asked for at once. Without this the browser cannot know a
@@ -1235,7 +1235,7 @@
        change, and only then is anything changed. Four handlers used to read and
        write in turn, and every write made the next read lay the page out again. */
     var follow = (function () {
-      let parts = [], waiting = false;
+      const parts = []; let waiting = false;
       function run() {
         waiting = false;
         parts.map(function (read) { return read(); }).forEach(function (write) { write(); });
@@ -1362,10 +1362,10 @@
     /* The bar says where the reader is. A section is being read once its top has
        passed two fifths of the screen; at the foot of the page it is the last one. */
     (function () {
-      let links = [].slice.call(document.querySelectorAll("nav.site a, .menu .go")), shown;
+      const links = [].slice.call(document.querySelectorAll("nav.site a, .menu .go")); let shown;
       const home = links.map(function (a) { const t = document.querySelector(a.getAttribute("href")); return t.closest("section") || t; });
       follow(function () {
-        let foot = innerHeight + scrollY >= document.documentElement.scrollHeight - 8, here = null, low = -1e9;
+        const foot = innerHeight + scrollY >= document.documentElement.scrollHeight - 8; let here = null; let low = -1e9;
         home.forEach(function (el) {
           const top = el.getBoundingClientRect().top;
           if ((foot || top <= innerHeight * .4) && top > low) { low = top; here = el; }
@@ -1387,9 +1387,9 @@
     var order = (function () {
       const card = document.getElementById("order"), say = card.querySelector(".say"), said = card.querySelector(".said");
       const tip = card.querySelector(".tip"), told = card.querySelector("[role=status]"), send = card.querySelector(".send");
-      let chips = [].slice.call(card.querySelectorAll(".chip")), timer;
+      const chips = [].slice.call(card.querySelectorAll(".chip")); let timer;
       /* the words the sentence is made with: /en/ says them its own way (design/en_page.py) */
-      let WANT = "أريد", AND = " و", HELLO = "السلام عليكم، ", OPEN = "أريد التواصل معكم بخصوص مشروع", shown = WANT;
+      const WANT = "أريد"; const AND = " و"; const HELLO = "السلام عليكم، "; const OPEN = "أريد التواصل معكم بخصوص مشروع"; let shown = WANT;
       /* every other way to WhatsApp on the page: once something is chosen it carries it too */
       const ways = [].filter.call(document.querySelectorAll('a[href^="https://wa.me/"]'), function (a) { return a !== send; }).map(function (a) { return [a, a.href]; });
       function chosen() { return chips.filter(function (c) { return c.getAttribute("aria-pressed") === "true"; }).map(function (c) { return c.dataset.say; }); }
@@ -1410,7 +1410,7 @@
       }
       function sentence(words) { return WANT + (words.length ? " " + words.join(AND) : ""); }
       function update() {
-        let words = chosen(), all = sentence(words), from = 0;
+        const words = chosen(); const all = sentence(words); let from = 0;
         while (from < shown.length && shown[from] === all[from]) from++;
         clearInterval(timer);
         tip.hidden = words.length > 0;
@@ -1450,7 +1450,7 @@
        it, and is opened before the browser jumps: done after, the page would move under
        the jump. */
     (function () {
-      let svcs = [].slice.call(document.querySelectorAll(".svc")), wide = matchMedia("(min-width: 1001px)"), last;
+      const svcs = [].slice.call(document.querySelectorAll(".svc")); const wide = matchMedia("(min-width: 1001px)"); let last;
       function open(el, yes) {
         svcs.forEach(function (d) {
           if (d === el) return;

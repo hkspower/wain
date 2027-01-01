@@ -88,7 +88,7 @@ def page():
                 return {k: walk(v) for k, v in x.items()} if isinstance(x, dict) else [walk(v) for v in x] if isinstance(x, list) \
                     else html.unescape(say(x)) if isinstance(x, str) else x
             return f"<script{m[1]}>\n{json.dumps(walk(graph), ensure_ascii=False, indent=2)}\n</script>"
-        js = re.sub(r"(?s)/\*.*?\*/\s*", "", m[2])
+        js = re.sub(r"(?s)/\*(?!\s*ignored on purpose\s*\*/).*?\*/\s*", "", m[2])  # a swallowed error says so, in both languages
         js = re.sub(r'"([^"\n]*[\u0600-\u06ff][^"\n]*)"', lambda q: json.dumps(html.unescape(say(q[1], "js:"))), js)
         return f"<script{m[1]}>{js}</script>"
 
