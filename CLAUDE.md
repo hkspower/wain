@@ -3540,6 +3540,9 @@ zero. Remove the override and they come back.
 semver-`Wanted` version, so nothing here is driven by security — the only
 updates left are majors, and each is blocked:
 
+**Closed since 1 January 2027: `npm audit` reads 0 for everything («The JavaScript
+packages brought up to date», at the end). What follows is the record.**
+
 **That "0" is for production dependencies; it stopped being the whole story on
 17 September, when the iOS wrapper's build toolchain landed.** `npm audit
 --omit=dev` still reads 0 — nothing here ships in `out/` or reaches
@@ -6996,7 +6999,7 @@ The owner's «yes» to the offer after «check js»: update `semver`, and map id
 
 - **Built (1):** the computer's side map is as tall as the window has room for (`SearchMap`'s `fill`, `docs/maps.md`). It was a square 432px on most searches.
 - **Built (4):** a place page's live map shows one OpenStreetMap credit, not two, and it is a link now.
-- **`semver` 7.8.6 and 6.3.2** (GHSA-rfgr-cjwv-66j6, build tooling only). `next` stays at 15.5.26 (the owner, 1 November).
+- **`semver` 7.8.6 and 6.3.2** (GHSA-rfgr-cjwv-66j6, build tooling only). `next` stayed at 15.5.26 that day (the owner, 1 November); it is 15.5.31 since 1 January.
 - **Not built (2), on purpose.** The taller chat strip (134 → 174px) was offered with «every place shows», which was wrong: the taller strip zooms a step closer, so «بحر» drew 5 of its 8 places, not 6 (more of them as pins). It also broke «a whole answer on one phone screen» at 360×800, and in an iPhone's Safari tab (390×664) left «رسّلها للربع» and «شوف الكل» 11–51% on screen, from 100%. Measured on built exports, then reverted. **Measure what a mock-up claims before offering it.**
 - **A check that could not fail:** «dispatch `resize` and compare the pins» is silent when Leaflet's `trackResize` is off, because the probe is the event it no longer hears. The computer case checks that each place moved by half the height the frame lost.
 
@@ -7041,3 +7044,16 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - **`contain-intrinsic-size` was out of date again** (140px from `sm` up, for cards of 154 to 157). `cards.test` compares it with what is drawn, so the next change to the card cannot leave it behind.
 - `tests/cards.test.mjs` holds all of it, each check red first. The suites before it read one phone and one computer, and the faults were between them.
 - **Not done:** the app's card (`place_card.dart`) is still the old one, and a result row still shows the price as dots.
+
+## The JavaScript packages brought up to date — 1 January (in the repository; not deployed)
+
+«update java script», read as the packages the site is built from.
+
+- **Taken:** Next 15.5.31, React 19.3.1, typescript-eslint 8.79, TypeScript 6.0.3, Capacitor 8.7.2, `@capacitor/assets` 4.0.0 and the types. `npm audit` reads 0 for everything, the build tools included. One `overrides` line closes the last of it (`docs/security.md`).
+- **«Keep `next@15.5.26»` (1 November) went with its reason:** the patch was 0.2K too heavy for a 176K budget. It still adds 0.2K; the heaviest page is 175.6K of 178K.
+- **Nothing a visitor sees changed:** all 68 pages have the same HTML outside their scripts, the stylesheets are the same two files, and the old and the new build, driven side by side, did the same. The iPhone app's icon is the same, pixel for pixel.
+- **TypeScript 6 wants types for an imported stylesheet**, and Next 15 has none to give: `noUncheckedSideEffectImports: false`. It is `~6.0.3` because typescript-eslint stops below 6.1.
+- **The call widget stays at 0.20.0. Do not take 0.35.0 as it is.** Tried on an agent build: 10 of `test:widget-csp`'s checks failed before it was stopped.
+  - Since 0.31.2 it writes a plain sentence where the server's own reason was, so the sheet cannot tell a call refused for credits, and never offers the free one.
+  - It sets `onConversationCreated` itself, which is how the sheet ends a line that opens after a hang-up: 92 chunks of microphone audio left the page after «إنهاء», and her tools still moved it.
+- **Held, each for its reason:** Playwright 1.63 (the browser here is its own), ESLint 10 (Next 15's rules stop at 9), TypeScript 7 (typescript-eslint), Capacitor 9 (a new major of the iPhone wrapper, and no Mac here to build one), Next 16 (29K more on every page, measured in September).

@@ -16,9 +16,9 @@
  *
  * React fixed it: 19.3 steps back out before it tries again
  * (`replaySuspendedUnitOfWork`, host components). Next 15.5 carries a copy from
- * August 2025, and so does 15.5.28, the last 15 there is; Next 16 has the fix
- * and costs every page 29K more (CLAUDE.md). So these are React's own lines, put
- * where React put them. MIT, as the rest of that file.
+ * August 2025, in every release up to 15.5.31 (1 January 2027); Next 16 has the
+ * fix and costs every page 29K more (CLAUDE.md). So these are React's own
+ * lines, put where React put them. MIT, as the rest of that file.
  * `tests/late-scripts.test.mjs` is the proof in a browser.
  *
  * ## A page that does not arrive (the router)

@@ -159,12 +159,11 @@ The duplicate guard also normalises whitespace and case, so `' مقهى '` and
   server to enforce one. Nothing publishes without a human, so the failure
   mode is a spammed review queue, not spam on the site. Escalation options are
   in `docs/business-registration.md`.
-- **`npm audit` reports 3 high advisories** — postcss path traversal and sharp
-  via libvips, both pulled in by Next 15.5.23. Both are **build-time only**:
-  neither appears in the shipped bundle, and `next/image` is not used
-  anywhere, so sharp is never invoked. A visitor to wainkw.com cannot reach
-  either. The only fix `npm audit` offers is Next 16, a breaking major
-  upgrade, which is a deliberate decision rather than a security emergency.
+- **`npm audit` reports nothing** (1 January 2027), in what ships and in the
+  build tools. The last alerts were closed by newer versions, and one by an
+  `overrides` entry: `@capacitor/assets` asks for an old `node-html-parser`,
+  which it uses only for a command this project never runs. So an alert that
+  appears now is new: read it.
 
 ## Not verifiable from here
 
