@@ -3,7 +3,7 @@
 <!-- written by design/small_pages.py -->
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MQmvpBCoMwkjspkwECccz1N2ES7fmfCQvjA8O9OATZs=' 'sha256-H7EKggjHZtJnal4bG11X2LC06xd2nwToKsiur+NR2fw='; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-69NEeDYtiWErMoZd/w8bidWywqYthZLnpnbjysj1Szs=' 'sha256-H7EKggjHZtJnal4bG11X2LC06xd2nwToKsiur+NR2fw='; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="var(--black)" />
@@ -18,7 +18,7 @@
      request itself; it stops every request after it. localhost is exempt, so the test
      suite, which serves over http, is not sent somewhere that does not exist. */
   (function () {
-    var h = location.hostname;
+    const h = location.hostname;
     if (location.protocol !== "http:") return;
     if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return;
     location.replace("https:" + location.href.slice(location.protocol.length));

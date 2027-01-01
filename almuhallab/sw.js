@@ -3,8 +3,8 @@
    other same-origin files are served from cache and refreshed in the background. */
 "use strict";
 
-var CACHE = "nokhatha-v55";
-var ASSETS = [
+const CACHE = "nokhatha-v55";
+const ASSETS = [
   "./",
   "index.html",
   "en/",
@@ -74,9 +74,9 @@ self.addEventListener("activate", function (event) {
 });
 
 self.addEventListener("fetch", function (event) {
-  var req = event.request;
+  const req = event.request;
   if (req.method !== "GET") return;
-  var url = new URL(req.url);
+  const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   // The console stands behind a password on the server: it is asked for there, and never kept here.
   if (/\/admin(\.html|\/.*)?$/.test(url.pathname)) return;
@@ -85,10 +85,10 @@ self.addEventListener("fetch", function (event) {
   // page that was just deployed is what the visitor sees. (Cache-first here kept returning the last
   // copy seen, until a second visit.)
   if (req.mode === "navigate") {
-    var kept = function () { return caches.match(req, { ignoreSearch: true }); };
-    var live = fetch(req, { cache: "reload" }).then(function (res) {
+    const kept = function () { return caches.match(req, { ignoreSearch: true }); };
+    const live = fetch(req, { cache: "reload" }).then(function (res) {
       if (res && res.ok) {
-        var copy = res.clone();
+        const copy = res.clone();
         caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
       }
       return res;
@@ -113,9 +113,9 @@ self.addEventListener("fetch", function (event) {
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (cached) {
       // Stale-while-revalidate: serve the cache immediately, refresh it in the background.
-      var refresh = fetch(req).then(function (res) {
+      const refresh = fetch(req).then(function (res) {
         if (res && res.ok) {
-          var copy = res.clone();
+          const copy = res.clone();
           caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
         }
         return res;

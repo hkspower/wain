@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MQmvpBCoMwkjspkwECccz1N2ES7fmfCQvjA8O9OATZs=' 'sha256-km/dBh1KeOSXbuyRM0XEFRAlT8YENz2/K7LhpCDbJVg='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-69NEeDYtiWErMoZd/w8bidWywqYthZLnpnbjysj1Szs=' 'sha256-7QOsSjrEXudHwaBfvdL/t/hmntq7j3Df5QYxfJGanV8='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#000000" />
   <!-- Both font files, asked for at once. Without this the browser cannot know a
@@ -827,7 +827,7 @@
      request itself; it stops every request after it. localhost is exempt, so the test
      suite, which serves over http, is not sent somewhere that does not exist. */
   (function () {
-    var h = location.hostname;
+    const h = location.hostname;
     if (location.protocol !== "http:") return;
     if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return;
     location.replace("https:" + location.href.slice(location.protocol.length));
@@ -1227,7 +1227,7 @@
     var root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     root.classList.add("js");
     /* the service pages open in the language this page is read in */
-    try { localStorage.setItem("alm-lang", root.lang); } catch (e) {}
+    try { localStorage.setItem("alm-lang", root.lang); } catch { /* ignored on purpose */ }
     if (!still) root.classList.add("motion");
 
     /* Everything on this page that follows the scroll is asked once a frame, in two
@@ -1235,7 +1235,7 @@
        change, and only then is anything changed. Four handlers used to read and
        write in turn, and every write made the next read lay the page out again. */
     var follow = (function () {
-      var parts = [], waiting = false;
+      let parts = [], waiting = false;
       function run() {
         waiting = false;
         parts.map(function (read) { return read(); }).forEach(function (write) { write(); });
@@ -1260,9 +1260,9 @@
         is built on.
        ══════════════════════════════════════════════════════════════════ */
     (function () {
-      var fab = document.getElementById("callfab");
+      const fab = document.getElementById("callfab");
       if (!fab) return;
-      var url = (AGENT_URL || "").trim();
+      const url = (AGENT_URL || "").trim();
       if (/^https:\/\//i.test(url)) { fab.href = url; fab.target = "_blank"; fab.rel = "noopener"; fab.hidden = false; }
       /* the placement logic below is wired regardless of configuration: it
          belongs to the control, not to whether a URL happened to be set at
@@ -1271,7 +1271,7 @@
       /* Step aside while the page's end is on screen: every way in is written out there,
          and the pill sat on one of them. Without IntersectionObserver it stays put,
          visible and usable, which is the safe end of that trade. */
-      var near = false;
+      let near = false;
       if ("IntersectionObserver" in window) {
         new IntersectionObserver(function (entries) {
           near = entries[0].isIntersecting;
@@ -1284,7 +1284,7 @@
          any title and anything that can be pressed, the address on a card included.
          Body copy is not on the list: dodging every line kept the pill hidden for
          three quarters of a phone page, which is no working button either. */
-      var titles = [].slice.call(document.querySelectorAll(
+      const titles = [].slice.call(document.querySelectorAll(
         /* the order card whole: a black disc on the black card reads as part of it.
            The counters too: a disc in the corner of a figure is a figure covered */
         "h1, h2, h3, summary, .btn, button, [role=button], .term, .stat, .steps li, .dom, .state"))
@@ -1293,14 +1293,14 @@
         .filter(function (t) { return !fab.contains(t); });
       /* a button inside a closed row is not on screen, but asking for its box
          still answers with one, and makes the browser lay the row out */
-      var folds = titles.map(function (t) { return t.matches("summary, summary *") ? null : t.closest("details"); });
+      const folds = titles.map(function (t) { return t.matches("summary, summary *") ? null : t.closest("details"); });
       /* Measure the pill where it RESTS, not where it currently is: `.away`
          translates it 16px down, so testing the live rect made the test undo
          its own result — hide, no longer overlapping, show, overlap again.
          It is fixed, so one measurement per layout is enough. */
-      var rest = null;
+      let rest = null;
       function measure() {
-        var away = fab.classList.contains("away");
+        const away = fab.classList.contains("away");
         if (away) fab.classList.remove("away");
         rest = fab.getBoundingClientRect();
         if (away) fab.classList.add("away");
@@ -1308,10 +1308,10 @@
       function hits() {
         if (!titles.length) return false;
         if (!rest) measure();
-        var f = rest;
-        for (var i = 0; i < titles.length; i++) {
+        const f = rest;
+        for (let i = 0; i < titles.length; i++) {
           if (folds[i] && !folds[i].open) continue;
-          var r = titles[i].getBoundingClientRect();
+          const r = titles[i].getBoundingClientRect();
           if (!r.width) continue;
           /* Strict: a heading clipped by six pixels is still a clipped
              heading. This was affordable only after the self-collision above
@@ -1323,7 +1323,7 @@
         return false;
       }
       var again = follow(function () {
-        var hide = near || hits();
+        const hide = near || hits();
         return function () { fab.classList.toggle("away", hide); };
       });
       addEventListener("resize", function () { rest = null; });
@@ -1343,18 +1343,18 @@
          is at the top: a compacted bar would leave the content 80–115px too
          high. Before this, the bar sat in the flow and every compaction pulled
          the page back by 25–55px under the reader's wheel. */
-      var header = document.querySelector("header"), space = document.querySelector(".mast-space");
+      const header = document.querySelector("header"), space = document.querySelector(".mast-space");
       function sizeSpace() {
         if (header && space && !root.classList.contains("scrolled")) space.style.height = header.offsetHeight + "px";
       }
       sizeSpace();
       window.addEventListener("resize", sizeSpace);
       if (document.fonts) document.fonts.ready.then(sizeSpace);
-      var asks = [].slice.call(document.querySelectorAll("#order .send, #contact .send"));
+      const asks = [].slice.call(document.querySelectorAll("#order .send, #contact .send"));
       follow(function () {
-        var y = scrollY, small = y > 60 || (y >= 24 && root.classList.contains("scrolled"));
+        const y = scrollY, small = y > 60 || (y >= 24 && root.classList.contains("scrolled"));
         /* the page's own two buttons are the ones to press for as long as either is seen */
-        var here = asks.some(function (a) { var r = a.getBoundingClientRect(); return r.bottom > header.offsetHeight && r.top < innerHeight; });
+        const here = asks.some(function (a) { const r = a.getBoundingClientRect(); return r.bottom > header.offsetHeight && r.top < innerHeight; });
         return function () { root.classList.toggle("scrolled", small); root.classList.toggle("ordering", here); };
       });
     })();
@@ -1362,12 +1362,12 @@
     /* The bar says where the reader is. A section is being read once its top has
        passed two fifths of the screen; at the foot of the page it is the last one. */
     (function () {
-      var links = [].slice.call(document.querySelectorAll("nav.site a, .menu .go")), shown;
-      var home = links.map(function (a) { var t = document.querySelector(a.getAttribute("href")); return t.closest("section") || t; });
+      let links = [].slice.call(document.querySelectorAll("nav.site a, .menu .go")), shown;
+      const home = links.map(function (a) { const t = document.querySelector(a.getAttribute("href")); return t.closest("section") || t; });
       follow(function () {
-        var foot = innerHeight + scrollY >= document.documentElement.scrollHeight - 8, here = null, low = -1e9;
+        let foot = innerHeight + scrollY >= document.documentElement.scrollHeight - 8, here = null, low = -1e9;
         home.forEach(function (el) {
-          var top = el.getBoundingClientRect().top;
+          const top = el.getBoundingClientRect().top;
           if ((foot || top <= innerHeight * .4) && top > low) { low = top; here = el; }
         });
         return function () {
@@ -1385,13 +1385,13 @@
        Nothing is required: with nothing chosen the link opens the conversation all the
        same. The sentence is typed for the eye; a screen reader is told it once, whole. */
     var order = (function () {
-      var card = document.getElementById("order"), say = card.querySelector(".say"), said = card.querySelector(".said");
-      var tip = card.querySelector(".tip"), told = card.querySelector("[role=status]"), send = card.querySelector(".send");
-      var chips = [].slice.call(card.querySelectorAll(".chip")), timer;
+      const card = document.getElementById("order"), say = card.querySelector(".say"), said = card.querySelector(".said");
+      const tip = card.querySelector(".tip"), told = card.querySelector("[role=status]"), send = card.querySelector(".send");
+      let chips = [].slice.call(card.querySelectorAll(".chip")), timer;
       /* the words the sentence is made with: /en/ says them its own way (design/en_page.py) */
-      var WANT = "أريد", AND = " و", HELLO = "السلام عليكم، ", OPEN = "أريد التواصل معكم بخصوص مشروع", shown = WANT;
+      let WANT = "أريد", AND = " و", HELLO = "السلام عليكم، ", OPEN = "أريد التواصل معكم بخصوص مشروع", shown = WANT;
       /* every other way to WhatsApp on the page: once something is chosen it carries it too */
-      var ways = [].filter.call(document.querySelectorAll('a[href^="https://wa.me/"]'), function (a) { return a !== send; }).map(function (a) { return [a, a.href]; });
+      const ways = [].filter.call(document.querySelectorAll('a[href^="https://wa.me/"]'), function (a) { return a !== send; }).map(function (a) { return [a, a.href]; });
       function chosen() { return chips.filter(function (c) { return c.getAttribute("aria-pressed") === "true"; }).map(function (c) { return c.dataset.say; }); }
       /* the first `n` letters of the sentence, what was chosen in amber */
       function write(words, n) {
@@ -1402,7 +1402,7 @@
           said.append((i ? AND : " ").slice(0, n));
           n -= i ? AND.length : 1;
           if (n <= 0) return;
-          var b = document.createElement("b");
+          const b = document.createElement("b");
           b.textContent = w.slice(0, n);
           said.append(b);
           n -= w.length;
@@ -1410,7 +1410,7 @@
       }
       function sentence(words) { return WANT + (words.length ? " " + words.join(AND) : ""); }
       function update() {
-        var words = chosen(), all = sentence(words), from = 0;
+        let words = chosen(), all = sentence(words), from = 0;
         while (from < shown.length && shown[from] === all[from]) from++;
         clearInterval(timer);
         tip.hidden = words.length > 0;
@@ -1450,7 +1450,7 @@
        it, and is opened before the browser jumps: done after, the page would move under
        the jump. */
     (function () {
-      var svcs = [].slice.call(document.querySelectorAll(".svc")), wide = matchMedia("(min-width: 1001px)"), last;
+      let svcs = [].slice.call(document.querySelectorAll(".svc")), wide = matchMedia("(min-width: 1001px)"), last;
       function open(el, yes) {
         svcs.forEach(function (d) {
           if (d === el) return;
@@ -1465,46 +1465,46 @@
         /* on a phone the picture pressed stays under the finger: when one above it
            changes height, the page moves by as much in the same frame */
         function swap() {
-          var was = el.getBoundingClientRect().top;
+          const was = el.getBoundingClientRect().top;
           open(el, yes);
           if (!wide.matches) scrollBy({ top: el.getBoundingClientRect().top - was, behavior: "instant" });
         }
         if (still || !document.startViewTransition) return swap();
-        var named = svcs.concat(document.querySelector("header"), document.getElementById("callfab"));
+        const named = svcs.concat(document.querySelector("header"), document.getElementById("callfab"));
         named.forEach(function (n, i) { n.style.viewTransitionName = "part-" + i; });
         /* a second press ends the first turn early: the names it has just given are not the
            first one's to take away */
-        var mine = last = document.startViewTransition(swap);
+        const mine = last = document.startViewTransition(swap);
         mine.ready.catch(function () {});
         mine.finished.finally(function () { if (last === mine) named.forEach(function (n) { n.style.viewTransitionName = ""; }); });
       }
       document.querySelector(".svcs").addEventListener("click", function (ev) {
-        var head = ev.target.closest("summary"), el = head && head.parentNode;
+        const head = ev.target.closest("summary"), el = head && head.parentNode;
         if (!el) return;
         ev.preventDefault();
         if (!(wide.matches && el.open)) turn(el, !el.open);
       });
       /* a link to a service or to a folded answer opens it */
       function named(hash) {
-        var el = /^#[a-z-]+$/.test(hash || "") && document.getElementById(hash.slice(1));
+        const el = /^#[a-z-]+$/.test(hash || "") && document.getElementById(hash.slice(1));
         if (!el || el.localName !== "details") return null;
         if (el.classList.contains("svc")) open(el, true); else el.open = true;
         return el;
       }
       function fill() { if (wide.matches && !document.querySelector(".svc[open]")) svcs[0].open = true; }
       /* the footer's lists: rows that open on a phone, open columns on anything wider */
-      var phone = matchMedia("(max-width: 640px)"), maps = document.querySelectorAll(".fmap");
+      const phone = matchMedia("(max-width: 640px)"), maps = document.querySelectorAll(".fmap");
       function lists() { maps.forEach(function (d) { d.open = !phone.matches; d.firstElementChild.tabIndex = phone.matches ? 0 : -1; }); }
       phone.addEventListener("change", lists); lists();
       wide.addEventListener("change", fill);
       addEventListener("hashchange", function () { named(location.hash); });
-      var first = named(location.hash);
+      const first = named(location.hash);
       fill();
       if (first) first.scrollIntoView();
 
-      var menu = document.querySelector(".menu");
+      const menu = document.querySelector(".menu");
       document.addEventListener("click", function (ev) {
-        var a = ev.target.closest && ev.target.closest("a[href]");
+        const a = ev.target.closest && ev.target.closest("a[href]");
         if (a) named(a.getAttribute("href"));
         /* asked for from inside a service: the sentence already names it */
         if (a && a.dataset.need) order.add(a.dataset.need);
@@ -1515,7 +1515,7 @@
         menu.open = false;
         menu.querySelector("summary").focus();
       });
-      var year = document.getElementById("year"), now = new Date().getFullYear();
+      const year = document.getElementById("year"), now = new Date().getFullYear();
       if (year && now > 2026) year.textContent = now;
     })();
 
@@ -1526,31 +1526,31 @@
        edge of the screen. */
     (function () {
       if (!("IntersectionObserver" in window)) return;
-      var hosts = document.querySelectorAll(".scene, .say");
-      var pio = new IntersectionObserver(function (entries) {
+      const hosts = document.querySelectorAll(".scene, .say");
+      const pio = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
           e.target.classList.toggle("offscreen", !e.isIntersecting);
         });
       }, { rootMargin: "200px 0px 200px 0px" });
-      for (var i = 0; i < hosts.length; i++) pio.observe(hosts[i]);
+      for (let i = 0; i < hosts.length; i++) pio.observe(hosts[i]);
     })();
 
     /* Counters and the ripple, layered on top of working content: the real numbers
        are already in the markup, so without a script they show as they are. */
     (function () {
       // count up once, when the stats scroll into view
-      var nums = document.querySelectorAll(".num[data-count]");
+      const nums = document.querySelectorAll(".num[data-count]");
       if (!still && "IntersectionObserver" in window && nums.length) {
         var cio = new IntersectionObserver(function (entries) {
           entries.forEach(function (e) {
             if (!e.isIntersecting) return;
             cio.unobserve(e.target);
-            var el = e.target, target = parseInt(el.getAttribute("data-count"), 10) || 0;
-            var suffix = el.getAttribute("data-suffix") || "";
-            var t0 = null;
+            const el = e.target, target = parseInt(el.getAttribute("data-count"), 10) || 0;
+            const suffix = el.getAttribute("data-suffix") || "";
+            let t0 = null;
             function tick(t) {
               if (!t0) t0 = t;
-              var f = Math.min(1, (t - t0) / 1100);
+              let f = Math.min(1, (t - t0) / 1100);
               f = 1 - Math.pow(1 - f, 3);   // ease-out, settles cleanly
               el.textContent = Math.round(target * f) + suffix;
               if (f < 1) requestAnimationFrame(tick);
@@ -1558,15 +1558,15 @@
             requestAnimationFrame(tick);
           });
         }, { threshold: 0.6 });
-        for (var n = 0; n < nums.length; n++) cio.observe(nums[n]);
+        for (let n = 0; n < nums.length; n++) cio.observe(nums[n]);
       }
 
       // ripple where the press landed
       document.addEventListener("click", function (ev) {
-        var btn = ev.target.closest && ev.target.closest(".btn.primary");
+        const btn = ev.target.closest && ev.target.closest(".btn.primary");
         if (!btn || still) return;
-        var r = btn.getBoundingClientRect();
-        var rip = document.createElement("span");
+        const r = btn.getBoundingClientRect();
+        const rip = document.createElement("span");
         rip.className = "rip";
         rip.style.left = (ev.clientX - r.left - 12) + "px";
         rip.style.top = (ev.clientY - r.top - 12) + "px";

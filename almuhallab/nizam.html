@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nCtjcwsiE5XPnQPmaJk/rNjEfSKwXIxMT+h8LDM1JOk=' 'sha256-MQmvpBCoMwkjspkwECccz1N2ES7fmfCQvjA8O9OATZs=' 'sha256-VDmcuP3pcHycmB6vplpsYSAXwQ6Pzp88LcjIfSBrHp8=' 'sha256-Mp6eCveS8jGxRJtLnMNbB1Wp4oaZ9uErqB8ydu9+Jfs='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S27qMH7nH0IpgRtTVpYQEp6HUFlEbSTh6XjZaneCwaI=' 'sha256-69NEeDYtiWErMoZd/w8bidWywqYthZLnpnbjysj1Szs=' 'sha256-37G2QeB8fsxIzcSdp5wQbSuenf+SP4X4DW55bK5cvw0=' 'sha256-Mp6eCveS8jGxRJtLnMNbB1Wp4oaZ9uErqB8ydu9+Jfs='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#000000" />
@@ -661,7 +661,7 @@
   (function () {
     if (self === top) return;
     document.documentElement.style.visibility = "hidden";
-    try { top.location = self.location; } catch (e) { /* sandboxed: stay hidden */ }
+    try { top.location = self.location; } catch { /* sandboxed: stay hidden */ }
   })();
 </script>
 <script>
@@ -671,7 +671,7 @@
      request itself; it stops every request after it. localhost is exempt, so the test
      suite, which serves over http, is not sent somewhere that does not exist. */
   (function () {
-    var h = location.hostname;
+    const h = location.hostname;
     if (location.protocol !== "http:") return;
     if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return;
     location.replace("https:" + location.href.slice(location.protocol.length));
@@ -1060,43 +1060,43 @@
        after a digit for 0 and 11 upward. So it must never itself contain
        "واحد" — "0 طلب واحد" was the first version's output. Where the bare
        singular reads better as "طلب واحد", pass that as `bare`. */
-    var a = Math.abs(n) % 100;
+    const a = Math.abs(n) % 100;
     if (n === 1) return bare || one;
     if (n === 2) return two;
     if (a >= 3 && a <= 10) return n + " " + few;
     return n + " " + one;                 /* 0, and 11 upward */
   }
-  var K = {
+  const K = {
     safi: "nokhatha-safi-v1",
     orders: "nokhatha-delivery-orders-v1",
     couriers: "nokhatha-delivery-couriers-v1",
     reports: "nokhatha-xbrl-reports-v1",
     draft: "nokhatha-xbrl-draft-v1"
   };
-  function rd(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }
+  function rd(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch { return d; } }
   /* Returns whether the write actually happened. It used to swallow the
      failure and return nothing, so a full quota — or private browsing, where
      the write throws on the first attempt — dropped the record while the toast
      said it was saved. Demonstrated: added a holding with storage refusing
      writes, got «تمت إضافة NBK», and the table stayed empty. */
   function wr(k, v) {
-    try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; }
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; }
   }
-  var STORAGE_FULL = "تعذّر الحفظ على هذا الجهاز — المساحة ممتلئة أو التصفح الخاص مفعّل.";
+  const STORAGE_FULL = "تعذّر الحفظ على هذا الجهاز — المساحة ممتلئة أو التصفح الخاص مفعّل.";
 
-  var STATUSES = ["جديد", "قيد التحضير", "في الطريق", "تم التسليم", "ملغي"];
+  const STATUSES = ["جديد", "قيد التحضير", "في الطريق", "تم التسليم", "ملغي"];
   /* a second tap on a «حذف» in the moment the first one takes is the same tap again: the list had
      already moved up under the finger, so the record that followed went too. The second destructive
      press inside 700ms is refused here, before any screen's own handler sees it. */
-  var lastGone = 0;
+  let lastGone = 0;
   document.addEventListener("click", function (ev) {
-    var t = ev.target && ev.target.closest && ev.target.closest("button[data-del-safi], button[data-drop-report], button[data-del-courier], button[data-drop]");
+    const t = ev.target && ev.target.closest && ev.target.closest("button[data-del-safi], button[data-drop-report], button[data-del-courier], button[data-drop]");
     if (!t) return;
     if (Date.now() - lastGone < 700) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
     lastGone = Date.now();
   }, true);
-  var STEPS = ["ابدأ التحضير", "أرسله للتوصيل", "أكّد التسليم"];     // what the button does, not the state it leads to
-  var DELIVERED = 3, CANCELLED = 4;
+  const STEPS = ["ابدأ التحضير", "أرسله للتوصيل", "أكّد التسليم"];     // what the button does, not the state it leads to
+  const DELIVERED = 3, CANCELLED = 4;
 
   /* Escapes for BOTH contexts this output lands in. The old version set
      textContent and read innerHTML back, which escapes & < > but NOT quotes
@@ -1107,11 +1107,11 @@
      belongs here rather than at any one of them. `&` must be replaced first
      or it re-escapes the entities the later rules introduce. */
   function esc(s) {
-    return String(s == null ? "" : s)
+    return String(s ?? "")
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
-  function clamp(v, max) { var n = Number(v); return (isFinite(n) && n >= 0) ? Math.min(n, max) : 0; }
+  function clamp(v, max) { const n = Number(v); return (isFinite(n) && n >= 0) ? Math.min(n, max) : 0; }
   function cleanTicker(s) { return String(s).toUpperCase().replace(/[^A-Z0-9.]/g, "").slice(0, 12); }
   function kwd(n) { return Number(n).toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
   function el(id) { return document.getElementById(id); }
@@ -1121,9 +1121,9 @@
   }
   /* zero is neither a gain nor a loss: an empty portfolio used to open on a
      green «+0.000» */
-  function sgn(v) { var r = Math.round(Number(v) * 1000); return r > 0 ? 1 : r < 0 ? -1 : 0; }
+  function sgn(v) { const r = Math.round(Number(v) * 1000); return r > 0 ? 1 : r < 0 ? -1 : 0; }
   function signed(v) { return ["−", "", "+"][sgn(v) + 1] + kwd(sgn(v) ? Math.abs(v) : 0); }
-  function pct(v) { var r = Math.round(v * 10); return (r > 0 ? "+" : r < 0 ? "−" : "") + (Math.abs(r) / 10).toFixed(1) + "%"; }
+  function pct(v) { const r = Math.round(v * 10); return (r > 0 ? "+" : r < 0 ? "−" : "") + (Math.abs(r) / 10).toFixed(1) + "%"; }
   function tone(v) { return ["neg", "", "pos"][sgn(v) + 1]; }
   /* a figure inside a sentence: right-to-left text puts a bare minus after it */
   function amount(v) { return (sgn(v) < 0 ? "\u200e−" : "") + kwd(Math.abs(v)); }
@@ -1133,10 +1133,10 @@
 
   /* A message, and at most one thing to do about it. One that can be undone
      stays long enough to be read and reached. */
-  var tT; function toast(m, label, act) {
-    var t = el("toast"); t.textContent = tie(m); t.classList.toggle("act", !!act); t.classList.toggle("undo", label === "تراجع"); t.classList.add("on");
+  let tT; function toast(m, label, act) {
+    const t = el("toast"); t.textContent = tie(m); t.classList.toggle("act", !!act); t.classList.toggle("undo", label === "تراجع"); t.classList.add("on");
     if (act) {
-      var b = document.createElement("button");
+      const b = document.createElement("button");
       b.type = "button"; b.textContent = label;
       b.addEventListener("click", function () { hush(); act(); });
       t.appendChild(b);
@@ -1152,7 +1152,7 @@
      field, and names one mistake at a time. Each field says its own, below it,
      and all of them at once. */
   function say(i) {
-    var v = i.validity;
+    const v = i.validity;
     /* named as its own label names it, without the unit: «اكتب الكمية» */
     if (v.valueMissing) return (i.type === "date" || i.tagName === "SELECT" ? "اختر " : "اكتب ") + i.labels[0].firstChild.data.replace(/\(.*/, "").trim();
     if (v.badInput) return i.type === "date" ? "اختر تاريخاً صحيحاً" : "اكتب رقماً";
@@ -1162,7 +1162,7 @@
   }
   function bound(n) { return (n < 0 ? "\u200e" : "") + Number(n).toLocaleString("en-US"); }
   function mark(i, msg) {
-    var h = i.parentNode.querySelector(".hint");
+    let h = i.parentNode.querySelector(".hint");
     if (!msg) { i.removeAttribute("aria-invalid"); i.removeAttribute("aria-describedby"); if (h) h.remove(); return; }
     if (!h) {
       h = document.createElement("span"); h.className = "hint"; h.id = "hint-" + i.form.id + "-" + i.name;
@@ -1171,7 +1171,7 @@
     h.textContent = msg; i.setAttribute("aria-invalid", "true"); i.setAttribute("aria-describedby", h.id);
   }
   function valid(f) {
-    var bad = [].filter.call(f.elements, function (i) {
+    const bad = [].filter.call(f.elements, function (i) {
       if (!i.name || !i.willValidate) return false;
       mark(i, i.validity.valid ? "" : say(i));
       return !i.validity.valid;
@@ -1181,9 +1181,9 @@
     return !bad.length;
   }
   /* a field inside a folded part is shown before anything is said about it */
-  function unfold(i) { var d = i.closest("details"); if (d) d.open = true; }
+  function unfold(i) { const d = i.closest("details"); if (d) d.open = true; }
   ["safi-form", "del-form", "del-courier-form", "xbrl-form"].forEach(function (id) {
-    var f = el(id);
+    const f = el(id);
     f.noValidate = true;
     f.addEventListener("input", function (e) {
       if (e.target.getAttribute("aria-invalid")) mark(e.target, e.target.validity.valid ? "" : say(e.target));
@@ -1204,12 +1204,12 @@
   /* Enter in one of the filing's figures sent the whole filing, and the screen jumped to its first
      mistake. It goes to the next line, opening the part that line is in, and from the last to the check */
   (function () {
-    var f = el("xbrl-form"), lines = function () { return [].filter.call(f.elements, function (i) { return i.name && !i.readOnly && !i.disabled && i.type !== "hidden"; }); };
+    const f = el("xbrl-form"), lines = function () { return [].filter.call(f.elements, function (i) { return i.name && !i.readOnly && !i.disabled && i.type !== "hidden"; }); };
     lines().forEach(function (i) { if (i.tagName === "INPUT") i.enterKeyHint = "next"; });
     f.addEventListener("keydown", function (e) {
       if (e.key !== "Enter" || e.isComposing || e.target.tagName !== "INPUT") return;
       e.preventDefault();
-      var l = lines(), next = l[l.indexOf(e.target) + 1] || el("xbrl-validate");
+      const l = lines(), next = l[l.indexOf(e.target) + 1] || el("xbrl-validate");
       unfold(next); next.focus();
     });
   })();
@@ -1221,7 +1221,7 @@
   /* A form opens itself while its list is empty, and stays however the person
      last left it after that. */
   function fold(id, empty) {
-    var d = el(id);
+    const d = el(id);
     if (!d.dataset.set) { d.open = empty; d.dataset.set = "1"; }
   }
   /* asked for less motion, the page jumps instead of gliding */
@@ -1236,9 +1236,9 @@
 
   /* localStorage is user-writable, so everything is re-coerced on read */
   function holdings() {
-    var l = rd(K.safi, []); if (!Array.isArray(l)) return [];
+    const l = rd(K.safi, []); if (!Array.isArray(l)) return [];
     return l.map(function (h) {
-      var qty = Math.floor(clamp(h && h.qty, 1e9));
+      const qty = Math.floor(clamp(h && h.qty, 1e9));
       return { ticker: cleanTicker((h && h.ticker) || ""), name: String((h && h.name) || "").slice(0, 80),
                qty: qty, cost: clamp(h && h.cost, 1e7), price: clamp(h && h.price, 1e7), priced: day(h && h.priced) };
     }).filter(function (h) { return h.ticker; });
@@ -1251,7 +1251,7 @@
   function today(d) { d = d || new Date(); return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); }
   function stock(n) { return ar(n, "سهم", "سهمان", "أسهم", "سهم واحد").replace(/^\d+/, function (d) { return Number(d).toLocaleString("en-US"); }); }
   function orders() {
-    var l = rd(K.orders, []); if (!Array.isArray(l)) return [];
+    const l = rd(K.orders, []); if (!Array.isArray(l)) return [];
     return l.map(function (o) {
       return { id: String((o && o.id) || "").slice(0, 12), customer: String((o && o.customer) || "").slice(0, 80),
                phone: tel(o && o.phone), address: String((o && o.address) || "").slice(0, 160),
@@ -1262,14 +1262,14 @@
     }).filter(function (o) { return o.id; });
   }
   function couriers() {
-    var l = rd(K.couriers, []); if (!Array.isArray(l)) return [];
+    const l = rd(K.couriers, []); if (!Array.isArray(l)) return [];
     return l.map(function (c) { return { name: String((c && c.name) || "").slice(0, 80), phone: tel(c && c.phone) }; })
             .filter(function (c) { return c.name; });
   }
 
   /* ---- derived figures: the single place these numbers are defined ---- */
   function safiTotals() {
-    var h = holdings(), cost = 0, value = 0;
+    let h = holdings(), cost = 0, value = 0;
     h.forEach(function (x) { cost += x.qty * x.cost / 1000; value += x.qty * x.price / 1000; });
     return { count: h.length, cost: cost, value: value, pl: value - cost,
              pct: cost > 0 ? (value - cost) / cost * 100 : 0,
@@ -1277,8 +1277,8 @@
              priced: h.map(function (x) { return x.priced; }).filter(Boolean).sort()[0] || "" };
   }
   function deliveryStats() {
-    var o = orders();
-    var done = o.filter(function (x) { return x.status === DELIVERED; });
+    const o = orders();
+    const done = o.filter(function (x) { return x.status === DELIVERED; });
     return { total: o.length,
              active: o.filter(function (x) { return x.status < DELIVERED; }).length,
              delivered: done.length,
@@ -1289,7 +1289,7 @@
   /* The integration itself: portfolio value is a non-current asset, and
      delivered orders are revenue. Everything else stays manual. */
   function position() {
-    var s = safiTotals(), d = deliveryStats();
+    const s = safiTotals(), d = deliveryStats();
     return {
       portfolio: s, delivery: d,
       nonCurrentAssets: s.value,
@@ -1306,16 +1306,16 @@
       rows.map(function (x) { return "<div><dt>" + x[0] + '</dt><dd id="' + x[1] + '"' + (x[3] ? ' class="' + x[3] + '"' : "") + ">" + x[2] + "</dd></div>"; }).join("") + "</dl>";
   }
   function renderPosition() {
-    var p = position();
+    const p = position();
     el("pos-start").hidden = !!(p.portfolio.count || p.delivery.total);
     el("pos-tiles").innerHTML = sum("إجمالي الموارد (د.ك)", "p-net", kwd(p.netWorth), [
       ["المحفظة", "p-value", kwd(p.portfolio.value)], ["إيراد التوصيل", "p-revenue", kwd(p.delivery.revenue)]]);
 
     /* the records behind the total: the largest shares, and the orders still on the road.
        Five of each; the rest are one press away */
-    var h = holdings().map(plOf), road = orders().filter(function (o) { return o.status < DELIVERED; }).reverse();
-    var shares = h.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, 5);
-    var more = function (n, tab, word) { return '<p class="note"><a href="#/' + tab + '">' + word + " (" + n + ")</a></p>"; };
+    const h = holdings().map(plOf), road = orders().filter(function (o) { return o.status < DELIVERED; }).reverse();
+    const shares = h.slice().sort(function (a, b) { return b.value - a.value; }).slice(0, 5);
+    const more = function (n, tab, word) { return '<p class="note"><a href="#/' + tab + '">' + word + " (" + n + ")</a></p>"; };
     el("pos-lists").innerHTML =
       (h.length ? '<div class="rows"><h2 class="count">الأسهم <span class="' + tone(p.portfolio.pl) + '"><bdi dir="ltr" id="p-pl">' + signed(p.portfolio.pl) + '</bdi></span></h2><ul>' + shares.map(function (x) {
         return '<li><a href="#/safi" data-show="share-' + esc(x.ticker) + '"><b><bdi>' + esc(x.name || x.ticker) + '</bdi></b><span class="v">' + kwd(x.value) + "</span><small>" + stock(x.qty) +
@@ -1340,7 +1340,7 @@
   /* ════════════════════ what the screens share ════════════════════
      Numbers and fixed words only: nothing a visitor typed goes into these. */
   function way(pl) { return pl > 0 ? "up" : pl < 0 ? "down" : ""; }
-  function plOf(x) { var v = x.qty * x.price / 1000; return { ticker: x.ticker, name: x.name, qty: x.qty, value: v, pl: v - x.qty * x.cost / 1000 }; }
+  function plOf(x) { const v = x.qty * x.price / 1000; return { ticker: x.ticker, name: x.name, qty: x.qty, value: v, pl: v - x.qty * x.cost / 1000 }; }
   /* the four parts of an order. Its state is written beside them in words */
   function seg(status) {
     return '<span class="seg" role="img" aria-label="الخطوة ' + (status + 1) + ' من 4">' + [0, 1, 2, 3].map(function (i) {
@@ -1350,7 +1350,7 @@
 
   /* ════════════════════ SAFI ════════════════════ */
   function renderSafi() {
-    var h = holdings(), t = safiTotals();
+    const h = holdings(), t = safiTotals();
     el("safi-tiles").innerHTML = sum("القيمة السوقية (د.ك)", "s-value", kwd(t.value), [
       ["التكلفة", "s-cost", kwd(t.cost)],
       ["الربح/الخسارة", "s-pl", signed(t.pl), tone(t.pl)],
@@ -1358,8 +1358,8 @@
       ["عدد الشركات", "s-count", t.count]].concat(t.priced ? [["أقدم سعر", "s-priced", t.priced]] : []));
     el("safi-tiles").hidden = !h.length;               // zeros say nothing: the form comes first
     el("safi-rows").innerHTML = h.map(function (x, i) {
-      var cost = x.qty * x.cost / 1000, value = x.qty * x.price / 1000, pl = value - cost;
-      var cls = way(pl);
+      const cost = x.qty * x.cost / 1000, value = x.qty * x.price / 1000, pl = value - cost;
+      const cls = way(pl);
       return '<tr id="share-' + esc(x.ticker) + '">' +
         '<td data-label="الرمز" class="sym">' + esc(x.ticker) + "</td>" +
         '<td data-label="الشركة">' + esc(x.name || x.ticker) + "</td>" +
@@ -1377,23 +1377,23 @@
   /* the share the form holds, while one is being changed, and whether its price was typed
      again. The forms here are autocomplete="off": coming back with Back, the browser filled one
      in again as a new share, and saving it bought the shares a second time */
-  var changing = null, typed = false;
+  let changing = null, typed = false;
   el("safi-form").price.addEventListener("input", function () { typed = true; });
   el("safi-form").addEventListener("reset", function () { changing = null; typed = false; el("safi-add-title").textContent = "إضافة سهم"; el("safi-cancel").hidden = true; });
   el("safi-cancel").addEventListener("click", function () { el("safi-add").open = false; show("safi-list"); });
   el("safi-form").addEventListener("submit", function (e) {
     e.preventDefault();
-    var f = e.target, t = cleanTicker(f.ticker.value), was = changing, list = holdings();
+    const f = e.target, t = cleanTicker(f.ticker.value), was = changing, list = holdings();
     if (!valid(f)) return;
     if (!t) { mark(f.ticker, "حروف إنجليزية وأرقام فقط"); f.ticker.focus(); return; }
     if (was && was !== t && list.some(function (x) { return x.ticker === t; })) { mark(f.ticker, "هذا الرمز مضاف من قبل"); f.ticker.focus(); return; }
     /* a share is priced in fils and a person thinks in dinars: 0.95 was kept as one fils, and
        1,500 shares were worth a dinar and a half */
-    var small = [f.cost, f.price].filter(function (i) { return i.value > 0 && i.value < 3; });
+    const small = [f.cost, f.price].filter(function (i) { return i.value > 0 && i.value < 3; });
     small.forEach(function (i) { mark(i, "بالفلس: " + Math.round(i.value * 1e6) / 1e3 + " بدل " + i.value); });
     if (small[0]) { small[0].focus(); return; }
-    var i = list.findIndex(function (x) { return x.ticker === (was || t); }), old = list[i];
-    var entry = { ticker: t, name: f.name.value.trim().slice(0, 80), qty: Math.floor(clamp(f.qty.value, 1e9)),
+    const i = list.findIndex(function (x) { return x.ticker === (was || t); }), old = list[i];
+    const entry = { ticker: t, name: f.name.value.trim().slice(0, 80), qty: Math.floor(clamp(f.qty.value, 1e9)),
                   cost: clamp(f.cost.value, 1e7), price: clamp(f.price.value, 1e7), priced: today() };
     /* a price keeps the day it was typed: putting a name right made an old price look like
        today's. Saved as it stands, or typed again, it is today's */
@@ -1412,7 +1412,7 @@
     if (was) { el("safi-add").open = false; show("safi-list"); }
     toast(was ? "تم تحديث " + t : t + ": صار عندك " + stock(entry.qty) + " بمتوسط " + entry.cost + " فلس", "تراجع", function () {
       /* that one share as it was, unless it has changed again since */
-      var now = holdings(), at = now.findIndex(function (x) { return x.ticker === t; });
+      const now = holdings(), at = now.findIndex(function (x) { return x.ticker === t; });
       if (JSON.stringify(now[at]) !== JSON.stringify(entry)) return;
       now[at] = old;
       if (!wr(K.safi, now)) { toast(STORAGE_FULL); return; }
@@ -1420,10 +1420,10 @@
     });
   });
   el("safi-rows").addEventListener("click", function (e) {
-    var ed = e.target.closest("button[data-edit-safi]"), b = e.target.closest("button[data-del-safi]");
+    const ed = e.target.closest("button[data-edit-safi]"), b = e.target.closest("button[data-del-safi]");
     if (ed) {
       /* the price is what changes from day to day: everything else is filled in */
-      var x = holdings()[Number(ed.getAttribute("data-edit-safi"))], f = el("safi-form"); if (!x) return;
+      const x = holdings()[Number(ed.getAttribute("data-edit-safi"))], f = el("safi-form"); if (!x) return;
       f.reset(); changing = x.ticker;
       ["ticker", "name", "qty", "cost", "price"].forEach(function (k) { f[k].value = x[k]; });
       el("safi-add-title").textContent = "تحديث " + x.ticker; el("safi-cancel").hidden = false;
@@ -1432,13 +1432,13 @@
       return;
     }
     if (!b) return;
-    var at = Number(b.getAttribute("data-del-safi")), list = holdings(), gone = list.splice(at, 1)[0];
+    const at = Number(b.getAttribute("data-del-safi")), list = holdings(), gone = list.splice(at, 1)[0];
     if (!gone) return;
     if (!wr(K.safi, list)) { toast(STORAGE_FULL); return; }
     fire("safi");
     toast("تم حذف " + gone.ticker, "تراجع", function () {
       /* put back where it was, unless the same share was added again meanwhile */
-      var now = holdings();
+      const now = holdings();
       if (now.some(function (h) { return h.ticker === gone.ticker; })) return;
       now.splice(at, 0, gone);
       if (!wr(K.safi, now)) { toast(STORAGE_FULL); return; }
@@ -1446,9 +1446,9 @@
     });
   });
   el("safi-export").addEventListener("click", function () {
-    var lines = ["Ticker,Company,Qty,AvgCostFils,PriceFils,ValueKWD,PLKWD"];
+    const lines = ["Ticker,Company,Qty,AvgCostFils,PriceFils,ValueKWD,PLKWD"];
     holdings().forEach(function (h) {
-      var value = h.qty * h.price / 1000, pl = value - h.qty * h.cost / 1000;
+      const value = h.qty * h.price / 1000, pl = value - h.qty * h.cost / 1000;
       // Spreadsheet formula guard. Excel strips a leading TAB or CR before it
       // decides what a cell is, so "\t=1+1" is a formula and the old test —
       // which only looked for = + - @ — waved it through. And a CR or LF inside
@@ -1457,12 +1457,12 @@
       // …and trim before testing, so the guard does not rely on a leading
       // space to save it: some importers strip whitespace first, and then the
       // formula is back. Collapse the newlines, trim, then decide.
-      var name = String(h.name).replace(/[\r\n]+/g, " ").trim();
+      let name = String(h.name).replace(/[\r\n]+/g, " ").trim();
       if (/^[\t=+\-@]/.test(name)) name = "'" + name;
       lines.push([h.ticker, '"' + name.replace(/"/g, '""') + '"', h.qty, h.cost, h.price,
                   value.toFixed(3), pl.toFixed(3)].join(","));
     });
-    var a = document.createElement("a");
+    const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" }));
     a.download = "safi-statement.csv";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
@@ -1474,24 +1474,24 @@
      Kuwaiti annual filing: line items in, subtotals computed, then an audit
      pass that reports errors (block filing), legal warnings, and suggestions
      with the amount worked out — before an IFRS-tagged instance is built. */
-  var xf = el("xbrl-form");
+  const xf = el("xbrl-form");
   function xnum(n) { return Number(xf[n].value) || 0; }
 
   /* every total on the statement is computed, never typed. In whole fils: to a computer
      1000.55 − 1000.5 − 0.05 is a hair below zero, and a year that broke even read «-0.000» */
   function fils(v) { return Math.round(v * 1000) / 1000 || 0; }
   function lines(d) {
-    var n = function (k) { return Number(d[k]) || 0; };
-    var ca  = fils(n("cash") + n("receivables") + n("inventory") + n("otherCA"));
-    var nca = fils(n("ppe") + n("investments") + n("otherNCA"));
-    var cl  = fils(n("payables") + n("stBorrow") + n("otherCL"));
-    var ncl = fils(n("ltBorrow") + n("eosb") + n("otherNCL"));
-    var net = fils(n("revenue") - n("cogs") - n("adminExp") - n("otherExp") + n("otherInc"));
-    var eq  = fils(n("capital") + n("statRes") + n("volRes") + n("retained") + net);
+    const n = function (k) { return Number(d[k]) || 0; };
+    const ca  = fils(n("cash") + n("receivables") + n("inventory") + n("otherCA"));
+    const nca = fils(n("ppe") + n("investments") + n("otherNCA"));
+    const cl  = fils(n("payables") + n("stBorrow") + n("otherCL"));
+    const ncl = fils(n("ltBorrow") + n("eosb") + n("otherNCL"));
+    const net = fils(n("revenue") - n("cogs") - n("adminExp") - n("otherExp") + n("otherInc"));
+    const eq  = fils(n("capital") + n("statRes") + n("volRes") + n("retained") + net);
     return { n: n, ca: ca, nca: nca, assets: ca + nca, cl: cl, ncl: ncl, liab: cl + ncl, net: net, eq: eq };
   }
   function recalc() {
-    var t = lines(draftOf()), ca = t.ca, nca = t.nca, cl = t.cl, ncl = t.ncl, net = t.net, eq = t.eq;
+    const t = lines(draftOf()), ca = t.ca, nca = t.nca, cl = t.cl, ncl = t.ncl, net = t.net, eq = t.eq;
     xf.currentAssets.value = kwd(ca);
     xf.nonCurrentAssets.value = kwd(nca);
     xf.totalAssets.value = kwd(ca + nca);
@@ -1500,7 +1500,7 @@
     xf.netIncome.value = kwd(net);
     xf.yearResult.value = kwd(net);
     xf.equity.value = kwd(eq);
-    var totals = { currentAssets: kwd(ca), nonCurrentAssets: kwd(nca), liabilities: kwd(cl + ncl), equity: amount(eq), netIncome: signed(net) };
+    const totals = { currentAssets: kwd(ca), nonCurrentAssets: kwd(nca), liabilities: kwd(cl + ncl), equity: amount(eq), netIncome: signed(net) };
     [].forEach.call(xf.querySelectorAll("[data-total]"), function (v) { v.textContent = totals[v.getAttribute("data-total")]; });
     el("xbrl-sum").innerHTML = sum("إجمالي الأصول (د.ك)", "x-assets", kwd(ca + nca), [
       ["الالتزامات", "x-liab", kwd(cl + ncl)], ["حقوق الملكية", "x-equity", amount(eq)], ["صافي الربح", "x-net", signed(net)]]);
@@ -1526,13 +1526,13 @@
      untrusted like every other record: only the form's own editable fields are
      filled, and the field itself refuses a value it cannot hold. */
   function draftFields() { return [].filter.call(xf.elements, function (i) { return i.name && !i.readOnly; }); }
-  function draftOf() { var d = {}; draftFields().forEach(function (i) { d[i.name] = i.value; }); return d; }
+  function draftOf() { const d = {}; draftFields().forEach(function (i) { d[i.name] = i.value; }); return d; }
   xf.reset();                                 // whatever a browser put back in it by itself is not the empty form
   var blank = JSON.stringify(draftOf()), draftTimer;
   function saveDraft() {
     clearTimeout(draftTimer); draftTimer = 0;
-    var d = draftOf(), empty = JSON.stringify(d) === blank;
-    if (empty) { try { localStorage.removeItem(K.draft); } catch (e) {} }
+    const d = draftOf(), empty = JSON.stringify(d) === blank;
+    if (empty) { try { localStorage.removeItem(K.draft); } catch { /* ignored on purpose */ } }
     el("xbrl-draft").hidden = empty || !wr(K.draft, d);
   }
   function keepDraft() { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 300); }
@@ -1540,7 +1540,7 @@
   function putDraft(d) {
     draftFields().forEach(function (i) {
       if (!d || typeof d[i.name] !== "string") return;
-      var was = i.value;
+      const was = i.value;
       i.value = d[i.name].slice(0, i.maxLength > 0 ? i.maxLength : 40);
       if (i.tagName === "SELECT" && i.selectedIndex < 0) i.value = was;
     });
@@ -1552,7 +1552,7 @@
     el("xbrl-audit").textContent = ""; el("xbrl-view").hidden = el("xbrl-next").hidden = true;
   }
   el("xbrl-clear").addEventListener("click", function () {
-    var d = draftOf();
+    const d = draftOf();
     xf.reset(); recalc(); clearAudit(); saveDraft();
     toast("أُفرغ النموذج", "تراجع", function () { putDraft(d); saveDraft(); });
   });
@@ -1561,22 +1561,22 @@
      opening month: local-midnight parsing shifts the date east of Greenwich, and subtracting
      months from a 31st overflows into the wrong month */
   function span(d) {
-    var end = d.periodEnd.split("-").map(Number);
+    const end = d.periodEnd.split("-").map(Number);
     return [new Date(Date.UTC(end[0], end[1] - (d.period === "FY" ? 12 : 3), 1)).toISOString().slice(0, 10), d.periodEnd];
   }
   el("xbrl-derive").addEventListener("click", function () {
-    var d = draftOf(), p = position(), put = [], days = d.periodEnd ? span(d) : null, made = p.revenue;
+    let d = draftOf(), p = position(), put = [], days = d.periodEnd ? span(d) : null, made = p.revenue;
     /* a filing is made after its year has ended, when the new year's orders are already in the
        log: it takes its own year's, by the day each came */
     if (days) made = orders().reduce(function (s, o) {
-      var day = today(new Date(o.createdAt));
+      const day = today(new Date(o.createdAt));
       return s + (o.status === DELIVERED && day >= days[0] && day <= days[1] ? o.amount : 0);
     }, 0);
-    var year = days ? (d.period === "FY" ? "السنة" : "الفترة") + " المنتهية في " + dated(days[1]) : "";
+    const year = days ? (d.period === "FY" ? "السنة" : "الفترة") + " المنتهية في " + dated(days[1]) : "";
     /* with no year typed, orders of two years and more would be added into one filing: ask for it */
-    var years = {}, ask = "";
+    let years = {}, ask = "";
     if (!days) orders().forEach(function (o) {
-      var t = new Date(o.createdAt);
+      const t = new Date(o.createdAt);
       if (o.status === DELIVERED && !isNaN(t)) years[today(t).slice(0, 4)] = 1;
     });
     if (Object.keys(years).length > 1) {
@@ -1586,11 +1586,11 @@
     [["investments", p.nonCurrentAssets, "الاستثمارات"], ["revenue", made, "الإيرادات"]].forEach(function (x) {
       /* nothing in the records is not a zero: it used to be written over a figure typed by hand */
       if (!x[1]) return;
-      var i = xf[x[0]], old = i.value, now = x[1].toFixed(3);
+      const i = xf[x[0]], old = i.value, now = x[1].toFixed(3);
       i.value = now; i.classList.add("derived");
       put.push({ field: i, was: old, now: now, said: x[2] + " " + kwd(x[1]) + (Number(old) && fils(old - x[1]) ? " بدل " + kwd(old) : "") });
     });
-    var none = "لا طلبات مسلّمة في " + year;
+    const none = "لا طلبات مسلّمة في " + year;
     if (!put.length) { toast(ask || (p.revenue ? none : "لا أسهم في صافي ولا طلبات مسلّمة بعد")); return; }
     recalc(); if (checked) xvalidate(); saveDraft();
     toast("من سجلاتك: " + put.map(function (x) { return x.said; }).join("، و") +
@@ -1604,10 +1604,10 @@
 
   /* ---- the audit engine: each rule reports what is wrong AND how to fix it ---- */
   function audit() {
-    var t = recalc(), out = [];
-    var diff = t.assets - (t.liab + t.eq);
-    var accumulated = xnum("retained") + t.net;              // carried + this year
-    var capital = xnum("capital");
+    const t = recalc(), out = [];
+    const diff = t.assets - (t.liab + t.eq);
+    const accumulated = xnum("retained") + t.net;              // carried + this year
+    const capital = xnum("capital");
 
     // A filing with no company, no number or no financial year end is not a
     // filing. The audit report is what the user reads before filing, so it has
@@ -1650,7 +1650,7 @@
     if (xnum("eosb") === 0 && (xnum("adminExp") > 0 || xnum("cogs") > 0))
       out.push({ at: "eosb", lvl: "sug", msg: "مخصص مكافأة نهاية الخدمة صفر مع وجود مصاريف تشغيل.",
                  fix: "إن كان لديك موظفون فقانون العمل يوجب احتساب المخصص — قدّره واعرضه ضمن الالتزامات غير المتداولة." });
-    var legal = xf.legal.value;
+    const legal = xf.legal.value;
     if (t.net > 0 && legal === "kscc")
       out.push({ lvl: "sug", msg: "شركة مساهمة مقفلة رابحة: تخضع للزكاة (قانون 46/2006).",
                  fix: "احتسب زكاة 1% من صافي الربح ≈ " + kwd(t.net * 0.01) + " د.ك ضمن المخصصات." });
@@ -1662,18 +1662,18 @@
 
   function xvalidate(announce) {
     checked = true;
-    var r = audit(), t = r.totals;
-    var diff = t.assets - (t.liab + t.eq), ok = Math.abs(diff) < 0.0005;
-    var c = el("xbrl-check");
+    const r = audit(), t = r.totals;
+    const diff = t.assets - (t.liab + t.eq), ok = Math.abs(diff) < 0.0005;
+    const c = el("xbrl-check");
     c.className = "check " + (ok ? "ok" : "bad");
     c.innerHTML = ic(ok ? "check" : "warning") + (ok
       ? "القائمة متوازنة: الأصول (" + kwd(t.assets) + " د.ك) = الالتزامات + حقوق الملكية (" + kwd(t.liab + t.eq) + " د.ك)"
       : tie("غير متوازنة: الأصول " + kwd(t.assets) + " د.ك مقابل " + amount(t.liab + t.eq) +
         " د.ك — الفرق " + kwd(Math.abs(diff)) + " د.ك"));
 
-    var TITLES = { err: "خطأ", warn: "تنبيه", sug: "اقتراح" };
-    var COLORS = { err: "var(--danger)", warn: "var(--text)", sug: "var(--muted)" };
-    var EDGES = { err: "var(--danger)", warn: "var(--amber);--line:2px", sug: "var(--border)" };
+    const TITLES = { err: "خطأ", warn: "تنبيه", sug: "اقتراح" };
+    const COLORS = { err: "var(--danger)", warn: "var(--text)", sug: "var(--muted)" };
+    const EDGES = { err: "var(--danger)", warn: "var(--amber);--line:2px", sug: "var(--border)" };
     el("xbrl-audit").innerHTML = r.findings.length
       ? r.findings.map(function (f) {
           return '<div class="check" style="--edge:' + EDGES[f.lvl] + ';margin:12px 0">' +
@@ -1687,7 +1687,7 @@
   }
   el("xbrl-validate").addEventListener("click", function () { xvalidate(true); });
   el("xbrl-audit").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-goto]"), i = b && xf[b.getAttribute("data-goto")]; if (!i) return;
+    const b = e.target.closest("button[data-goto]"), i = b && xf[b.getAttribute("data-goto")]; if (!i) return;
     unfold(i);
     glide(i, "center");
     i.focus({ preventScroll: true });
@@ -1698,8 +1698,8 @@
                     .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function buildXbrl(d) {
-    var t = lines(d), n = t.n, end = d.periodEnd, startStr = span(d)[0];
-    var crn = d.crn.trim().replace(/[^0-9]/g, "").slice(0, 10);
+    const t = lines(d), n = t.n, end = d.periodEnd, startStr = span(d)[0];
+    const crn = d.crn.trim().replace(/[^0-9]/g, "").slice(0, 10);
     function fact(tag, ctx, v) {
       return '  <ifrs-full:' + tag + ' contextRef="' + ctx + '" unitRef="KWD" decimals="3">' +
              Number(v).toFixed(3) + "</ifrs-full:" + tag + ">";
@@ -1766,11 +1766,11 @@
   /* what the filing says, read as a statement: the parts of the form with a figure in them,
      and their totals. The file itself is folded under it */
   function preview() {
-    var d = draftOf(), pick = function (i) { return i.options[i.selectedIndex].text; };
+    const d = draftOf(), pick = function (i) { return i.options[i.selectedIndex].text; };
     el("xbrl-sheet").innerHTML = "<caption><bdi>" + esc(d.entity) + "</bdi><small>السجل " + esc(d.crn) + "، " + esc(pick(xf.legal)) + "<br />" + esc(tie(pick(xf.period))) + " حتى " + dated(d.periodEnd) + ". المبالغ بالدينار الكويتي.</small></caption>" +
       [].slice.call(xf.querySelectorAll(".part"), 1).map(function (part) {
         return '<tbody><tr><th colspan="2" scope="colgroup">' + part.querySelector("h3").textContent + "</th></tr>" + [].map.call(part.querySelectorAll("label"), function (l) {
-          var i = l.querySelector("input");
+          const i = l.querySelector("input");
           return !i.readOnly && !xnum(i.name) ? "" : "<tr" + (i.readOnly ? ' class="total"' : "") + "><td>" + esc(l.firstChild.data.replace("(تلقائي)", "").trim()) + '</td><td><bdi dir="ltr">' + (i.readOnly ? i.value : kwd(xnum(i.name))) + "</bdi></td></tr>";
         }).join("") + "</tbody>";
       }).join("");
@@ -1779,24 +1779,24 @@
   el("xbrl-preview").addEventListener("click", function () { if (valid(xf)) { preview(); show("xbrl-view"); } });
   el("xbrl-print").addEventListener("click", function () { window.print(); });
   function saveFile(d) {
-    var a = document.createElement("a");
+    const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([buildXbrl(d)], { type: "application/xml" }));
     a.download = "xbrl-" + (d.entity.trim().replace(/[^\w؀-ۿ-]+/g, "-").slice(0, 60) || "report") + "-" + d.period + "-" + d.periodEnd + ".xml";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(a.href);
   }
   /* the lines a person types; a kept filing holds them all, so its file can be had again */
-  var LINES = [].filter.call(xf.elements, function (i) { return i.type === "number"; }).map(function (i) { return i.name; });
+  const LINES = [].filter.call(xf.elements, function (i) { return i.type === "number"; }).map(function (i) { return i.name; });
   LINES.forEach(function (k) { xf[k].max = 1e12; if (!xf[k].min) xf[k].min = -1e12; });       // what a kept filing can hold
   xf.addEventListener("submit", function (e) {
     e.preventDefault();
-    var full = valid(xf), v = xvalidate(true), d = draftOf(), t = lines(d);
+    const full = valid(xf), v = xvalidate(true), d = draftOf(), t = lines(d);
     if (!full) { toast("أكمل الحقول المعلّمة بالأحمر"); return; }
     if (v.errs) { toast("صحّح الأخطاء قبل التوليد — " + ar(v.errs, "خطأ", "خطآن", "أخطاء", "خطأ واحد")); return; }
-    var now = makeReport({ entity: d.entity.trim(), crn: d.crn.trim(), legal: d.legal, period: d.period, periodEnd: d.periodEnd,
+    const now = makeReport({ entity: d.entity.trim(), crn: d.crn.trim(), legal: d.legal, period: d.period, periodEnd: d.periodEnd,
       assets: t.assets, equity: t.eq, revenue: t.n("revenue"), profit: t.net, filedAt: new Date().toISOString(), lines: d });
     /* the same company and the same year is the same filing, put right: not a second one */
-    var kept = wr(K.reports, reports().filter(function (x) { return x.crn !== now.crn || x.period !== now.period || x.periodEnd !== now.periodEnd; }).concat(now).slice(-200));
+    const kept = wr(K.reports, reports().filter(function (x) { return x.crn !== now.crn || x.period !== now.period || x.periodEnd !== now.periodEnd; }).concat(now).slice(-200));
     saveFile(d);
     // the XML downloads either way, the file is the deliverable, but nobody is told it
     // was filed away when it was not
@@ -1808,7 +1808,7 @@
     toast(kept ? "نزل الملف وحُفظ التقرير" : "نزل الملف، ولم يُحفظ التقرير. " + STORAGE_FULL);
   });
   function renderXbrlHistory() {
-    var reps = reports();
+    const reps = reports();
     el("xbrl-rows").innerHTML = reps.map(function (r, i) {
       return '<tr><td data-label="المنشأة">' + esc(r.entity) + '</td><td data-label="السجل">' + esc(r.crn || r.period || "—") +
         '</td><td data-label="النهاية">' + esc(r.periodEnd || "—") + '</td><td data-label="الأصول">' + kwd(r.assets) +
@@ -1819,21 +1819,21 @@
     el("xbrl-empty").style.display = reps.length ? "none" : "block";
   }
   el("xbrl-rows").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    var list = reports(), at = Number(b.dataset.again || b.dataset.dropReport), one = list[at]; if (!one) return;
+    const b = e.target.closest("button"); if (!b) return;
+    const list = reports(), at = Number(b.dataset.again || b.dataset.dropReport), one = list[at]; if (!one) return;
     if (b.dataset.again) { saveFile(Object.assign({}, one.lines, { entity: one.entity, crn: one.crn, period: one.period, periodEnd: one.periodEnd })); toast("نزل ملف " + dated(one.periodEnd)); return; }
     list.splice(at, 1);
     if (!wr(K.reports, list)) { toast(STORAGE_FULL); return; }
     fire("reports");
     toast("حُذف تقرير " + dated(one.periodEnd), "تراجع", function () {
-      var now = reports(); now.splice(at, 0, one);
+      const now = reports(); now.splice(at, 0, one);
       if (!wr(K.reports, now)) { toast(STORAGE_FULL); return; }
       fire("reports"); toast("رجع تقرير " + dated(one.periodEnd));
     });
   });
 
   /* ════════════════════ Delivery ════════════════════ */
-  var delFilter = -1, LATEST = 30, delShown = LATEST;
+  let delFilter = -1, LATEST = 30, delShown = LATEST;
   /* What is looked for and what is kept are compared as a person reads them: one alef for every
      alef, no vowel marks, small letters, and the digits of either keyboard */
   function plain(s) {
@@ -1841,12 +1841,12 @@
       .replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 1632; }).replace(/[\u06f0-\u06f9]/g, function (d) { return d.charCodeAt(0) - 1776; });
   }
   function finder(q) {
-    var words = plain(q).trim().split(/\s+/).filter(Boolean), number = plain(q).replace(/[\s+()-]/g, "");
+    const words = plain(q).trim().split(/\s+/).filter(Boolean), number = plain(q).replace(/[\s+()-]/g, "");
     if (!words.length) return null;
     return function (o) {
       /* a number is found however it was spaced, «9988 7766» or «+965 …» */
       if (/^\d{3,}$/.test(number) && o.phone.replace(/\D/g, "").indexOf(number.replace(/^(00)?965(?=\d{8}$)/, "")) >= 0) return true;
-      var all = plain([o.customer, o.id, o.phone, o.address, o.items, o.courier].join(" "));
+      const all = plain([o.customer, o.id, o.phone, o.address, o.items, o.courier].join(" "));
       return words.every(function (w) { return all.indexOf(w) >= 0; });
     };
   }
@@ -1857,13 +1857,13 @@
     }).join("");
   }
   function nextId(list) {
-    var max = 0;
-    list.forEach(function (o) { var n = Number(String(o.id).slice(4)); if (isFinite(n) && n > max) max = n; });
+    let max = 0;
+    list.forEach(function (o) { const n = Number(String(o.id).slice(4)); if (isFinite(n) && n > max) max = n; });
     return "ORD-" + String(max + 1).padStart(4, "0");
   }
   /* the couriers to choose from, with the one an order already has even if he has left */
   function named(cs, has) {
-    var l = cs.map(function (c) { return c.name; });
+    const l = cs.map(function (c) { return c.name; });
     return has && l.indexOf(has) < 0 ? l.concat(has) : l;
   }
   /* a courier's name written in Latin letters is read from the left, or the narrow field cut its
@@ -1881,23 +1881,23 @@
   }
   /* when an order came in: «اليوم 14:05», «أمس 21:30», then its day */
   function came(iso) {
-    var d = new Date(iso); if (isNaN(d)) return "";
-    var ago = Math.round((new Date(today()) - new Date(today(d))) / 864e5);
+    const d = new Date(iso); if (isNaN(d)) return "";
+    const ago = Math.round((new Date(today()) - new Date(today(d))) / 864e5);
     return ago === 0 || ago === 1 ? ["اليوم ", "أمس "][ago] + two(d.getHours()) + ":" + two(d.getMinutes()) : today(d);
   }
   function setOrder(id, change) {
-    var list = orders(), o = list.filter(function (x) { return x.id === id; })[0]; if (!o) return false;
+    const list = orders(), o = list.filter(function (x) { return x.id === id; })[0]; if (!o) return false;
     change(o);
     if (!wr(K.orders, list)) { toast(STORAGE_FULL); return false; }
     fire("delivery"); return true;
   }
   function renderDelivery() {
-    var s = deliveryStats();
+    const s = deliveryStats();
     el("del-tiles").innerHTML = sum("إيراد الطلبات المسلّمة (د.ك)", "s-revenue", kwd(s.revenue), [
       ["قيد التنفيذ", "s-active", s.active], ["تم التسليم", "s-done", s.delivered], ["كل الطلبات", "s-total", s.total]]);
 
-    var cs = couriers();
-    var sel = el("del-courier"), keep = sel.value;
+    const cs = couriers();
+    const sel = el("del-courier"), keep = sel.value;
     sel.innerHTML = '<option value="">بلا مندوب</option>' + named(cs, keep).map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
     sel.value = keep; readsFrom(sel);
     el("del-couriers").innerHTML = cs.length
@@ -1908,7 +1908,7 @@
       : '<span class="note">لا توجد مناديب.</span>';
     el("del-couriers-title").textContent = "المناديب" + (cs.length ? " (" + cs.length + ")" : "");
 
-    var all = orders(), by = STATUSES.map(function (_, i) { return all.filter(function (o) { return o.status === i; }).length; });
+    const all = orders(), by = STATUSES.map(function (_, i) { return all.filter(function (o) { return o.status === i; }).length; });
     fold("del-add", !all.length); fold("del-couriers-box", false);
     el("del-filters").hidden = el("del-tiles").hidden = !all.length;
     el("del-filters").innerHTML = [-1].concat(STATUSES.map(function (_, i) { return i; }))
@@ -1919,16 +1919,16 @@
 
     /* every order still on the road, and the latest of the finished ones. After a few weeks a card
        was drawn for every order ever taken, at every press, and the screen took seconds */
-    var q = el("del-q").value, found = finder(q);
+    const q = el("del-q").value, found = finder(q);
     el("del-find").hidden = all.length < 6 && !found;          // a few cards are read faster than a name is typed
     el("del-q-clear").hidden = !q;
-    var old = 0, list = all.filter(function (o) { return (delFilter < 0 || o.status === delFilter) && (!found || found(o)); }).reverse()
+    let old = 0, list = all.filter(function (o) { return (delFilter < 0 || o.status === delFilter) && (!found || found(o)); }).reverse()
       .filter(function (o) { return o.status < DELIVERED || ++old <= delShown; });
     el("del-more").hidden = old <= delShown;
     el("del-older").textContent = "اعرض الأقدم (" + (old - delShown) + ")";
-    var fact = function (icon, words) { return words ? '<span class="fact">' + icon + "<span>" + words + "</span></span>" : ""; };
+    const fact = function (icon, words) { return words ? '<span class="fact">' + icon + "<span>" + words + "</span></span>" : ""; };
     el("del-orders").innerHTML = list.map(function (o) {
-      var on = o.status < DELIVERED, act = function (what, words, cls) {
+      const on = o.status < DELIVERED, act = function (what, words, cls) {
         return '<button class="btn sm' + (cls || "") + '" data-' + what + '="' + esc(o.id) + '">' + words + "</button>";
       };
       return '<div class="order" id="order-' + esc(o.id) + '"><div class="who"><b>' + esc(o.customer) +
@@ -1945,9 +1945,9 @@
   }
   /* the form that takes an order is the one that corrects it: an address, an amount and a
      trial order used to stay as they were typed, and an amount goes on into the filing */
-  var fixing = null, ORDER = ["customer", "phone", "address", "items", "amount", "courier"];
+  let fixing = null, ORDER = ["customer", "phone", "address", "items", "amount", "courier"];
   function fixOrder(o) {
-    var f = el("del-form"); f.reset(); fixing = o.id;
+    const f = el("del-form"); f.reset(); fixing = o.id;
     f.courier.innerHTML = '<option value="">بلا مندوب</option>' + named(couriers(), o.courier).map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + "</option>"; }).join("");
     ORDER.forEach(function (k) { f[k].value = o[k]; });
     readsFrom(f.courier);
@@ -1960,13 +1960,13 @@
   el("del-cancel").addEventListener("click", function () { el("del-add").open = false; show("del-log"); });
   el("del-form").addEventListener("submit", function (e) {
     e.preventDefault();
-    var f = e.target, list = orders(), id = fixing;
+    const f = e.target, list = orders(), id = fixing;
     if (!valid(f)) return;
-    var said = { customer: f.customer.value.trim().slice(0, 80), phone: f.phone.value.replace(/[^0-9+]/g, "").slice(0, 15),
+    const said = { customer: f.customer.value.trim().slice(0, 80), phone: f.phone.value.replace(/[^0-9+]/g, "").slice(0, 15),
                  address: f.address.value.trim().slice(0, 160), items: f.items.value.trim().slice(0, 160),
                  amount: clamp(f.amount.value, 1e6), courier: f.courier.value };
     if (id) {
-      var was = list.filter(function (x) { return x.id === id; })[0]; if (!was) { f.reset(); return; }
+      const was = list.filter(function (x) { return x.id === id; })[0]; if (!was) { f.reset(); return; }
       if (!setOrder(id, function (x) { ORDER.forEach(function (k) { x[k] = said[k]; }); })) return;
       f.reset(); el("del-add").open = false; show("del-log");
       toast("عُدّل طلب " + said.customer, "تراجع", function () { setOrder(id, function (x) { ORDER.forEach(function (k) { if (x[k] === said[k]) x[k] = was[k]; }); }); });
@@ -1980,26 +1980,26 @@
   });
   el("del-courier-form").addEventListener("submit", function (e) {
     e.preventDefault();
-    var f = e.target, cs = couriers();
+    const f = e.target, cs = couriers();
     if (!valid(f)) return;
     cs.push({ name: f.cname.value.trim().slice(0, 80), phone: f.cphone.value.replace(/[^0-9+]/g, "").slice(0, 15) });
     if (!wr(K.couriers, cs)) { toast(STORAGE_FULL); return; }
     f.reset(); fire("couriers"); toast("تمت إضافة المندوب");
   });
   el("del-couriers").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-del-courier]"); if (!b) return;
-    var at = Number(b.getAttribute("data-del-courier")), cs = couriers(), gone = cs.splice(at, 1)[0];
+    const b = e.target.closest("button[data-del-courier]"); if (!b) return;
+    const at = Number(b.getAttribute("data-del-courier")), cs = couriers(), gone = cs.splice(at, 1)[0];
     if (!gone) return;
     if (!wr(K.couriers, cs)) { toast(STORAGE_FULL); return; }
     fire("couriers");
     toast("تم حذف " + gone.name, "تراجع", function () {
-      var now = couriers(); now.splice(at, 0, gone);
+      const now = couriers(); now.splice(at, 0, gone);
       if (!wr(K.couriers, now)) { toast(STORAGE_FULL); return; }
       fire("couriers"); toast("رجع " + gone.name);
     });
   });
   el("del-filters").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-filter]"); if (!b) return;
+    const b = e.target.closest("button[data-filter]"); if (!b) return;
     delFilter = Number(b.getAttribute("data-filter")); delShown = LATEST; renderDelivery();
   });
   el("del-older").addEventListener("click", function () { delShown += LATEST; renderDelivery(); });
@@ -2010,15 +2010,15 @@
   });
   el("del-q-clear").addEventListener("click", function () { el("del-q").value = ""; renderDelivery(); el("del-q").focus(); });
   el("del-orders").addEventListener("click", function (e) {
-    var b = e.target.closest("button"), d = b ? b.dataset : {}, id = d.next || d.fix || d.cancel || d.reopen || d.drop, list = orders();
-    var at = list.findIndex(function (x) { return x.id === id; }), o = list[at]; if (!o) return;
+    const b = e.target.closest("button"), d = b ? b.dataset : {}, id = d.next || d.fix || d.cancel || d.reopen || d.drop, list = orders();
+    const at = list.findIndex(function (x) { return x.id === id; }), o = list[at]; if (!o) return;
     if (d.fix) { fixOrder(o); return; }
     if (d.drop) {
       list.splice(at, 1);
       if (!wr(K.orders, list)) { toast(STORAGE_FULL); return; }
       fire("delivery");
       toast("حُذف طلب " + o.customer, "تراجع", function () {
-        var now = orders(); if (now.some(function (x) { return x.id === id; })) return;
+        const now = orders(); if (now.some(function (x) { return x.id === id; })) return;
         now.splice(at, 0, o);
         if (!wr(K.orders, now)) { toast(STORAGE_FULL); return; }
         fire("delivery"); toast("رجع طلب " + o.customer);
@@ -2026,7 +2026,7 @@
       return;
     }
     /* back from the end it is on the road again; back from cancelled it starts over */
-    var was = o.status, to = d.next ? was + 1 : d.cancel ? CANCELLED : was === DELIVERED ? DELIVERED - 1 : 0;
+    const was = o.status, to = d.next ? was + 1 : d.cancel ? CANCELLED : was === DELIVERED ? DELIVERED - 1 : 0;
     if ((d.next || d.cancel) && was >= DELIVERED || !setOrder(id, function (x) { x.status = to; })) return;
     toast(d.cancel ? "أُلغي طلب " + o.customer : o.customer + ": " + STATUSES[to], "تراجع", function () {
       /* only the step just taken: an order moved on since is left alone */
@@ -2034,8 +2034,8 @@
     });
   });
   el("del-orders").addEventListener("change", function (e) {
-    var sel = e.target.closest("select[data-assign]"); if (!sel) return;
-    var name = sel.value.slice(0, 80);
+    const sel = e.target.closest("select[data-assign]"); if (!sel) return;
+    const name = sel.value.slice(0, 80);
     if (setOrder(sel.getAttribute("data-assign"), function (x) { x.courier = name; }))
       toast(name ? "المندوب: " + name : "بلا مندوب");
   });
@@ -2044,7 +2044,7 @@
      Static reference data. It is deliberately not in localStorage: these are
      the company's facts, not the user's records, and a copy that could be
      edited on one device is a second source of truth. */
-  var PHONE = "+965 6589 4110";
+  const PHONE = "+965 6589 4110";
   /* Renders escaped text with every occurrence of the phone number wrapped in
      its own bidi isolate. Display only — CLIP holds the raw string, so what is
      copied is exactly what was written. */
@@ -2062,14 +2062,14 @@
     }).join(" ");
   }
 
-  var CHANNELS = [
+  const CHANNELS = [
     ["واتساب", "+965 6589 4110", "https://wa.me/96565894110", "القناة الأولى: كل طلب من الموقع يصل هنا.", "whatsapp"],
     ["انستغرام", "@almuhallab.code", "https://www.instagram.com/almuhallab.code/", "صورة الحساب وأغلفته في «صور جاهزة».", "instagram"],
     ["البريد", "hello@almuhallab-code.com", "mailto:hello@almuhallab-code.com", "للعروض والملفات الرسمية.", "mail"]
   ];
 
   /* what it is, its size, where it is used, and the file itself */
-  var ASSETS = [
+  const ASSETS = [
     ["بطاقة المشاركة", "1200×630", "ما يظهر مع رابط الموقع في واتساب ولينكدإن ونتائج البحث", "og.png"],
     ["صورة حساب انستغرام", "1080×1080", "تظهر دائرة بعرض 110 بكسل", "brand/profile-dp.png"],
     ["أيقونة النوخذة", "512×512", "التطبيق على الجوال", "app-icons/nokhatha-512.png"],
@@ -2077,11 +2077,11 @@
     ["الشعار الأصلي", "1672×941", "الصورة كما هي", "banner.png"]
   ];
   /* a highlight's cover, and the title to type under it */
-  var COVERS = [["brand/about.png", "من نحن"], ["brand/services.png", "خدماتنا"], ["brand/web.png", "المواقع"], ["brand/apps.png", "التطبيقات"], ["brand/software.png", "برمجيات مخصّصة"],
+  const COVERS = [["brand/about.png", "من نحن"], ["brand/services.png", "خدماتنا"], ["brand/web.png", "المواقع"], ["brand/apps.png", "التطبيقات"], ["brand/software.png", "برمجيات مخصّصة"],
     ["brand/ai.png", "الذكاء الاصطناعي"], ["brand/automation.png", "الأتمتة"], ["brand/design.png", "التصميم"], ["brand/cloud.png", "السحابة"], ["brand/nokhatha.png", "النوخذة"],
     ["brand/xbrl.png", "الميزانية السنوية"], ["brand/contact.png", "تواصل"]];
 
-  var COPY = [
+  const COPY = [
     /* Instagram takes 150 characters */
     ["السيرة (bio)",
      "شركة برمجة وأنظمة في الكويت.\n" +
@@ -2107,7 +2107,7 @@
      "+965 6589 4110 ونرجع لك بعرض واضح."]
   ];
 
-  var TAGS = [
+  const TAGS = [
     ["عام", "#المهلب_كود #برمجة #الكويت #تطوير_مواقع #تطبيقات #شركة_برمجة"],
     ["النوخذة", "#النوخذة #نظام_محاسبي #XBRL #الميزانية_السنوية #وزارة_التجارة #الكويت"],
     ["تقني", "#software #webdev #flutter #ai #uiux #kuwait #madeinkuwait", true]
@@ -2116,7 +2116,7 @@
   /* One flat list of everything a copy button can put on the clipboard, so a
      button carries an index and never the text itself — a data attribute
      holding a multi-line string is one quote away from breaking the markup. */
-  var CLIP = [];
+  let CLIP = [];
   function clipBtn(text, label) {
     CLIP.push(text);
     return '<button class="btn sm" data-clip="' + (CLIP.length - 1) + '">' + esc(label || "نسخ") + "</button>";
@@ -2163,38 +2163,38 @@
     legacyCopy(s);
   }
   function legacyCopy(s) {
-    var t = document.createElement("textarea");
+    const t = document.createElement("textarea");
     t.value = s; t.setAttribute("readonly", "");
     t.style.position = "fixed"; t.style.opacity = "0";
     document.body.appendChild(t); t.select();
-    var ok = false;
-    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { ok = false; }
     document.body.removeChild(t);
     toast(ok ? "تم النسخ" : "تعذّر النسخ — حدّد النص وانسخه يدوياً");
   }
   /* offline a picture that was never fetched leaves its frame empty, its name and size under it */
   el("tab-social").addEventListener("error", function (e) { if (e.target.localName === "img") e.target.style.visibility = "hidden"; }, true);
   el("tab-social").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-clip]"); if (!b) return;
-    var i = Number(b.getAttribute("data-clip"));
+    const b = e.target.closest("button[data-clip]"); if (!b) return;
+    const i = Number(b.getAttribute("data-clip"));
     if (i >= 0 && i < CLIP.length) copyText(CLIP[i]);
   });
 
   /* ════════════════════ routing + render ════════════════════ */
-  var TABS = ["position", "safi", "delivery", "xbrl", "social"];
+  const TABS = ["position", "safi", "delivery", "xbrl", "social"];
   function route() {
-    var t = (location.hash || "#/position").slice(2);
+    let t = (location.hash || "#/position").slice(2);
     if (TABS.indexOf(t) < 0) t = "position";
     /* another tab is another page: it opens at its top, not at the depth the
        last one was left at */
-    var was = document.querySelector(".tab.on");
+    const was = document.querySelector(".tab.on");
     if (was && was.id !== "tab-" + t) {
       window.scrollTo(0, 0);
       if (!el("toast").classList.contains("undo")) hush();     // it was said about the screen just left
     }
     TABS.forEach(function (x) { el("tab-" + x).classList.toggle("on", x === t); });
     [].forEach.call(document.querySelectorAll("#tabs button"), function (b) {
-      var on = b.getAttribute("data-tab") === t;
+      const on = b.getAttribute("data-tab") === t;
       b.classList.toggle("on", on);
       if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
@@ -2202,7 +2202,7 @@
   /* «سهم جديد», «طلب جديد» and «نسخة احتياطية» go to a place on a screen, not only to the
      screen: a form is opened, and its first field is ready to be typed in */
   document.addEventListener("click", function (e) {
-    var a = e.target.closest("a[data-show]"), box, form;
+    let a = e.target.closest("a[data-show]"), box, form;
     [el("plus"), document.querySelector(".menu")].forEach(function (d) {
       if (d.open && !e.target.closest("summary") && (e.target.closest("a") || !d.querySelector("nav, .sheet").contains(e.target))) d.open = false;
     });
@@ -2227,11 +2227,11 @@
     [el("plus"), document.querySelector(".menu")].forEach(function (d) { if (d.open) { d.open = false; d.querySelector("summary").focus(); } });
   });
   el("tabs").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-tab]"); if (!b) return;
+    const b = e.target.closest("button[data-tab]"); if (!b) return;
     location.hash = "#/" + b.getAttribute("data-tab");
   });
   window.addEventListener("hashchange", route);
-  var ses = rd("nokhatha-session-v1", null);
+  const ses = rd("nokhatha-session-v1", null);
   if (ses && ses.exp > Date.now()) [].forEach.call(document.querySelectorAll('header a[href="nokhatha.html"]'), function (a) {
     a.href = "nokhatha.html#/dashboard";
     if (!a.children.length) a.textContent = "لوحة التحكم";
@@ -2288,7 +2288,7 @@
      There is no server, and this does not add one. Everything runs in the
      visitor's own browser against their own storage, which is what lets the
      site keep saying the records never leave the device. */
-  var API_VERSION = "1.2.0";
+  const API_VERSION = "1.2.0";
   var listeners = [];
 
   /* After every write that happened, whoever made it: the screens are drawn again, and
@@ -2296,9 +2296,9 @@
      so a program that listened missed everything its user did by hand. */
   function fire(unit) {
     renderAll();
-    for (var i = 0; i < listeners.length; i++) {
+    for (let i = 0; i < listeners.length; i++) {
       try { listeners[i]({ unit: unit, at: new Date().toISOString() }); }
-      catch (e) { /* one bad listener must not stop the others */ }
+      catch { /* one bad listener must not stop the others */ }
     }
   }
 
@@ -2317,7 +2317,7 @@
      not wrong: it is 0. */
   function given(v, max) {
     if (v === undefined || v === null || v === "") return 0;
-    var n = typeof v === "number" || typeof v === "string" ? Number(v) : NaN;
+    const n = typeof v === "number" || typeof v === "string" ? Number(v) : NaN;
     return n >= 0 && n <= max ? n : null;
   }
 
@@ -2328,9 +2328,9 @@
      — the work grew with the square of the backup's size. */
   function makeHolding(h, existing) {
     h = h || {};
-    var ticker = cleanTicker(h.ticker || "");
+    const ticker = cleanTicker(h.ticker || "");
     if (!ticker) return fail("رمز السهم مطلوب");
-    var qty = given(h.qty, 1e9), cost = given(h.cost, 1e7), price = given(h.price, 1e7);
+    const qty = given(h.qty, 1e9), cost = given(h.cost, 1e7), price = given(h.price, 1e7);
     if (!qty || qty % 1) return fail("الكمية يجب أن تكون عدداً صحيحاً، سهماً واحداً فأكثر");
     if (cost === null || price === null) return fail("التكلفة والسعر بالفلس: رقم من صفر فأكثر");
     if (existing.some(function (x) { return x.ticker === ticker; }))
@@ -2346,18 +2346,18 @@
      A supplied date is parsed and normalised — localStorage is user-writable,
      so an unparseable one falls back to now rather than being trusted. */
   function isoOr(fallback, v) {
-    var t = Date.parse(String(v || ""));
+    const t = Date.parse(String(v || ""));
     return isFinite(t) ? new Date(t).toISOString() : fallback;
   }
 
-  var BAD_STATUS = "حالة غير معروفة — استعمل 0.." + (STATUSES.length - 1);
+  const BAD_STATUS = "حالة غير معروفة — استعمل 0.." + (STATUSES.length - 1);
   function makeOrder(o, existing) {
     o = o || {};
-    var id = String(o.id || "").slice(0, 12);
+    const id = String(o.id || "").slice(0, 12);
     if (!id) return fail("رقم الطلب مطلوب");
     if (existing.some(function (x) { return x.id === id; }))
       return fail("رقم الطلب مستعمل: " + id);
-    var amount = given(o.amount, 1e6), status = given(o.status, STATUSES.length - 1);
+    const amount = given(o.amount, 1e6), status = given(o.status, STATUSES.length - 1);
     if (amount === null) return fail("المبلغ بالدينار: رقم من صفر فأكثر");
     if (status === null || status % 1) return fail(BAD_STATUS);
     return ok({ id: id, customer: String(o.customer || "").slice(0, 80),
@@ -2383,7 +2383,7 @@
 
   /* read through the same sieve as everything else: what is in storage can be written by hand */
   function reports() {
-    var l = rd(K.reports, []);
+    const l = rd(K.reports, []);
     return Array.isArray(l) ? l.map(makeReport).filter(Boolean) : [];
   }
 
@@ -2402,28 +2402,28 @@
 
     /* ---- writes ---- */
     addHolding: function (h) {
-      var list = holdings(), r = makeHolding(h, list);
+      const list = holdings(), r = makeHolding(h, list);
       if (!r.ok) return r;
       r.value.priced = r.value.priced || today();        // given now; a restored one keeps the day it had, or none
       list.push(r.value);
       return saveList(K.safi, list, "safi");
     },
     removeHolding: function (ticker) {
-      var t = cleanTicker(ticker || ""), list = holdings();
-      var kept = list.filter(function (x) { return x.ticker !== t; });
+      const t = cleanTicker(ticker || ""), list = holdings();
+      const kept = list.filter(function (x) { return x.ticker !== t; });
       if (kept.length === list.length) return fail("لا يوجد سهم بالرمز " + t);
       return saveList(K.safi, kept, "safi");
     },
     addOrder: function (o) {
-      var list = orders(), r = makeOrder(o, list);
+      const list = orders(), r = makeOrder(o, list);
       if (!r.ok) return r;
       list.push(r.value);
       return saveList(K.orders, list, "delivery");
     },
     setOrderStatus: function (id, status) {
-      var list = orders(), found = false;
+      let list = orders(), found = false;
       // here nothing is not 0: a status left out moved the order back to its first stop
-      var n = status === undefined || status === null || status === "" ? null : given(status, STATUSES.length - 1);
+      const n = status === undefined || status === null || status === "" ? null : given(status, STATUSES.length - 1);
       if (n === null || n % 1) return fail(BAD_STATUS);
       list.forEach(function (x) {
         if (x.id === String(id).slice(0, 12)) { x.status = n; found = true; }
@@ -2446,15 +2446,15 @@
       // how to resolve a clash is a way to invent a third set, so a clash
       // keeps what is already stored and is counted rather than guessed at.
       if (!data || typeof data !== "object") return fail("بيانات غير صالحة");
-      var merge = !!(opts && opts.merge), added = 0, skipped = 0, lists = [];
+      let merge = !!(opts && opts.merge), added = 0, skipped = 0, lists = [];
 
       // Built in memory, written once per unit, and only when every list is ready. Each record is validated
       // against what is already accepted in this same batch, so a backup
       // holding the same ticker twice is caught rather than stored twice.
       if (Array.isArray(data.safi)) {
-        var hs = merge ? holdings() : [];
+        const hs = merge ? holdings() : [];
         data.safi.forEach(function (h) {
-          var r = makeHolding(h, hs);
+          const r = makeHolding(h, hs);
           if (r.ok) { hs.push(r.value); added++; } else { skipped++; }
         });
         lists.push([K.safi, hs]);
@@ -2464,14 +2464,14 @@
         // begins at ORD-0001, so a number used here may be another customer's, and
         // the order in the copy was left out without a word. It comes in under the
         // next number, and is known by its moment again if the copy is restored twice.
-        var os = merge ? orders() : [], sent = data.orders.filter(function (o) { return o && typeof o === "object"; });
-        var when = function (o) { return isoOr("", o.createdAt); }, key = function (o) { return String(o.id || "").slice(0, 12) + "|" + when(o); };
-        var words = function (o) { return [o.customer, tel(o.phone), o.address, o.items, Number(o.amount)].join("|"); };
-        var coming = new Set(sent.map(key)), known = new Set(os.map(key)), moments = new Set(), said = new Set();
+        const os = merge ? orders() : [], sent = data.orders.filter(function (o) { return o && typeof o === "object"; });
+        const when = function (o) { return isoOr("", o.createdAt); }, key = function (o) { return String(o.id || "").slice(0, 12) + "|" + when(o); };
+        const words = function (o) { return [o.customer, tel(o.phone), o.address, o.items, Number(o.amount)].join("|"); };
+        const coming = new Set(sent.map(key)), known = new Set(os.map(key)), moments = new Set(), said = new Set();
         os.forEach(function (x) { if (!coming.has(key(x))) { if (when(x)) moments.add(when(x)); said.add(words(x)); } });
         sent.forEach(function (o) {
           if (known.has(key(o)) || merge && (when(o) ? moments.has(when(o)) : said.has(words(o)))) { skipped++; return; }
-          var r = makeOrder(o, os);
+          let r = makeOrder(o, os);
           if (!r.ok && merge && os.some(function (x) { return x.id === String(o.id).slice(0, 12); }))
             r = makeOrder(Object.assign({}, o, { id: nextId(os.concat(sent)) }), os);
           if (r.ok) { os.push(r.value); known.add(key(o)); added++; } else { skipped++; }
@@ -2483,31 +2483,31 @@
       // restored backup came back without its couriers and its filings and
       // said nothing about it.
       if (Array.isArray(data.couriers)) {
-        var cs = merge ? couriers() : [];
+        const cs = merge ? couriers() : [];
         data.couriers.forEach(function (c) {
-          var name = String((c && c.name) || "").slice(0, 80);
+          const name = String((c && c.name) || "").slice(0, 80);
           if (!name || cs.some(function (x) { return x.name === name; })) { skipped++; return; }
           cs.push({ name: name, phone: tel(c.phone) }); added++;
         });
         lists.push([K.couriers, cs]);
       }
       if (Array.isArray(data.reports)) {
-        var rs = merge ? reports() : [];
+        const rs = merge ? reports() : [];
         data.reports.forEach(function (r) {
           /* the same company and the same year is one filing, as when it is made: the later of the two */
-          var v = makeReport(r), at = !v ? -1 : rs.findIndex(function (x) { return x.crn === v.crn && x.period === v.period && x.periodEnd === v.periodEnd; });
+          const v = makeReport(r), at = !v ? -1 : rs.findIndex(function (x) { return x.crn === v.crn && x.period === v.period && x.periodEnd === v.periodEnd; });
           if (!v || at >= 0 && rs[at].filedAt >= v.filedAt) { skipped++; return; }
           if (at >= 0) rs.splice(at, 1);
           rs.push(v); added++;
         });
         lists.push([K.reports, rs.slice(-200)]);
       }
-      var typed = data.draft && typeof data.draft === "object" && (!merge || JSON.stringify(draftOf()) === blank) ? data.draft : null;
+      const typed = data.draft && typeof data.draft === "object" && (!merge || JSON.stringify(draftOf()) === blank) ? data.draft : null;
       if (!lists.length && !typed) return fail("لا سجلات للنوخذة في هذه البيانات");
       // All of them or none. The shares used to be replaced before the orders were found
       // not to fit, so a restore that answered «failed» had already taken the old ones
-      var was = lists.map(function (w) { return rd(w[0], null); });
-      for (var i = 0; i < lists.length; i++) {
+      const was = lists.map(function (w) { return rd(w[0], null); });
+      for (let i = 0; i < lists.length; i++) {
         if (wr(lists[i][0], lists[i][1])) continue;
         while (i--) { if (was[i] === null) localStorage.removeItem(lists[i][0]); else wr(lists[i][0], was[i]); }
         return fail(STORAGE_FULL);
@@ -2517,10 +2517,10 @@
       return ok({ added: added, skipped: skipped, draft: !!typed });
     },
     clear: function (unit) {
-      var map = { safi: K.safi, delivery: K.orders,
+      const map = { safi: K.safi, delivery: K.orders,
                   couriers: K.couriers, reports: K.reports };
       // its own names only: «constructor» is on every object, and emptied a store by that name
-      var k = Object.prototype.hasOwnProperty.call(map, unit) && map[unit];
+      const k = Object.prototype.hasOwnProperty.call(map, unit) && map[unit];
       if (!k) return fail("وحدة غير معروفة: " + unit);
       if (!wr(k, [])) return fail(STORAGE_FULL);
       fire(unit);
@@ -2542,7 +2542,7 @@
      The records live on one device, so a lost phone was a lost business. The
      file is what export() returns; restoring only adds what is missing. */
   el("backup-save").addEventListener("click", function () {
-    var a = document.createElement("a");
+    const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(window.Nokhatha.export(), null, 1)], { type: "application/json" }));
     a.download = "nokhatha-backup-" + today() + ".json";
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
@@ -2550,35 +2550,35 @@
   });
   el("backup-load").addEventListener("click", function () { el("backup-file").click(); });
   el("backup-file").addEventListener("change", function (e) {
-    var file = e.target.files[0]; e.target.value = ""; if (!file) return;
-    var rd_ = new FileReader();
+    const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+    const rd_ = new FileReader();
     rd_.onerror = function () { toast("تعذّرت قراءة الملف"); };
     rd_.onload = function () {
-      var data = null; try { data = JSON.parse(rd_.result); } catch (x) {}
+      let data = null; try { data = JSON.parse(rd_.result); } catch { /* ignored on purpose */ }
       /* the console's copy names each list by the key it is kept under */
-      var kept = data && data.data;
+      const kept = data && data.data;
       if (kept && typeof kept === "object") data = { safi: kept[K.safi], orders: kept[K.orders], couriers: kept[K.couriers], reports: kept[K.reports], draft: kept[K.draft] };
       if (!data || !["safi", "orders", "couriers", "reports"].some(function (k) { return Array.isArray(data[k]); }) && !(data.draft && typeof data.draft === "object")) {
         toast("هذا الملف ليس نسخة من النوخذة"); return;
       }
       /* a share that is on both with other figures stays as it is here, and that is said: which
          of the two is right is not ours to guess */
-      var mine = holdings(), left = (Array.isArray(data.safi) ? data.safi : []).filter(function (h) {
+      const mine = holdings(), left = (Array.isArray(data.safi) ? data.safi : []).filter(function (h) {
         return h && mine.some(function (x) { return x.ticker === cleanTicker(h.ticker || "") && (x.qty !== Number(h.qty) || x.cost !== Number(h.cost)); });
       }).map(function (h) { return cleanTicker(h.ticker); });
       /* a filing in the copy is not put over figures already in the form, and that has to be said */
-      var here = draftOf(), empty = JSON.parse(blank);
-      var r = window.Nokhatha.import(data, { merge: true });
+      const here = draftOf(), empty = JSON.parse(blank);
+      const r = window.Nokhatha.import(data, { merge: true });
       if (!r.ok) { toast(r.error); return; }
-      var passed = !r.value.draft && !!data.draft && typeof data.draft === "object" && Object.keys(data.draft).some(function (k) {
-        var v = data.draft[k];
+      const passed = !r.value.draft && !!data.draft && typeof data.draft === "object" && Object.keys(data.draft).some(function (k) {
+        const v = data.draft[k];
         return Object.prototype.hasOwnProperty.call(here, k) && v !== "" && v !== null && String(v) !== String(here[k]) && String(v) !== String(empty[k]);
       });
-      var came = [r.value.added ? ar(r.value.added, "سجل", "سجلان", "سجلات", "سجل واحد") : "", r.value.draft ? "مسودة الميزانية" : ""].filter(Boolean).join(" و");
-      var other = !left.length ? "" : left.length > 3 ? ar(left.length, "شركة", "شركتان", "شركات") + " بأرقام أخرى بقيت كما هي عندك"
+      const came = [r.value.added ? ar(r.value.added, "سجل", "سجلان", "سجلات", "سجل واحد") : "", r.value.draft ? "مسودة الميزانية" : ""].filter(Boolean).join(" و");
+      const other = !left.length ? "" : left.length > 3 ? ar(left.length, "شركة", "شركتان", "شركات") + " بأرقام أخرى بقيت كما هي عندك"
         : left.join(" و") + (left.length > 1 ? " بأرقام أخرى، وبقيت كما هي عندك" : " بأرقام أخرى، وبقي كما هو عندك");
-      var said = came ? "أُضيف " + came + (other ? ". وفي النسخة " + other : "") : other ? "في النسخة " + other : passed ? "" : "كل ما في النسخة موجود عندك";
-      var kept_out = "مسودة الميزانية في النسخة لم تُستعد لأن في النموذج أرقاماً: اضغط «ابدأ من جديد» ثم استعد النسخة مرة أخرى";
+      const said = came ? "أُضيف " + came + (other ? ". وفي النسخة " + other : "") : other ? "في النسخة " + other : passed ? "" : "كل ما في النسخة موجود عندك";
+      const kept_out = "مسودة الميزانية في النسخة لم تُستعد لأن في النموذج أرقاماً: اضغط «ابدأ من جديد» ثم استعد النسخة مرة أخرى";
       toast(passed ? (said ? said + ". و" : "") + kept_out : said,
         other ? "عرض" : "", other && function () { location.hash = "#/safi"; route(); show("safi-list"); });
     };

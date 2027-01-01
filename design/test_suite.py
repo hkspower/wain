@@ -4312,7 +4312,7 @@ def use_checks(br):
             if drop.is_set() and self.path.startswith("/nizam.html"):
                 self.send_response(503); self.end_headers(); return
             if drop.is_set() and self.path.startswith("/sw.js"):
-                body = re.sub(r'var CACHE = "[^"]+"', 'var CACHE = "nokhatha-next"', (ROOT / "sw.js").read_text()).encode()
+                body = re.sub(r'(?:var|const) CACHE = "[^"]+"', 'const CACHE = "nokhatha-next"', (ROOT / "sw.js").read_text()).encode()
                 self.send_response(200); self.send_header("Content-Type", "text/javascript"); self.end_headers(); self.wfile.write(body); return
             super().do_GET()
 

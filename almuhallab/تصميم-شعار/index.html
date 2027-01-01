@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MQmvpBCoMwkjspkwECccz1N2ES7fmfCQvjA8O9OATZs=' 'sha256-BfzauJO7QlCq/0ASlxJZ/2YSF4I4Oo8cknZnfiK1RRs=' 'sha256-DiKuRWfo0jj5ICx4EnR088z84Ub/A8BQKULRfuJuSKU='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-69NEeDYtiWErMoZd/w8bidWywqYthZLnpnbjysj1Szs=' 'sha256-BfzauJO7QlCq/0ASlxJZ/2YSF4I4Oo8cknZnfiK1RRs=' 'sha256-DiKuRWfo0jj5ICx4EnR088z84Ub/A8BQKULRfuJuSKU='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#000000" />
   <link rel="preload" as="font" type="font/woff2" href="/fonts/alexandria-arabic.woff2" crossorigin />
@@ -448,7 +448,7 @@
      request itself; it stops every request after it. localhost is exempt, so the test
      suite, which serves over http, is not sent somewhere that does not exist. */
   (function () {
-    var h = location.hostname;
+    const h = location.hostname;
     if (location.protocol !== "http:") return;
     if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return;
     location.replace("https:" + location.href.slice(location.protocol.length));

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nCtjcwsiE5XPnQPmaJk/rNjEfSKwXIxMT+h8LDM1JOk=' 'sha256-MQmvpBCoMwkjspkwECccz1N2ES7fmfCQvjA8O9OATZs=' 'sha256-99+x5cphE98XTtn011GGfjQHDUGZRlHYQh/PibxvdAk=' 'sha256-GHXvJcP4R3MzG/UTkVfJxOv59BxABgWC09cLbBTOr6w='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S27qMH7nH0IpgRtTVpYQEp6HUFlEbSTh6XjZaneCwaI=' 'sha256-69NEeDYtiWErMoZd/w8bidWywqYthZLnpnbjysj1Szs=' 'sha256-byYM6YxM8GvX1qr6dKYKusP6x+oZmT+StZ7ICvbZGP4=' 'sha256-Etpyn1c13VVoyQZhCfqjCEg822qNl7DUc7R4jGzhIXQ='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#000000" />
@@ -359,7 +359,7 @@
   (function () {
     if (self === top) return;
     document.documentElement.style.visibility = "hidden";
-    try { top.location = self.location; } catch (e) { /* sandboxed: stay hidden */ }
+    try { top.location = self.location; } catch { /* sandboxed: stay hidden */ }
   })();
 </script>
 <script>
@@ -369,7 +369,7 @@
      request itself; it stops every request after it. localhost is exempt, so the test
      suite, which serves over http, is not sent somewhere that does not exist. */
   (function () {
-    var h = location.hostname;
+    const h = location.hostname;
     if (location.protocol !== "http:") return;
     if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return;
     location.replace("https:" + location.href.slice(location.protocol.length));
@@ -535,12 +535,12 @@
     (function () {
       "use strict";
 
-      var USERS_KEY = "nokhatha-users-v1";
-      var SESSION_KEY = "nokhatha-session-v1";
+      const USERS_KEY = "nokhatha-users-v1";
+      const SESSION_KEY = "nokhatha-session-v1";
 
       // The service fleet — one unified system. minPlan gates access per subscription tier.
       // All units unlocked while the system is being built — pricing gates come later.
-      var UNITS = [
+      const UNITS = [
         { id: "position", name: "المركز المالي", icon: "blocks", desc: "قيمة محفظتك وإيراد طلباتك في رقم واحد.", minPlan: 0, url: "nizam.html#/position" },
         { id: "safi",     name: "صافي", icon: "chart", desc: "أسهمك: تكلفتها وقيمتها وربحها، وكشف تطبعه.", minPlan: 0, url: "nizam.html#/safi" },
         { id: "delivery", name: "التوصيل", icon: "delivery", desc: "طلباتك من أول اتصال إلى التسليم، ومناديبك.", minPlan: 0, url: "nizam.html#/delivery" },
@@ -549,7 +549,7 @@
 
       /* النوخذة is free. One plan, everything open — no tiers, no payment,
          nothing to upgrade to. minPlan on a unit stays 0 for the same reason. */
-      var PLANS = [
+      const PLANS = [
         { id: 0, name: "مجاني",
           features: ["المركز المالي: كل أرقامك في شاشة",
                      "صافي: أسهمك بلا حد",
@@ -579,21 +579,21 @@
        after a digit for 0 and 11 upward. So it must never itself contain
        "واحد" — "0 طلب واحد" was the first version's output. Where the bare
        singular reads better as "طلب واحد", pass that as `bare`. */
-    var a = Math.abs(n) % 100;
+    const a = Math.abs(n) % 100;
     if (n === 1) return bare || one;
     if (n === 2) return two;
     if (a >= 3 && a <= 10) return n + " " + few;
     return n + " " + one;                 /* 0, and 11 upward */
   }
-      function readUsers() { try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; } catch (e) { return {}; } }
-      function writeUsers(u) { try { localStorage.setItem(USERS_KEY, JSON.stringify(u)); return true; } catch (e) { return false; } }
-      var SESSION_TTL = 24 * 60 * 60 * 1000; // sessions expire after 24h
+      function readUsers() { try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; } catch { return {}; } }
+      function writeUsers(u) { try { localStorage.setItem(USERS_KEY, JSON.stringify(u)); return true; } catch { return false; } }
+      const SESSION_TTL = 24 * 60 * 60 * 1000; // sessions expire after 24h
       function session() {
         try {
-          var s = JSON.parse(localStorage.getItem(SESSION_KEY));
+          const s = JSON.parse(localStorage.getItem(SESSION_KEY));
           if (!s || !s.exp || Date.now() > s.exp) { localStorage.removeItem(SESSION_KEY); return null; }
           return s;
-        } catch (e) { return null; }
+        } catch { return null; }
       }
       /* Guarded like every other write here — this one was not, and the gap had
          teeth: on a full quota (or Safari private browsing, which throws on
@@ -606,13 +606,13 @@
           if (email) localStorage.setItem(SESSION_KEY, JSON.stringify({ email: email, exp: Date.now() + SESSION_TTL }));
           else localStorage.removeItem(SESSION_KEY);
           return true;
-        } catch (e) { return false; }
+        } catch { return false; }
       }
-      var STORAGE_FULL = "تعذّر الحفظ على هذا الجهاز\u00a0— المساحة ممتلئة أو التصفح الخاص مفعّل.";
+      const STORAGE_FULL = "تعذّر الحفظ على هذا الجهاز\u00a0— المساحة ممتلئة أو التصفح الخاص مفعّل.";
       function currentUser() {
-        var s = session();
+        const s = session();
         if (!s) return null;
-        var u = readUsers()[s.email];
+        const u = readUsers()[s.email];
         if (!u) return null;
         /* suspended in the console while signed in: the session ends here, and they are told why */
         if (u.status === "suspended") { setSession(null); toast("هذا الحساب موقوف\u00a0— تواصل مع الدعم."); return null; }
@@ -626,14 +626,14 @@
       /* ---- password hashing: PBKDF2-SHA256 via Web Crypto, per-user random salt.
          Client-side only (this is a local prototype); production must also hash
          server-side (bcrypt/argon2) over TLS. ---- */
-      var PBKDF2_ITER = 310000;
+      const PBKDF2_ITER = 310000;
       function bufToHex(buf) {
         return Array.prototype.map.call(new Uint8Array(buf), function (b) {
           return ("0" + b.toString(16)).slice(-2);
         }).join("");
       }
       function hashPassword(password, saltHex) {
-        var salt = new Uint8Array(saltHex.match(/.{2}/g).map(function (h) { return parseInt(h, 16); }));
+        const salt = new Uint8Array(saltHex.match(/.{2}/g).map(function (h) { return parseInt(h, 16); }));
         return crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"])
           .then(function (key) {
             return crypto.subtle.deriveBits(
@@ -642,49 +642,49 @@
           .then(bufToHex);
       }
       function newSalt() {
-        var s = new Uint8Array(16);
+        const s = new Uint8Array(16);
         crypto.getRandomValues(s);
         return bufToHex(s.buffer);
       }
       // Constant-time-ish comparison (avoids early-exit timing differences).
       function safeEqual(a, b) {
         if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
-        var diff = 0;
-        for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+        let diff = 0;
+        for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
         return diff === 0;
       }
       // Legacy weak hash from the first prototype — kept ONLY to verify+upgrade old accounts.
       function legacyObscure(pw) {
-        var h = 0;
-        for (var i = 0; i < pw.length; i++) { h = ((h << 5) - h + pw.charCodeAt(i)) | 0; }
+        let h = 0;
+        for (let i = 0; i < pw.length; i++) { h = ((h << 5) - h + pw.charCodeAt(i)) | 0; }
         return "d" + h;
       }
 
       /* ---- login throttling: 5 failures locks the account for 5 minutes ---- */
-      var LOCK_KEY = "nokhatha-lock-v1", LOCK_MAX = 5, LOCK_MS = 5 * 60 * 1000;
-      function readLocks() { try { return JSON.parse(localStorage.getItem(LOCK_KEY)) || {}; } catch (e) { return {}; } }
-      function writeLocks(l) { try { localStorage.setItem(LOCK_KEY, JSON.stringify(l)); } catch (e) {} }
+      const LOCK_KEY = "nokhatha-lock-v1", LOCK_MAX = 5, LOCK_MS = 5 * 60 * 1000;
+      function readLocks() { try { return JSON.parse(localStorage.getItem(LOCK_KEY)) || {}; } catch { return {}; } }
+      function writeLocks(l) { try { localStorage.setItem(LOCK_KEY, JSON.stringify(l)); } catch { /* ignored on purpose */ } }
       function lockCheck(email) {
-        var l = readLocks()[email];
+        const l = readLocks()[email];
         if (l && l.until && Date.now() < l.until) return Math.ceil((l.until - Date.now()) / 60000);
         return 0;
       }
       function lockFail(email) {
-        var locks = readLocks();
-        var l = locks[email] || { n: 0, until: 0 };
+        const locks = readLocks();
+        const l = locks[email] || { n: 0, until: 0 };
         l.n += 1;
         if (l.n >= LOCK_MAX) { l.until = Date.now() + LOCK_MS; l.n = 0; }
         locks[email] = l; writeLocks(locks);
       }
       function lockClear(email) {
-        var locks = readLocks();
+        const locks = readLocks();
         delete locks[email]; writeLocks(locks);
       }
 
       /* a password or an address typed on an Arabic keyboard holds the same digits */
       function latin(s) { return String(s).replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 1632; })
         .replace(/[\u06f0-\u06f9]/g, function (d) { return d.charCodeAt(0) - 1776; }); }
-      var EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
+      const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 
       /* ---------- ui helpers ---------- */
       /* an icon from the page's own sprite (design/icons.py) */
@@ -709,20 +709,20 @@
       function kwd(n) { return n.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 }); }
       function num(v, max) { v = Number(v); return isFinite(v) && v >= 0 ? Math.min(v, max) : 0; }
       function list(key) {
-        try { var l = JSON.parse(localStorage.getItem(key)); return Array.isArray(l) ? l.filter(function (x) { return x && typeof x === "object"; }) : []; }
-        catch (e) { return []; }
+        try { const l = JSON.parse(localStorage.getItem(key)); return Array.isArray(l) ? l.filter(function (x) { return x && typeof x === "object"; }) : []; }
+        catch { return []; }
       }
       function nowIn() {
-        var held = list("nokhatha-safi-v1").filter(function (h) { return h.ticker; });
-        var orders = list("nokhatha-delivery-orders-v1").filter(function (o) { return o.id; });
-        var reports = list("nokhatha-xbrl-reports-v1").length, draft = false;
+        const held = list("nokhatha-safi-v1").filter(function (h) { return h.ticker; });
+        const orders = list("nokhatha-delivery-orders-v1").filter(function (o) { return o.id; });
+        let reports = list("nokhatha-xbrl-reports-v1").length, draft = false;
         /* a filing whose file has been made is finished: it is not asked for again */
-        try { var d = JSON.parse(localStorage.getItem("nokhatha-xbrl-draft-v1")); draft = !!d && !d.filed; } catch (e) {}
-        var value = held.reduce(function (s, h) { return s + Math.floor(num(h.qty, 1e9)) * num(h.price, 1e7) / 1000; }, 0);
-        var state = function (o) { return Math.floor(num(o.status, 4)); };
-        var active = orders.filter(function (o) { return state(o) < 3; }).length;
-        var earned = orders.reduce(function (s, o) { return s + (state(o) === 3 ? num(o.amount, 1e6) : 0); }, 0);
-        var money = function (n) { return "<b>" + kwd(n) + "</b> د.ك"; };
+        try { const d = JSON.parse(localStorage.getItem("nokhatha-xbrl-draft-v1")); draft = !!d && !d.filed; } catch { /* ignored on purpose */ }
+        const value = held.reduce(function (s, h) { return s + Math.floor(num(h.qty, 1e9)) * num(h.price, 1e7) / 1000; }, 0);
+        const state = function (o) { return Math.floor(num(o.status, 4)); };
+        const active = orders.filter(function (o) { return state(o) < 3; }).length;
+        const earned = orders.reduce(function (s, o) { return s + (state(o) === 3 ? num(o.amount, 1e6) : 0); }, 0);
+        const money = function (n) { return "<b>" + kwd(n) + "</b> د.ك"; };
         return {
           total: kwd(value + earned), value: kwd(value), earned: kwd(earned),
           safi: held.length ? money(value) + " · " + ar(held.length, "شركة", "شركتان", "شركات", "شركة واحدة") : "أضف أول سهم",
@@ -733,7 +733,7 @@
 
       function renderGrids() {
         document.getElementById("mcp-grid-home").innerHTML = UNITS.map(unitCard).join("");
-        var now = nowIn();
+        const now = nowIn();
         /* the total is a tool of its own, on black; the other three are a row each */
         document.getElementById("mcp-grid-dash").innerHTML = '<a class="sum" href="' + UNITS[0].url + '"><p class="l">إجمالي الموارد (د.ك)</p><div class="big" style="--n:' +
           Math.max(8, now.total.length) + '">' + now.total + "</div><dl><div><dt>المحفظة</dt><dd>" + now.value + "</dd></div><div><dt>إيراد التوصيل</dt><dd>" + now.earned + "</dd></div></dl></a>" +
@@ -750,20 +750,20 @@
          The browser's own bubble speaks the phone's language, covers the next
          field, and names one mistake at a time. */
       function say(i) {
-        var v = i.validity;
+        const v = i.validity;
         if (v.valueMissing) return "اكتب " + i.labels[0].firstChild.data.trim();
         if (v.typeMismatch) return "اكتب بريداً صحيحاً مثل name@example.com";
         if (v.tooShort) return ar(i.minLength, "حرف", "حرفان", "أحرف") + " على الأقل";
         return "القيمة غير صحيحة";
       }
       function mark(i, msg) {
-        var box = i.closest("label") || i.closest(".field"), h = box.querySelector(".hint");
+        let box = i.closest("label") || i.closest(".field"), h = box.querySelector(".hint");
         if (!msg) { i.removeAttribute("aria-invalid"); i.removeAttribute("aria-describedby"); if (h) h.remove(); return; }
         if (!h) { h = document.createElement("span"); h.className = "hint"; h.id = "hint-" + i.form.id + "-" + i.name; box.appendChild(h); }
         h.textContent = msg; i.setAttribute("aria-invalid", "true"); i.setAttribute("aria-describedby", h.id);
       }
       function valid(f) {
-        var bad = [].filter.call(f.elements, function (i) {
+        const bad = [].filter.call(f.elements, function (i) {
           if (!i.name || !i.willValidate) return false;
           mark(i, i.validity.valid ? "" : say(i));
           return !i.validity.valid;
@@ -772,25 +772,25 @@
         return !bad.length;
       }
       ["form-register", "form-login"].forEach(function (id) {
-        var f = document.getElementById(id);
+        const f = document.getElementById(id);
         f.noValidate = true;
         f.addEventListener("input", function (e) {
           if (e.target.getAttribute("aria-invalid")) mark(e.target, e.target.validity.valid ? "" : say(e.target));
         });
         /* a password typed on a phone is typed blind */
-        var b = f.querySelector(".pass button"), p = f.password;
+        const b = f.querySelector(".pass button"), p = f.password;
         b.addEventListener("click", function () {
-          var hide = p.type === "text";
+          const hide = p.type === "text";
           p.type = hide ? "password" : "text"; b.textContent = hide ? "إظهار" : "إخفاء";
           b.setAttribute("aria-pressed", String(!hide)); p.focus();
         });
       });
 
       function renderPlans() {
-        var user = currentUser();
+        const user = currentUser();
         document.getElementById("plans").innerHTML = PLANS.map(function (p) {
-          var isCurrent = user && user.plan === p.id;
-          var btn = isCurrent
+          const isCurrent = user && user.plan === p.id;
+          const btn = isCurrent
             ? '<a class="btn primary end" href="#/dashboard">افتح لوحة التحكم</a>'
             : '<button class="btn primary end" data-plan="' + p.id + '">ابدأ مجاناً</button>';
           return '<div class="card plan">' +
@@ -800,48 +800,48 @@
       }
 
       function renderDashboard() {
-        var user = currentUser();
+        const user = currentUser();
         if (!user) return;
-        var all = readUsers();
+        const all = readUsers();
         if (all[user.email] && all[user.email].plan !== user.plan) {
           all[user.email].plan = user.plan; writeUsers(all);
         }
         document.getElementById("dash-name").textContent = user.name;
         document.getElementById("dash-email").textContent = user.email;
         document.getElementById("dash-avatar").textContent = (user.name || "؟").trim().charAt(0);
-        var badge = document.getElementById("dash-plan");
+        const badge = document.getElementById("dash-plan");
         badge.textContent = PLANS[user.plan].name;
         badge.classList.toggle("free", user.plan === 0);
       }
 
       function renderNav() {
-        var logged = !!currentUser();
+        const logged = !!currentUser();
         document.getElementById("nav-dash").hidden = !logged;
         document.getElementById("nav-login").hidden = logged;
         document.getElementById("nav-register").hidden = logged;
         document.getElementById("nav-logout").hidden = !logged;
-        var go = document.getElementById("home-cta");
+        const go = document.getElementById("home-cta");
         go.href = logged ? "#/dashboard" : "#/register";
         go.textContent = logged ? "افتح لوحة التحكم" : "أنشئ حسابك مجاناً";
       }
 
       /* ---------- router ---------- */
-      var pages = { "/": "page-home", "/pricing": "page-pricing", "/register": "page-register", "/login": "page-login", "/dashboard": "page-dashboard" };
+      const pages = { "/": "page-home", "/pricing": "page-pricing", "/register": "page-register", "/login": "page-login", "/dashboard": "page-dashboard" };
       function route() {
         /* opened with no place named, and that is how the installed app opens: whoever is
            signed in is at their figures, not at the page that tells strangers what this is */
-        var path = (location.hash || (currentUser() ? "#/dashboard" : "#/")).slice(1);
+        let path = (location.hash || (currentUser() ? "#/dashboard" : "#/")).slice(1);
         if (!pages[path]) path = "/";
         /* a screen that is not this visitor's leads to the one that is. Replaced, not added:
            with a step of its own in the history, Back came straight here again */
-        var to = currentUser() ? /^\/(login|register)$/.test(path) && "/dashboard" : path === "/dashboard" && "/login";
+        const to = currentUser() ? /^\/(login|register)$/.test(path) && "/dashboard" : path === "/dashboard" && "/login";
         if (to) { location.replace("#" + to); return; }
         Object.keys(pages).forEach(function (p) {
           document.getElementById(pages[p]).classList.toggle("visible", p === path);
         });
-        var links = document.querySelectorAll("nav a[data-route]");
-        for (var i = 0; i < links.length; i++) {
-          var here = links[i].getAttribute("data-route") === path;
+        const links = document.querySelectorAll("nav a[data-route]");
+        for (let i = 0; i < links.length; i++) {
+          const here = links[i].getAttribute("data-route") === path;
           links[i].classList.toggle("active", here);
           if (here) links[i].setAttribute("aria-current", "page"); else links[i].removeAttribute("aria-current");
         }
@@ -854,19 +854,19 @@
       /* ---------- auth ---------- */
       document.getElementById("form-register").addEventListener("submit", function (e) {
         e.preventDefault();
-        var f = e.target, err = document.getElementById("register-error");
+        const f = e.target, err = document.getElementById("register-error");
         f.email.value = latin(f.email.value);
-        var email = f.email.value.trim().toLowerCase();
-        var password = latin(f.password.value);
+        const email = f.email.value.trim().toLowerCase();
+        const password = latin(f.password.value);
         err.textContent = "";
         if (!valid(f)) return;
         if (!EMAIL_RE.test(email)) { mark(f.email, "اكتب بريداً صحيحاً مثل name@example.com"); f.email.focus(); return; }
         if (password.length < 8) { mark(f.password, "8 أحرف على الأقل"); f.password.focus(); return; }
-        var users = readUsers();
+        const users = readUsers();
         if (users[email]) { err.textContent = "هذا البريد مسجّل من قبل\u00a0— سجّل الدخول."; return; }
-        var salt = newSalt();
-        var name = f.name.value.trim().slice(0, 80);
-        var btn = f.querySelector("button[type=submit]");
+        const salt = newSalt();
+        const name = f.name.value.trim().slice(0, 80);
+        const btn = f.querySelector("button[type=submit]");
         btn.disabled = true;
         hashPassword(password, salt).then(function (hash) {
           users[email] = {
@@ -885,11 +885,11 @@
 
       document.getElementById("form-login").addEventListener("submit", function (e) {
         e.preventDefault();
-        var f = e.target, err = document.getElementById("login-error");
+        const f = e.target, err = document.getElementById("login-error");
         f.email.value = latin(f.email.value);
-        var email = f.email.value.trim().toLowerCase();
+        const email = f.email.value.trim().toLowerCase();
         /* as Latin digits first, which is how an account is made; then as typed, for one made before that */
-        var tries = [latin(f.password.value)];
+        const tries = [latin(f.password.value)];
         if (tries[0] !== f.password.value) tries.push(f.password.value);
         function matches(i) {
           return hashPassword(tries[i], user.salt).then(function (hash) {
@@ -898,9 +898,9 @@
         }
         err.textContent = "";
         if (!valid(f)) return;
-        var lockedFor = lockCheck(email);
+        const lockedFor = lockCheck(email);
         if (lockedFor) { err.textContent = "تم إيقاف المحاولات مؤقتاً\u00a0— حاول بعد " + ar(lockedFor, "دقيقة", "دقيقتين", "دقائق", "دقيقة واحدة") + "."; return; }
-        var users = readUsers();
+        const users = readUsers();
         var user = users[email];
         function fail() {
           lockFail(email);
@@ -918,14 +918,14 @@
           location.hash = "#/dashboard";
         }
         if (!user) { fail(); return; }
-        var btn = f.querySelector("button[type=submit]");
+        const btn = f.querySelector("button[type=submit]");
         btn.disabled = true;
-        var check;
+        let check;
         if (user.salt && user.hash) {
           check = matches(0);
         } else if (user.pw) {
           // Legacy prototype account: verify old hash, then upgrade to PBKDF2 in place.
-          var ok = tries.some(function (t) { return safeEqual(legacyObscure(t), String(user.pw)); });
+          const ok = tries.some(function (t) { return safeEqual(legacyObscure(t), String(user.pw)); });
           check = !ok ? Promise.resolve(false) : hashPassword(tries[0], (user.salt = newSalt())).then(function (hash) {
             user.hash = hash; user.iter = PBKDF2_ITER; delete user.pw;
             users[email] = user; writeUsers(users);
@@ -945,12 +945,12 @@
 
       /* ---------- subscribe ---------- */
       document.getElementById("plans").addEventListener("click", function (e) {
-        var btn = e.target.closest("button[data-plan]");
+        const btn = e.target.closest("button[data-plan]");
         if (!btn) return;
-        var user = currentUser();
+        const user = currentUser();
         if (!user) { toast("سجّل حسابك أولاً"); location.hash = "#/register"; return; }
-        var planId = Number(btn.getAttribute("data-plan"));
-        var users = readUsers();
+        const planId = Number(btn.getAttribute("data-plan"));
+        const users = readUsers();
         users[user.email].plan = planId;
         writeUsers(users);
         toast("حسابك مفعّل\u00a0— كل الوحدات مفتوحة");
@@ -971,8 +971,8 @@
       }
 
       /* Install prompt — the button only appears when the browser offers installation. */
-      var installBtn = document.getElementById("install");
-      var deferred = null;
+      const installBtn = document.getElementById("install");
+      let deferred = null;
       if (navigator.standalone === false) document.getElementById("on-iphone").hidden = false;
       window.addEventListener("beforeinstallprompt", function (e) {
         e.preventDefault();
@@ -993,7 +993,7 @@
       });
 
       /* Connection status */
-      var offlineEl = document.getElementById("offline");
+      const offlineEl = document.getElementById("offline");
       function syncOnline() { offlineEl.hidden = navigator.onLine; }
       window.addEventListener("online", syncOnline);
       window.addEventListener("offline", syncOnline);

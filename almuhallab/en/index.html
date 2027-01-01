@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MffcjEG9bx9HvhOxRxxKLqfJOHu3/7IbzE8hTVTbHXU=' 'sha256-HcIGdvOMkBhw845Lj4A+jgcw9WHXUjK4wooEgtI1mQE='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OPRN+KtGck/LZf87pDfBtNa6vqi83HtTYAwv9IS9IsM=' 'sha256-HeZy4TLgRlnl+OCI3sUNvWZMJmRG9A+AQ62gUny7Uz0='; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#000000" />
   <link rel="preload" as="font" type="font/woff2" href="/fonts/alexandria-arabic.woff2" crossorigin />
@@ -648,7 +648,7 @@
   <noscript><style>#order :is(.tip, .chips) { display: none; }</style></noscript>
 <script>
   (function () {
-    var h = location.hostname;
+    const h = location.hostname;
     if (location.protocol !== "http:") return;
     if (h === "localhost" || h === "127.0.0.1" || h === "[::1]") return;
     location.replace("https:" + location.href.slice(location.protocol.length));
@@ -1031,11 +1031,11 @@
   <script>
     var root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     root.classList.add("js");
-    try { localStorage.setItem("alm-lang", root.lang); } catch (e) {}
+    try { localStorage.setItem("alm-lang", root.lang); } catch { }
     if (!still) root.classList.add("motion");
 
     var follow = (function () {
-      var parts = [], waiting = false;
+      let parts = [], waiting = false;
       function run() {
         waiting = false;
         parts.map(function (read) { return read(); }).forEach(function (write) { write(); });
@@ -1048,11 +1048,11 @@
 
     var AGENT_URL = "https://elevenlabs.io/app/talk-to?agent_id=agent_0001kzjwcvwtfnqrfmrg8132nv3e";
     (function () {
-      var fab = document.getElementById("callfab");
+      const fab = document.getElementById("callfab");
       if (!fab) return;
-      var url = (AGENT_URL || "").trim();
+      const url = (AGENT_URL || "").trim();
       if (/^https:\/\//i.test(url)) { fab.href = url; fab.target = "_blank"; fab.rel = "noopener"; fab.hidden = false; }
-      var near = false;
+      let near = false;
       if ("IntersectionObserver" in window) {
         new IntersectionObserver(function (entries) {
           near = entries[0].isIntersecting;
@@ -1060,13 +1060,13 @@
         }).observe(document.querySelector("footer"));
       }
 
-      var titles = [].slice.call(document.querySelectorAll(
+      const titles = [].slice.call(document.querySelectorAll(
         "h1, h2, h3, summary, .btn, button, [role=button], .term, .stat, .steps li, .dom, .state"))
         .filter(function (t) { return !fab.contains(t); });
-      var folds = titles.map(function (t) { return t.matches("summary, summary *") ? null : t.closest("details"); });
-      var rest = null;
+      const folds = titles.map(function (t) { return t.matches("summary, summary *") ? null : t.closest("details"); });
+      let rest = null;
       function measure() {
-        var away = fab.classList.contains("away");
+        const away = fab.classList.contains("away");
         if (away) fab.classList.remove("away");
         rest = fab.getBoundingClientRect();
         if (away) fab.classList.add("away");
@@ -1074,10 +1074,10 @@
       function hits() {
         if (!titles.length) return false;
         if (!rest) measure();
-        var f = rest;
-        for (var i = 0; i < titles.length; i++) {
+        const f = rest;
+        for (let i = 0; i < titles.length; i++) {
           if (folds[i] && !folds[i].open) continue;
-          var r = titles[i].getBoundingClientRect();
+          const r = titles[i].getBoundingClientRect();
           if (!r.width) continue;
           if (Math.min(f.right, r.right) - Math.max(f.left, r.left) > 2 &&
               Math.min(f.bottom, r.bottom) - Math.max(f.top, r.top) > 2) return true;
@@ -1085,7 +1085,7 @@
         return false;
       }
       var again = follow(function () {
-        var hide = near || hits();
+        const hide = near || hits();
         return function () { fab.classList.toggle("away", hide); };
       });
       addEventListener("resize", function () { rest = null; });
@@ -1093,28 +1093,28 @@
     })();
 
     (function () {
-      var header = document.querySelector("header"), space = document.querySelector(".mast-space");
+      const header = document.querySelector("header"), space = document.querySelector(".mast-space");
       function sizeSpace() {
         if (header && space && !root.classList.contains("scrolled")) space.style.height = header.offsetHeight + "px";
       }
       sizeSpace();
       window.addEventListener("resize", sizeSpace);
       if (document.fonts) document.fonts.ready.then(sizeSpace);
-      var asks = [].slice.call(document.querySelectorAll("#order .send, #contact .send"));
+      const asks = [].slice.call(document.querySelectorAll("#order .send, #contact .send"));
       follow(function () {
-        var y = scrollY, small = y > 60 || (y >= 24 && root.classList.contains("scrolled"));
-        var here = asks.some(function (a) { var r = a.getBoundingClientRect(); return r.bottom > header.offsetHeight && r.top < innerHeight; });
+        const y = scrollY, small = y > 60 || (y >= 24 && root.classList.contains("scrolled"));
+        const here = asks.some(function (a) { const r = a.getBoundingClientRect(); return r.bottom > header.offsetHeight && r.top < innerHeight; });
         return function () { root.classList.toggle("scrolled", small); root.classList.toggle("ordering", here); };
       });
     })();
 
     (function () {
-      var links = [].slice.call(document.querySelectorAll("nav.site a, .menu .go")), shown;
-      var home = links.map(function (a) { var t = document.querySelector(a.getAttribute("href")); return t.closest("section") || t; });
+      let links = [].slice.call(document.querySelectorAll("nav.site a, .menu .go")), shown;
+      const home = links.map(function (a) { const t = document.querySelector(a.getAttribute("href")); return t.closest("section") || t; });
       follow(function () {
-        var foot = innerHeight + scrollY >= document.documentElement.scrollHeight - 8, here = null, low = -1e9;
+        let foot = innerHeight + scrollY >= document.documentElement.scrollHeight - 8, here = null, low = -1e9;
         home.forEach(function (el) {
-          var top = el.getBoundingClientRect().top;
+          const top = el.getBoundingClientRect().top;
           if ((foot || top <= innerHeight * .4) && top > low) { low = top; here = el; }
         });
         return function () {
@@ -1128,11 +1128,11 @@
     })();
 
     var order = (function () {
-      var card = document.getElementById("order"), say = card.querySelector(".say"), said = card.querySelector(".said");
-      var tip = card.querySelector(".tip"), told = card.querySelector("[role=status]"), send = card.querySelector(".send");
-      var chips = [].slice.call(card.querySelectorAll(".chip")), timer;
-      var WANT = "I need", AND = " and ", HELLO = "Hello, ", OPEN = "I'd like to talk to you about a project", shown = WANT;
-      var ways = [].filter.call(document.querySelectorAll('a[href^="https://wa.me/"]'), function (a) { return a !== send; }).map(function (a) { return [a, a.href]; });
+      const card = document.getElementById("order"), say = card.querySelector(".say"), said = card.querySelector(".said");
+      const tip = card.querySelector(".tip"), told = card.querySelector("[role=status]"), send = card.querySelector(".send");
+      let chips = [].slice.call(card.querySelectorAll(".chip")), timer;
+      let WANT = "I need", AND = " and ", HELLO = "Hello, ", OPEN = "I'd like to talk to you about a project", shown = WANT;
+      const ways = [].filter.call(document.querySelectorAll('a[href^="https://wa.me/"]'), function (a) { return a !== send; }).map(function (a) { return [a, a.href]; });
       function chosen() { return chips.filter(function (c) { return c.getAttribute("aria-pressed") === "true"; }).map(function (c) { return c.dataset.say; }); }
       function write(words, n) {
         said.textContent = WANT.slice(0, n);
@@ -1142,7 +1142,7 @@
           said.append((i ? AND : " ").slice(0, n));
           n -= i ? AND.length : 1;
           if (n <= 0) return;
-          var b = document.createElement("b");
+          const b = document.createElement("b");
           b.textContent = w.slice(0, n);
           said.append(b);
           n -= w.length;
@@ -1150,7 +1150,7 @@
       }
       function sentence(words) { return WANT + (words.length ? " " + words.join(AND) : ""); }
       function update() {
-        var words = chosen(), all = sentence(words), from = 0;
+        let words = chosen(), all = sentence(words), from = 0;
         while (from < shown.length && shown[from] === all[from]) from++;
         clearInterval(timer);
         tip.hidden = words.length > 0;
@@ -1184,7 +1184,7 @@
     })();
 
     (function () {
-      var svcs = [].slice.call(document.querySelectorAll(".svc")), wide = matchMedia("(min-width: 1001px)"), last;
+      let svcs = [].slice.call(document.querySelectorAll(".svc")), wide = matchMedia("(min-width: 1001px)"), last;
       function open(el, yes) {
         svcs.forEach(function (d) {
           if (d === el) return;
@@ -1196,42 +1196,42 @@
       places(); wide.addEventListener("change", places);
       function turn(el, yes) {
         function swap() {
-          var was = el.getBoundingClientRect().top;
+          const was = el.getBoundingClientRect().top;
           open(el, yes);
           if (!wide.matches) scrollBy({ top: el.getBoundingClientRect().top - was, behavior: "instant" });
         }
         if (still || !document.startViewTransition) return swap();
-        var named = svcs.concat(document.querySelector("header"), document.getElementById("callfab"));
+        const named = svcs.concat(document.querySelector("header"), document.getElementById("callfab"));
         named.forEach(function (n, i) { n.style.viewTransitionName = "part-" + i; });
-        var mine = last = document.startViewTransition(swap);
+        const mine = last = document.startViewTransition(swap);
         mine.ready.catch(function () {});
         mine.finished.finally(function () { if (last === mine) named.forEach(function (n) { n.style.viewTransitionName = ""; }); });
       }
       document.querySelector(".svcs").addEventListener("click", function (ev) {
-        var head = ev.target.closest("summary"), el = head && head.parentNode;
+        const head = ev.target.closest("summary"), el = head && head.parentNode;
         if (!el) return;
         ev.preventDefault();
         if (!(wide.matches && el.open)) turn(el, !el.open);
       });
       function named(hash) {
-        var el = /^#[a-z-]+$/.test(hash || "") && document.getElementById(hash.slice(1));
+        const el = /^#[a-z-]+$/.test(hash || "") && document.getElementById(hash.slice(1));
         if (!el || el.localName !== "details") return null;
         if (el.classList.contains("svc")) open(el, true); else el.open = true;
         return el;
       }
       function fill() { if (wide.matches && !document.querySelector(".svc[open]")) svcs[0].open = true; }
-      var phone = matchMedia("(max-width: 640px)"), maps = document.querySelectorAll(".fmap");
+      const phone = matchMedia("(max-width: 640px)"), maps = document.querySelectorAll(".fmap");
       function lists() { maps.forEach(function (d) { d.open = !phone.matches; d.firstElementChild.tabIndex = phone.matches ? 0 : -1; }); }
       phone.addEventListener("change", lists); lists();
       wide.addEventListener("change", fill);
       addEventListener("hashchange", function () { named(location.hash); });
-      var first = named(location.hash);
+      const first = named(location.hash);
       fill();
       if (first) first.scrollIntoView();
 
-      var menu = document.querySelector(".menu");
+      const menu = document.querySelector(".menu");
       document.addEventListener("click", function (ev) {
-        var a = ev.target.closest && ev.target.closest("a[href]");
+        const a = ev.target.closest && ev.target.closest("a[href]");
         if (a) named(a.getAttribute("href"));
         if (a && a.dataset.need) order.add(a.dataset.need);
         if (menu && menu.open && (a || !menu.contains(ev.target))) menu.open = false;
@@ -1241,35 +1241,35 @@
         menu.open = false;
         menu.querySelector("summary").focus();
       });
-      var year = document.getElementById("year"), now = new Date().getFullYear();
+      const year = document.getElementById("year"), now = new Date().getFullYear();
       if (year && now > 2026) year.textContent = now;
     })();
 
     (function () {
       if (!("IntersectionObserver" in window)) return;
-      var hosts = document.querySelectorAll(".scene, .say");
-      var pio = new IntersectionObserver(function (entries) {
+      const hosts = document.querySelectorAll(".scene, .say");
+      const pio = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
           e.target.classList.toggle("offscreen", !e.isIntersecting);
         });
       }, { rootMargin: "200px 0px 200px 0px" });
-      for (var i = 0; i < hosts.length; i++) pio.observe(hosts[i]);
+      for (let i = 0; i < hosts.length; i++) pio.observe(hosts[i]);
     })();
 
     (function () {
       // count up once, when the stats scroll into view
-      var nums = document.querySelectorAll(".num[data-count]");
+      const nums = document.querySelectorAll(".num[data-count]");
       if (!still && "IntersectionObserver" in window && nums.length) {
         var cio = new IntersectionObserver(function (entries) {
           entries.forEach(function (e) {
             if (!e.isIntersecting) return;
             cio.unobserve(e.target);
-            var el = e.target, target = parseInt(el.getAttribute("data-count"), 10) || 0;
-            var suffix = el.getAttribute("data-suffix") || "";
-            var t0 = null;
+            const el = e.target, target = parseInt(el.getAttribute("data-count"), 10) || 0;
+            const suffix = el.getAttribute("data-suffix") || "";
+            let t0 = null;
             function tick(t) {
               if (!t0) t0 = t;
-              var f = Math.min(1, (t - t0) / 1100);
+              let f = Math.min(1, (t - t0) / 1100);
               f = 1 - Math.pow(1 - f, 3);   // ease-out, settles cleanly
               el.textContent = Math.round(target * f) + suffix;
               if (f < 1) requestAnimationFrame(tick);
@@ -1277,15 +1277,15 @@
             requestAnimationFrame(tick);
           });
         }, { threshold: 0.6 });
-        for (var n = 0; n < nums.length; n++) cio.observe(nums[n]);
+        for (let n = 0; n < nums.length; n++) cio.observe(nums[n]);
       }
 
       // ripple where the press landed
       document.addEventListener("click", function (ev) {
-        var btn = ev.target.closest && ev.target.closest(".btn.primary");
+        const btn = ev.target.closest && ev.target.closest(".btn.primary");
         if (!btn || still) return;
-        var r = btn.getBoundingClientRect();
-        var rip = document.createElement("span");
+        const r = btn.getBoundingClientRect();
+        const rip = document.createElement("span");
         rip.className = "rip";
         rip.style.left = (ev.clientX - r.left - 12) + "px";
         rip.style.top = (ev.clientY - r.top - 12) + "px";
