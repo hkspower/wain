@@ -46,39 +46,57 @@ service = lambda name: quote(name) + "/"
 
 # a list past its first five or six records, a Latin courier name, and positive figures
 MANY = """(() => { const put = (k, v) => localStorage.setItem('nokhatha-' + k + '-v1', JSON.stringify(v));
-  put('safi', [['NBK', 'بنك الكويت الوطني', 1200, 950, 1020], ['ZAIN', 'زين', 3000, 520, 480], ['KFH', 'بيت التمويل', 900, 740, 740], ['AGLTY', 'أجيليتي', 500, 300, 410], ['BURG', 'بورجان', 700, 600, 650], ['MABANEE', 'المباني', 400, 350, 380], ['NBKK', 'بنك', 250, 240, 260]].map(a => ({ticker: a[0], name: a[1], qty: a[2], cost: a[3], price: a[4]})));
+  put('safi', [['BIG', 'كبير', 1000000000, 1, 2000], ['NBK', 'بنك الكويت الوطني', 1200, 950, 1020], ['ZAIN', 'زين', 3000, 520, 480], ['KFH', 'بيت التمويل', 900, 740, 740], ['AGLTY', 'أجيليتي', 500, 300, 410], ['BURG', 'بورجان', 700, 600, 650], ['MABANEE', 'المباني', 400, 350, 380], ['NBKK', 'بنك', 250, 240, 260]].map(a => ({ticker: a[0], name: a[1], qty: a[2], cost: a[3], price: a[4]})));
   put('delivery-couriers', [{name: 'Salem', phone: '99990000'}, {name: 'سالم', phone: '99990001'}]);
   put('delivery-orders', [0, 2, 3, 4, 1, 0, 2, 3].map((status, i) => ({id: 'N-20' + i, customer: 'عميل ' + i, phone: '9999000' + i, items: 'طلب', address: 'السالمية', amount: 4.5 + i, status, courier: i % 2 ? 'Salem' : '', createdAt: '2026-12-20T09:00:00Z'})));
   put('xbrl-reports', [{entity: 'شركة', crn: '123456', period: 'FY', periodEnd: '2026-12-31', assets: 1000, equity: 500, revenue: 300, netIncome: 20, totalAssets: 1000}]); })()"""
+# the filing with a capital that does not balance, and a figure that does not
+FILL = """const f = document.getElementById('xbrl-form'), put = (n, v) => { f.elements[n].value = v; f.elements[n].dispatchEvent(new Event('input', {bubbles: true})); };
+  put('entity', 'شركة'); put('crn', '123456'); put('periodEnd', '2026-12-31'); """
+BAD = "(() => {" + FILL + "put('capital', '200'); put('cash', '100'); document.getElementById('xbrl-validate').click(); })();"
+SAFI = """(() => { const f = document.getElementById('safi-form'); f.ticker.value = 'KFH'; f.name.value = 'بيت التمويل'; f.qty.value = '10'; f.cost.value = '5'; f.price.value = '6'; f.requestSubmit(); })()"""
 # the admin console's own log, as it is written by its actions
 AUDIT = "localStorage.setItem('almuhallab-admin-audit-v1', JSON.stringify([{ts: '2026-12-20T09:00:00Z', action: 'تحديث', detail: 'a@example.com'}, {ts: '2026-12-21T09:00:00Z', action: 'حذف', detail: 'b@example.com'}]));"
 
 # page: its states, each an address, what is in storage, and what is done once it has loaded
 STATES = {
     "index": [("index.html", "", ""), ("index.html", "", OPEN),
+              ("index.html", "", "document.querySelector('.btn.primary').click();"),              # the press ripple
+              ("index.html", "", "document.documentElement.classList.remove('js');"),             # no script: html:not(.js)
               ("index.html", "", "document.querySelectorAll('.chip').forEach((c, i) => i < 3 && c.click()); document.documentElement.classList.add('scrolled', 'ordering'); document.getElementById('callfab').classList.add('away'); document.querySelector('.menu').open = true;"),
               ("index.html#svc-ai", "", "document.querySelector('.say').classList.add('typing');")],
     "service": [(service("تصميم-مواقع"), "", OPEN), (service("تطبيقات-الجوال"), "", OPEN), (service("موظف-ذكاء-اصطناعي"), "", "document.documentElement.classList.add('scrolled');"),
                 (service("تصميم-شعار"), "", "document.querySelector('[data-lang-swap]').click();" + OPEN)],
-    "nokhatha": [("nokhatha.html", "", "document.getElementById('install').hidden = false;"), ("nokhatha.html#/register", "", "document.getElementById('form-register').requestSubmit();"),
+    "nokhatha": [("nokhatha.html", "", "document.getElementById('toast').classList.add('on');"),
+                 ("nokhatha.html", "", "document.querySelectorAll('button.btn').forEach(b => b.disabled = true);"),
+                 ("nokhatha.html", "", "document.getElementById('install').hidden = false;"), ("nokhatha.html#/register", "", "document.getElementById('form-register').requestSubmit();"),
                  ("nokhatha.html#/login", "", ""), ("nokhatha.html#/pricing", "", OPEN), ("nokhatha.html#/dashboard", RECORDS + ";" + SIGNED, "")],
     "nizam": [(f"nizam.html#/{t}", "", "") for t in ("position", "safi", "delivery")]
              + [("nizam.html#/safi", MANY, ""), ("nizam.html#/position", MANY, OPEN), ("nizam.html#/delivery", MANY, OPEN),
                 ("nizam.html#/safi", RECORDS, "document.getElementById('safi-form').requestSubmit();"),
                 ("nizam.html#/xbrl", RECORDS, "document.getElementById('xbrl-validate').click();"),
-                ("nizam.html#/xbrl", RECORDS, "document.getElementById('xbrl-form').requestSubmit();" + OPEN)]
+                ("nizam.html#/xbrl", RECORDS, "document.getElementById('xbrl-form').requestSubmit();" + OPEN),
+                ("nizam.html#/xbrl", RECORDS, BAD + OPEN),                                           # a check that does not balance
+                ("nizam.html#/xbrl", RECORDS, "(() => { const f = document.getElementById('xbrl-form'); f.elements.cash.value = '-5'; f.elements.cash.dispatchEvent(new Event('input', {bubbles: true})); f.requestSubmit(); })();"),  # a line's hint
+                ("nizam.html#/xbrl", RECORDS, "(() => { const f = document.getElementById('xbrl-form'); f.elements.periodEnd.value = '2026-12-31'; f.elements.periodEnd.dispatchEvent(new Event('input', {bubbles: true})); document.getElementById('xbrl-derive').click(); })();" + OPEN),  # filled from the log
+                ("nizam.html#/xbrl", RECORDS, "document.getElementById('xbrl-derive').disabled = true;" + OPEN),  # a button that cannot be pressed
+                ("nizam.html#/nope", "", ""),                                                        # no tab is open
+                ("nizam.html#/safi", RECORDS, SAFI),                                                 # a toast after a save
+                ("nizam.html#/safi", MANY, ""),
+                ("nizam.html#/position", RECORDS, "document.querySelectorAll('.tab.on').forEach(t => t.classList.remove('on'));")]  # no tab open
              + [(f"nizam.html#/{t}", RECORDS, OPEN) for t in ("position", "safi", "delivery", "xbrl", "social")]
              + [("nizam.html#/safi", RECORDS, "document.getElementById('safi-form').requestSubmit(); const t = document.getElementById('toast'); t.innerHTML = 'تم <button>تراجع</button>'; t.classList.add('on', 'act');"),
                 ("nizam.html#/position", RECORDS, "document.getElementById('plus').open = true;"), ("nizam.html#/xbrl", RECORDS, FILING)],
     "admin": [("admin.html", "", "")] + [("admin.html", RECORDS, GATE + f"document.querySelectorAll('#tabs button')[{i}].click();") for i in range(5)]
-             + [("admin.html", "", GATE), ("admin.html", RECORDS + ";" + AUDIT, GATE),
+             + [("admin.html", "", GATE + f"document.querySelectorAll('#tabs button')[{i}].click();") for i in range(5)]
+             + [("admin.html", "", "document.getElementById('toast').classList.add('on');"), ("admin.html", "", GATE), ("admin.html", RECORDS + ";" + AUDIT, GATE),
                 ("admin.html", RECORDS, GATE + "document.querySelector('th[data-sort=name] button').click();"),
                 ("admin.html", RECORDS, GATE + "document.querySelector('[data-tip]').dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: 200, clientY: 200}));")],
     "coming-soon": [("coming-soon.html", "", "")],
 }
 
 ASK = r"""(known) => {
-  const live = /:(hover|active|focus|focus-visible|focus-within)\b/, part = /::?(before|after|placeholder|details-content|marker|selection|-webkit-details-marker)$/;
+  const live = /:(hover|active|focus-visible|focus-within|focus)\b/, part = /::?(before|after|placeholder|details-content|marker|selection|-webkit-[\w-]+)$/;
   const split = (t, c) => { const out = []; let depth = 0, quote = '', word = '';
     for (const ch of t) { if (quote) { word += ch; if (ch === quote) quote = ''; continue; }
       if (ch === '"' || ch === "'") { quote = ch; word += ch; continue; }
@@ -211,12 +229,139 @@ def same(a, b):
     return 1 if odd or not names else 0
 
 
+# The hover pass. A state the audit above never reaches is one a pointer or a keyboard reaches:
+# every rule that waits on :hover, :focus, :focus-visible, :focus-within or :active is checked
+# with that state forced on its element, through the browser's own protocol (CSS.forcePseudoState),
+# so the page never needs a real pointer. A declaration is alive if removing it changes the look
+# of something while that state is on.
+HOV_INSTALL = r"""(() => {
+  const live = /:(hover|active|focus-visible|focus-within|focus)\b/, tail = /::?(before|after|placeholder|details-content|marker|selection|-webkit-[\w-]+)$/;
+  const split = (t, c) => { const out = []; let depth = 0, quote = '', word = '';
+    for (const ch of t) { if (quote) { word += ch; if (ch === quote) quote = ''; continue; }
+      if (ch === '"' || ch === "'") { quote = ch; word += ch; continue; }
+      if ('(['.includes(ch)) depth++; if (')]'.includes(ch)) depth--;
+      if (ch === c && !depth) { out.push(word); word = ''; } else word += ch; }
+    return out.concat(word).map(x => x.trim()).filter(Boolean); };
+  const calm = new CSSStyleSheet(); calm.replaceSync('*, *::before, *::after, *::details-content { transition: none !important }'); document.adoptedStyleSheets = [calm];
+  const probe = document.createElement('i').style, rules = [], byMark = {}, elOf = {}, marks = new Map(), twice = {};
+  let next = 0;
+  const take = (obj, where) => {
+    const sel = obj.selectorText, key = where + ' ' + sel, me = key + ' #' + (twice[key] = (twice[key] || 0) + 1);
+    const parts = [];
+    for (const s of split(sel, ',')) {
+      const m = s.match(live); if (!m) continue;
+      const pe = s.match(tail), end = pe ? pe.index : s.length;
+      const after = s.slice(m.index + m[0].length, end);
+      // the state sits on the element itself, or on an ancestor whose descendants it changes
+      const subject = !/[\s>+~]/.test(after);
+      const prefix = s.slice(0, m.index) || '*';
+      let els = [];
+      try { els = [...document.querySelectorAll(prefix)].filter(e => e instanceof HTMLElement && !e.closest('head') && e.getClientRects().length); } catch (e) { continue; }
+      const pi = parts.length, ri = rules.length;
+      for (const e of els) {
+        let n = marks.get(e);
+        if (n === undefined) { n = next++; marks.set(e, n); elOf[n] = e; e.setAttribute('data-hov', String(n)); byMark[n] = []; }
+        byMark[n].push([ri, pi]);
+      }
+      parts.push({pe: pe ? '::' + pe[1] : null, pc: m[1], subject, after});
+    }
+    if (!parts.length) return;
+    const text = obj.style.cssText;
+    const said = split(text, ';').map(d => [d.slice(0, d.indexOf(':')).trim(), d.slice(d.indexOf(':') + 1).trim()]).filter(x => x[0]);
+    rules.push({id: me, sel, where, obj, text, said, parts, seen: false, alive: []});
+  };
+  const walk = (list, where, on) => { for (const r of list) { if (r instanceof CSSStyleRule) { if (on) take(r, where); }
+    else if (r instanceof CSSMediaRule) walk(r.cssRules, where + ' @media ' + r.conditionText, on && matchMedia(r.conditionText).matches); } };
+  for (const s of document.styleSheets) walk(s.cssRules, '', true);
+  window.__hov = {
+    plan() {
+      const out = {};
+      for (const [n, list] of Object.entries(byMark)) if (list.length) out[n] = [...new Set(list.map(([ri, pi]) => rules[ri].parts[pi].pc))];
+      return out;
+    },
+    eval(n) {
+      const e = elOf[n];
+      for (const [ri, pi] of (byMark[n] || [])) {
+        const rule = rules[ri], part = rule.parts[pi];
+        let els = [];
+        try { els = part.subject ? [e] : [...e.querySelectorAll(':scope' + part.after)].slice(0, 50); } catch (er) { continue; }
+        if (!els.length) continue;
+        rule.seen = true;
+        const pairs = els.map(x => [x, part.pe]);
+        rule.said.forEach(([name, value], k) => {
+          if (name === 'transition' || rule.alive.includes(k)) return;
+          let each = [name]; if (!name.startsWith('--')) { probe.cssText = ''; probe.setProperty(name, value.replace(/\s*!important$/, '')); if (probe.length) each = [...probe]; }
+          const read = () => pairs.map(([x, p]) => { const c = getComputedStyle(x, p); return each.map(y => c.getPropertyValue(y)).join('|'); }).join('\u00a6');
+          const before = read(); rule.obj.style.removeProperty(name); const after = read(); rule.obj.style.cssText = rule.text;
+          if (before !== after) rule.alive.push(k);
+        });
+      }
+      return true;
+    },
+    report() { return rules.map(r => ({id: r.id, sel: r.sel, where: r.where, said: r.said, seen: r.seen, alive: r.alive})); }
+  };
+  return true;
+})()"""
+def force(cdp, root, n, states):
+    """Force the states on one element of the page, by its mark, through the protocol."""
+    node = cdp.send("DOM.querySelector", {"nodeId": root, "selector": f'[data-hov="{n}"]'})["nodeId"]
+    cdp.send("CSS.forcePseudoState", {"nodeId": node, "forcedPseudoClasses": states})
+
+
+def hover(pages):
+    """Every state each page has, at desktop width, with every hover and focus state forced on its element."""
+    base = serve()
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=find_chrome())
+        for page in pages:
+            seen, failed = {}, 0
+            c = b.new_context(viewport={"width": 1280, "height": 900}, locale="ar-KW", service_workers="block")
+            g = c.new_page()
+            g.emulate_media(media="screen")
+            cdp = c.new_cdp_session(g)
+            cdp.send("DOM.enable")
+            cdp.send("CSS.enable")
+            for state in STATES[page]:
+                visit(g, base, state)
+                g.evaluate(HOV_INSTALL)
+                root = cdp.send("DOM.getDocument", {"depth": 0})["root"]["nodeId"]
+                for n, states in g.evaluate("() => window.__hov.plan()").items():
+                    try:
+                        force(cdp, root, n, states)
+                        g.evaluate("(n) => window.__hov.eval(n)", int(n))
+                    except Exception:
+                        failed += 1         # counted and reported, never silently skipped
+                    try:
+                        force(cdp, root, n, [])
+                    except Exception:
+                        pass                # the element is gone or refused: nothing is left forced on it
+                for r in g.evaluate("() => window.__hov.report()"):
+                    k = seen.setdefault(r["id"], {**r, "alive": set(), "seen": False})
+                    k["seen"] = k["seen"] or r["seen"]
+                    k["alive"] |= set(r["alive"])
+            c.close()
+            print(f"\n{page} (hover and focus): {len(seen)} rules, {failed} element states the page refused")
+            asked = 0
+            for r in seen.values():
+                if not r["seen"]:
+                    print(f"  hover never matched {r['where'].strip()} {r['sel'][:140]}")
+                    continue
+                dead = [f"{name}: {value}" for k, (name, value) in enumerate(r["said"]) if k not in r["alive"] and name != "transition"]
+                if dead:
+                    asked += len(dead)
+                    print(f"  hover never matters {r['where'].strip()} {r['sel'][:100]} {{ {'; '.join(x[:80] for x in dead)} }}")
+            print(f"  {asked} declarations to ask about")
+        b.close()
+
+
 def main():
     args = sys.argv[1:]
     if args[:1] == ["--shoot"] and len(args) == 2:
         return shoot(args[1])
     if args[:1] == ["--same"] and len(args) == 3:
         return same(*args[1:])
+    if args[:1] == ["--hover"]:
+        return hover(args[1:] or list(STATES))
     unknown = [a for a in args if a not in STATES]
     if unknown:
         print(__doc__ + f"\nno such page: {', '.join(unknown)}. There are: {', '.join(STATES)}")
