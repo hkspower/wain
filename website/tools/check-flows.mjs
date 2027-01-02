@@ -875,6 +875,48 @@ flow('summary-wide', { w: 1280, h: 800, touch: false }, async (t) => {
   t.ok('بطاقةٌ كاملة بلا سطر', !s.bar && s.btn === 0 && s.list > 0, JSON.stringify(s));
 });
 
+/* **على الواسعة**: الحديثُ من الأسفل والبطاقةُ بجانبه، ومن كتب بلا نقرٍ وصل
+   حرفُه، والشاشةُ الكبيرة تُكبَّر */
+for (const [w, h] of [[1280, 600], [1280, 800], [1366, 768], [1920, 1080]]) flow(`desk-${w}x${h}`, { w, h, touch: false }, async (t) => {
+  const look = () => t.page.evaluate(() => {
+    const r = (s) => document.querySelector(s)?.getBoundingClientRect();
+    const last = [...document.querySelectorAll('#voChat > *')].filter((e) => e.getBoundingClientRect().height).pop().getBoundingClientRect();
+    const send = r('#voSubmit');
+    return { composer: r('#voComposer').top, head: r('.vo-top').bottom, last: last.bottom, card: r('#voCard').bottom,
+      cardTop: r('#voCard').top, send: send.height ? send.bottom : null,
+      rec: r('#voRec').height ? r('#voRec').bottom : null, sendTop: send.top,
+      field: r('#voForm').height, mic: r('#voMic').height,
+      hidden: document.querySelector('#voPanel').scrollHeight - document.querySelector('#voPanel').clientHeight,
+      dot: (() => { const li = document.querySelector('.vo-card__list li.is-stop'); return li && Math.round(r('#voPanel').right - li.getBoundingClientRect().right + parseFloat(getComputedStyle(li, '::before').insetInlineStart)); })(), font: parseFloat(getComputedStyle(document.documentElement).fontSize),
+      wide: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  });
+  await t.ask.waitFor(); await sleep(700);
+  await t.pick('توصيل'); await t.asks('من أين'); await sleep(700);
+  /* حرفٌ عربيّ بضغطةٍ كاملة كما تفعل لوحتُه: `keyboard.type` يُدرجه بلا `keydown` */
+  const cdp = await t.page.context().newCDPSession(t.page);
+  for (const key of 'من') {
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key });
+  }
+  t.ok('من كتب بلا نقرٍ وصل حرفُه', (await t.page.inputValue(BOX)) === 'من', await t.page.inputValue(BOX));
+  await t.page.keyboard.type(' السالمية'); await t.page.keyboard.press('Enter'); await t.asks('إلى أين'); await sleep(1200);
+  const a = await look();
+  t.ok('السؤالُ قريبٌ من مساحة الكتابة', a.composer - a.last < 40 && a.composer - a.last >= 0, JSON.stringify(a));
+  t.ok('والبطاقةُ بمحاذاته', Math.abs(a.card - a.last) < 24, JSON.stringify(a));
+  await t.say('الجابرية'); await car(t); await t.asks('متى'); await t.pick('الآن'); await t.asks('اسمك');
+  await t.say('اسمي نورة'); await t.asks('هاتفك'); await t.say('رقمي ٩٩٠٠٠٠٠٠'); await t.ready(); await sleep(1500);
+  const b = await look();
+  t.ok('والبطاقةُ كلُّها بين الترويسة والملتقط وزرُّها فيها', b.cardTop >= b.head - 1 && b.card <= b.composer + 1 && b.send <= b.card + 1, JSON.stringify(b));
+  if (h >= 768) t.ok('وتتّسع كلُّها بلا تمرير', b.hidden <= 1, JSON.stringify(b));
+  t.ok('ونقطتا الرحلة لا تُقصّان', b.dot >= 0, JSON.stringify(b));
+  t.ok('وزرُّ الإرسال لا يغطّي التسجيل', b.rec !== null && b.rec <= b.sendTop + 1, JSON.stringify(b));
+  t.ok('والميكروفونُ بطول مساحة الكتابة', Math.abs(b.mic - b.field) <= 3, JSON.stringify(b));
+  t.ok('وحجمُ الخطّ بحجم الشاشة', b.font === (w >= 1800 ? 20 : 16) && b.wide <= 0, JSON.stringify(b));
+  await send(t); await t.page.locator('#voStage').waitFor(); await sleep(1500);
+  const d = await t.page.evaluate(() => ({ top: document.querySelector('#voDone').getBoundingClientRect().top, bottom: document.querySelector('#voDone').getBoundingClientRect().bottom, head: document.querySelector('.vo-top').getBoundingClientRect().bottom, composer: document.querySelector('#voComposer').getBoundingClientRect().top }));
+  if (h >= 768) t.ok('والإيصالُ كلُّه يُرى', d.top >= d.head - 1 && d.bottom <= d.composer + 1, JSON.stringify(d));
+});
+
 /* ---- الأماكن ---- */
 
 flow('similar-areas', async (t) => {

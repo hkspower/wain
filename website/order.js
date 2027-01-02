@@ -438,6 +438,15 @@
     if (focus && desk.matches) box().focus({ preventScroll: true });
   }
 
+  /* **على لوحة المفاتيح يكتب من غير أن ينقر**: اختيارُ زرٍّ يُذهب التركيزَ مع
+     الزرّ، فكانت الحروفُ بعده تضيع. والمسافةُ تبقى لتمرير الصفحة، ومن تنقّل
+     بـTab إلى زرٍّ فتركيزُه في محلّه لا يُؤخذ. */
+  addEventListener('keydown', (e) => {
+    const lost = !document.activeElement || document.activeElement === document.body || document.activeElement === $('main');
+    if (!lost || !desk.matches || e.key.length !== 1 || e.key === ' ' || e.ctrlKey || e.metaKey || e.altKey) return;
+    box().focus({ preventScroll: true });
+  });
+
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* لماذا لا تُؤخذ النواقص من `missing` كما تأتي؟

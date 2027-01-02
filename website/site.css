@@ -115,9 +115,14 @@
   --bubble-user-ink: light-dark(#ffffff, #f2f4f5);
 
   /* **حافّتان للصفحة كلّها**: الترويسة والحديث والبطاقة والملتقط تقف عليهما.
-     `--gutter` حاشيةُ الشاشة الضيّقة، و`--col` عرضُ العمود فيما اتّسع. */
+     `--gutter` حاشيةُ الشاشة الضيّقة، و`--col` عرضُ العمود فيما اتّسع.
+     `--one` عمودُ الحديث وحده، و`--wide` هو والبطاقةُ معًا (`--side` عرضُها).
+     بالـrem: تكبر مع الخطّ على الشاشة الكبيرة. */
   --gutter: 1rem;
-  --col:    640px;
+  --one:    40rem;
+  --wide:   min(61.25rem, 100vw - 3rem);
+  --side:   20.625rem;
+  --col:    var(--one);
 
   /* زوايا لدنة. كانت ٦–١٠px وهي لغةُ واجهاتٍ أقدم؛ والصفحة اليوم ثلاثة
      أسطحٍ كبيرة لا شبكةُ بطاقاتٍ صغيرة، والسطح الكبير يحتمل قوسًا أوسع. */
@@ -445,7 +450,7 @@ body.vo {
 
 /* ------------------------------- المتن ------------------------------- */
 .vo-main {
-  flex: 1; width: min(640px, 100% - 2 * var(--gutter)); margin-inline: auto;
+  flex: 1; width: min(var(--one), 100% - 2 * var(--gutter)); margin-inline: auto;
   padding-block: clamp(1.2rem, 4vh, 2.6rem) 1rem;
   display: flex; flex-direction: column; gap: 1rem;
 }
@@ -915,7 +920,7 @@ a.vo-choice { text-decoration: none; }
 }
 
 /* ------------------------- الاتصال والإلغاء ------------------------- */
-.vo-quick { display: flex; justify-content: center; gap: .6rem; width: min(640px, 100%); margin: -.3rem auto .5rem; }
+.vo-quick { display: flex; justify-content: center; gap: .6rem; width: min(var(--one), 100%); margin: -.3rem auto .5rem; }
 .vo-quick__btn {
   flex: 1; min-height: 44px; padding-inline: .8rem;
   display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
@@ -939,7 +944,7 @@ a.vo-choice { text-decoration: none; }
    المساحة تنمو صار الميكروفون يطفو في منتصفها منفصلًا عمّا حوله. */
 .vo-composer__inner {
   display: flex; align-items: flex-end; gap: .55rem;
-  width: min(640px, 100%); margin-inline: auto;
+  width: min(var(--one), 100%); margin-inline: auto;
 }
 
 /* زرّ الصوت: أكبرُ من زرّ الإرسال — هو الطريق الأول */
@@ -1059,7 +1064,7 @@ a.vo-choice { text-decoration: none; }
 
 .vo-composer__hint:empty { display: none; }
 .vo-composer__hint {
-  width: min(640px, 100%); margin: .45rem auto 0;
+  width: min(var(--one), 100%); margin: .45rem auto 0;
   color: var(--ink-faint); font-size: var(--fs-xs); line-height: var(--lh-ui);
   text-align: center;
 }
@@ -1092,14 +1097,14 @@ a.vo-choice { text-decoration: none; }
 .vo-composer__go { display: none; border-radius: var(--radius-pill); }
 @media (pointer: coarse) {
   .vo-composer:has(#voTel:not([hidden])) .vo-composer__go {
-    display: flex; width: min(640px, 100%); min-height: 48px; margin: 0 auto .55rem;
+    display: flex; width: min(var(--one), 100%); min-height: 48px; margin: 0 auto .55rem;
   }
   .vo-composer:has(#voTel:placeholder-shown) .vo-composer__go { opacity: .55; box-shadow: none; }
 }
 /* على اللوح العريض يقف فوق عمود الحديث لا في وسط الشاشة */
 @media (min-width: 1020px) and (pointer: coarse) {
   /* بـ`#voTel` كقاعدة الإظهار، وإلّا غلبتها هي بخصوصيّة المعرّف فوقف في الوسط */
-  .vo:has(.vo-hero[hidden]) .vo-composer:has(#voTel) .vo-composer__go { width: calc(980px - 330px - 1.6rem); margin-inline: calc((100% - 980px) / 2) auto; }
+  .vo:has(.vo-hero[hidden]) .vo-composer:has(#voTel) .vo-composer__go { width: calc(var(--wide) - var(--side) - 1.6rem); margin-inline: calc((100% - var(--wide)) / 2) auto; }
 }
 
 /* **والالتقاط قائم: يُقال بالحبر لا بالنصّ وحده.**
@@ -1295,7 +1300,7 @@ html:has(.vo-hero[hidden]) { overscroll-behavior-y: contain; }
 @media (pointer: coarse) and (max-width: 1019px) and (min-width: 540px) and (max-height: 500px) {
   .vo:has(.vo-hero[hidden]) .vo-composer:has(#voTel:not([hidden])) {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: .55rem;
-    padding-inline: max(var(--gutter), (100% - 640px) / 2);
+    padding-inline: max(var(--gutter), (100% - var(--one)) / 2);
   }
   .vo:has(.vo-hero[hidden]) .vo-composer:has(#voTel:not([hidden])) .vo-composer__go {
     grid-area: 1 / 2; width: auto; min-width: 5.5rem; margin: 0;
@@ -1310,19 +1315,59 @@ html:has(.vo-hero[hidden]) { overscroll-behavior-y: contain; }
    آخر الطلب، وعلى جانبَي العمود فراغٌ يتّسع لها. */
 @media (min-width: 1020px) {
   /* العمودُ العريض مع الحديث لا قبله: كانت ترويسةُ الافتتاح أعرضَ ممّا تحتها */
-  .vo:has(.vo-hero[hidden]) { --col: 980px; }
+  .vo:has(.vo-hero[hidden]) { --col: var(--wide); }
   .vo:has(.vo-hero[hidden]) .vo-main {
-    width: 980px; display: grid; align-content: start; align-items: start;
-    grid-template-columns: minmax(0, 1fr) 330px; column-gap: 1.6rem;
+    width: var(--wide); display: grid; align-items: start;
+    grid-template-columns: minmax(0, 1fr) var(--side); column-gap: 1.6rem;
+    padding-block-start: 1.2rem;
   }
-  .vo:has(.vo-hero[hidden]) .vo-card { position: sticky; top: calc(var(--top-h, 0px) + 1.2rem); }
-  .vo:has(.vo-hero[hidden]) .vo-done { grid-column: 1 / -1; justify-self: center; width: min(100%, 560px); }
+  /* **الحديثُ من الأسفل كالهاتف**: كان من الأعلى، فيقف السؤالُ وأزرارُه بعيدًا
+     عن مساحة الكتابة وبينهما فراغ. والبطاقةُ بجانب آخر رسالة لا في أعلى الشاشة. */
+  .vo:has(.vo-hero[hidden]) .vo-chat { align-self: end; }
+  .vo:has(.vo-hero[hidden]) .vo-card {
+    align-self: end; position: sticky; bottom: calc(var(--composer-h, 8rem) + 1rem);
+    /* وعلى شاشةٍ قصيرة تمرّ الحقولُ وحدها: العنوانُ والتسجيلُ وزرُّ الإرسال في مكانها */
+    display: flex; flex-direction: column; padding-block: .75rem;
+    max-height: calc(100dvh - var(--top-h, 4rem) - var(--composer-h, 8rem) - 1.5rem);
+  }
+  /* وأسطرُها أرصُّ منها على الهاتف: المؤشّرُ أدقُّ من الإبهام، فتتّسع البطاقةُ
+     كلُّها على حاسوبٍ محمول (كان آخرُها يختفي على ‎1366×768) */
+  .vo:has(.vo-hero[hidden]) .vo-card .vo-card__list li { min-height: 3rem; padding-block: .15rem; line-height: var(--lh-ui); }
+  .vo:has(.vo-hero[hidden]) .vo-card :is(.vo-voice, .vo-card__send) { margin-top: .6rem; }
+  .vo:has(.vo-hero[hidden]) .vo-card > * { flex: none; }
+  /* والحشوُ بهامشه السالب: نقاطُ الرحلة ومساحةُ اللمس خارجَ الصندوق ولا تُقصّ */
+  .vo:has(.vo-hero[hidden]) .vo-card > .vo-card__panel {
+    flex: 0 1 auto; min-height: 5rem; overflow-y: auto; overscroll-behavior: contain;
+    margin-inline: -1.5rem; padding-inline: 1.5rem;
+  }
+  /* والإيصالُ وسطَ ما بين الترويسة والملتقط لا معلّقًا في أعلاه */
+  .vo:has(.vo-hero[hidden]) .vo-done { grid-column: 1 / -1; align-self: center; justify-self: center; width: min(100%, 35rem); }
   .vo:has(.vo-hero[hidden]) .vo-composer__inner,
   .vo:has(.vo-hero[hidden]) .vo-composer__hint,
   .vo:has(.vo-hero[hidden]) .vo-composer:not(.is-done) .vo-quick {
-    width: 980px; padding-inline-end: calc(330px + 1.6rem);
+    width: var(--wide); padding-inline-end: calc(var(--side) + 1.6rem);
   }
   /* وبعد الإرسال تحت الإيصال بعرضه */
-  .vo-composer.is-done .vo-quick { width: 560px; }
+  .vo-composer.is-done .vo-quick { width: 35rem; }
   .vo-ask__grid[data-cols="many"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* وعلى حاسوبٍ قصير يُرَصّ الإيصال: كان زرّاه يقعان تحت الملتقط على ‎1366×768 */
+@media (min-width: 1020px) and (max-height: 799px) {
+  .vo:has(.vo-hero[hidden]) .vo-done { padding-block: .9rem; }
+  .vo:has(.vo-hero[hidden]) .vo-done__mark { width: 44px; height: 44px; margin-bottom: .35rem; }
+}
+
+/* **الشاشةُ الكبيرة تُكبِّر ولا تُفرِّغ**: كانت على ‎1920 عمودًا صغيرًا في فراغ.
+   الخطُّ درجةً ومعه كلُّ ما يُقاس بالـrem، ولمن كبّر خطَّ متصفّحه نصيبُه فوقها. */
+@media (min-width: 1440px) and (min-height: 800px) {
+  html { font-size: 112.5%; }
+  .vo-typebar textarea, .vo-typebar input { font-size: 1rem; height: calc(1rem * var(--lh-ui) + 1.4rem); }
+  /* وما قِيس بالبكسل يكبر معها: الميكروفون بطول المساحة، والشعار */
+  .vo-mic { width: 3.25rem; height: 3.25rem; }
+  .vo-typebar__send { width: 2.75rem; height: 2.75rem; }
+  .vo-top__brand img { width: 8.25rem; height: auto; }
+}
+@media (min-width: 1800px) and (min-height: 960px) {
+  html { font-size: 125%; }
 }
