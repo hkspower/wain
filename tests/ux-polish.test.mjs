@@ -125,7 +125,8 @@ await section('finding 6: a trend card\'s «الحين» badge sits above its ti
   const { ctx, p } = await open('/', PHONE);
   const rows = await p.evaluate(() => [...document.querySelectorAll('[data-now] li > button')].map((b) => {
     const badge = b.firstElementChild;
-    const title = b.querySelector('span.line-clamp-2');
+    // The card's own child: a long hour beside the badge takes two lines as well.
+    const title = b.querySelector(':scope > span.line-clamp-2');
     // Where it is, the card's last line. Its hour is beside the badge since 2 January.
     const sub = b.lastElementChild;
     if (!badge || !title || sub === title) return null;

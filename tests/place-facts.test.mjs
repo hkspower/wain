@@ -166,6 +166,8 @@ console.log("\n── what is on ──");
     [camp, "2027-01-02", "آخر يوم | الخيام ١١ الصبح – ١٠ بالليل"],
     [{ from: "2027-01-31", until: "2027-02-04", whenAr: "٣١ يناير – ٤ فبراير" }, "2027-01-30", "باچر | لين ٤ فبراير"],
     [{ whenAr: "كل سبت" }, "2027-01-02", "الحين | كل سبت"],
+    // Two days named together said their dates again beside the word.
+    [{ from: "2027-01-29", until: "2027-01-30", whenAr: "الجمعة والسبت ٢٩ و٣٠ يناير، ٣ العصر و٧:٣٠ بالليل" }, "2027-01-17", "٢٩ يناير | الجمعة والسبت، ٣ العصر و٧:٣٠ بالليل"],
   ]) ok(`on ${day}: «${is}»`, say(t, day) === is, say(t, day));
   all("no hour is lost beside the word, on any day it is on", TRENDS.filter((t) => t.from && t.whenAr), (t) =>
     [shift(t.from, -3), shift(t.from, -1), t.from, t.until ?? shift(t.from, 9)].every((day) => (t.whenAr.match(/[٠-٩]+(?::[٠-٩]+)? (?:الصبح|الظهر|العصر|بالليل)/g) ?? []).every((h) => say(t, day).includes(h))));

@@ -47,17 +47,19 @@ export default function NowRail({ cards, onAsk }: { cards: readonly NowCard[]; o
               {/* When, what, where, in a place card's own frame (2 January). The
                   hour was not on the card at all. It stands beside the day, not
                   on a line of its own: that line put the first places' names
-                  under a phone's tab bar. */}
+                  under a phone's tab bar. A long one takes two close lines there
+                  (2px): cut to one, a computer's card said «…٨:٣٠» with half the
+                  night missing. */}
               <button
                 type="button"
                 onClick={() => onAsk(c.id)}
                 className="flex w-full flex-col items-start rounded-3xl border border-line bg-white p-4 text-start shadow-xs sm:p-5 transition hover:border-line-strong hover:shadow-md"
               >
-                <span className="flex w-full items-center gap-2">
+                <span className="flex w-full items-center gap-1.5">
                   <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-coral-600 px-2.5 text-xs font-bold leading-none text-white">
                     {word ?? (day ? `${day.day} ${day.month}` : "الحين")}
                   </span>
-                  {rest && <span className="min-w-0 truncate text-xs font-medium text-ink-800">{rest}</span>}
+                  {rest && <span data-when="" className="min-w-0 line-clamp-2 text-xs font-medium leading-[13px] text-ink-800">{rest}</span>}
                 </span>
                 <span className="mt-1.5 line-clamp-2 font-display font-bold leading-snug text-ink-900">{c.title}</span>
                 <span className="mt-auto flex w-full items-center gap-1 pt-1 text-xs text-ink-600">

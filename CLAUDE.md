@@ -7130,3 +7130,9 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - **A check that finds its card by the second line of its text skips itself once there is a line more**: «nothing on the rail starts after today», printed as a pass. Look for the words, not for the line they were on.
 - The vote draws each place's own drawing, not the landmark's picture, so that three places fit one phone screen; the owner was offered the pictures and chose this.
 - Offered, not built: whether a place is open now on its card. 36 of the 52 have hours, and Ramadan (about 8 February) changes them.
+
+## «improve text» — 2 January (in the repository; not deployed)
+
+- Read every visible line on the site; the words were sound. What was wrong was text cut off: an event's time on the home cards («الجمعة، ٤:٣٠ العصر و٨:٣٠ ب…» on a computer, and longer ones everywhere), which the cards shipped that morning did. It takes two close lines now, and a two-day event no longer repeats its date beside its badge (`on-when.ts`).
+- Two card lines were cut on a 320px phone («الجزيرة الخضراء», «المركز العلمي») and are shorter.
+- `test:widget-csp` fails its two resampler cases without `CHROMIUM_PATH=/opt/pw-browsers/chromium`: the default browser sends that one file out to the sandbox's proxy.

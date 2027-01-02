@@ -310,6 +310,26 @@ await section('what is on, on the home page: its hour too, and no taller for it'
   await ctx.close();
 });
 
+await section('what is on, on the home page: no time is cut short', async () => {
+  // Cut to one line, a computer's card said «الجمعة، ٤:٣٠ العصر و٨:٣٠ ب…», and a
+  // long run of hours lost its end everywhere. Each card is given the longest
+  // one there is, so the check does not depend on what is on that week.
+  const longest = TRENDS.map((t) => t.whenAr ?? '').reduce((a, b) => (b.length > a.length ? b : a), '');
+  for (const width of [390, 1280]) {
+    const { ctx, p } = await open('/', width);
+    const r = await p.evaluate((text) => {
+      const spans = [...document.querySelectorAll('[data-now] li > button > span:first-child > span:nth-child(2)')];
+      const own = spans.filter((s) => s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1).map((s) => s.textContent);
+      for (const s of spans) s.textContent = text;
+      const long = spans.filter((s) => s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1).length;
+      return { n: spans.length, own, long };
+    }, longest);
+    ok(`${width}: every event's time is whole`, r.n > 0 && r.own.length === 0, `${r.n} cards, cut: ${r.own.join(' | ') || 'none'}`);
+    ok(`${width}: the longest time there is fits`, r.n > 0 && r.long === 0, `${r.long} of ${r.n} cut`);
+    await ctx.close();
+  }
+});
+
 /** A finger on the middle of a thing, and what opened. Not `tap()`, which refuses
  *  to press words that lie under their row's link. */
 async function finger(ctx, p, at) {
