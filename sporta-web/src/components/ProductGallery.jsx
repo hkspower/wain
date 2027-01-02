@@ -184,7 +184,7 @@ function Frame({ images, at, total, alt, go, onZoom, t, rtl }) {
         // frame's height is capped to what is left of the screen: uncapped, the
         // block was taller than a 800px laptop window and its lower part could
         // never be scrolled into view while it stuck. Width follows the ratio.
-        className="group relative aspect-[4/5] cursor-zoom-in touch-pan-y overflow-hidden rounded-2xl bg-sand-light md:mx-auto md:h-[clamp(22rem,calc(100svh_-_21rem),44rem)] md:max-w-full"
+        className="group relative aspect-square cursor-zoom-in touch-pan-y overflow-hidden rounded-2xl bg-sand-light md:mx-auto md:aspect-[4/5] md:h-[clamp(22rem,calc(100svh_-_21rem),44rem)] md:max-w-full"
       >
         <div
           className="flex h-full w-full motion-reduce:!transition-none"
