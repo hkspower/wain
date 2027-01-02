@@ -467,7 +467,7 @@
     .svc summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; align-content: start; }
     .svc .scene { grid-column: 1 / -1; }
     .svc h3 { margin: 0; padding: 12px var(--in); padding-inline-end: 8px; min-height: calc(var(--two) * 1em * var(--lh-head) + 24px); display: flex; align-items: center; font-size: var(--name); }
-    .svc small { display: none; }
+    .svc small { display: none; color: var(--muted); font-size: var(--t-small); }
     .svc .chev { margin-inline-end: var(--in); color: var(--muted); transform: rotate(-90deg); }
     .svc[open] .chev { transform: rotate(90deg); }
     .svc .body { display: grid; gap: 12px; padding: 0 var(--in) var(--in); }
@@ -485,7 +485,7 @@
       .svcs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .svc { --pic: 140px; --pad: 16px; }
       .svc:is([open], .svcs:not(:has([open])) > :first-child) { --pic: 176px; --pad: 16px; }
-      .svc small { display: block; margin-left: 12px; color: var(--muted); font-size: var(--t-small); }
+      .svc small { display: block; margin-left: 12px; }
     }
     /* the English name waits for a card that has room for it beside the arrow */
     @media (max-width: 760px) { .svc:not([open], .svcs:not(:has([open])) > :first-child) small { display: none; } }
