@@ -4571,7 +4571,7 @@ def found_checks(br):
     p.set_viewport_size({"width": 390, "height": 844}); go(p, "nizam.html#/safi"); p.tap(".menu summary"); p.wait_for_timeout(60)
     check(S, "the open menu reaches the foot of the screen, and the black card is not a part of it", p.evaluate("Math.round(document.querySelector('.menu nav').getBoundingClientRect().bottom)") == 844)
     tap = p.evaluate("['html', 'header', '.sum', 'footer', '#toast'].map(q => getComputedStyle(document.querySelector(q)).webkitTapHighlightColor)")
-    check(S, "a tap flashes a cool grey on white and nothing on black", tap == ["rgba(26, 48, 76, 0.14)"] + ["rgba(0, 0, 0, 0)"] * 4, str(tap))
+    check(S, "a tap flashes a neutral grey on white and nothing on black", tap == ["rgba(17, 19, 23, 0.14)"] + ["rgba(0, 0, 0, 0)"] * 4, str(tap))
     c.close()
 
     # the portal's bar stays over the page: two rows of it were an eighth of a phone
