@@ -129,7 +129,7 @@ ErrorDocument 403 /404.html
 # User: almuhallab
 # nizam.html is NOT here: it is النوخذة's free system, open to every visitor
 # (owner's request 2026-10-02 — a password box met everyone who registered).
-<FilesMatch "^(admin|mcp-admin|editor)\.html$">
+<FilesMatch "^admin\.html$">
 AuthType Basic
 AuthName "Almuhallab - Restricted"
 AuthUserFile /var/www/.htpasswd
