@@ -2,13 +2,14 @@
  * Regenerates two files from the place catalogue (src/lib/places.ts) and the
  * checked facts beside it (data/place-facts.json, cafes.json, trends.json):
  *   docs/wain-ai-agent.md  the brief for شوق, kept in this repository
- *   docs/wain-ai-kb.md     the knowledge-base document ElevenLabs is given
+ *   docs/wain-ai-kb.md     the guide to the places both agents answer from
  * Run: npm run ai:brief
  *
- * Neither file is read by the live agent. Its knowledge base is a copy taken
- * when the document was attached, pinned to one commit, and its prompt is
- * hand-adapted from the brief. Both drift from these files until the new
- * knowledge-base file is pinned and the prompt is edited to match.
+ * The guide reaches them by itself: every build writes it into the site
+ * (gen-agents-guide.mjs, which runs this file) and ElevenLabs reads it from
+ * there each day. The brief does not. Their live instructions are hand-adapted
+ * from it, and drift from it until somebody edits them to match; what they say
+ * now is in docs/agent-live/prompts/.
  */
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -670,18 +671,17 @@ const doc = `# شوق — وين AI، الدليلة الصوتية لوين
 > أي تعديل هنا ينمسح. عدّل القالب هناك، وشغّل \`npm run ai:brief\` بعد أي
 > تغيير على بيانات الأماكن.
 >
-> ونفس الأمر يكتب \`docs/wain-ai-kb.md\` — هذا هو مستند قاعدة المعرفة
-> \`xTqmrvefgSbzdcEyFjtG\`. **لا تنسخه بيدك.** النسخ اليدوي هو اللي خلّى
-> النسخة القديمة بدون فهرس الاهتمام ولا فهرس المنطقة، لأن اللي نسخ وقف عند
-> أول فاصل — ونفس السبب خلّاها تقعد شهر بدون المسافات.
+> ونفس الأمر يكتب \`docs/wain-ai-kb.md\` — هذا دليل الأماكن اللي تقراه شوق
+> ويقراه سالم. **لا تنسخه بيدك.** النسخ اليدوي هو اللي خلّى النسخة القديمة بدون
+> فهرس الاهتمام ولا فهرس المنطقة، لأن اللي نسخ وقف عند أول فاصل — ونفس السبب
+> خلّاها تقعد شهر بدون المسافات.
 >
-> الطريقة الصح: ارفعه كمستند من نوع URL على الرابط الخام للملف مثبّتاً على
-> الـ commit، مثل
-> \`raw.githubusercontent.com/hkspower/wain/<sha>/docs/wain-ai-kb.md\`.
-> المستورد يجيب البايتات نفسها فما فيه فرصة لخطأ نسخ، والتثبيت على الـ sha
-> يعني إن المستند ما يتغيّر تحتك لو تغيّر الفرع. بعد أي تغيير على بيانات
-> الأماكن: شغّل \`npm run ai:brief\`، ادفع، وسوِّ مستند جديد على الـ sha
-> الجديد وبدّله على الوكيل.
+> **وعقب أي تغيير على الأماكن ما عليك إلا تنشر الموقع.** البناء يكتب الدليل
+> داخل الموقع (\`scripts/gen-agents-guide.mjs\`)، والمستند عند ElevenLabs يقراه
+> كل يوم بروحه من \`https://www.wainkw.com/data/agents-guide.txt\`. قبل كان
+> مثبّت على نسخة وحدة، وتمّ على نسخة أكتوبر لين ٢ يناير ٢٠٢٧: ستة أماكن سكّرت
+> والوكيلين يرشّحونها. **بس البرومبت ما يوصل بروحه** — اللي على الوكيلين الحين
+> موجود في \`docs/agent-live/prompts/\`، وأي تغيير عليه ينسوى على الوكيلين نفسهم.
 >
 > ملاحظة على الشكل: المستورد يفكّ الـ markdown لـ HTML ويدمج الأسطر في فقرة
 > وحدة. المحتوى كامل والعناوين (\`فيه:\`، \`أحسن وقت:\`، \`قريب منه:\`،
@@ -1305,8 +1305,6 @@ writeFileSync(OUT_FILE, doc);
 writeFileSync(KB_FILE, kb);
 console.log(
   `docs/wain-ai-agent.md regenerated — ${slugs.length} places\n` +
-    `docs/wain-ai-kb.md written — ${kb.length} chars. Commit and push, then ` +
-    `import it as a URL document pinned to that commit ` +
-    `(raw.githubusercontent.com/hkspower/wain/<sha>/docs/wain-ai-kb.md) and ` +
-    `point the agent at it. Do not paste it by hand.`
+    `docs/wain-ai-kb.md written — ${kb.length} chars. The next deploy takes it ` +
+    `to both agents; there is nothing to paste.`
 );

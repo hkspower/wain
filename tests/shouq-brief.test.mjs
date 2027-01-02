@@ -364,15 +364,20 @@ console.log("\n── the knowledge base is a file, not a section someone copies
   const absent = slugs.filter((s) => !kb.includes(`\`${s}\``));
   ok(`every place is in it (${slugs.length})`, absent.length === 0, absent.join(", "));
 
-  // The instruction changed from «upload the whole file» to «import it by URL
-  // pinned to the commit», because hand-copying is what left the live base
-  // without its indexes for months and then a generation behind on distances.
-  // What the check is really protecting is unchanged: the brief must name the
-  // file, and must forbid copying it by hand.
+  // First it was «upload the whole file», and somebody copied half of it. Then
+  // «import it pinned to a commit», and nobody moved the pin: on 2 January 2027
+  // both agents were still on October's, with six places shut since. Now the site
+  // publishes the guide and ElevenLabs reads it there every day, so what these
+  // hold is that the brief says so, and that the build really writes it.
   ok("the brief names the knowledge base file and forbids copying it by hand",
     committed.includes("docs/wain-ai-kb.md") && committed.includes("لا تنسخه بيدك"));
-  ok("and tells the operator to pin the import to a commit",
-    committed.includes("raw.githubusercontent.com") && committed.includes("<sha>"));
+  ok("and says it travels with the site, not by a pinned commit",
+    committed.includes("https://www.wainkw.com/data/agents-guide.txt") && !committed.includes("raw.githubusercontent.com"));
+  ok("every build publishes it",
+    JSON.parse(readFileSync("package.json", "utf8")).scripts.build.includes("node scripts/gen-agents-guide.mjs &&"));
+  const published = join(tmp, "published.txt");
+  execFileSync("node", ["scripts/gen-agents-guide.mjs", "--out", published], { stdio: "pipe" });
+  ok("and what it publishes is this file, byte for byte", readFileSync(published, "utf8") === kb);
 
   // Regenerating from the shipped catalogue must reproduce the committed file
   // byte for byte, or the thing uploaded is not the thing in the repo.

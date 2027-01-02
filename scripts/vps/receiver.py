@@ -1,9 +1,10 @@
-# One file, once: put-live.mjs runs this on the server and sends it wain.zip.
-# It answers only under its secret path, takes only the bytes it was made for
-# (WANT, their sha256), and leaves them in the deployer's inbox.
+# One errand, once: put-live.mjs runs this on the server and sends it the files
+# it was made for, in their order. It answers only under its secret path, takes
+# only the bytes whose sha256 it was given (WANT, «sha:parts» for each file), and
+# leaves each one in the deployer's inbox as wain.zip.
 import hashlib, http.server, os
-WANT, PARTS, INBOX, KEY = os.environ["WANT"], int(os.environ["PARTS"]), os.environ.get("INBOX", "/inbox"), "/" + os.environ["KEY"] + "/"
-MAX, got, done = 1 << 20, {}, False
+WANT, INBOX, KEY = [w.split(":") for w in os.environ["WANT"].split()], os.environ.get("INBOX", "/inbox"), "/" + os.environ["KEY"] + "/"
+MAX, got, done = 1 << 20, {}, 0
 class H(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     def say(self, code, text):
@@ -20,20 +21,24 @@ class H(http.server.BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         return self.rfile.read(n) if n <= MAX else None
     def do_GET(self):
-        self.say(200, "ready %d/%d%s" % (len(got), PARTS, " delivered" if done else "")) if self.path.startswith(KEY) else self.say(404, "")
+        if not self.path.startswith(KEY): return self.say(404, "")
+        self.say(200, "all delivered" if done == len(WANT) else "ready %s %d/%s" % (WANT[done][0], len(got), WANT[done][1]))
     def do_PUT(self):
         global done
         what = self.path[len(KEY):] if self.path.startswith(KEY) else ""
         data = self.body()
         if data is None: self.close_connection = True; return self.say(413, "too big")
-        if what.isdigit() and int(what) < PARTS and not done:
+        if not what or done == len(WANT): return self.say(404, "")
+        sha, parts, to = WANT[done][0], int(WANT[done][1]), os.path.join(INBOX, "wain.zip")
+        if what.isdigit() and int(what) < parts:
             got[int(what)] = data; return self.say(200, "part %s" % what)
-        if what == "deliver" and len(got) == PARTS and not done:
-            whole = b"".join(got[i] for i in range(PARTS))
-            if hashlib.sha256(whole).hexdigest() != WANT: got.clear(); return self.say(400, "not the file")
+        if what == "deliver" and len(got) == parts:
+            whole = b"".join(got[i] for i in range(parts))
+            if hashlib.sha256(whole).hexdigest() != sha: got.clear(); return self.say(400, "not the file")
+            if os.path.exists(to): return self.say(409, "the one before it is still there")
             tmp = os.path.join(INBOX, ".wain.part")
             with open(tmp, "wb") as f: f.write(whole)
-            os.chmod(tmp, 0o644); os.rename(tmp, os.path.join(INBOX, "wain.zip")); done = True; got.clear()
+            os.chmod(tmp, 0o644); os.rename(tmp, to); done += 1; got.clear()
             return self.say(200, "delivered")
         self.say(404, "")
     def log_message(self, f, *a): print(self.command, self.path.replace(KEY, "/key/"), a[1] if len(a) > 1 else "", flush=True)

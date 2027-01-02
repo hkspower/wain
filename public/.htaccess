@@ -324,6 +324,17 @@ Options -Indexes
   ForceType application/json
 </Files>
 
+# What شوق and سالم know, published for ElevenLabs to read every day (written by
+# scripts/gen-agents-guide.mjs). The charset is said out loud because this host
+# sends a bare «text/plain», and a reader told nothing may take the Arabic for
+# Latin-1. It is not a page, so search engines are asked to leave it out.
+<Files "agents-guide.txt">
+  ForceType "text/plain; charset=utf-8"
+  <IfModule mod_headers.c>
+    Header set X-Robots-Tag "noindex"
+  </IfModule>
+</Files>
+
 # ---------------------------------------------------------------------------
 # Baseline security headers
 # ---------------------------------------------------------------------------

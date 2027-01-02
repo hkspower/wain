@@ -140,6 +140,23 @@ const rules = denyPatterns(readFileSync(HTACCESS, "utf8"));
   else errors.push("the /find redirect matches a picture under /find/, or misses the page itself");
 }
 
+/* ── the agents' guide ────────────────────────────────────────────────────────
+   ElevenLabs reads what شوق and سالم know from /data/agents-guide.txt every day
+   (scripts/gen-agents-guide.mjs), and nobody is watching when it does. A build
+   that stopped writing the file would leave them on the last one they read; the
+   server's bare «text/plain» would leave a reader free to take the Arabic for
+   Latin-1, and both agents would know nothing. Neither shows on the site. */
+{
+  const src = readFileSync(HTACCESS, "utf8");
+  const block = (src.match(/<Files "agents-guide\.txt">([\s\S]*?)<\/Files>/) || [])[1] ?? "";
+  const missing = [];
+  if (!existsSync(join(OUT, "data/agents-guide.txt"))) missing.push("the file itself is not in out/data/");
+  if (!/^[ \t]*ForceType "text\/plain; charset=utf-8"\s*$/m.test(block)) missing.push("it is not served as UTF-8 text");
+  if (!/^[ \t]*Header set X-Robots-Tag "noindex"\s*$/m.test(block)) missing.push("search engines are not asked to leave it out");
+  if (missing.length) errors.push(`/data/agents-guide.txt, which the two agents read every day: ${missing.join("; ")}`);
+  else notes.push("allowed: /data/agents-guide.txt ships, as UTF-8 text and out of search engines");
+}
+
 /** Every file the export ships, as repo-relative paths. */
 async function walk(dir, acc = []) {
   for (const e of await readdir(dir, { withFileTypes: true })) {

@@ -18,6 +18,8 @@ Because the copy never deletes, files a build no longer ships stay on the disk u
 
 `scripts/vps/put-live.mjs` has the steps. `compose` writes a one-time receiver for the zip that is there now; it goes up as a Docker project of its own (`vps_docker_create`, `wain-receive-<date>`), **with the owner's yes each time**; `send` gives it the file in 1 MB parts and waits for the new build; then `vps_docker_delete`. The receiver answers on a secret path of `www.wainkw.com`, made new each time, and takes nothing but the bytes whose sha256 it was made for. On 2 January it took a minute and a half, and only the `wain` container was restarted.
 
+One receiver can be made for two files and takes them in that order (`compose first.zip wain.zip`), for a change that must be live before the build that needs it. A small zip holds only the changed files; the deployer copies them over what is there. It was made for the two agents' guide: they read it from `/data/agents-guide.txt`, and had to have read the new one before the build that switched the AI calls on.
+
 Dropbox does not work for this: its `put_file` wants a host that can upload («request must declare file upload capability»).
 
 ---
