@@ -184,7 +184,7 @@ function Frame({ images, at, total, alt, go, onZoom, t, rtl }) {
         // frame's height is capped to what is left of the screen: uncapped, the
         // block was taller than a 800px laptop window and its lower part could
         // never be scrolled into view while it stuck. Width follows the ratio.
-        className="group relative aspect-square cursor-zoom-in touch-pan-y overflow-hidden rounded-2xl bg-sand-light md:mx-auto md:aspect-[4/5] md:h-[clamp(22rem,calc(100svh_-_21rem),44rem)] md:max-w-full"
+        className="group relative aspect-square cursor-zoom-in touch-pan-y overflow-hidden rounded-2xl bg-white md:mx-auto md:aspect-[4/5] md:h-[clamp(22rem,calc(100svh_-_21rem),44rem)] md:max-w-full"
       >
         <div
           className="flex h-full w-full motion-reduce:!transition-none"
@@ -214,7 +214,7 @@ function Frame({ images, at, total, alt, go, onZoom, t, rtl }) {
               loading={Math.abs(n - at) <= 1 ? 'eager' : 'lazy'}
               decoding="async"
               draggable="false"
-              className={`h-full w-full shrink-0 ${frameFit()} bg-sand-light`}
+              className={`h-full w-full shrink-0 ${frameFit()} bg-white`}
               style={
                 lens && n === at
                   ? { transform: 'scale(2.5)', transformOrigin: `${lens.x}% ${lens.y}%` }
@@ -256,7 +256,7 @@ function Grid({ images, alt, onOpen, t }) {
             type="button"
             onClick={() => onOpen(n)}
             aria-label={t.a11y.imageN.replace('{n}', n + 1).replace('{total}', total)}
-            className="group relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden rounded-2xl bg-sand-light"
+            className="group relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden rounded-2xl bg-white"
           >
             {/* Decorative: the button's aria-label already names the photograph. */}
             <img
@@ -333,7 +333,7 @@ function Carousel({ images, at, setI, onOpen, t, rtl }) {
             // snap-always: a fast flick moves ONE photograph, never skips two. Without it a
             // hard swipe could land past the next photo, which is how a native gallery
             // feels wrong and an app's does not.
-            className="relative aspect-[4/5] w-full shrink-0 snap-center snap-always bg-sand-light [-webkit-tap-highlight-color:transparent]"
+            className="relative aspect-[4/5] w-full shrink-0 snap-center snap-always bg-white [-webkit-tap-highlight-color:transparent]"
           >
             {/* Decorative: the button's aria-label already names the photograph. */}
             <img
