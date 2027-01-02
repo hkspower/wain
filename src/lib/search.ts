@@ -294,6 +294,10 @@ export const SYNONYMS: Record<string, string[]> = {
   غبقة: ["سهرة", "مطاعم"],
   غبقات: ["سهرة", "مطاعم"],
 
+  // «فاتح متأخر» is the same wish. The word was only ever in the marina's
+  // «العصر المتأخر», so it found a late afternoon and nothing else.
+  متأخر: ["سهرة"],
+
   // «نلعب» is what a parent says; «ألعاب» is what the catalogue says.
   نلعب: ["ألعاب", "عيال", "عائله"],
   يلعبون: ["ألعاب", "عيال", "عائله"],
@@ -800,7 +804,7 @@ const ENGLISH: Record<string, string> = {
   حديقة: "garden gardens picnic", حيوانات: "animals animal", علوم: "science", فن: "gallery painting paintings", مسرح: "theatre theater opera music concert concerts",
   ألعاب: "games game rides", سباحة: "swimming swim pool", شاطئ: "beaches sand", قوارب: "boats boat yacht", إطلالة: "views view skyline",
   تصوير: "photography photos photo instagrammable", غروب: "sunrise", عيال: "child baby toddler", عوائل: "families", ربع: "group", هادي: "calm peaceful relax relaxing",
-  رخيص: "budget affordable", فخم: "luxury fancy", برا: "outside", داخلي: "inside", متأخر: "late", صبح: "morning", فطور: "brunch", ملابس: "clothes shoes",
+  رخيص: "budget affordable", فخم: "luxury fancy", برا: "outside", داخلي: "inside", سهرة: "late", صبح: "morning", فطور: "brunch", ملابس: "clothes shoes",
   وعطور: "perfume perfumes", هدايا: "souvenir souvenirs gift gifts", تراث: "heritage old traditional", تاريخ: "history historical historic", سياحة: "tourism sightseeing attractions",
   مشي: "walk walking run running jogging", رياضة: "sports", طبيعة: "nature trees", حرف: "handicrafts crafts", سدو: "weaving",
   تزلج: "skating skate rink", كارتينج: "karting karts kart gokart gokarts", ثلج: "snow",
