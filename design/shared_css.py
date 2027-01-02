@@ -381,7 +381,7 @@ APP = """
     footer { --ring: var(--amber); margin-top: auto; border-radius: 32px 32px 0 0; background: var(--black); color: var(--on-black-soft); font-size: var(--t-small); }
     footer .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; max-width: calc(var(--col) + 2 * var(--side)); margin: 0 auto;
       padding: 20px var(--side) calc(20px + env(safe-area-inset-bottom, 0px)); }
-    footer p { flex: 1 1 auto; margin: 0; }
+    footer p { flex: 1 1 auto; margin: 0; max-width: 56ch; }      /* a line of a sentence is 56ch at most */
     footer nav { display: flex; flex-wrap: wrap; gap: 0 20px; }
     footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-black); }
 
