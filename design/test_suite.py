@@ -3795,7 +3795,7 @@ def colour_checks(br):
     p = c.new_page()
     WALK = """() => {
       const paint = {}, dim = [];
-      const rgb = s => { const m = (s || '').match(/^rgba?\(([^)]+)\)/); if (!m) return null;
+      const rgb = s => { const m = (s || '').match(/^rgba?\\(([^)]+)\\)/); if (!m) return null;
         const v = m[1].split(/[ ,/]+/).map(Number); return v.length > 3 && v[3] === 0 ? null : v.slice(0, 3); };
       const lum = v => { const f = v.map(x => { x /= 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; });
         return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };

@@ -74,7 +74,7 @@ INJECTED = """(m) => {
       if (/^on/i.test(a.name) && a.value.indexOf('__x') >= 0)
         hits.push(e.tagName + '[' + a.name + ']');
       if (/^(href|src|srcdoc)$/i.test(a.name) &&
-          /^\s*javascript:/i.test(a.value))
+          /^\\s*javascript:/i.test(a.value))
         hits.push(e.tagName + '[' + a.name + '=javascript:]');
     }
   }
