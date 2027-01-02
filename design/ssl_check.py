@@ -279,7 +279,7 @@ def self_test():
         ("a short max-age fails",
          hsts_verdict("max-age=600")[0] is False),
         ("a year passes",
-         hsts_verdict("max-age=31536000; includeSubDomains")[0] is True),
+         hsts_verdict("max-age=31536000; preload")[0] is True),
         ("a certificate missing the bare domain fails",
          names_cover(["www.x.com"], ["www.x.com", "x.com"])[0] is False),
         ("one naming both passes",
