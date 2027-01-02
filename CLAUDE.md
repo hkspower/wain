@@ -7131,8 +7131,12 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - The vote draws each place's own drawing, not the landmark's picture, so that three places fit one phone screen; the owner was offered the pictures and chose this.
 - Offered, not built: whether a place is open now on its card. 36 of the 52 have hours, and Ramadan (about 8 February) changes them.
 
-## «improve text» — 2 January (in the repository; not deployed)
+## «improve text» — 2 January (`f42ea4587`, live since 14:01 UTC, calls on)
 
 - Read every visible line on the site; the words were sound. What was wrong was text cut off: an event's time on the home cards («الجمعة، ٤:٣٠ العصر و٨:٣٠ ب…» on a computer, and longer ones everywhere), which the cards shipped that morning did. It takes two close lines now, and a two-day event no longer repeats its date beside its badge (`on-when.ts`).
 - Two card lines were cut on a 320px phone («الجزيرة الخضراء», «المركز العلمي») and are shorter.
+- Five «أحسن وقت» lines the owner asked to reword («بعد الخامسة» → «بعد الساعة ٥», «ويفضّل الحجز» → «والأحسن تحجز», «العصر المتأخر» → «آخر العصر»), re-recorded in one take (116 credits). **A new recording gets a new file name** (a hash of its words): mp3s are cached a week under a stable name, so a returning visitor would have heard the old words.
+- **A reworded line can leave search words pointing at nothing.** «متأخر» was only in the marina's old line, so «late» matched nothing (`audit:search` caught it); both words mean the «سهرة» places now. «حجز» does not find «تحجز»: بيت العثمان keeps it as a tag.
+- The journey threw React #418 once (page unknown), then passed 14 times running. Not placed.
 - `test:widget-csp` fails its two resampler cases without `CHROMIUM_PATH=/opt/pw-browsers/chromium`: the default browser sends that one file out to the sandbox's proxy.
+- **«make more info» = fill missing hours and phones** (the owner's pick): two independent sources or nothing. Most gaps are streets, beaches and markets, which have no number. Waiting for a yes: قصر السلام 22222244 (government directory and the museum's contact page), مارينا كريسنت 1899199 (Marina World's line). Not the national museum: its official numbers disagree, and 22451195 is دار الآثار الإسلامية's.
