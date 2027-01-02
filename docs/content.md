@@ -338,9 +338,9 @@ and three lines per place (suggestion, short name, best time).
 
 | persona | الاسم | وصف | lines | characters |
 | --- | --- | --- | --- | --- |
-| `shouq` | شوق | صوت كويتي شبابي — بنت | 144 | 4661 |
-| `salem` | سالم | صوت كويتي شبابي — ولد | 144 | 4663 |
+| `shouq` | شوق | صوت كويتي شبابي — بنت | 144 | 4663 |
+| `salem` | سالم | صوت كويتي شبابي — ولد | 144 | 4665 |
 
-**9324 characters** for the whole library, which is the number that argues for caching it in CI rather than re-rendering it — see
+**9328 characters** for the whole library, which is the number that argues for caching it in CI rather than re-rendering it — see
 CLAUDE.md, *صوت وين cannot be generated from a session*.
 

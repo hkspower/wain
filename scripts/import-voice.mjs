@@ -186,8 +186,12 @@ try {
     for (const [key, text] of Object.entries(lines)) {
       if (!done[text]) continue;
       if (!fileOf[text]) {
-        fileOf[text] = `/voice/${persona}/${key}.mp3`;
-        writeFileSync(path.join(VOICE_DIR, persona, `${key}.mp3`), readFileSync(done[text].mp3));
+        // The name carries the words: a browser keeps an mp3 for a week under
+        // the same name, so a sentence recorded again under its old name would
+        // play the old words under the new ones in writing.
+        const name = `${key}-${createHash("sha256").update(text).digest("hex").slice(0, 6)}.mp3`;
+        fileOf[text] = `/voice/${persona}/${name}`;
+        writeFileSync(path.join(VOICE_DIR, persona, name), readFileSync(done[text].mp3));
       }
       const id = `${persona}/${key}`;
       manifest.clips[id] = fileOf[text];

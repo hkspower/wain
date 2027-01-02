@@ -22,7 +22,8 @@ fetched when it is about to be said. سالم has none and is read by the device
   and fails if one answer would go to the phone's voice. On 1 January, hours,
   prices, cafés and events did, three in four of them.
 - **A sentence that changes** loses its recording (`voice:import -- --prune`)
-  and its stand-in is said until it has a new one.
+  and its stand-in is said until it has a new one. A new recording gets a new
+  file name (its words are in it): browsers keep an mp3 for a week.
 - **How they were made.** Takes of about ten sentences, so one voice, one level
   and her own pauses run through all of them, cut apart in the silence between
   two. Numbers are written in Kuwaiti words and English names in English letters
