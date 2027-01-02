@@ -175,7 +175,8 @@ void main() {
       'colour per category)', (t) async {
     await open(t, '/explore');
     final marks = find.byType(PlaceMark);
-    expect(marks.evaluate().length, greaterThan(5));
+    // The rest of the first screen's cards carry a landmark's picture.
+    expect(marks.evaluate().length, greaterThan(3));
     final tiles = {
       for (final c in t.widgetList<Container>(
         find.descendant(of: marks, matching: find.byType(Container)),

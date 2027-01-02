@@ -1,10 +1,6 @@
 import Link from "next/link";
-import LandmarksShow from "@/components/LandmarksShowLazy";
 import PageStart from "@/components/PageStart";
 import { IconCall, IconCar, IconCompass, IconSparkle } from "@/components/icons";
-import { shown } from "@/lib/landmark-gate";
-import { LANDMARKS, SHOW } from "@/lib/landmarks.g";
-import { getPlace } from "@/lib/places";
 
 /**
  * The home page's lower sections. The screen itself — the box, the categories,
@@ -12,28 +8,9 @@ import { getPlace } from "@/lib/places";
  * the root layout draws around this for every address of its own.
  */
 export default function HomePage() {
-  // Names and areas are read from the catalogue here, on the server, and the
-  // slideshow gets six plain rows.
-  // Drawn stand-ins hold the slideshow's place until the approved pictures
-  // exist (scripts/gen-landmarks.mjs), and they do not go live as the
-  // «realistic» pictures the owner asked for: the section is left out of the
-  // page until every one is real (landmark-gate.ts). A preview build shows
-  // them with NEXT_PUBLIC_SHOW_STANDINS=1.
-  const landmarks = SHOW.map((slug) => {
-    const l = LANDMARKS.find((x) => x.slug === slug);
-    const place = getPlace(slug);
-    if (!l || !place) throw new Error(`the slideshow names ${slug}, which landmarks.g.ts or places.ts does not have`);
-    const { avif, webp, src, width, height, focus, source } = l;
-    return { slug, name: place.nameAr, area: place.areaAr, avif, webp, src, width, height, focus, source };
-  });
-  const showLandmarks = landmarks.every(shown);
-
   return (
     <>
       <PageStart />
-      {/* Six of the famous places, one at a time (LandmarksShow.tsx). */}
-      {showLandmarks && <LandmarksShow slides={landmarks} />}
-
       {/* ---------- How it works ---------- */}
       <section className="mt-6">
         <h2 className="font-display text-xl font-bold text-ink-900">شلون يشتغل «وين»؟</h2>

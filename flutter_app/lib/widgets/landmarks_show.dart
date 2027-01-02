@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -140,6 +142,9 @@ class _LandmarksShowState extends State<LandmarksShow>
                 children: [
                   Expanded(
                     child: Semantics(
+                      // A stop of its own: without it the whole show was read
+                      // as one heading.
+                      container: true,
                       header: true,
                       child: Text(
                         'معالم الكويت',
@@ -156,10 +161,15 @@ class _LandmarksShowState extends State<LandmarksShow>
               ),
             ),
             // Edge to edge, and a shape per screen rather than a fixed height:
-            // a fixed 330 cut every picture differently at every width.
-            AspectRatio(
+            // a fixed 330 cut every picture differently at every width. 16:9
+            // is the widest that keeps every tower's top. Large letters make
+            // it as tall as the words need.
+            SizedBox(
               key: const ValueKey('landmarks-box'),
-              aspectRatio: width < 600 ? 6 / 5 : 2 / 1,
+              height: math.max(
+                width / (width < 600 ? 6 / 5 : 16 / 9),
+                MediaQuery.textScalerOf(context).scale(240),
+              ),
               child: GestureDetector(
                 // From where the finger landed, so 40 is the whole swipe, as
                 // on the web; `start` would leave the 18 of slop uncounted.
@@ -467,10 +477,8 @@ class _Slide extends StatelessWidget {
   }
 }
 
-/// The name and area at the foot, on a fade built for the worst picture: white
-/// text needs the dark at 82% or more under 14px and 70% under the 20px name,
-/// so 90% at the foot easing to 80% at 45% of the way up covers both lines on
-/// a white sky; above them the picture shows through (the web's arithmetic).
+/// The name and area at the foot, on the web's fade: as light as these six
+/// pictures let it be, which `npm run audit:home-hero` measures on each of them.
 class _Caption extends StatelessWidget {
   const _Caption({required this.name, required this.area});
 
@@ -485,11 +493,11 @@ class _Caption extends StatelessWidget {
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: [
-            WainColors.ink900.withValues(alpha: 0.9),
-            WainColors.ink900.withValues(alpha: 0.8),
+            WainColors.ink900.withValues(alpha: 0.75),
+            WainColors.ink900.withValues(alpha: 0.55),
             WainColors.ink900.withValues(alpha: 0),
           ],
-          stops: const [0, 0.45, 1],
+          stops: const [0, 0.5, 1],
         ),
       ),
       child: Padding(
@@ -504,7 +512,7 @@ class _Caption extends StatelessWidget {
                 children: [
                   Text(
                     name,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: wainText(
                       WainText.xl,
@@ -530,30 +538,34 @@ class _Caption extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 12),
-            Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'شوف المكان',
-                    style: wainText(
-                      WainText.sm,
-                      weight: FontWeight.w600,
-                      color: WainColors.ink900,
+            // A cue and not the link, which is the whole picture: in large
+            // letters there is room for the name alone.
+            if (MediaQuery.textScalerOf(context).scale(1) <= 1.3) ...[
+              const SizedBox(width: 12),
+              Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'شوف المكان',
+                      style: wainText(
+                        WainText.sm,
+                        weight: FontWeight.w600,
+                        color: WainColors.ink900,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  WainSvg.icon('go', size: 16, color: WainColors.ink900),
-                ],
+                    const SizedBox(width: 6),
+                    WainSvg.icon('go', size: 16, color: WainColors.ink900),
+                  ],
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -561,10 +573,11 @@ class _Caption extends StatelessWidget {
   }
 }
 
-/// The slow drift on the picture on screen: the web's `kb-a` (scale 1 → 1.12
-/// with a small pan) on the first, third and fifth, `kb-b` (1.1 → 1, the pan
+/// The slow drift on the picture on screen: the web's `kb-a` (scale 1 → 1.08
+/// with a small pan) on the first, third and fifth, `kb-b` (1.08 → 1, the pan
 /// undone) on the others, eased out over seven sixths of the clock — so, as on
-/// the web, it is still moving when the next one fades in.
+/// the web, it is still moving when the next one fades in. It zooms from the top
+/// edge down: from the middle it carried a tower's top out of the box.
 class _Drift extends StatelessWidget {
   const _Drift({
     required this.animation,
@@ -582,12 +595,14 @@ class _Drift extends StatelessWidget {
       animation: animation,
       builder: (_, child) {
         final t = Curves.easeOut.transform(animation.value * 6 / 7);
-        final scale = odd ? 1.1 - 0.1 * t : 1 + 0.12 * t;
-        final dx = odd ? -0.015 * (1 - t) : 0.02 * t;
-        final dy = odd ? 0.01 * (1 - t) : -0.015 * t;
-        return FractionalTranslation(
-          translation: Offset(dx, dy),
-          child: Transform.scale(scale: scale, child: child),
+        final far = odd ? 1 - t : t;
+        return Transform.scale(
+          scale: 1 + 0.08 * far,
+          alignment: Alignment.topCenter,
+          child: FractionalTranslation(
+            translation: Offset((odd ? -0.01 : 0.01) * far, 0),
+            child: child,
+          ),
         );
       },
       child: child,

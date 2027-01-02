@@ -62,8 +62,8 @@ await section('1. the screen', async () => {
   const { ctx, p, errors } = await open('/');
   ok('the box is at the top of the screen', (await p.locator('[data-app-top] input[type=search]').boundingBox())?.y < 60);
   ok('nine ways to narrow in one row', (await p.locator('[data-rail] button').count()) === 9);
-  ok('every open place is in the list', (await p.locator('[data-list] a[href^="/places/"]:not([data-share])').count()) === OPEN, String(OPEN));
-  const first = await p.locator('[data-list] a[href^="/places/"]:not([data-share])').first().boundingBox();
+  ok('every open place is in the list', (await p.locator('[data-list] a.card-defer').count()) === OPEN, String(OPEN));
+  const first = await p.locator('[data-list] a.card-defer').first().boundingBox();
   ok('the first places are on the first screen, over the bar', !!first && first.y + 100 < 844 - 68, JSON.stringify(first));
   const tabs = await p.locator('nav[aria-label="تنقّل التطبيق"] a').evaluateAll((els) => els.map((e) => `${e.textContent}${e.getAttribute('aria-current') ? '*' : ''}`));
   ok('four tabs, and the places one is current', tabs.join(' ') === 'الأماكن* الخريطة شوق سالم', tabs.join(' '));
@@ -83,7 +83,7 @@ await section('2. a category', async () => {
   await p.waitForFunction(() => location.search.includes('category='));
   ok('the address says which', (await at(p)) === '/explore/?category=cafes' || /^\/explore\/\?category=/.test(await at(p)), await at(p));
   ok('without a request for it', asked.length === 0, asked.join('\n      '));
-  const n = await count(p, '[data-list] a[href^="/places/"]:not([data-share])');
+  const n = await count(p, '[data-list] a.card-defer');
   ok('only its places are listed', n > 0 && n < 10, String(n));
   ok('read from the top', (await y(p)) === 0);
   ok('the picture is the home screen’s alone', (await p.locator('[data-home-band]').count()) === 0);
@@ -92,7 +92,7 @@ await section('2. a category', async () => {
   await p.goBack();
   await p.waitForTimeout(400);
   ok('Back leaves the categories in one step', (await at(p)) === '/', await at(p));
-  ok('and the whole list is back', (await count(p, '[data-list] a[href^="/places/"]:not([data-share])')) === OPEN);
+  ok('and the whole list is back', (await count(p, '[data-list] a.card-defer')) === OPEN);
   await ctx.close();
 });
 
@@ -231,7 +231,7 @@ await section('3c. what an answer holds', async () => {
 
 await section('4. a place over the list', async () => {
   const { ctx, p, errors } = await open('/');
-  const card = () => p.locator('[data-list] a[href^="/places/"]:not([data-share])').nth(20);
+  const card = () => p.locator('[data-list] a.card-defer').nth(20);
   await card().scrollIntoViewIfNeeded();
   await p.waitForTimeout(250);
   const from = await y(p);
@@ -312,7 +312,7 @@ await section('5. a place from a link', async () => {
   await p.locator('nav[aria-label="تنقّل التطبيق"] a', { hasText: 'الأماكن' }).tap();
   await p.waitForSelector('[data-list]');
   ok('one tap from the list', (await at(p)) === '/');
-  await p.locator('[data-list] a[href^="/places/"]:not([data-share])').nth(1).tap();
+  await p.locator('[data-list] a.card-defer').nth(1).tap();
   await p.waitForSelector(`${SHEET} h1`);
   ok('from which a place slides up', true);
   await ctx.close();
@@ -534,7 +534,7 @@ await section('9. a computer', async () => {
   await p.waitForTimeout(400);
   const stuck = await p.locator('aside [data-map-frame]').boundingBox();
   ok('and stays there while the list scrolls', !!stuck && stuck.y > 90 && stuck.y < 220, JSON.stringify(stuck));
-  await p.locator('[data-list] a[href^="/places/"]:not([data-share])').nth(12).click();
+  await p.locator('[data-list] a.card-defer').nth(12).click();
   await p.waitForSelector(`${SHEET} h1`);
   await p.waitForTimeout(350);
   const box = await p.locator(SHEET).boundingBox();

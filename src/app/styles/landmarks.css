@@ -1,24 +1,25 @@
-/* The landmarks slideshow under the home hero, and its drift. */
+/* The landmarks slideshow on the home page, and its drift. */
 
-/* Slow Ken Burns pan/zoom: the landmarks slideshow drifts on these (below). */
+/* The drift: a slow zoom from the top edge down (below). It used to zoom from
+   the middle and climb, which carried a tower's top out of the box. */
 @keyframes kb-a {
   from {
-    transform: scale(1) translate(0, 0);
+    transform: scale(1);
   }
   to {
-    transform: scale(1.12) translate(2%, -1.5%);
+    transform: scale(1.08) translateX(1%);
   }
 }
 @keyframes kb-b {
   from {
-    transform: scale(1.1) translate(-1.5%, 1%);
+    transform: scale(1.08) translateX(-1%);
   }
   to {
-    transform: scale(1) translate(0, 0);
+    transform: scale(1);
   }
 }
 
-/* «معالم الكويت» under the home hero (LandmarksShow.tsx), direction A «القصة»
+/* «معالم الكويت» on the home page (LandmarksShow.tsx), direction A «القصة»
    from the 3 October canvas.
 
    The slide on screen is `.is-on`; the others are transparent, hidden and
@@ -27,7 +28,7 @@
 
    **The clock is the progress bar.** The bar of the slide on screen fills over
    6s (`landmark-fill`), and its `animationend` is what moves the show on — so
-   `.is-held` (paused, a mouse resting on it, a tab in the background) pauses
+   `.is-held` (paused, a mouse resting on it, off the screen) pauses
    that one animation and the drift with it, and the bar shows what is left.
 
    The drift is `kb-a`/`kb-b`, once, on the slide on screen only. */
@@ -53,6 +54,9 @@
   transition:
     opacity 0.7s ease,
     visibility 0s;
+}
+.landmark-drift {
+  transform-origin: top;
 }
 .landmark-slide.is-on .landmark-drift.is-a {
   animation: kb-a 7s ease-out both;

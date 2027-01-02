@@ -125,31 +125,45 @@ class PlaceHeader extends StatelessWidget {
     );
   }
 
-  /// A picture is not cut and not written on: whole at 3:2, over the name on a
-  /// phone and beside it on a tablet.
+  /// A picture is not written on: whole at 3:2 over the name on a phone, and
+  /// beside it on a tablet. There it is as tall as the words when they are the
+  /// taller of the two, or strips of the box stood empty over and under it.
   Widget _withPicture(LandmarkPicture picture, double w) {
+    final beside = w >= wide;
     final hero = PictureHero(
       place: place,
       picture: picture,
       radius: BorderRadius.zero,
+      fill: beside,
     );
-    if (w >= wide) {
-      return Row(
+    if (beside) {
+      return Stack(
         children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(28, 24, 20, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Name(place: place, isWide: true),
-                  const SizedBox(height: 14),
-                  _Actions(place: place, onShare: onShare),
-                ],
+          Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(28, 24, 20, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _Name(place: place, isWide: true),
+                      const SizedBox(height: 14),
+                      _Actions(place: place, onShare: onShare),
+                    ],
+                  ),
+                ),
               ),
-            ),
+              SizedBox(width: w / 2, height: w / 3),
+            ],
           ),
-          SizedBox(width: w / 2, child: hero),
+          PositionedDirectional(
+            end: 0,
+            top: 0,
+            bottom: 0,
+            width: w / 2,
+            child: hero,
+          ),
         ],
       );
     }

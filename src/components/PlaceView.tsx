@@ -225,9 +225,10 @@ export default function PlaceView({
         }`}
       >
         {heroKind === "picture" ? (
-          // A picture is not cut and not written on: whole at 3:2, over the
-          // name on a phone and beside it on a computer.
-          <div className="sm:flex sm:flex-row-reverse sm:items-start">
+          // A picture is not written on: whole at 3:2 over the name on a phone,
+          // and beside it from `sm`. There it is as tall as the words when they
+          // are the taller of the two, or a strip of the box stood empty under it.
+          <div className="sm:flex sm:flex-row-reverse">
             <div data-place-hero="" data-hero-kind="picture" className="relative aspect-[3/2] w-full overflow-hidden sm:w-1/2 sm:shrink-0">
               {art}
             </div>

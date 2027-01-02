@@ -14,8 +14,8 @@
  *     photograph  →  generated picture, tagged  →  the place's own drawing
  *
  * and it degrades in that direction, which is why a place with no photograph
- * still looks finished rather than broken. The second step exists for five
- * places only; see «A generated picture is not a photograph» below.
+ * still looks finished rather than broken. The second step exists for eight
+ * landmarks; see «A generated picture is not a photograph» below.
  *
  * ## What may go in here
  *
@@ -33,9 +33,10 @@
  * of something that looks like it — so none ever goes in PHOTOS, and nothing
  * on the site ever calls one a photograph.
  *
- * The owner did ask for them to be SHOWN (3 October): the five «معالم الكويت»
- * places carry a generated picture on their cards and at the top of their
- * pages, beside the slideshow under the home hero. On those terms:
+ * The owner did ask for them to be SHOWN (3 October; made on 1 and 2 January):
+ * eight landmarks carry a generated picture on their cards and at the top of
+ * their pages, and six of them are the slideshow on the home page. On those
+ * terms:
  *
  *   - it is marked «صورة توضيحية» wherever it appears, and on a place page
  *     its alt says so in words;

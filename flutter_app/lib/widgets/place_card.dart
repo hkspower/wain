@@ -48,7 +48,7 @@ const double kCategoryChipWidth = 640;
 const double _chipRow = 184;
 
 /// The band at the top of a card: the place's drawing in front of the sun, or
-/// one of the five landmarks' pictures — the same height either way, so no
+/// one of the eight landmarks' pictures — the same height either way, so no
 /// card changes height for carrying a picture.
 const double kCardBandHeight = 56;
 
@@ -136,20 +136,20 @@ class PlaceCard extends StatelessWidget {
                 children: [
                   // The band stays 56 whatever the text size, so the two
                   // badges in it stop growing at the size where both still
-                  // fit: the rating at the top and «صورة توضيحية» at the foot
-                  // met at 1.3× on a 320 phone. Every card's band, not only
-                  // the five's, so one rating is not drawn at two sizes side
+                  // fit: the rating at the top and the tag at the foot met at
+                  // 1.3× on a 320 phone. Every card's band, not only the
+                  // landmarks', so one rating is not drawn at two sizes side
                   // by side; the rating is in the card's label as well.
                   MediaQuery.withClampedTextScaling(
                     maxScaleFactor: kCardBadgeMaxScale,
                     child: Stack(
                       children: [
-                        // The five «معالم الكويت» places carry their picture in
-                        // the band the icon sits in — the owner's pick (card A,
-                        // 3 October): the same 56, so no card changes height and
-                        // placeCardExtent holds; the other 47 keep their icon.
+                        // The eight landmarks carry their picture in the band
+                        // the drawing sits in — the owner's pick (card A, 3
+                        // October): the same 56, so no card changes height and
+                        // placeCardExtent holds; the rest keep their drawing.
                         // A picture still drawn as a stand-in is not shown. It
-                        // is the 3:1 strip cut around the landmark, as on the web.
+                        // is the strip cut around the landmark, as on the web.
                         if (picture != null)
                           SizedBox(
                             key: const ValueKey('card-band-picture'),
@@ -199,7 +199,7 @@ class PlaceCard extends StatelessWidget {
                             end: shareable ? null : 6,
                             start: shareable ? 6 : null,
                             bottom: 6,
-                            child: const IllustrativeTag(),
+                            child: const IllustrativeTag(short: true),
                           ),
                         if (shareable)
                           PositionedDirectional(

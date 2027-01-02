@@ -30,9 +30,9 @@ class LandmarkImage extends StatelessWidget {
 
   final LandmarkPicture picture;
 
-  /// A card's band: the 3:1 strip cut around the landmark when it was made —
-  /// the web's card file, shown the way the web shows it (cover, centred), so
-  /// the band shows the same part of the landmark in both.
+  /// A card's band: the strip cut around the landmark when it was made — the
+  /// web's card file, shown the way the web shows it (cover, centred), so the
+  /// band shows the same part of the landmark in both.
   final bool strip;
 
   final AlignmentDirectional flag;
@@ -44,7 +44,7 @@ class LandmarkImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final image = Image.asset(
-      strip ? picture.cardAsset! : picture.asset,
+      strip ? picture.cardAsset : picture.asset,
       fit: BoxFit.cover,
       alignment: strip
           ? Alignment.center
@@ -111,10 +111,8 @@ class StandInFlag extends StatelessWidget {
   }
 }
 
-/// The top of a «معالم الكويت» place's page: its picture shown whole at 3:2,
-/// no wider than 576 — the web's `aspect-[3/2] max-w-xl` — at the start edge
-/// like the drawing it replaces. The drawing's 18:5 band would keep 42% of a
-/// 3:2 picture's height, which on a tower is the middle of the shaft.
+/// The top of a landmark's page: its picture, whole at 3:2 and no wider than 576.
+/// Beside the words on a tablet it takes the height it is given ([fill]).
 ///
 /// Tagged «صورة توضيحية», and its label says so in words: the tag is for eyes.
 /// A stand-in's alt already says «رسم مؤقت», so it is not called a picture.
@@ -124,11 +122,13 @@ class PictureHero extends StatelessWidget {
     required this.place,
     required this.picture,
     this.radius = const BorderRadius.all(Radius.circular(WainRadius.s2xl)),
+    this.fill = false,
   });
 
   final Place place;
   final LandmarkPicture picture;
   final BorderRadius radius;
+  final bool fill;
 
   static const double maxWidth = 576;
 
@@ -137,41 +137,40 @@ class PictureHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: maxWidth),
-      child: AspectRatio(
-        aspectRatio: 3 / 2,
-        child: DecoratedBox(
-          // The drawing's ground stays under the picture: it is what shows
-          // while the picture decodes.
-          decoration: BoxDecoration(
-            color: kPlaceTint,
-            borderRadius: radius,
-            boxShadow: WainShadows.xs,
-          ),
-          child: ClipRRect(
-            borderRadius: radius,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // Its own node, as Image's semanticLabel would make it, or
-                // the words merge into whatever node is above.
-                Semantics(
-                  container: true,
-                  image: true,
-                  label: label,
-                  child: LandmarkImage(picture),
-                ),
-                const PositionedDirectional(
-                  end: 10,
-                  bottom: 10,
-                  child: IllustrativeTag(),
-                ),
-              ],
+    final box = DecoratedBox(
+      // The drawing's ground stays under the picture: it is what shows while
+      // the picture decodes.
+      decoration: BoxDecoration(
+        color: kPlaceTint,
+        borderRadius: radius,
+        boxShadow: WainShadows.xs,
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Its own node, as Image's semanticLabel would make it, or the
+            // words merge into whatever node is above.
+            Semantics(
+              container: true,
+              image: true,
+              label: label,
+              child: LandmarkImage(picture),
             ),
-          ),
+            const PositionedDirectional(
+              end: 10,
+              bottom: 10,
+              child: IllustrativeTag(),
+            ),
+          ],
         ),
       ),
+    );
+    if (fill) return box;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: maxWidth),
+      child: AspectRatio(aspectRatio: 3 / 2, child: box),
     );
   }
 }

@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wain/data/catalogue.dart';
+import 'package:wain/data/landmark_gate.dart';
 import 'package:wain/data/places.g.dart';
 import 'package:wain/map/wain_map.dart';
 import 'package:wain/theme/app_theme.dart';
@@ -25,8 +26,15 @@ import 'support.dart' show swallowers;
 const _hard = [
   'abdullah-al-salem-cultural-centre',
   'kuwait-fairground',
-  'souq-al-mubarakiya',
+  'mubarakiya-tea-houses',
   'marina-crescent',
+];
+
+/// The places that open on their drawing: all but the eight landmarks with a
+/// picture, which landmark_picture_test reads.
+final _drawn = [
+  for (final p in kPlaces)
+    if (placePictureOf(p.slug) == null) p,
 ];
 
 /// #rrggbb, as a drawing writes it.
@@ -101,15 +109,16 @@ void main() {
     }
   }
 
-  testWidgets('every one of the 52 opens on its own drawing, not another\'s', (
+  testWidgets('the other 44 open on their own drawing, not another\'s', (
     t,
   ) async {
+    expect(_drawn, hasLength(44));
     await t.pumpWidget(
       MaterialApp(
         home: SingleChildScrollView(
           child: Column(
             children: [
-              for (final p in kPlaces)
+              for (final p in _drawn)
                 Directionality(
                   textDirection: TextDirection.rtl,
                   child: PlaceHeader(
@@ -123,7 +132,7 @@ void main() {
         ),
       ),
     );
-    for (final p in kPlaces) {
+    for (final p in _drawn) {
       final svg = t.widget<WainSvg>(
         find.descendant(
           of: find.descendant(

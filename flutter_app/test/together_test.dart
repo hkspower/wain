@@ -370,6 +370,9 @@ void main() {
       final map = find.byType(WainMap);
       final view = t.getRect(find.byType(Scrollable).first);
       expect(t.getRect(map).top, greaterThan(view.bottom), reason: 'below');
+      // Under the place's picture, which is a phone's first screen.
+      await t.ensureVisible(find.byKey(const ValueKey('invite-map')));
+      await t.pump();
       await t.tap(find.byKey(const ValueKey('invite-map')));
       await t.pumpAndSettle();
       final top = t.getRect(map).top;
@@ -379,6 +382,8 @@ void main() {
     testWidgets('«اسأل سالم» asks about the same kind of place in the same '
         'area', (t) async {
       await pumpAt(t, '/places/${_souq.slug}?when=tonight-8');
+      await t.ensureVisible(find.byKey(const ValueKey('invite-salem')));
+      await t.pump();
       await t.tap(find.byKey(const ValueKey('invite-salem')));
       await t.pumpAndSettle(const Duration(milliseconds: 100));
       final asked = '${getCategory(_souq.category)!.ar} ${_souq.areaAr}';

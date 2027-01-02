@@ -207,12 +207,14 @@ console.log('\n── 5. the sun is one round button you can feel ──');
 
 console.log('\n── 6. 22 December: directions, the answer row, one miss, both choices, a true card ──');
 {
-  for (const [slug, how] of [['kuwait-towers', /destination=[\d.]+,[\d.]+$/]]) {
+  // Under a picture, which is taller than a drawing, and under a drawing.
+  for (const [slug, how] of [['kuwait-towers', /destination=[\d.]+,[\d.]+$/], ['marina-mall', /destination=./]]) {
     const { ctx, p } = await open(`/places/${slug}/`);
     const d = await one(p, '[data-top-directions]', (a) => ({
       href: a.href, text: a.textContent.trim(), bottom: Math.round(a.getBoundingClientRect().bottom), h: Math.round(a.getBoundingClientRect().height),
     }));
-    ok('«الاتجاهات» is on a phone\'s first screen, under the name', d?.text === 'الاتجاهات' && d.bottom < 500 && d.h >= 40, JSON.stringify(d));
+    // A tab of an iPhone's own browser shows 664px, and the four tabs take 68.
+    ok(`${slug}: «الاتجاهات» is on a phone's first screen, under the name`, d?.text === 'الاتجاهات' && d.bottom < 664 - 68 && d.h >= 40, JSON.stringify(d));
     ok('it goes to the place\'s directions', how.test(d?.href ?? ''), d?.href);
     ok('the map has no second «الاتجاهات» link', (await p.locator('#map a', { hasText: 'الاتجاهات' }).count()) === 0);
     ok('and the map is still under it', (await p.locator('#map').count()) === 1);
@@ -314,7 +316,8 @@ console.log('\n── 7. every place on the same blush, the same sun and sea ─
   ok('every pin on the map is the logo\'s red', pins >= 2 && pinTones.join() === red, `${pins} pins, ${pinTones.join(' ')}`);
   await ctx.close();
   const grounds = new Set();
-  for (const slug of ['souq-al-mubarakiya', 'grand-mosque', 'mais-alghanim', 'al-shaheed-park']) {
+  // Pages that open on a drawing: the eight with a picture are landmarks.test's.
+  for (const slug of ['marina-crescent', 'salhia-complex', 'mais-alghanim', 'al-shaheed-park']) {
     ({ ctx, p } = await open(`/places/${slug}/`));
     grounds.add(await one(p, '[data-place-header]', (h) => {
       const fill = (q) => { const e = h.querySelector(q); return e ? getComputedStyle(e).fill : 'none'; };
@@ -346,7 +349,8 @@ for (const width of [390, 1280]) {
       map: box(document.querySelector('[data-map-frame]')),
     };
   });
-  ok(`${width}: name, drawing and both buttons are in one box`, r.inHeader && r.header.bottom < (width < 600 ? 420 : 480), JSON.stringify(r.header));
+  // On a phone its picture is above the words, and the box still ends over the tabs.
+  ok(`${width}: name, picture and both buttons are in one box`, r.inHeader && r.header.bottom < (width < 600 ? 664 - 68 : 480), JSON.stringify(r.header));
   ok(`${width}: its facts are said in words`, ['تسوّق', 'مستوى الأسعار: اقتصادي', 'داخلي وبرا', 'فيه شيشة'].every((t) => r.chips.includes(t)), r.chips.join(' | '));
   ok(`${width}: the two buttons are a pair, 48px tall`, r.go?.top === r.send?.top && r.go?.h === 48 && r.send?.h === 48, JSON.stringify([r.go, r.send]));
   // Last: what it costs and when it opens come first, for a place that has them.
@@ -358,6 +362,12 @@ for (const width of [390, 1280]) {
   const cols = r.cards.length ? Math.round((r.header.w + 8) / (r.cards[0].w + 8)) : 0;
   ok(`${width}: «أماكن ثانية» leaves no hole`, rows.length > 0 && rows.every((n) => n === cols), `rows of ${rows.join(', ')} in ${cols} columns`);
   if (width > 600) ok('1280: the map leaves room for the page', r.map?.h <= 0.62 * 800, `${r.map?.h}px of 800`);
+  await ctx.close();
+}
+{
+  const { ctx, p } = await open('/places/mubarakiya-tea-houses/');
+  const h = await one(p, '[data-place-header]', (e) => ({ all: ['h1', '[data-top-directions]', '[data-top-share]', '[data-place-hero]'].every((q) => e.querySelector(q)), bottom: Math.round(e.getBoundingClientRect().bottom) }));
+  ok('and with a drawing, in a shorter one', h?.all === true && h.bottom < 420, JSON.stringify(h));
   await ctx.close();
 }
 // Where it did happen: a long category beside a distance on a computer, and

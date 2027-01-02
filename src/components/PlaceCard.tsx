@@ -45,10 +45,11 @@ export default function PlaceCard({
   headingLevel?: 2 | 3;
 }) {
   const category = getCategory(place.category);
-  // The five «معالم الكويت» places carry their picture where the drawing is —
-  // the owner's pick (card A, 3 October): the same height, so no card on the
-  // site is taller than its neighbour, and the other 47 keep their drawing. A
-  // picture that is still a stand-in is not shown outside a preview build.
+  // The eight landmarks carry their picture where the drawing is (card A, the
+  // owner's pick of 3 October, for five of them; all eight since 2 January): the
+  // same height, so no card is taller than its neighbour, and the rest keep
+  // their drawing. A picture that is still a stand-in is not shown outside a
+  // preview build.
   const picture = LANDMARK_CARDS.find((c) => c.slug === place.slug);
   const pictured = picture !== undefined && shown(picture);
   const Heading = headingLevel === 2 ? "h2" : "h3";
@@ -79,15 +80,16 @@ export default function PlaceCard({
       >
         {pictured ? (
           <>
-            {/* Cut around the landmark when it was made (a 3:1 strip), so
-                the middle of it is the tower, whatever the card's width. The
-                tint under it is what shows while it loads. */}
+            {/* Cut around the landmark when it was made, in the shape this band
+                has at 238px: a narrower card shows less sky beside it, and a
+                wider one (two to a row on a small tablet) a little less of its
+                height. The tint under it is what shows while it loads. */}
             <GeneratedPicture
               {...picture}
-              sizes="(min-width: 1024px) 280px, (min-width: 640px) 33vw, 256px"
+              sizes="(min-width: 540px) and (max-width: 767px) 364px, 240px"
               className="absolute inset-0 size-full transition duration-500 group-hover:scale-105"
             />
-            <IllustrativeTag className="end-1.5 bottom-1.5" />
+            <IllustrativeTag short className="end-1.5 bottom-1.5" />
           </>
         ) : (
           // 6px off the middle on the smallest phone's card (146px), where the

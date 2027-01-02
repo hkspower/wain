@@ -1,22 +1,24 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { useLate } from "@/lib/useLate";
 
 /**
- * LandmarksShow, in a script of its own.
+ * LandmarksShow in a script of its own, because the home view draws it and the
+ * other views of the one-screen app do not.
  *
- * The home page's own chunk (`app/page`) is loaded on most other pages too.
- * Next records each client module against the chunks of the first route that
- * included it, and `next/link` was first seen on the home page, so a page
- * whose server markup carries a Link loads the home page's chunk to get it —
- * the 404, /find, /explore, /search, /salem and five more. Whatever the home
- * page imports directly ships to all of them.
- *
- * Measured on 3 October: the rebuilt slideshow put 2.4K gzipped on ten routes
- * while showing on none (it waits for its real pictures). Through `dynamic` its
- * code is a chunk that loads only where the slideshow is rendered; the server
- * still renders its markup, so nothing on the page waits for it.
+ * Its room is held until it is here, or the cards under it jumped. If it does not
+ * arrive there is no section and the home page stands without it: through
+ * `next/dynamic` that was an error thrown in render, which took the whole
+ * screen down (useLate).
  */
-const LandmarksShow = dynamic(() => import("@/components/LandmarksShow"));
-
-export default LandmarksShow;
+export default function LandmarksShowLazy() {
+  const { got, failed } = useLate(() => import("@/components/LandmarksShow"), true);
+  if (got) return <got.default />;
+  if (failed) return null;
+  return (
+    <div aria-hidden="true" data-landmarks-room="" className="col-span-full my-2">
+      <div className="mb-2.5 min-h-tap font-display text-xl">&nbsp;</div>
+      <div className="aspect-[6/5] min-h-[15rem] w-full rounded-3xl bg-coral-50 sm:aspect-video" />
+    </div>
+  );
+}

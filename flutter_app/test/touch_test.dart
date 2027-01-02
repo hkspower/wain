@@ -108,8 +108,9 @@ void main() {
       await at(t, '/places/kuwait-towers');
       final button = find.byKey(const ValueKey('directions'));
       expect(button, findsOneWidget);
-      // Under the name, on the first screen — not over the map below it.
-      expect(t.getRect(button).bottom, lessThan(560));
+      // Under the picture and the name, on the first screen and clear of the
+      // tabs — not over the map below it.
+      expect(t.getRect(button).bottom, lessThan(640));
     });
   });
 

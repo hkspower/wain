@@ -3,20 +3,16 @@
 // the 3 October canvas: progress bars that are the clock and the way to jump,
 // a pause pill that says what it will do, a swipe, reduced motion holding the
 // first one with nothing ticking, and a tap opening the place on screen.
-//
-// The pictures are still drawn stand-ins, so the home leaves the show out; the
-// gate's switch (landmark_gate.dart) is flipped where a test needs it there.
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:wain/data/landmark_gate.dart';
 import 'package:wain/data/landmarks.g.dart';
 import 'package:wain/map/wain_map.dart';
 import 'package:wain/screens/home_screen.dart';
 import 'package:wain/widgets/illustrative_tag.dart';
-import 'package:wain/widgets/landmark_picture.dart' show StandInFlag;
+import 'package:wain/widgets/landmark_picture.dart' show LandmarkImage;
 import 'package:wain/widgets/landmarks_show.dart';
 
 import 'app_smoke_test.dart' show pumpAt;
@@ -58,13 +54,6 @@ Future<void> _pump(
   addTearDown(t.view.reset);
   await t.pumpWidget(_host(calm: calm));
   await t.pump();
-}
-
-/// The switch that lets the home show stand-ins, on for one test.
-void _showStandIns() {
-  final was = debugShowStandIns;
-  debugShowStandIns = true;
-  addTearDown(() => debugShowStandIns = was);
 }
 
 const _slugs = [
@@ -149,35 +138,12 @@ void main() {
     expect(kLandmarks.map((l) => l.slug).toList(), _slugs);
   });
 
-  test('the home shows it only when every picture may be shown', () {
-    expect(kShowLandmarks, kLandmarks.every((l) => !l.standIn));
-    final was = debugShowStandIns;
-    addTearDown(() => debugShowStandIns = was);
-    debugShowStandIns = true;
-    expect(kShowLandmarks, isTrue);
-  });
+  test('the home shows it', () => expect(kShowLandmarks, isTrue));
 
   for (final size in const [Size(390, 844), Size(320, 568), Size(800, 1280)]) {
     final w = size.width.toInt();
 
-    // Drawn stand-ins are not shipped as the «realistic» pictures the owner
-    // asked for: the home leaves the show out until all six are real.
-    testWidgets('home at ${w}px: no show while a picture is a stand-in', (
-      t,
-    ) async {
-      await pumpAt(t, '/', size: size);
-      if (kLandmarks.any((l) => l.standIn)) {
-        expect(find.byType(LandmarksShow), findsNothing);
-        expect(find.text('معالم الكويت'), findsNothing);
-      } else {
-        expect(find.byType(LandmarksShow), findsOneWidget);
-      }
-    });
-
-    testWidgets('home at ${w}px, stand-ins switched on: edge to edge, fits', (
-      t,
-    ) async {
-      _showStandIns();
+    testWidgets('home at ${w}px: edge to edge, fits', (t) async {
       await pumpAt(t, '/', size: size);
       await t.scrollUntilVisible(
         _box,
@@ -191,8 +157,8 @@ void main() {
       expect(box.width, closeTo(size.width, 0.5), reason: 'edge to edge');
       expect(
         box.height,
-        closeTo(size.width < 600 ? box.width * 5 / 6 : box.width / 2, 0.5),
-        reason: '6:5 on a phone, 2:1 from 600 wide',
+        closeTo(size.width < 600 ? box.width * 5 / 6 : box.width * 9 / 16, 0.5),
+        reason: '6:5 on a phone, 16:9 from 600 wide',
       );
       final pill = t.getRect(find.bySemanticsLabel('وقّف العرض'));
       expect(pill.height, greaterThanOrEqualTo(48));
@@ -234,25 +200,20 @@ void main() {
     expect(tag.right, closeTo(box.right - 10, 0.5));
     expect(tag.top, greaterThanOrEqualTo(box.top + 48));
     expect(tag.top, lessThan(box.top + 60));
-    // A drawn stand-in says so, as on the web: «رسم مؤقت» against the end
-    // edge, a third of the way down — under the bars and the tag, above the
-    // caption.
-    final flag = t.getRect(find.byType(StandInFlag));
-    expect(flag.left, closeTo(box.left, 0.5), reason: 'the end edge, the left');
-    expect(flag.top, greaterThan(tag.bottom), reason: 'under the tag');
-    expect(
-      flag.bottom,
-      lessThan(t.getRect(find.text('أبراج الكويت')).top),
-      reason: 'above the caption',
-    );
-    // And it stays put while the picture drifts: inside the drift, it was
-    // carried half out of the box.
-    await t.pump(const Duration(seconds: 5));
-    expect(
-      t.getRect(find.byType(StandInFlag)).left,
-      closeTo(box.left, 0.5),
-      reason: 'five seconds into the drift',
-    );
+  });
+
+  // It zoomed from the middle and climbed, which took a tower's top off.
+  testWidgets('the drift keeps the top of the picture in the box', (t) async {
+    await _pump(t);
+    final box = t.getRect(_box);
+    final image = find.byType(LandmarkImage);
+    expect(t.getRect(image).top, closeTo(box.top, 0.5));
+    await t.pump(const Duration(milliseconds: 5900));
+    final drifted = t.getRect(image);
+    expect(drifted.width, greaterThan(box.width * 1.05), reason: 'it zooms');
+    expect(drifted.top, closeTo(box.top, 0.5), reason: 'from the top down');
+    expect(drifted.left, lessThanOrEqualTo(box.left), reason: 'no bare edge');
+    expect(drifted.right, greaterThanOrEqualTo(box.right));
   });
 
   testWidgets('the bar is the clock: it fills from the right over six '

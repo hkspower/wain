@@ -76,7 +76,7 @@ await section("every page", async () => {
 
 console.log("\n2. a place page: red water, and its two buttons read on it");
 await section("the header", async () => {
-  await go("/places/marina-beach/", "[data-place-header]");
+  await go("/places/marina-crescent/", "[data-place-header]");
   ok("the drawing's water is red", (await style("[data-place-header] path[data-sea]", "fill")) === RED, await style("[data-place-header] path[data-sea]", "fill"));
   ok("the drawing's sun is pink", (await style("[data-place-header] circle[data-sun]", "fill")) === PINK, await style("[data-place-header] circle[data-sun]", "fill"));
   const way = [await style("[data-top-directions]", "backgroundColor"), await style("[data-top-directions]", "color")];
@@ -85,6 +85,10 @@ await section("the header", async () => {
   ok("«رسّلها للربع» is a darker red with white words", send[0] === DEEPEST && send[1] === WHITE, send.join(" / "));
   const tick = await page.locator("h2:has-text('شنو فيه') + ul svg, h2:has-text('شنو فيه') ~ ul svg").first().evaluate((el) => getComputedStyle(el).color, null, { timeout: 3000 }).catch((e) => e.name);
   ok("the ticks under «شنو فيه؟» are red", tick === RED, tick);
+  // A landmark's picture has no red water under the words, so they are the usual pair.
+  await go("/places/marina-beach/", "[data-place-header]");
+  const pair = [await style("[data-top-directions]", "backgroundColor"), await style("[data-top-directions]", "color"), await style("[data-top-share]", "backgroundColor")];
+  ok("under a picture «الاتجاهات» is red with white words, and the other is white", pair[0] === RED && pair[1] === WHITE && pair[2] === WHITE, pair.join(" / "));
 });
 
 console.log("\n3. the home page: what is chosen is red");

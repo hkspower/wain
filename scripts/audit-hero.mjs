@@ -5,7 +5,7 @@
  *
  * The header of a place's page is its own drawing beside its name, in front of
  * the sun, standing on a line as wide as the box with the sea under it (23
- * December). All 52 pages are read, at three widths:
+ * December). All 52 pages are read, at four widths:
  *
  *   - the drawing is the one its card shows, and nobody else's page has it (one
  *     that has closed is on no list, so the second is all that holds it);
@@ -16,8 +16,10 @@
  *     comes over a drawing that stands in water.
  *
  * A page that holds a picture instead (a photograph, or a landmark's generated
- * one) is held to the picture's rules: whole at 3:2, loaded, and tagged
- * «صورة توضيحية» when it is generated.
+ * one) is held to the picture's rules: loaded, tagged «صورة توضيحية» when it is
+ * generated, and whole at 3:2 over the name on a phone. Beside the name it is as
+ * tall as the box (a strip stood empty under it on a tablet), which may cut its
+ * sides, by a fifth at most.
  *
  * ALL of them, because this used to read two. Until 22 December thirteen
  * places had a scene of their own and the rest borrowed their category's,
@@ -34,7 +36,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = process.argv[2] ? join(process.cwd(), process.argv[2]) : join(ROOT, "out");
 const CHROMIUM = process.env.CHROMIUM_PATH || "/opt/pw-browsers/chromium";
 const PORT = 4231;
-const WIDTHS = [320, 390, 1280];
+const WIDTHS = [320, 390, 768, 1280];
 
 const PICTURE_RATIO = 3 / 2;
 
@@ -117,7 +119,9 @@ const read = ({ shapes, card, ratio }) => {
   if (hero.dataset.heroKind === "picture") {
     const b = hero.getBoundingClientRect();
     const img = hero.querySelector("img");
-    if (Math.abs(b.width / b.height - ratio) > 0.01) bad.push(`the picture is ${(b.width / b.height).toFixed(2)}:1, not 3:2`);
+    const is = b.width / b.height;
+    if (innerWidth < 640 ? Math.abs(is - ratio) > 0.01 : is > ratio + 0.01 || is < ratio * 0.8) bad.push(`the picture is ${is.toFixed(2)}:1${innerWidth < 640 ? ", not 3:2" : " beside the name"}`);
+    if (innerWidth >= 640 && Math.abs(b.height - h.height) > 1) bad.push(`the picture is ${Math.round(b.height)}px tall in a box of ${Math.round(h.height)}`);
     if (!img?.complete || !img.naturalWidth) bad.push("the picture did not load");
     if (img?.hasAttribute("data-generated") && !hero.querySelector("[data-illustrative]")) bad.push("a generated picture with no «صورة توضيحية»");
     for (const { r, t } of words) if (r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top) bad.push(`«${t}» is on the picture`);

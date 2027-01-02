@@ -1,24 +1,22 @@
 import { chromium } from 'playwright';
 
 /**
- * «معالم الكويت» — the owner's picks on the 3 October canvas, built before
- * their pictures exist:
+ * «معالم الكويت» — eight landmarks, each with a generated picture since 2
+ * January, on its card, at the top of its page and, six of them, in the
+ * slideshow on the home page (the owner's picks on the 3 October canvas):
  *
- *   - the slideshow under the home hero, direction A «القصة»: the picture edge
- *     to edge, progress bars across its top that are also the way to jump, the
- *     name over a dark fade, a pause button with a word, swipe;
- *   - the five «معالم الكويت» cards carry their picture in the 56px band the
- *     icon sat in, everywhere a card appears;
- *   - the top of those five places' pages is the picture, whole, at 3:2;
- *   - every generated picture is tagged «صورة توضيحية» (a solid dark chip).
+ *   - the slideshow, direction A «القصة»: the picture edge to edge, progress
+ *     bars across its top that are also the way to jump, the name over a dark
+ *     fade, a pause button with a word, swipe. It is above the list, as wide as
+ *     the picture over it;
+ *   - a card carries its picture in the band the drawing sat in, everywhere a
+ *     card appears;
+ *   - a page opens on its picture, whole at 3:2 on a phone;
+ *   - every one is tagged «صورة توضيحية» (a solid dark chip), «توضيحية» on a
+ *     card, where both words covered half the band.
  *
- * Two builds, told apart by the marker a preview build puts on <html>:
- *
- *   normal   the pictures are still drawn stand-ins, so NONE of it shows —
- *            no slideshow, icons on the cards, drawings on the page tops, and
- *            not one request for a picture file;
- *   preview  NEXT_PUBLIC_SHOW_STANDINS=1 npm run build — all of it shows, on
- *            the stand-ins, and is checked here.
+ * What the words on the slideshow's pictures read like is audit:home-hero's,
+ * every page's header is audit:hero's, and how sharp they are pictures.test's.
  *
  * Every read is soft: a locator that matches nothing makes `.evaluate()` wait
  * 30s and throw, which ends the run and silently skips every section after it
@@ -30,7 +28,7 @@ import { makeCheck } from './harness/check.mjs';
 const { ok, fails, counts } = makeCheck();
 
 const ORDER = ['kuwait-towers', 'liberation-tower', 'grand-mosque', 'seif-palace', 'souq-al-mubarakiya', 'marina-beach'];
-const SLOTS = ['kuwait-towers', 'liberation-tower', 'seif-palace', 'al-hamra-tower', 'sheikh-jaber-causeway'];
+const PICTURED = [...ORDER, 'al-hamra-tower', 'sheikh-jaber-causeway'];
 
 async function open(path, { width = 390, height = 844, touch = width < 600, ...opts } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, locale: 'ar-KW', ...opts });
@@ -47,49 +45,6 @@ async function open(path, { width = 390, height = 844, touch = width < 600, ...o
 /** A read that cannot throw: `fn(first match, arg)`, or null when nothing matches. */
 const one = (p, sel, fn, arg) =>
   p.locator(sel).evaluateAll((els, [src, a]) => (els[0] ? new Function('return ' + src)()(els[0], a) : null), [fn.toString(), arg]);
-
-const preview = await (async () => {
-  const { ctx, p } = await open('/');
-  const marked = (await p.locator('html[data-preview="stand-ins"]').count()) > 0;
-  await ctx.close();
-  return marked;
-})();
-console.log(`\n(${preview ? 'preview build — the stand-ins are shown, marked' : 'normal build — the stand-ins must not show anywhere'})`);
-
-if (!preview) {
-  console.log('\n── a normal build shows none of it ──');
-  {
-    const { ctx, p, pictures, errors } = await open('/');
-    ok('no slideshow under the hero', (await p.locator('section[aria-labelledby="landmarks-h"]').count()) === 0);
-    ok('no «صورة توضيحية» tag on the home page', (await p.locator('[data-illustrative]').count()) === 0);
-    const kt = await one(p, 'main a[href="/places/kuwait-towers/"] [data-card-band]', (e) => e.getAttribute('data-card-band'));
-    ok('أبراج الكويت\'s card on the home rail keeps its icon', kt === 'icon', String(kt));
-    ok('and the page asks for no picture file', pictures.length === 0, pictures.slice(0, 2).join(' '));
-    ok('no page errors', errors.length === 0, errors.join(' | '));
-    await ctx.close();
-  }
-  for (const path of ['/explore/', '/search/']) {
-    const { ctx, p, pictures } = await open(path);
-    const bands = await p.locator('[data-card-band]').evaluateAll((els) => els.map((e) => e.getAttribute('data-card-band')));
-    ok(`${path}: every card shows its icon`, bands.length > 0 && bands.every((b) => b === 'icon'), `${bands.length} cards, ${bands.filter((b) => b !== 'icon').length} not icons`);
-    ok(`${path}: no picture file is asked for`, pictures.length === 0, pictures.slice(0, 2).join(' '));
-    await ctx.close();
-  }
-  for (const slug of SLOTS) {
-    const { ctx, p, pictures } = await open(`/places/${slug}/`);
-    const hero = await one(p, '[data-place-hero]', (e) => ({
-      kind: e.getAttribute('data-hero-kind'), of: e.querySelector('svg')?.getAttribute('data-drawing'),
-    }));
-    ok(`${slug}: the page top is still its own drawing`, hero?.kind === 'drawing' && hero.of === slug, JSON.stringify(hero));
-    ok(`${slug}: no tag, no picture file`, (await p.locator('[data-illustrative]').count()) === 0 && pictures.length === 0, pictures.slice(0, 2).join(' '));
-    await ctx.close();
-  }
-  await browser.close();
-  console.log(`\n${counts.pass} passed, ${fails.length} failed`);
-  process.exit(fails.length ? 1 : 0);
-}
-
-/* ═══════════════════════ the preview build ═══════════════════════ */
 
 // The slideshow's state, read in one go.
 const show = (p) => p.evaluate(() => {
@@ -118,6 +73,7 @@ console.log('\n── the slideshow: six, one at a time ──');
   // The box itself, not its heading: the middle of the box has to be on the
   // screen for elementFromPoint to say what a tap there would land on.
   await p.locator('[data-landmark-box]').scrollIntoViewIfNeeded().catch(() => {});
+  await p.waitForFunction(() => !document.querySelector('.landmark-show.is-held'), null, { timeout: 3000 }).catch(() => {});
   let s = await show(p);
   ok('the section is there, headed «معالم الكويت»', s !== null && (await p.locator('#landmarks-h').innerText().catch(() => '')).trim() === 'معالم الكويت');
   ok('six slides, in the order the owner kept', JSON.stringify(s?.order) === JSON.stringify(ORDER), JSON.stringify(s?.order));
@@ -144,6 +100,24 @@ console.log('\n── the slideshow: six, one at a time ──');
   ok('the first picture loaded, from its generated files', first?.w > 0 && /\/home\/landmarks\/kuwait-towers-[0-9a-f]{10}-(480|960|1440)\.(avif|webp)$/.test(first.src), JSON.stringify(first));
   ok('…with an empty alt: the link names the place', first?.alt === '', JSON.stringify(first));
   ok('no page errors', errors.length === 0, errors.join(' | '));
+
+  await ctx.close();
+}
+// Over the list it left no place on a phone's first screen, and after it 46
+// cards were in the way. In it, the sixth card has to end a row, or the show
+// leaves a hole beside it.
+for (const [width, height] of [[320, 568], [390, 844], [700, 900], [1280, 800]]) {
+  const { ctx, p } = await open('/', { width, height });
+  const at = await p.evaluate(() => {
+    const box = (e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top + scrollY), bottom: Math.round(r.bottom + scrollY), left: Math.round(r.left), right: Math.round(r.right) }; };
+    const show = document.querySelector('.landmark-show');
+    const cards = [...document.querySelectorAll('[data-list] a.card-defer')].map(box);
+    return show && { show: box(show), band: box(document.querySelector('[data-home-band]')), list: box(document.querySelector('[data-list]')), before: cards.slice(0, 6), after: cards.slice(6) };
+  });
+  ok(`${width}px: it stands in the list after the first six places`, !!at && at.before.every((c) => c.bottom <= at.show.top) && at.after.length >= 30 && at.after.every((c) => c.top >= at.show.bottom), JSON.stringify(at && { show: at.show, sixth: at.before[5], seventh: at.after[0] }));
+  const last = at?.before.filter((c) => c.top === at.before[5].top) ?? [];
+  ok('…with no hole beside the sixth', last.length > 0 && Math.min(...last.map((c) => c.left)) - at.list.left < 2 && at.list.right - Math.max(...last.map((c) => c.right)) < 2, JSON.stringify(last));
+  ok('…and as wide as the home picture', !!at && Math.abs(at.show.right - at.show.left - (at.band.right - at.band.left)) < 2, JSON.stringify(at && [at.show, at.band]));
   await ctx.close();
 }
 
@@ -177,6 +151,20 @@ console.log('\n── it can be stopped ──');
   await p.mouse.move(5, 5);
   await p.waitForTimeout(100);
   ok('…and lets go when it leaves', (await show(p))?.fill[0] === 'running');
+  await ctx.close();
+}
+{
+  // Each slide is a picture a phone pays for: nobody watching, nothing moves on.
+  const { ctx, p, pictures } = await open('/');
+  await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await p.waitForTimeout(300);
+  const off = await show(p);
+  ok('scrolled off the screen, it stops', off?.fill.length === 1 && off.fill[0] === 'paused', JSON.stringify(off?.fill));
+  const big = new Set(pictures.filter((u) => !u.includes('-card-')).map((u) => /landmarks\/([a-z-]+)-[0-9a-f]{10}/.exec(u)?.[1]));
+  ok('…having asked for no slide after the second', [...big].every((s) => ORDER.indexOf(s) < 2), [...big].join(', '));
+  await p.locator('[data-landmark-box]').scrollIntoViewIfNeeded().catch(() => {});
+  await p.waitForTimeout(300);
+  ok('…and goes on when it is back', (await show(p))?.fill[0] === 'running', JSON.stringify((await show(p))?.fill));
   await ctx.close();
 }
 
@@ -259,36 +247,124 @@ console.log('\n── reduced motion ──');
   await ctx.close();
 }
 
-console.log('\n── the tag, the words and the shape, at four widths ──');
+console.log('\n── the tag, the words and the shape, at five widths ──');
 for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [1280, 800], [1920, 1080]]) {
   const { ctx, p } = await open('/', { width, height, touch: width < 600 });
   await p.locator('[data-landmark-box]').scrollIntoViewIfNeeded().catch(() => {});
+  const wide = await p.evaluate(() => document.documentElement.scrollWidth);
   const m = await one(p, '[data-landmark-box]', (e) => {
     const b = e.getBoundingClientRect();
     const on = e.querySelector('[data-landmark].is-on');
     const tag = on?.querySelector('[data-illustrative]');
     const ts = tag && getComputedStyle(tag);
-    // The drift at its far end — scaled up the most — before the preview's
-    // flag is measured: inside the drifting picture, it was carried half out.
+    // The drift at its far end, where the picture is at its biggest.
     for (const a of document.getAnimations()) if (['kb-a', 'kb-b'].includes(a.animationName)) a.currentTime = 6900;
-    const flag = on?.querySelector('[data-stand-in]')?.getBoundingClientRect();
+    const pic = on?.querySelector('img')?.getBoundingClientRect();
     return {
-      w: b.width, h: b.height, over: document.documentElement.scrollWidth - innerWidth,
+      w: b.width, h: b.height,
       tag: tag ? { bg: ts.backgroundColor, color: ts.color, size: parseFloat(ts.fontSize), text: tag.textContent.trim(), hidden: tag.getAttribute('aria-hidden') } : null,
-      flag: flag ? { inside: flag.left >= b.left - 0.5 && flag.right <= b.right + 0.5 && flag.top >= b.top && flag.bottom <= b.bottom, left: flag.left - b.left, right: b.right - flag.right } : null,
+      up: pic ? b.top - pic.top : null, drifted: pic ? pic.width / b.width : 0,
+      bare: pic ? pic.left > b.left + 0.5 || pic.right < b.right - 0.5 || pic.bottom < b.bottom - 0.5 : null,
     };
   });
-  const want = width < 640 ? 6 / 5 : 2;
-  ok(`${width}px: the box is ${width < 640 ? '6:5' : '2:1'}`, m && Math.abs(m.w / m.h - want) < 0.01, JSON.stringify(m && { w: m.w, h: m.h }));
-  if (width >= 1152) ok(`${width}px: inside the page's width, not edge to edge`, m && m.w <= 1120.5, String(m?.w));
-  ok(`${width}px: no sideways scroll`, m && m.over <= 0, String(m?.over));
+  const want = width < 640 ? 6 / 5 : 16 / 9;
+  ok(`${width}px: the box is ${width < 640 ? '6:5' : '16:9'}`, m && Math.abs(m.w / m.h - want) < 0.01, JSON.stringify(m && { w: m.w, h: m.h }));
+  ok(`${width}px: no sideways scroll`, wide <= width, `${wide}px wide`);
   // 11px is the text floor (FLOOR in scripts/audit-type.mjs), the same number
   // audit:type holds every visible text to. It is written here, not imported,
   // because this suite reads the rendered page and not the audit's source.
   ok(`${width}px: «صورة توضيحية» on the slide, a solid dark chip of 11px or more`,
     m?.tag?.text === 'صورة توضيحية' && m.tag.bg === 'rgb(20, 18, 15)' && m.tag.color === 'rgb(255, 255, 255)' && m.tag.size >= 11 && m.tag.hidden === 'true', JSON.stringify(m?.tag));
-  ok(`${width}px: the preview's «رسم مؤقت» stays whole in the box, even at the far end of the drift`, m?.flag?.inside === true, JSON.stringify(m?.flag));
+  // It used to zoom from the middle and climb, which took the towers' tops off.
+  ok(`${width}px: the drift takes nothing off a tower's top, and leaves no edge bare`, m?.drifted > 1.05 && Math.abs(m.up) < 0.5 && m.bare === false, JSON.stringify({ up: m?.up, drifted: m?.drifted, bare: m?.bare }));
   await ctx.close();
+}
+
+console.log('\n── its script does not arrive ──');
+/** Every script of the page through `as(body, route)`. One still on its way when the page closes is nobody's. */
+const scripts = (p, as) => p.route('**/_next/static/chunks/*.js', async (r) => {
+  try {
+    const got = await r.fetch();
+    const body = await got.text();
+    if (body.includes('data-landmark-box') && (await as(r)) === 'gone') return;
+    await r.fulfill({ response: got, body });
+  } catch { /* the page has closed */ }
+});
+{
+  // Coming home from another view, where the script is asked for. Through
+  // next/dynamic this was an error in render, and the whole screen was «صار خلل».
+  // (With a service worker the request would be its own, out of route's sight.)
+  const { ctx, p, errors } = await open('/explore/', { serviceWorkers: 'block' });
+  let refused = 0;
+  await scripts(p, async (r) => { refused++; await r.abort(); return 'gone'; });
+  await p.locator('a[href="/"]:visible').first().click({ timeout: 5000 }).catch(() => {});
+  await p.waitForSelector('[data-home-band]', { timeout: 8000 }).catch(() => {});
+  await p.waitForTimeout(600);
+  const now = await p.evaluate(() => ({ cards: document.querySelectorAll('[data-list] [data-card-band]').length, show: document.querySelectorAll('[data-landmark-box], [data-landmarks-room]').length, broken: !!document.querySelector('[data-again]') }));
+  ok('the home page stands without the show', refused > 0 && now.cards >= 40 && now.show === 0 && !now.broken, JSON.stringify({ refused, ...now }));
+  ok('…with no page error', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+{
+  // A slow line: the cards under it must not jump when the show lands.
+  for (const [width, height, touch] of [[390, 844, true], [1280, 800, false]]) {
+    const ctx = await browser.newContext({ viewport: { width, height }, isMobile: touch, hasTouch: touch, locale: 'ar-KW', serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    await p.route('**openstreetmap.org**', (r) => r.abort());
+    let land = () => {};
+    const held = new Promise((r) => (land = r));
+    await scripts(p, () => held);
+    await p.goto(`${B}/`, { waitUntil: 'load' });
+    await p.waitForSelector('[data-landmarks-room]', { timeout: 8000, state: 'attached' }).catch(() => {});
+    await p.waitForTimeout(400);
+    const top = () => p.evaluate(() => Math.round((document.querySelectorAll('[data-list] a.card-defer')[6]?.getBoundingClientRect().top ?? -1) + scrollY));
+    const before = await top();
+    land();
+    await p.waitForSelector('[data-landmark-box]', { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(200);
+    const after = await top();
+    ok(`${width}px: the places under it do not move when it lands`, before > 0 && before === after && (await p.locator('[data-landmark-box]').count()) === 1, `${before} → ${after}`);
+    await ctx.close();
+  }
+}
+
+console.log('\n── in large letters ──');
+for (const [px, width] of [[24, 320], [32, 320], [32, 390], [32, 768]]) {
+  // The visitor's own letter size, which is what rem and the box's own query read.
+  const large = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: [`--blink-settings=defaultFontSize=${px}`] });
+  const ctx = await large.newContext({ viewport: { width, height: 844 }, isMobile: width < 600, hasTouch: width < 600, locale: 'ar-KW', reducedMotion: 'reduce' });
+  const p = await ctx.newPage();
+  await p.route('**openstreetmap.org**', (r) => r.abort());
+  await p.goto(`${B}/`, { waitUntil: 'networkidle' });
+  const bad = [];
+  for (let i = 0; i < 6; i++) {
+    await p.locator('[aria-label="اختار معلم"] button').nth(i).click({ timeout: 3000 }).catch(() => {});
+    await p.waitForTimeout(60);
+    bad.push(...(await p.evaluate(({ want, screen }) => {
+      const on = document.querySelector('.landmark-slide.is-on');
+      const box = document.querySelector('[data-landmark-box]')?.getBoundingClientRect();
+      if (!on || !box) return ['no slide'];
+      const rect = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+      const [name, area] = on.querySelector('[data-landmark-words]').firstElementChild.children;
+      const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const tag = on.querySelector('[data-illustrative]').getBoundingClientRect();
+      const cue = on.querySelector('[data-landmark-words]').lastElementChild.getBoundingClientRect();
+      const bars = document.querySelector('[aria-label="اختار معلم"]').getBoundingClientRect();
+      const out = [];
+      for (const [what, r] of [['name', rect(name)], ['area', rect(area)]]) {
+        if (r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom) out.push(`${name.textContent}: its ${what} runs out of the box`);
+        for (const [over, q] of [['tag', tag], ['cue', cue], ['bars', bars]]) if (q.width && hits(r, q)) out.push(`${name.textContent}: the ${over} is on its ${what}`);
+      }
+      if (on.dataset.landmark !== want) out.push(`the bar did not bring ${want} up`);
+      // The screen's own width: a page too wide for a phone widens innerWidth with it.
+      if (document.documentElement.scrollWidth > screen) out.push(`the page is ${document.documentElement.scrollWidth}px wide`);
+      const pill = document.querySelector('[data-rotation]').getBoundingClientRect();
+      if (pill.left < 0 || pill.right > screen) out.push('the stop button runs off the screen');
+      return out;
+    }, { want: ORDER[i], screen: width })));
+  }
+  ok(`${px / 16 * 100}% at ${width}px: every name and area whole, with nothing on them`, bad.length === 0, [...new Set(bad)].slice(0, 4).join('\n      '));
+  await large.close();
 }
 
 console.log('\n── a tap opens the place ──');
@@ -309,13 +385,13 @@ console.log('\n── the cards: the picture where the drawing stands ──');
     slug: e.closest('a')?.getAttribute('href')?.split('/')[2], kind: e.getAttribute('data-card-band'),
   })));
   const pics = bands.filter((b) => b.kind === 'picture');
-  ok('/explore: the five «معالم الكويت» cards carry their picture', JSON.stringify(pics.map((b) => b.slug).sort()) === JSON.stringify([...SLOTS].sort()), JSON.stringify(pics.map((b) => b.slug)));
-  // 41 of them: 46 on the list, since one that has closed is on none.
-  ok('…and every other card keeps its drawing', bands.length >= 40 && bands.filter((b) => b.kind === 'icon').length === bands.length - SLOTS.length, `${bands.filter((b) => b.kind === 'icon').length} of ${bands.length}`);
+  ok('/explore: the eight landmarks\' cards carry their picture', JSON.stringify(pics.map((b) => b.slug).sort()) === JSON.stringify([...PICTURED].sort()), JSON.stringify(pics.map((b) => b.slug)));
+  // 38 of them: 46 on the list, since one that has closed is on none.
+  ok('…and every other card keeps its drawing', bands.length >= 40 && bands.filter((b) => b.kind === 'icon').length === bands.length - PICTURED.length, `${bands.filter((b) => b.kind === 'icon').length} of ${bands.length}`);
   // Each measured on screen: a card off it is skipped by content-visibility
   // (.card-defer), and what it reports there is its placeholder, not its band.
   const heights = [];
-  for (const slug of [...SLOTS, 'souq-al-mubarakiya', 'al-shaheed-park']) {
+  for (const slug of [...PICTURED, 'al-shaheed-park']) {
     const band = p.locator(`a[href="/places/${slug}/"] [data-card-band]`);
     await band.scrollIntoViewIfNeeded().catch(() => {});
     heights.push(Math.round(((await band.boundingBox().catch(() => null))?.height ?? 0) * 10) / 10);
@@ -338,16 +414,21 @@ console.log('\n── the cards: the picture where the drawing stands ──');
     const overlap = a && b ? !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top) : null;
     return { tag: tag?.textContent.trim(), bg: tag && getComputedStyle(tag).backgroundColor, chip: !!chip, overlap, alt: img?.getAttribute('alt'), loading: img?.getAttribute('loading') };
   });
-  ok('…tagged «صورة توضيحية», a solid dark chip', card?.tag === 'صورة توضيحية' && card.bg === 'rgb(20, 18, 15)', JSON.stringify(card));
+  ok('…tagged «توضيحية», a solid dark chip', card?.tag === 'توضيحية' && card.bg === 'rgb(20, 18, 15)', JSON.stringify(card));
   ok('…not over the rating, which stays where it was', card?.chip === true && card.overlap === false, JSON.stringify(card));
   ok('…with an empty alt and a lazy load', card?.alt === '' && card.loading === 'lazy', JSON.stringify(card));
   await ctx.close();
 }
 {
+  const { ctx, p } = await open('/explore/', { width: 320, height: 640 });
+  const room = await p.locator('[data-card-band="picture"]').evaluateAll((els) => els.map((e) => e.querySelector('[data-illustrative]').getBoundingClientRect().width / e.getBoundingClientRect().width));
+  ok('on the smallest phone\'s card the tag leaves the middle of the picture alone', room.length === 8 && room.every((r) => r < 0.42), JSON.stringify(room.map((r) => +r.toFixed(2))));
+  await ctx.close();
+}
+{
   const { ctx, p } = await open('/');
   const rail = await p.locator('main a[href^="/places/"] [data-card-band]').evaluateAll((els) => Object.fromEntries(els.map((e) => [e.closest('a').getAttribute('href').split('/')[2], e.getAttribute('data-card-band')])));
-  ok('the home rail: أبراج الكويت\'s card has its picture', rail['kuwait-towers'] === 'picture', JSON.stringify(rail));
-  ok('…while the souq and the beach, in the slideshow but not the category, keep their drawing', rail['souq-al-mubarakiya'] === 'icon' && rail['marina-beach'] === 'icon', JSON.stringify(rail));
+  ok('the home list: all eight have their picture', PICTURED.every((s) => rail[s] === 'picture'), JSON.stringify(rail));
   await ctx.close();
 }
 {
@@ -373,29 +454,24 @@ console.log('\n── the cards: the picture where the drawing stands ──');
   await ctx.close();
 }
 
-console.log('\n── the top of a landmark\'s page: the picture, whole ──');
-for (const [width, height] of [[390, 844], [1280, 800]]) {
-  const { ctx, p } = await open('/places/liberation-tower/', { width, height, touch: width < 600 });
+console.log('\n── the top of a landmark\'s page ──');
+for (const [width, height] of [[390, 844], [768, 1024], [1280, 800]]) {
+  const { ctx, p } = await open('/places/liberation-tower/', { width, height, touch: width < 1000 });
   const h = await one(p, '[data-place-hero]', (e) => {
     const b = e.getBoundingClientRect();
     const img = e.querySelector('img');
-    const h1 = document.querySelector('h1').getBoundingClientRect();
     return {
-      kind: e.getAttribute('data-hero-kind'), w: b.width, h: b.height,
+      kind: e.getAttribute('data-hero-kind'), w: b.width, h: b.height, header: e.closest('[data-place-header]').getBoundingClientRect().height,
       alt: img?.getAttribute('alt'), loading: img?.getAttribute('loading'), priority: img?.getAttribute('fetchpriority'),
-      loaded: img?.complete && img.naturalWidth > 0, tagged: !!e.querySelector('[data-illustrative]'), h1Bottom: h1.bottom,
+      loaded: img?.complete && img.naturalWidth > 0, tag: e.querySelector('[data-illustrative]')?.textContent.trim(), h1Bottom: document.querySelector('h1').getBoundingClientRect().bottom,
     };
   });
-  ok(`${width}px: the hero holds the picture`, h?.kind === 'picture' && h.loaded, JSON.stringify(h));
-  ok(`${width}px: at 3:2, no wider than 576`, h && Math.abs(h.w / h.h - 1.5) < 0.01 && h.w <= 576.5, JSON.stringify(h && { w: h.w, h: h.h }));
-  ok(`${width}px: tagged, its alt saying what it is, and loaded first`, h?.tagged && /^(صورة توضيحية: |رسم مؤقت: )/.test(h.alt) && h.loading === 'eager' && h.priority === 'high', JSON.stringify(h));
+  ok(`${width}px: it holds the picture`, h?.kind === 'picture' && h.loaded, JSON.stringify(h));
+  if (width < 640) ok(`${width}px: whole, at 3:2`, h && Math.abs(h.w / h.h - 1.5) < 0.01, JSON.stringify(h && { w: h.w, h: h.h }));
+  // It stood empty under the picture where the words beside it are the taller.
+  else ok(`${width}px: as tall as the box it is in, and no less than 3:2`, h && Math.abs(h.h - h.header) < 1 && h.w / h.h < 1.51, JSON.stringify(h && { w: h.w, h: h.h, header: h.header }));
+  ok(`${width}px: tagged, its alt saying what it is, and loaded first`, h?.tag === 'صورة توضيحية' && h.alt.startsWith('صورة توضيحية: ') && h.loading === 'eager' && h.priority === 'high', JSON.stringify(h));
   ok(`${width}px: the name is still on the first screen`, h && h.h1Bottom <= height, String(h?.h1Bottom));
-  await ctx.close();
-}
-{
-  const { ctx, p } = await open('/places/grand-mosque/');
-  const kind = await one(p, '[data-place-hero]', (e) => e.getAttribute('data-hero-kind'));
-  ok('the mosque — in the slideshow, not the category — keeps its drawing', kind === 'drawing', String(kind));
   await ctx.close();
 }
 

@@ -15,7 +15,7 @@ import {
 import { getCategory } from "@/lib/place-kit";
 import { photoOf } from "@/lib/photos";
 import { placeFacts } from "@/lib/place-facts";
-import { LANDMARKS, PLACE_SLOTS } from "@/lib/landmarks.g";
+import { LANDMARKS } from "@/lib/landmarks.g";
 import { shown } from "@/lib/landmark-gate";
 import { OG_BASE } from "@/lib/site-meta";
 import PageTop from "@/components/PageTop";
@@ -101,14 +101,10 @@ export default async function PlacePage({
    */
   /*
    * photograph → the landmark's generated picture → the place's own drawing.
-   * A real photograph always wins (photos.ts); the
-   * generated picture is one of the five «معالم الكويت» places', shown whole at
-   * 3:2 and tagged «صورة توضيحية», and only once it is real (landmark-gate.ts).
-   * Its alt says it too, in words: the tag is for eyes.
+   * A real photograph always wins (photos.ts). A generated picture is tagged
+   * «صورة توضيحية», and its alt says it too, in words: the tag is for eyes.
    */
-  const generated = PLACE_SLOTS.includes(place.slug)
-    ? LANDMARKS.find((l) => l.slug === place.slug)
-    : undefined;
+  const generated = LANDMARKS.find((l) => l.slug === place.slug);
   const picture = !photoOf(place.slug) && generated && shown(generated) ? generated : undefined;
   const heroKind = photoOf(place.slug) || picture ? "picture" : "drawing";
 

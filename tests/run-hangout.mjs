@@ -44,11 +44,9 @@
  *   icons-in-place — the solid tab, the kinds of place on a white and on a
  *                   black chip and in the form, and a sign with a colour in it on
  *                   every fact of all 52 places.
- *   landmarks     — «معالم الكويت»: on a normal build, that none of it shows;
- *                   on a preview build (NEXT_PUBLIC_SHOW_STANDINS=1), the
- *                   slideshow under the hero (bars, jump, swipe, pause, reduced
- *                   motion), the pictures on the five cards and at the top of
- *                   their pages, and the «صورة توضيحية» tag on each.
+ *   landmarks     — «معالم الكويت»: the slideshow on the home page (bars, jump,
+ *                   swipe, pause, reduced motion), the pictures on the eight
+ *                   cards and at the top of their pages, and the tag on each.
  *   back-button   — the round back button on every page but home: where it
  *                   sits, that it covers nothing at rest, and where it goes.
  *   ux-pass       — the 3 October pass: 40px for a finger and 24 for a mouse,
@@ -170,7 +168,7 @@ console.log("\n════ الطلعة: the panel, and every way it can fail �
   console.log("\n════ الأيقونات: each one in its place ════");
   failed += (await run("node", ["tests/icons-in-place.test.mjs"], { env })) === 0 ? 0 : 1;
 
-  console.log("\n════ معالم الكويت: the slideshow under the hero ════");
+  console.log("\n════ معالم الكويت: the slideshow, the cards, the pages ════");
   failed += (await run("node", ["tests/landmarks.test.mjs"], { env })) === 0 ? 0 : 1;
 
   console.log("\n════ رجوع: the back button on every page but home ════");

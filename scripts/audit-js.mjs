@@ -293,26 +293,28 @@ if (existsSync(join(OUT, "sw.js"))) {
     );
 }
 
-/* ── 8. The landmarks' server-only half stays on the server ───────────────
-   gen-landmarks.mjs writes two modules. landmark-cards.g.ts holds the cards'
+/* ── 8. The landmarks' pictures are named where they are drawn ────────────
+   gen-landmarks.mjs writes three modules. landmark-cards.g.ts holds the cards'
    strips, and PlaceCard carries it into client bundles on purpose.
-   landmarks.g.ts holds the slideshow's and the page tops' 3:2 files with
-   their focus and alt, and only server code may import it: the slideshow is
-   handed its rows as props. A client import of it puts every slide's file
-   names into the JavaScript of whatever route reaches it — and while they are
-   drawn stand-ins, names files a normal export has left out. A 3:2 file is
-   told from a strip by its name: a strip's says `-card-`. */
-const SLIDE_FILE = /\/home\/landmarks\/[a-z-]+-[0-9a-f]{10}-(?:480|960|1440)\.(?:avif|webp)/;
-const slideNamed = [];
+   landmarks.g.ts holds the page tops' 3:2 files with their alt, for server code
+   alone. landmark-slides.g.ts holds the slideshow's six, for its own script,
+   which the home view asks for and no page's HTML does. Imported anywhere else,
+   either one puts every picture's file names into the JavaScript of whatever
+   route reaches it. A 3:2 file is told from a strip by its name: a strip's says
+   `-card-`. */
+const SLIDE_FILE = /\/home\/landmarks\/[a-z-]+-[0-9a-f]{10}-(?:480|960|1440)\.(?:avif|webp)/g;
+const inShow = new Set(readFileSync(join(ROOT, "src/lib/landmark-slides.g.ts"), "utf8").match(SLIDE_FILE));
+let slideChunks = 0;
 for (const f of staticFiles.filter((x) => x.endsWith(".js"))) {
-  const m = SLIDE_FILE.exec(readFileSync(join(OUT, f.slice(1)), "utf8"));
-  if (m) slideNamed.push(`${f} (${m[0]})`);
+  const named = readFileSync(join(OUT, f.slice(1)), "utf8").match(SLIDE_FILE) ?? [];
+  if (!named.length) continue;
+  slideChunks++;
+  const other = named.find((n) => !inShow.has(n));
+  if (other) err(`${f} names a page-top picture (${other}) — a client component imports landmarks.g.ts, which is server-only`);
+  const loads = routes.filter((r) => r.chunks.some((c) => f.endsWith(c)));
+  if (loads.length) err(`${f} names the slideshow's pictures and ${loads.length} page(s) load it at once (${loads[0].route}) — only LandmarksShow may import landmark-slides.g.ts, and only through LandmarksShowLazy`);
 }
-if (slideNamed.length)
-  err(
-    `${slideNamed.length} chunk(s) name a slideshow or page-top picture — a client component imports ` +
-      `landmarks.g.ts, which is server-only (a card needs landmark-cards.g.ts): ${slideNamed.slice(0, 2).join(", ")}`
-  );
+if (slideChunks > 1) err(`${slideChunks} chunks name the slideshow's pictures — only LandmarksShow may import landmark-slides.g.ts`);
 
 /* ── report ───────────────────────────────────────────────────────────── */
 // `all` is the top level of chunks/ only; the app/ subtree is route chunks,

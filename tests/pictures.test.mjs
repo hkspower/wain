@@ -90,7 +90,34 @@ await section("2. the call screens", async () => {
   }
 });
 
-await section("3. what it costs", async () => {
+await section("3. the landmarks", async () => {
+  await Promise.all(SCREENS.map(async ([screen, options]) => {
+    const { context, page } = await open(options, "/");
+    // A picture below the screen has not been asked for yet.
+    const met = async (root) => {
+      await page.locator(root).first().scrollIntoViewIfNeeded({ timeout: 5000 });
+      await page.waitForFunction((root) => { const i = document.querySelector(`${root} img`); return i?.complete && i.naturalWidth > 0; }, root, { timeout: 5000 }).catch(() => {});
+      return drawn(page, root);
+    };
+    sharp(`the slideshow on ${screen}`, await met('[data-landmark="kuwait-towers"]'));
+    sharp(`a card on ${screen}`, await met('[data-list] a.card-defer[href="/places/grand-mosque/"]'));
+    // Opened over the list, which is wider than the page on some screens.
+    await page.locator('[data-list] a.card-defer[href="/places/grand-mosque/"]').click({ timeout: 5000 });
+    await page.waitForSelector("[data-sheet-body] [data-place-hero] img", { timeout: 8000 });
+    sharp(`its page over the list on ${screen}`, await met("[data-sheet-body] [data-place-hero]"));
+    await page.goto(`${B}/places/seif-palace/`, { waitUntil: "networkidle" });
+    sharp(`a page by itself on ${screen}`, await met("[data-place-hero]"));
+    await context.close();
+  }));
+  // Two cards to a row are their widest on a small tablet.
+  const { context, page } = await open({ viewport: { width: 760, height: 1000 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, "/explore/");
+  await page.locator('a[href="/places/seif-palace/"] img').scrollIntoViewIfNeeded({ timeout: 5000 });
+  await page.waitForTimeout(400);
+  sharp("the widest card", await drawn(page, 'a[href="/places/seif-palace/"]'));
+  await context.close();
+});
+
+await section("4. what it costs", async () => {
   const { context, files } = await open(SCREENS[0][1], "/");
   const home = files.filter((f) => f.file.startsWith("hero-"));
   ok("the home picture is asked for once", home.length === 1, home.map((f) => f.file).join(", "));

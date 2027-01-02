@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  Fragment,
   Suspense,
   useCallback,
   useDeferredValue,
@@ -17,6 +18,7 @@ import { createPortal } from "react-dom";
 import CategoryIcon from "@/components/CategoryIcon";
 import HomeHero from "@/components/HomeHero";
 import HomePicks from "@/components/HomePicks";
+import LandmarksShow from "@/components/LandmarksShowLazy";
 import PlaceCard from "@/components/PlaceCard";
 import SearchHub from "@/components/SearchHub";
 import SearchPlan from "@/components/SearchPlanLazy";
@@ -1166,8 +1168,15 @@ export default function WainApp({
                         area was cut on 42 of 46 cards, and the rating lay on the
                         drawing. «أماكن ثانية» on a place's page has the same rule. */}
                     <div data-list="" className="grid grid-cols-[repeat(auto-fill,minmax(max(8.5rem,calc(50%-0.25rem)),1fr))] gap-2 sm:grid-cols-3">
-                      {listed.map((p) => (
-                        <PlaceCard key={p.slug} place={p} shareable />
+                      {listed.map((p, i) => (
+                        <Fragment key={p.slug}>
+                          {/* Over the list, the moving show left no place on a
+                              phone's first screen; after it, 46 cards were in
+                              the way. Six are whole rows of two and of three,
+                              so it leaves no hole. */}
+                          {i === 6 && spot === "/" && <LandmarksShow />}
+                          <PlaceCard place={p} shareable />
+                        </Fragment>
                       ))}
                     </div>
                   </section>

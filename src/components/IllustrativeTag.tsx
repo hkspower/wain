@@ -10,16 +10,17 @@
  *
  * aria-hidden, because where it appears the picture is decorative (the link
  * beside it already names the place) or its alt already says it in words.
- * Placed by the caller: `className` carries the position.
+ * Placed by the caller: `className` carries the position. `short` is a card's:
+ * its band is 58px high, and both words lay on the landmark.
  */
-export default function IllustrativeTag({ className = "" }: { className?: string }) {
+export default function IllustrativeTag({ className = "", short = false }: { className?: string; short?: boolean }) {
   return (
     <span
       aria-hidden="true"
       data-illustrative
       className={`pointer-events-none absolute z-[1] rounded-full bg-ink-900 px-1.5 py-px text-2xs font-semibold whitespace-nowrap text-white ${className}`}
     >
-      صورة توضيحية
+      {short ? "توضيحية" : "صورة توضيحية"}
     </span>
   );
 }

@@ -56,7 +56,7 @@ const press = async (l) => {
   await l.page().touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
 };
 const tab = (p, name) => p.locator('nav[aria-label="تنقّل التطبيق"] a', { hasText: name });
-const card = (p, n = 6) => p.locator('[data-list] a[href^="/places/"]:not([data-share])').nth(n);
+const card = (p, n = 6) => p.locator('[data-list] a.card-defer').nth(n);
 const soft = (w) => w.then(() => true, () => false);
 const sheetUp = (p, name) =>
   p.waitForFunction((n) => {
@@ -84,7 +84,7 @@ const alive = async (p) => {
   await p.waitForTimeout(150);
   return p.evaluate(() => {
     const app = document.querySelector('[data-app]');
-    return { at: location.href.startsWith('http') ? location.pathname : location.href, sheet: !!document.querySelector('[data-place-sheet]'), live: !!app && !app.inert, cards: document.querySelectorAll('[data-list] a[href^="/places/"]:not([data-share]), [data-map-view] [data-card]').length };
+    return { at: location.href.startsWith('http') ? location.pathname : location.href, sheet: !!document.querySelector('[data-place-sheet]'), live: !!app && !app.inert, cards: document.querySelectorAll('[data-list] a.card-defer, [data-map-view] [data-card]').length };
   });
 };
 const good = (s, path = '/') => s.at === path && !s.sheet && s.live && s.cards > 20;
@@ -399,7 +399,7 @@ await section('8. the bar at the top of a computer', async () => {
   await p.waitForTimeout(400);
   await p.locator('[data-rail] button', { hasText: 'مطاعم' }).click();
   await p.waitForTimeout(400);
-  const n = await p.locator('[data-list] a[href^="/places/"]:not([data-share])').count();
+  const n = await p.locator('[data-list] a.card-defer').count();
   await top('الخريطة').click();
   await p.waitForSelector('[data-map-view] [data-card]');
   await p.waitForTimeout(400);
@@ -472,7 +472,7 @@ await section('11. where it was being read', async () => {
   await p.evaluate(() => scrollTo({ top: 2600, behavior: 'instant' }));
   await p.waitForTimeout(400);
   const deep = await y(p);
-  const top = () => p.evaluate(() => [...document.querySelectorAll('[data-list] a[href^="/places/"]:not([data-share])')].find((e) => e.getBoundingClientRect().top > 120)?.getAttribute('href'));
+  const top = () => p.evaluate(() => [...document.querySelectorAll('[data-list] a.card-defer')].find((e) => e.getBoundingClientRect().top > 120)?.getAttribute('href'));
   const first = await top();
   await tab(p, 'الخريطة').tap();
   await p.waitForSelector('[data-map-view]');
@@ -579,7 +579,7 @@ await section('14. a place that has closed', async () => {
   });
   await live.p.waitForTimeout(500);
   const offered = await live.p.locator('[data-list] a[href="/places/souq-sharq/"], [data-list] a[href="/places/entertainment-city/"]').count();
-  const cards = await live.p.locator('[data-list] a[href^="/places/"]:not([data-share])').count();
+  const cards = await live.p.locator('[data-list] a.card-defer').count();
   ok('nor is it offered once the live places arrive', offered === 0 && cards > 40 && cards < 50, `${offered} of ${cards}`);
   await live.ctx.close();
 });

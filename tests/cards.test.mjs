@@ -45,7 +45,7 @@ await section('every card says its whole area, at every width', async () => {
         for (let n; (n = walk.nextNode()); ) { const g = document.createRange(); g.selectNodeContents(n); for (const x of g.getClientRects()) tops.add(Math.round(x.top)); }
         return tops.size;
       };
-      const cards = [...document.querySelectorAll('[data-list] a[href^="/places/"]:not([data-share])')];
+      const cards = [...document.querySelectorAll('[data-list] a.card-defer')];
       const cut = cards.flatMap((c) => [...c.querySelectorAll('.truncate')].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
       const broken = cards.flatMap((c) => [...c.querySelectorAll('.rounded-full')].filter((e) => e.textContent.trim() && e.getClientRects().length && lines(e) > 1).map((e) => e.textContent));
       return { n: cards.length, cut, broken };
@@ -59,17 +59,18 @@ await section('every card says its whole area, at every width', async () => {
   }
 });
 
-const SHOWN = '[data-list] a[href^="/places/"]:not([data-share])';
+const SHOWN = '[data-list] a.card-defer';
 const still = (p) => p.addStyleTag({ content: '.card-defer{content-visibility:visible!important}' }).then(() => p.waitForTimeout(300));
 
 await section('the drawing stands on the card’s own ground, edge to edge', async () => {
   // /pick on a computer is the widest card there is (572px), and the one a
   // shorter line stopped 90px short on, at both ends.
   const where = [
-    ['the list on a phone', '/explore/', 390, SHOWN, 46],
-    ['the list beside the map', '/explore/', 1280, SHOWN, 46],
+    // The other eight of the 46 carry a landmark's picture (landmarks.test.mjs).
+    ['the list on a phone', '/explore/', 390, `${SHOWN}:not(:has([data-card-band="picture"]))`, 38],
+    ['the list beside the map', '/explore/', 1280, `${SHOWN}:not(:has([data-card-band="picture"]))`, 38],
     ['أماكن ثانية', '/places/marina-beach/', 390, 'a.card-defer', 4],
-    ['the vote on a computer', '/pick/?p=marina-beach,al-shaheed-park,souq-al-mubarakiya&when=weekend', 1280, 'a.card-defer', 3],
+    ['the vote on a computer', '/pick/?p=marina-mall,al-shaheed-park,tunis-street&when=weekend', 1280, 'a.card-defer', 3],
   ];
   for (const [name, path, w, sel, n] of where) {
     const { ctx, p } = await open(path, w);
@@ -94,7 +95,7 @@ await section('the drawing stands on the card’s own ground, edge to edge', asy
 await section('the rating lies on none of the drawing', async () => {
   // At 320 the card is 146px and the drawing 56 of it: the pill was on شارع سالم
   // المبارك's lamp, بيت المرايا's star and مارينا مول's roof.
-  for (const [name, path, w, sel, n] of [['the list', '/explore/', 320, SHOWN, 30], ['the list', '/explore/', 360, SHOWN, 30], ['the list', '/explore/', 1280, SHOWN, 30], ['أماكن ثانية', '/places/al-shaheed-park/', 320, 'a.card-defer', 3]]) {
+  for (const [name, path, w, sel, n] of [['the list', '/explore/', 320, SHOWN, 25], ['the list', '/explore/', 360, SHOWN, 25], ['the list', '/explore/', 1280, SHOWN, 25], ['أماكن ثانية', '/places/marina-crescent/', 320, 'a.card-defer', 3]]) {
     const { ctx, p } = await open(path, w);
     await still(p);
     const gaps = await p.evaluate((sel) => [...document.querySelectorAll(sel)].flatMap((c) => {
@@ -123,14 +124,15 @@ await section('large letters and a zoomed page: one card to a row, and nothing l
     await p.goto(`${B}/explore/`, { waitUntil: 'load' });
     await p.waitForTimeout(600);
     await still(p);
-    const r = await p.evaluate((sel) => {
+    // Against the screen's own width: a page too wide for a phone widens innerWidth with it.
+    const r = await p.evaluate(({ sel, w }) => {
       const cs = [...document.querySelectorAll(sel)], top = cs[0].getBoundingClientRect().top;
       const under = (c) => {
         const pill = c.querySelector('[aria-label^="التقييم"]')?.getBoundingClientRect();
         return pill && [...c.querySelectorAll('svg[data-drawing] g *')].some((e) => { const b = e.getBoundingClientRect(); return b.top < pill.bottom && b.right > pill.left; });
       };
-      return { n: cs.length, cols: cs.filter((c) => Math.abs(c.getBoundingClientRect().top - top) < 2).length, cut: cs.filter((c) => [...c.querySelectorAll('.truncate')].some((e) => e.scrollWidth > e.clientWidth)).length, under: cs.filter(under).length, sideways: document.documentElement.scrollWidth - innerWidth };
-    }, SHOWN);
+      return { n: cs.length, cols: cs.filter((c) => Math.abs(c.getBoundingClientRect().top - top) < 2).length, cut: cs.filter((c) => [...c.querySelectorAll('.truncate')].some((e) => e.scrollWidth > e.clientWidth)).length, under: cs.filter(under).length, sideways: document.documentElement.scrollWidth - w };
+    }, { sel: SHOWN, w });
     ok(`${name}: ${cols} to a row, every area whole, no rating on a drawing`, r.n === 46 && r.cols === cols && !r.cut && !r.under && !r.sideways, JSON.stringify(r));
     await big.close();
   }

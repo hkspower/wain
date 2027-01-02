@@ -6886,7 +6886,7 @@ The owner chose to switch off the live ElevenLabs calls («Live call widget»), 
 ## The new logo and شوق's own voice — 22 December, night (in the repository; not deployed)
 
 - **The logo** is the owner's set: «وين» with a map pin for its first letter. Masters in `brand-source/logo/`, the old mark in `brand-source/previous-logo/`; `WainLogo.tsx` draws his two shapes. Android's icon is his vector: do not run flutter_launcher_icons again, it writes a blurred copy over it.
-- **The voice** is recorded, in one voice (Maryam, `docs/voice.md`). A line is found by its words, so **changing a sentence in `voice-lines.ts`, or a place's name, area or best time, drops its recording** and the phone's voice says it. 105 of the 127 are left: 22 were retired on 23 December because the facts in them were wrong or the place had closed.
+- **The voice** is recorded, in one voice (Maryam, `docs/voice.md`). A line is found by its words, so **changing a sentence in `voice-lines.ts`, or a place's name, area or best time, drops its recording**, and a shorter line of hers is said in its place (2 January).
 - **Sending the finished recordings back for transcription was quoted at 92 credits and charged 1,502.** Do not do it for the whole set.
 
 ## The 23 December rebuild (in the repository; not deployed)
@@ -7086,3 +7086,17 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - `tests/pictures.test.mjs` reads each file for its own pixels. `naturalWidth` cannot do this: it is already divided by the density the browser chose.
 - **Pictures for the owner are taken at scale 2.** Three went out at 1, and the words in them were soft.
 - Waiting for the owner: the home picture in red and white (shown, not built), and the realistic pictures of the eight landmarks, which are about 680 credits each and would be the only photograph-like pictures on the site.
+
+## She answers in her own voice, and the landmarks have pictures — 2 January (in the repository; not deployed)
+
+«warmer voice, record the rest, make the seven pictures, upload»: the owner's answers to three questions of the day before. `docs/voice.md` and `docs/photos.md` have each part; this is what bites.
+
+- **One sentence with no recording hands the whole answer to the phone's voice**, and none of `told.ts` had one: hours, prices, cafés and events, three in four of them, were answered by a robot. Every sentence now has a name for its recording (`key`), a shorter one that stands in (`clip`), or is only worth reading (`spare`), on the site and in the app. `test:voice-cover` asks 2,300 questions and fails if one would go to the phone. A new sentence needs one of the three.
+- **ElevenLabs charges twice what it did in December** (0.83 credits a letter). `estimate_only` says so before a run. 5,778 credits bought 110 sentences; the 101 not bought have their stand-in.
+- **Cut takes apart in real silence.** The service's word times run up to a quarter of a second early, and last syllables went to the next sentence.
+- **Look a building up before writing its prompt.** Three of the seven pictures came back as some other mosque, palace and bridge, and were paid for twice.
+- **Each picture is cut twice** (`gen-landmarks.mjs`): whole for its page, and a strip for the 58px band of its card, by the rows the landmark stands in. A 3:1 cut of the whole width took a tower's needle off, or its feet.
+- **The slideshow stands in the list, after the first six places.** Over the list («under the main hero», October) it left no place on a phone's first screen, and the owner had a rail taken off that spot on 31 December; after the list it was under 46 cards. Six are whole rows of two and of three, so there is no hole beside it. Its six rows are in a script of its own (`landmark-slides.g.ts`, `audit:js` §8), and it holds while it is off the screen: a slide is 70K on a phone.
+- **A box with a shape and a least height wants a width too**: `min-h` on an `aspect-` box made the page 596px wide on a 390px phone in large letters, until it had `w-full`. And `innerWidth` cannot catch it: on a phone it grows with the page. Compare `scrollWidth` with the width the test asked for.
+- **A part loaded through `next/dynamic` can take the whole screen down** when its script does not arrive. `useLate` cannot: the home page goes on without the slideshow.
+- **The phone app can be tested here**: Flutter's archive is on `storage.googleapis.com`, and pub.dev answers. `chown` it to root first, or git calls its folder dubious and every command stops there. Its tests had not run since the page turned white (1 January), and its launch screen was still cream.

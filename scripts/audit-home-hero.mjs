@@ -68,35 +68,29 @@ try {
   console.error(`${e.stderr}`.trim() + "\n— run `npm run home-hero` and commit the result");
   process.exit(1);
 }
-// The pictures of «معالم الكويت» have their own generated half. A drawn
-// stand-in left in any slot is a warning here, naming the slots it holds back,
-// and a refusal in deploy:plan — see scripts/gen-landmarks.mjs.
+// The pictures of «معالم الكويت» have their own generated half. A landmark that
+// is still a drawn stand-in is a warning here, by name, and a refusal in
+// deploy:plan — see scripts/gen-landmarks.mjs.
 try {
   execFileSync("node", [join(ROOT, "scripts/gen-landmarks.mjs"), "--check"], { cwd: ROOT, encoding: "utf8", stdio: "pipe" });
 } catch (e) {
   console.error(`${e.stderr}`.trim() + "\n— run `npm run landmarks` and commit the result");
   process.exit(1);
 }
-const landmarksTs = readFileSync(join(ROOT, "src/lib/landmarks.g.ts"), "utf8");
-const LANDMARKS = (landmarksTs.match(/\{[^{}]*\}/g) ?? [])
-  .map((e) => ({
-    slug: /slug: "([^"]+)"/.exec(e)?.[1],
-    src: /src: "([^"]+)"/.exec(e)?.[1],
-    focus: (/focus: \[([^\]]+)\]/.exec(e)?.[1] ?? "0.5, 0.5").split(",").map(Number),
-    source: /source: "([a-z-]+)"/.exec(e)?.[1],
-  }))
-  .filter((l) => l.slug && l.src);
-const list = (name) => [...(new RegExp(`${name}: readonly string\\[\\] = \\[([^\\]]*)\\]`).exec(landmarksTs)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-const SHOW = list("SHOW");
-const PLACE_SLOTS = list("PLACE_SLOTS");
+const rowsOf = (file) =>
+  (readFileSync(join(ROOT, file), "utf8").match(/\{[^{}]*\}/g) ?? [])
+    .map((e) => ({
+      slug: /slug: "([^"]+)"/.exec(e)?.[1],
+      src: /src: "([^"]+)"/.exec(e)?.[1],
+      focus: (/focus: \[([^\]]+)\]/.exec(e)?.[1] ?? "0.5, 0.5").split(",").map(Number),
+      source: /source: "([a-z-]+)"/.exec(e)?.[1],
+    }))
+    .filter((l) => l.slug && l.src);
+const SLIDES = rowsOf("src/lib/landmark-slides.g.ts");
 {
-  const drawn = new Set(LANDMARKS.filter((l) => l.source !== "ai").map((l) => l.slug));
-  const held = [
-    SHOW.some((s) => drawn.has(s)) && `the slideshow (${SHOW.filter((s) => drawn.has(s)).length} of ${SHOW.length} drawn)`,
-    PLACE_SLOTS.some((s) => drawn.has(s)) && `${PLACE_SLOTS.filter((s) => drawn.has(s)).length} card(s) and page top(s)`,
-  ].filter(Boolean);
-  if (held.length)
-    console.log(`  ! landmarks: ${drawn.size} drawn stand-in(s) hold back ${held.join(" and ")} — they wait for the real pictures and may not be deployed`);
+  const drawn = rowsOf("src/lib/landmarks.g.ts").filter((l) => l.source !== "ai");
+  if (drawn.length)
+    console.log(`  ! landmarks: ${drawn.length} drawn stand-in(s) (${drawn.map((l) => l.slug).join(", ")}) — left off their cards and pages, and out of the slideshow, until their pictures are real`);
 }
 if (!existsSync(join(OUT, "index.html"))) {
   console.error("out/ is missing — run npm run build first.");
@@ -159,6 +153,9 @@ await new Promise((r) => server.listen(PORT, r));
 
 const { chromium } = await import("playwright");
 const browser = await chromium.launch({ executablePath: CHROMIUM });
+
+/** Where the slideshow's words are, at each width: read in the loop, used at the end. */
+const shows = [];
 
 let problems = 0;
 const say = (msg) => { console.log("  ✗ " + msg); problems++; };
@@ -266,6 +263,19 @@ for (const [width, height] of VIEWPORTS) {
     const lab = m.labels.map((l) => `${l.font.toFixed(0)}px`).join("/");
     console.log(`  ✓ ${where.padEnd(10)} band ${Math.round(m.band.w)}×${Math.round(m.band.h)} · sun ⌀${Math.round(m.sun.w)} · labels ${lab}`);
   }
+  shows.push({ where, band: m.band.w, ...(await page.evaluate(() => {
+    const box = document.querySelector("[data-landmark-box]")?.getBoundingClientRect();
+    if (!box) return { slides: [] };
+    const words = (e) => { const r = document.createRange(); r.selectNodeContents(e); const q = r.getBoundingClientRect(); return { l: q.left - box.left, t: q.top - box.top, r: q.right - box.left, b: q.bottom - box.top }; };
+    return {
+      w: box.width, h: box.height,
+      slides: [...document.querySelectorAll("[data-landmark]")].map((a) => {
+        const fade = a.querySelector("[data-landmark-words]");
+        const [name, area] = fade.firstElementChild.children;
+        return { slug: a.dataset.landmark, fade: fade.getBoundingClientRect().height, name: words(name), area: words(area) };
+      }),
+    };
+  })) });
   await ctx.close();
 }
 
@@ -275,82 +285,57 @@ server.close();
 /*
  * ── «معالم الكويت»: the words on the slideshow's pictures ──
  *
- * Direction A (the owner's pick, 3 October) writes the name and the area in
- * white on the picture, over a fade. audit:color cannot see that background —
- * it is an <img> — so this does what it would, for every slide, whether its
- * picture is real or a stand-in, at the two shapes the box takes:
- *
- *   phone  6:5 (and the 640–1023 band, which keeps the phone's type)   2:1 from 640
- *   desk   2:1 inside max-w-6xl, with the larger type
- *
- * The picture is cut as CSS cuts it (object-cover, object-position = focus),
- * the fade is laid over it as LandmarksShow.tsx draws it — ink-900 at 90% at
- * the foot, 80% at 45% of the caption's height, nothing at its top — and white
- * text is measured against the brightest result under each line: 4.5:1 for the
- * area, 3:1 for the name (20px bold and up is large text). The lines' heights
- * are the classes' own numbers, written out below.
- *
- * It is not run through a browser because nothing about it depends on one: the
- * picture, the fade and the type are all known here.
+ * The name and the area are white on the picture, over a fade. audit:color
+ * cannot see that background — it is an <img> — so this does what it would, for
+ * every slide at every width above. Where the words are is read off the page;
+ * the picture is cut as CSS cuts it (object-cover, object-position = focus), the
+ * fade is laid over it with the component's own stops, and white is measured
+ * against the brightest pixel under each line.
  */
 {
   const INK = [0x14, 0x12, 0x0f];
-  // The fade's stops are read out of the component, not retyped here: a fade
-  // made lighter there must fail here.
+  const NEED = 4.5;
+  // Read out of the component, not retyped: a fade made lighter there must fail here.
   const stops = /from-ink-900\/(\d+) via-ink-900\/(\d+) via-(\d+)% to-ink-900\/(\d+)/.exec(
     readFileSync(join(ROOT, "src/components/LandmarksShow.tsx"), "utf8"),
   );
   if (!stops) {
-    console.log("  ✗ could not read the caption's fade (from-ink-900/… via-ink-900/… via-…% to-ink-900/…) out of LandmarksShow.tsx");
+    console.log("  ✗ could not read the words' fade (from-ink-900/… via-ink-900/… via-…% to-ink-900/…) out of LandmarksShow.tsx");
     process.exit(1);
   }
-  const [foot, mid, at, top] = [stops[1] / 100, stops[2] / 100, stops[3] / 100, stops[4] / 100];
-  const fade = (t) => (t <= at ? foot + (mid - foot) * (t / at) : mid + (top - mid) * ((t - at) / (1 - at)));
-  // Caption boxes, in CSS px from the box's foot: [from, to] for each line.
-  const LAYOUTS = [
-    { name: "phone", ratio: 6 / 5, boxW: 390, caption: 128.5, area: [14, 35], title: [37, 64.5] },
-    { name: "tablet", ratio: 2, boxW: 768, caption: 128.5, area: [14, 35], title: [37, 64.5] },
-    { name: "desk", ratio: 2, boxW: 1120, caption: 199.75, area: [24, 48], title: [52, 87.75] },
-  ];
+  const [foot, mid, half, top] = [stops[1] / 100, stops[2] / 100, stops[3] / 100, stops[4] / 100];
+  const fade = (t) => (t <= half ? foot + (mid - foot) * (t / half) : Math.max(0, mid + (top - mid) * ((t - half) / (1 - half))));
+  const real = SLIDES.every((l) => l.source === "ai");
   console.log("\n── «معالم الكويت»: white words on each picture, over the fade ──");
-  for (const slug of SHOW) {
-    const l = LANDMARKS.find((x) => x.slug === slug);
-    if (!l) { console.log(`  ✗ ${slug}: in SHOW but not in landmarks.g.ts`); problems++; continue; }
+  if (!real) console.log("  (drawn stand-ins — the slideshow is not on the page)");
+  for (const l of real ? SLIDES : []) {
     const file = join(ROOT, "public", l.src);
-    if (!existsSync(file)) { console.log(`  ✗ ${slug}: ${l.src} is missing`); problems++; continue; }
+    if (!existsSync(file)) { say(`${l.slug}: ${l.src} is missing`); continue; }
     const { data, info: im } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-    const results = [];
-    for (const L of LAYOUTS) {
-      const boxH = L.boxW / L.ratio;
-      // object-cover: scale the picture to cover the box; object-position: the
-      // focus point of the picture lands on the same fraction of the box.
-      const scale = Math.max(L.boxW / im.width, boxH / im.height);
-      const offX = (im.width * scale - L.boxW) * l.focus[0];
-      const offY = (im.height * scale - boxH) * l.focus[1];
-      const worstOf = ([from, to], startShare) => {
-        let worst = Infinity;
-        for (let y = boxH - to; y <= boxH - from; y += 1) {
-          const t = (boxH - y) / L.caption;
-          const a = fade(t);
-          // The words stand at the start of the row — the right in RTL.
-          for (let x = L.boxW * (1 - startShare); x < L.boxW; x += 2) {
-            const sx = Math.min(im.width - 1, Math.floor((x + offX) / scale));
-            const sy = Math.min(im.height - 1, Math.floor((y + offY) / scale));
-            const i = (sy * im.width + sx) * 3;
-            const under = [0, 1, 2].map((c) => a * INK[c] + (1 - a) * data[i + c]);
-            worst = Math.min(worst, contrast([255, 255, 255], under));
+    const worst = { name: { c: Infinity }, area: { c: Infinity } };
+    for (const s of shows) {
+      const q = s.slides.find((x) => x.slug === l.slug);
+      if (!q) { say(`${s.where}: ${l.slug} is not in the slideshow`); continue; }
+      const scale = Math.max(s.w / im.width, s.h / im.height);
+      const offX = (im.width * scale - s.w) * l.focus[0];
+      const offY = (im.height * scale - s.h) * l.focus[1];
+      for (const line of ["name", "area"]) {
+        const b = q[line];
+        for (let y = b.t; y < b.b; y++) {
+          const a = fade((s.h - y) / q.fade);
+          for (let x = b.l; x < b.r; x += 2) {
+            const i = (Math.min(im.height - 1, Math.floor((y + offY) / scale)) * im.width + Math.min(im.width - 1, Math.floor((x + offX) / scale))) * 3;
+            const c = contrast([255, 255, 255], [0, 1, 2].map((n) => a * INK[n] + (1 - a) * data[i + n]));
+            if (c < worst[line].c) worst[line] = { c, where: s.where };
           }
         }
-        return worst;
-      };
-      const area = worstOf(L.area, 0.7);
-      const title = worstOf(L.title, 0.7);
-      const ok = area >= 4.5 && title >= 3;
-      if (!ok) problems++;
-      results.push(`${ok ? "" : "✗ "}${L.name} ${title.toFixed(1)}/${area.toFixed(1)}`);
+      }
     }
-    console.log(`  ${results.some((r) => r.startsWith("✗")) ? "✗" : "✓"} ${slug.padEnd(20)} ${l.source === "ai" ? "picture " : "stand-in"}  name/area ${results.join(" · ")}`);
+    const low = Object.entries(worst).filter(([, w]) => !(w.c >= NEED));
+    for (const [line, w] of low) say(`${l.slug}: its ${line} is ${w.c.toFixed(2)}:1 on the picture at ${w.where} — needs ${NEED}`);
+    if (!low.length) console.log(`  ✓ ${l.slug.padEnd(20)} name ${worst.name.c.toFixed(1)}:1 · area ${worst.area.c.toFixed(1)}:1 at the worst of ${shows.length} sizes`);
   }
+  if (real) for (const s of shows) if (Math.abs((s.w ?? 0) - s.band) > 1) say(`${s.where}: the slideshow is ${Math.round(s.w ?? 0)}px wide under a picture of ${Math.round(s.band)}px`);
 }
 
 if (problems) {

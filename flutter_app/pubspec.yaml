@@ -86,13 +86,13 @@ flutter:
 # phones ask for; `dart run flutter_native_splash:create` is needed only to
 # change the ground, and it drops the portrait lock on the way.
 flutter_native_splash:
-  color: "#fffcf5"
+  color: "#ffffff"
   image: assets/img/splash-mark.png
-  color_dark: "#fffcf5"
+  color_dark: "#ffffff"
   image_dark: assets/img/splash-mark.png
   android_12:
-    color: "#fffcf5"
+    color: "#ffffff"
     image: assets/img/splash-mark.png
-    color_dark: "#fffcf5"
+    color_dark: "#ffffff"
     image_dark: assets/img/splash-mark.png
   web: false

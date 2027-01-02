@@ -397,6 +397,12 @@ void main() {
 
     testWidgets('the home picks carry it', (t) async {
       await pumpAt(t, '/');
+      // Under the picture and the landmarks.
+      await t.scrollUntilVisible(
+        find.text('شوف الكل'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byKey(const ValueKey('card-share')), findsWidgets);
     });
 

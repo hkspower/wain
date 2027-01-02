@@ -16,9 +16,13 @@ import '../theme/colors.dart';
 /// decorative (the card or the slide already names the place) or its label
 /// already says it in words. Placed by the caller.
 class IllustrativeTag extends StatelessWidget {
-  const IllustrativeTag({super.key});
+  const IllustrativeTag({super.key, this.short = false});
+
+  /// A card's: its band is 56 high, and both words lay on the landmark.
+  final bool short;
 
   static const String text = 'صورة توضيحية';
+  static const String shortText = 'توضيحية';
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +36,7 @@ class IllustrativeTag extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
             child: Text(
-              text,
+              short ? shortText : text,
               maxLines: 1,
               softWrap: false,
               style: wainText(

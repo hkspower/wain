@@ -83,7 +83,9 @@ await section('finding 8: the read-aloud button in the chat header says whether 
 });
 
 await section('finding 1: no rail repeats the list, and each open place is on it once', async () => {
-  const cards = (p) => p.evaluate(() => [...document.querySelectorAll('a[href^="/places/"]')]
+  // The moving show is six pictures, which the owner asked for (1 January), and
+  // not a second list.
+  const cards = (p) => p.evaluate(() => [...document.querySelectorAll('a[href^="/places/"]:not([data-landmark])')]
     .map((a) => a.getAttribute('href'))
     .filter((h) => /^\/places\/[^/#?]+\/$/.test(h)));
   const home = await fresh('/');
@@ -92,7 +94,7 @@ await section('finding 1: no rail repeats the list, and each open place is on it
   const seen = {};
   for (const h of homeCards) seen[h] = (seen[h] || 0) + 1;
   const repeated = Object.keys(seen).filter((h) => seen[h] > 1);
-  ok('no place is on the home page twice', repeated.length === 0, repeated.join(' '));
+  ok('no place is listed on the home page twice', homeCards.length >= 40 && repeated.length === 0, repeated.join(' '));
   const again = await fresh('/');
   ok('no rail of featured places above the list', (await again.p.locator('[data-featured]').count()) === 0);
   ok('no «أماكن ما ينقال لها لا» heading', (await again.p.locator('h2', { hasText: 'أماكن ما ينقال لها لا' }).count()) === 0);

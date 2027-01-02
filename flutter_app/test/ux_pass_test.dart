@@ -91,6 +91,11 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(heading, findsOneWidget);
+    await t.scrollUntilVisible(
+      find.text('شوف الكل'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('شوف الكل'), findsOneWidget);
     // Three of the six (22 December); «شوف الكل» is the way to the rest.
     expect(find.byType(PlaceCard, skipOffstage: false), findsNWidgets(3));

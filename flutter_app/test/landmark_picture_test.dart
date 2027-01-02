@@ -1,10 +1,9 @@
-// The five «معالم الكويت» places carry their generated picture on their card —
-// in the 56 band the icon sits in (card A) — and at the top of their page,
-// whole at 3:2, tagged «صورة توضيحية» (T1): the owner's picks on the 3 October
-// canvas, mirrored from the web. It is the top of the page's header, or the end
-// half of it on a tablet. Only once a picture
-// may be shown: a drawn stand-in waits behind the gate's switch
-// (landmark_gate.dart), and every other place keeps its icon and its drawing.
+// The eight landmarks carry their generated picture on their card — in the 56
+// band the drawing sits in (card A) — and at the top of their page, tagged
+// (T1): the owner's picks on the 3 October canvas, mirrored from the web. It is
+// the top of the page's header, whole at 3:2, or the end half of it on a tablet.
+// A drawn stand-in waits behind the gate's switch (landmark_gate.dart), and
+// every other place keeps its drawing.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,13 +23,37 @@ import 'package:wain/widgets/place_header.dart';
 
 import 'app_smoke_test.dart' show pumpAt;
 
-const _slots = [
+const _pictured = [
   'kuwait-towers',
   'liberation-tower',
   'seif-palace',
   'al-hamra-tower',
   'sheikh-jaber-causeway',
+  'grand-mosque',
+  'souq-al-mubarakiya',
+  'marina-beach',
 ];
+
+/// What a picture that is still a drawing would look like: none is, today.
+const _drawn = LandmarkPicture(
+  'kuwait-towers',
+  'assets/img/landmarks/kuwait-towers.webp',
+  focusX: 0.5,
+  focusY: 0.46,
+  alt: 'رسم مؤقت: أبراج الكويت',
+  standIn: true,
+  cardAsset: 'assets/img/landmarks/kuwait-towers-card.webp',
+);
+
+/// The landmarks by the kind of place they are, which is the page of the list
+/// their cards are on.
+final _byCategory = <String, List<String>>{
+  for (final c in {for (final s in _pictured) getPlace(s)!.category})
+    c: [
+      for (final s in _pictured)
+        if (getPlace(s)!.category == c) s,
+    ],
+};
 
 /// The gate's switch, set for one test.
 void _standIns(bool on) {
@@ -54,7 +77,7 @@ Finder _picture(String slug) => find.byWidgetPredicate(
       (w.image as AssetImage).assetName == kLandmarkPictures[slug]!.asset,
 );
 
-/// A card's band: the 3:1 strip, the web's card file.
+/// A card's band: the strip, the web's card file.
 Finder _strip(String slug) => find.byWidgetPredicate(
   (w) =>
       w is Image &&
@@ -99,63 +122,26 @@ void main() {
   });
 
   group('the gate', () {
-    test('only the five carry a picture, and every other place none', () {
-      _standIns(true);
-      expect(kLandmarkPlaceSlots, _slots.toSet());
+    test('the eight carry a picture, and every other place none', () {
+      expect(kLandmarkPictures.keys.toSet(), _pictured.toSet());
       for (final p in kPlaces) {
-        expect(
-          placePictureOf(p.slug),
-          _slots.contains(p.slug) ? kLandmarkPictures[p.slug] : isNull,
-          reason: p.slug,
-        );
-      }
-      // Has a picture (it is in the slideshow) and is not one of the five.
-      expect(kLandmarkPictures['grand-mosque'], isNotNull);
-      expect(placePictureOf('grand-mosque'), isNull);
-    });
-
-    test('the five have a card strip, the web\'s card file; the rest none', () {
-      for (final MapEntry(key: slug, value: p) in kLandmarkPictures.entries) {
-        expect(
-          p.cardAsset,
-          _slots.contains(slug)
-              ? 'assets/img/landmarks/$slug-card.webp'
-              : isNull,
-          reason: slug,
-        );
+        expect(placePictureOf(p.slug), kLandmarkPictures[p.slug]);
       }
     });
 
-    test('switched off, a stand-in is not shown and a real picture is', () {
+    test('a stand-in is shown only with the switch on', () {
       _standIns(false);
-      for (final s in _slots) {
-        final p = kLandmarkPictures[s]!;
-        expect(shownPicture(p), !p.standIn, reason: s);
-        expect(placePictureOf(s), p.standIn ? isNull : p, reason: s);
+      expect(shownPicture(_drawn), isFalse);
+      _standIns(true);
+      expect(shownPicture(_drawn), isTrue);
+    });
+
+    test('all eight are real', () {
+      for (final p in kLandmarkPictures.values) {
+        expect(p.standIn, isFalse, reason: p.slug);
+        expect(p.alt, isNot(contains('رسم مؤقت')), reason: p.slug);
       }
     });
-  });
-
-  testWidgets('switched off: the five cards keep their icon, until their '
-      'picture is real', (t) async {
-    _standIns(false);
-    await pumpAt(t, '/explore?category=landmarks');
-    for (final s in _slots) {
-      final card = _card(s);
-      await _reveal(t, card);
-      final standIn = kLandmarkPictures[s]!.standIn;
-      expect(
-        _in(card, find.byType(PlaceMark)),
-        standIn ? findsOneWidget : findsNothing,
-        reason: s,
-      );
-      expect(_in(card, _strip(s)), standIn ? findsNothing : findsOneWidget);
-      expect(
-        _in(card, find.byType(IllustrativeTag)),
-        standIn ? findsNothing : findsOneWidget,
-      );
-    }
-    expect(t.takeException(), isNull);
   });
 
   for (final scale in const [1.0, 1.3]) {
@@ -165,13 +151,20 @@ void main() {
       Size(800, 1280),
     ]) {
       testWidgets(
-        'switched on, ${size.width.toInt()}px, text ×$scale: the five cards '
-        'carry their picture in the same 56 band, tagged, at the same height',
+        '${size.width.toInt()}px, text ×$scale: the eight cards carry their '
+        'picture in the same 56 band, tagged, at the same height',
         (t) async {
-          _standIns(true);
           _textScale(t, scale);
-          await pumpAt(t, '/explore?category=landmarks', size: size);
-          for (final s in _slots) {
+          var on = '';
+          for (final MapEntry(key: category, value: s) in [
+            for (final e in _byCategory.entries)
+              for (final s in e.value) MapEntry(e.key, s),
+          ]) {
+            if (category != on) {
+              await t.pumpWidget(const SizedBox());
+              await pumpAt(t, '/explore?category=$category', size: size);
+              on = category;
+            }
             final card = _card(s);
             await _reveal(t, card);
             final rect = t.getRect(card);
@@ -199,12 +192,10 @@ void main() {
             expect(w.alignment, Alignment.center, reason: s);
             expect(t.getRect(image), band);
 
-            // «صورة توضيحية» at the band's bottom-end corner — the left, in
-            // a right-to-left card. On a shareable card (Explore, the home
+            // «توضيحية» at the band's bottom-end corner — the left, in a
+            // right-to-left card. On a shareable card (Explore, the home
             // picks — 3 October) the share button holds the bottom-end, so
-            // the tag takes the bottom-start; the preview flag keeps the
-            // top-end either way (the bottom row cannot hold it beside the
-            // tag on a 320 phone at large text).
+            // the tag takes the bottom-start.
             final shareable = t
                 .widget<PlaceCard>(
                   find.descendant(
@@ -221,15 +212,13 @@ void main() {
               expect(tag.left, closeTo(band.left + 6, 0.5), reason: s);
             }
             expect(tag.bottom, closeTo(band.bottom - 6, 0.5), reason: s);
-
-            // A stand-in says so, in the top-end corner.
-            final flag = t.getRect(_in(card, find.byType(StandInFlag)));
-            expect(flag.left, closeTo(band.left, 0.5), reason: '$s: flag');
-            expect(flag.top, closeTo(band.top, 0.5), reason: '$s: flag');
+            // Both words covered more than half of a small card's band.
+            expect(_in(card, find.text('توضيحية')), findsOneWidget, reason: s);
+            expect(tag.width, lessThan(band.width * 0.45), reason: s);
+            expect(_in(card, find.byType(StandInFlag)), findsNothing);
             if (shareable) {
-              // The button's 48 target reaches up into the flag's corner by
-              // design (an invisible margin); its 32 disc must touch neither
-              // the flag above it nor the tag beside it.
+              // Its 48 target is mostly an invisible margin; the 32 disc must
+              // not touch the tag beside it.
               final share = _in(card, find.byKey(const ValueKey('card-share')));
               final disc = t.getRect(
                 find
@@ -237,10 +226,8 @@ void main() {
                     .first,
               );
               expect(disc.bottom, closeTo(band.bottom - 2, 0.5), reason: s);
-              expect(disc.overlaps(flag), isFalse, reason: '$s: disc, flag');
               expect(disc.overlaps(tag), isFalse, reason: '$s: disc, tag');
             }
-            expect(flag.overlaps(tag), isFalse, reason: '$s: flag, tag');
 
             // The rating chip stays where it was: the band's top-start. The
             // band stays 56 while the text grows, so the two badges stop
@@ -251,7 +238,6 @@ void main() {
               expect(chip.right, closeTo(band.right - 6, 0.5), reason: s);
               expect(chip.top, closeTo(band.top + 6, 0.5), reason: s);
               expect(chip.overlaps(tag), isFalse, reason: '$s: chip, tag');
-              expect(chip.overlaps(flag), isFalse, reason: '$s: chip, flag');
             }
           }
           expect(t.takeException(), isNull);
@@ -267,7 +253,6 @@ void main() {
     for (final width in const [145.0, 181.0, 256.0]) {
       testWidgets('text ×$scale, a ${width.toInt()} card: the rating and the '
           'tag still both fit in the 56 band', (t) async {
-        _standIns(true);
         _textScale(t, scale);
         await t.pumpWidget(
           MaterialApp(
@@ -307,41 +292,17 @@ void main() {
     }
   }
 
-  testWidgets('switched on: a place outside the five keeps its icon', (
-    t,
-  ) async {
-    _standIns(true);
-    await pumpAt(t, '/explore?category=culture');
-    final card = _card('grand-mosque');
-    await _reveal(t, card);
-    expect(_in(card, find.byType(PlaceMark)), findsOneWidget);
-    expect(_in(card, _picture('grand-mosque')), findsNothing);
-    expect(_in(card, find.byType(IllustrativeTag)), findsNothing);
-  });
-
-  testWidgets('switched off: a landmark\'s page keeps its drawing, until its '
-      'picture is real', (t) async {
-    _standIns(false);
-    await pumpAt(t, '/places/kuwait-towers');
-    final standIn = kLandmarkPictures['kuwait-towers']!.standIn;
-    expect(find.byType(PlaceDrawing), standIn ? findsOneWidget : findsNothing);
-    expect(find.byType(PictureHero), standIn ? findsNothing : findsOneWidget);
-  });
-
   for (final size in const [Size(320, 568), Size(390, 844), Size(800, 1280)]) {
-    testWidgets('switched on, ${size.width.toInt()}px: the five pages open on '
-        'their picture, whole at 3:2, with nothing on it', (t) async {
-      _standIns(true);
+    testWidgets('${size.width.toInt()}px: the eight pages open on their '
+        'picture, with nothing on it', (t) async {
       final gutter = _gutter(size);
-      for (final s in _slots) {
+      for (final s in _pictured) {
         await t.pumpWidget(const SizedBox());
         await pumpAt(t, '/places/$s', size: size);
         expect(find.byType(PlaceDrawing), findsNothing, reason: s);
         final heroFinder = find.byType(PictureHero);
         expect(heroFinder, findsOneWidget, reason: s);
         final hero = t.getRect(heroFinder);
-        expect(hero.height, closeTo(hero.width * 2 / 3, 0.5), reason: s);
-        expect(hero.width, lessThanOrEqualTo(576), reason: s);
         final box = t.getRect(find.byType(PlaceHeader));
         expect(box.left, closeTo(gutter, 0.5), reason: s);
         expect(box.width, closeTo(size.width - 2 * gutter, 0.5), reason: s);
@@ -353,17 +314,22 @@ void main() {
           reason: s,
         );
         expect(hero.left, closeTo(box.left, 0.5), reason: s);
-        if (!tablet) expect(hero.top, closeTo(box.top, 0.5), reason: s);
+        expect(hero.top, closeTo(box.top, 0.5), reason: s);
+        if (tablet) {
+          // No strip of the box over it or under it, and no flatter than 3:2.
+          expect(hero.bottom, closeTo(box.bottom, 0.5), reason: s);
+          expect(hero.height, greaterThan(hero.width * 2 / 3 - 0.5));
+        } else {
+          expect(hero.height, closeTo(hero.width * 2 / 3, 0.5), reason: s);
+        }
 
         final pic = kLandmarkPictures[s]!;
         final image = _in(heroFinder, _picture(s));
         expect(image, findsOneWidget, reason: s);
         expect(t.widget<Image>(image).fit, BoxFit.cover);
-        expect(t.getRect(image), hero, reason: '$s: shown whole');
+        expect(t.getRect(image), hero, reason: '$s: covers its box');
         expect(
-          find.bySemanticsLabel(
-            pic.standIn ? pic.alt : '${IllustrativeTag.text}: ${pic.alt}',
-          ),
+          find.bySemanticsLabel('${IllustrativeTag.text}: ${pic.alt}'),
           findsOneWidget,
           reason: s,
         );
@@ -391,15 +357,6 @@ void main() {
     });
   }
 
-  testWidgets('switched on: a place outside the five keeps its drawing', (
-    t,
-  ) async {
-    _standIns(true);
-    await pumpAt(t, '/places/grand-mosque');
-    expect(find.byType(PictureHero), findsNothing);
-    expect(find.byType(PlaceDrawing), findsOneWidget);
-  });
-
   group('the picture\'s words', () {
     Widget host(Widget child) => MaterialApp(
       home: Directionality(
@@ -411,27 +368,18 @@ void main() {
     testWidgets('a real picture is called «صورة توضيحية» in words; a '
         'stand-in only by its own alt', (t) async {
       final place = getPlace('kuwait-towers')!;
-      const real = LandmarkPicture(
-        'kuwait-towers',
-        'assets/img/landmarks/kuwait-towers.webp',
-        focusX: 0.52,
-        focusY: 0.42,
-        alt: 'أبراج الكويت على البحر',
-        standIn: false,
-      );
+      final real = kLandmarkPictures['kuwait-towers']!;
       await t.pumpWidget(host(PictureHero(place: place, picture: real)));
       expect(
-        find.bySemanticsLabel('صورة توضيحية: أبراج الكويت على البحر'),
+        find.bySemanticsLabel('صورة توضيحية: ${real.alt}'),
         findsOneWidget,
       );
       // A real picture carries the tag and no preview flag.
       expect(find.byType(IllustrativeTag), findsOneWidget);
       expect(find.byType(StandInFlag), findsNothing);
 
-      final drawn = kLandmarkPictures['kuwait-towers']!;
-      expect(drawn.standIn, isTrue);
-      await t.pumpWidget(host(PictureHero(place: place, picture: drawn)));
-      expect(find.bySemanticsLabel(drawn.alt), findsOneWidget);
+      await t.pumpWidget(host(PictureHero(place: place, picture: _drawn)));
+      expect(find.bySemanticsLabel(_drawn.alt), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^صورة توضيحية')), findsNothing);
       // And says what it is to the eye, as the web's preview does.
       expect(find.text(StandInFlag.text), findsOneWidget);
@@ -458,6 +406,12 @@ void main() {
       expect(text.style!.fontSize, 11);
       expect(text.style!.fontWeight, FontWeight.w600);
       expect(find.bySemanticsLabel('صورة توضيحية'), findsNothing);
+    });
+
+    testWidgets('a place with no picture keeps its drawing', (t) async {
+      await pumpAt(t, '/places/al-shaheed-park');
+      expect(find.byType(PictureHero), findsNothing);
+      expect(find.byType(PlaceDrawing), findsOneWidget);
     });
   });
 }
