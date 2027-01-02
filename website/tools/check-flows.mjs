@@ -1146,6 +1146,60 @@ flow('receipt-old-panel', { clock: true, setup: (p) => p.route('**/api/public/or
   t.ok('بلا رمزٍ: الإيصال كما كان ولا سؤال', await count(t, '#voStage') === 0 && asked.n === 0, asked.n);
 });
 
+/* من أغلق الصفحة يجد حالة طلبه حين يعود — إلى أن ينتهي أو يُخفيها */
+flow('receipt-remembered', { w: 390, h: 844 }, async (t) => {
+  const { page } = t;
+  const kept = () => page.evaluate(() => localStorage.getItem('mawsool-last-order'));
+  const back = async () => { await page.reload(); await page.waitForSelector('.vo-choice'); await sleep(600); };
+  const says = (x) => page.waitForFunction((y) => !document.getElementById('voKept')?.hidden
+    && document.querySelector('#voKept b')?.innerText === y, x);
+
+  await full(t); await send(t);
+  t.ok('ويُقال له إنّه يجدها إن عاد', (await page.innerText('#voStage span')).includes('إن عدت'), await page.innerText('#voStage span'));
+  const code = await page.innerText('#voCode');
+  const { id } = await orderByCode(code);
+  const saved = JSON.parse(await kept());
+  t.ok('لا يُحفظ على الجهاز اسمٌ ولا رقم', Object.keys(saved).sort().join() === 'at,code,track', await kept());
+
+  await office('POST', `/api/orders/${id}/assign`, { agent_id: desk.captain });
+  await back(); await says('عُيّن كابتن لطلبك');
+  t.ok('بعد العودة: رمزُه وحالتُه تحت «اطلب»', (await page.innerText('#voKept')).includes(code)
+    && await page.isVisible('#voHero h1'), await page.innerText('#voHero'));
+  const fits = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth <= innerWidth,
+    x: document.querySelector('.vo-kept__x').offsetHeight,
+    under: document.getElementById('voKept').getBoundingClientRect().bottom <= document.getElementById('voComposer').getBoundingClientRect().top }));
+  t.ok('ولا يغطّيه الملتقط، وزرُّ إخفائه يُلمس', fits.wide && fits.x >= 44 && fits.under, JSON.stringify(fits));
+
+  /* تتحدّث وهو ينظر */
+  await office('PATCH', `/api/orders/${id}/status`, { status: 'accepted' });
+  await office('PATCH', `/api/orders/${id}/status`, { status: 'picked_up' });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await says('طلبك مع الكابتن في الطريق');
+  t.ok('وتتبدّل وهو ينظر بومضة', await page.locator('#voKept.is-new').count() === 1);
+
+  /* ما انتهى يُقال مرّةً ثمّ يُنسى */
+  await office('PATCH', `/api/orders/${id}/status`, { status: 'on_the_way' });
+  await office('PATCH', `/api/orders/${id}/status`, { status: 'delivered' });
+  await back(); await says('سُلّم طلبك');
+  await page.waitForFunction(() => !localStorage.getItem('mawsool-last-order'));
+  await back();
+  t.ok('والمنتهي لا يعود في الزيارة التالية', await count(t, '#voKept') === 0);
+
+  /* من أخفاها لا تعود، والأقدمُ من يومٍ لا يُسأل عنه */
+  /* بساعةِ الصفحة: الفحصُ يثبّتها */
+  const put = (age) => page.evaluate(([v, ms]) => localStorage.setItem('mawsool-last-order', JSON.stringify({ ...v, at: Date.now() - ms })), [saved, age]);
+  await put(0); await back(); await page.click('.vo-kept__x');
+  t.ok('«×» تُخفيها وتنساها', await count(t, '#voKept') === 0 && await kept() === null);
+  const asked = statusAsks(t);
+  await put(25 * 60 * 60_000); await back();
+  t.ok('وبعد يومٍ تُنسى بلا سؤال', await count(t, '#voKept') === 0 && await kept() === null && asked.n === 0, asked.n);
+
+  /* ومن بدأ طلبًا جديدًا تنطوي مع الافتتاح */
+  await put(0); await back(); await page.waitForSelector('#voKept:not([hidden])');
+  await t.pick('توصيل'); await t.asks('من أين');
+  t.ok('وتنطوي حين يبدأ طلبًا', await page.isHidden('#voKept'));
+});
+
 flow('new-order-in-place', { clock: true }, async (t) => {
   const asked = statusAsks(t);
   await full(t);
@@ -1215,6 +1269,15 @@ flow('voice-note', { w: 390 }, async (t) => {
     a.onloadedmetadata = () => ok('loaded'); a.onerror = () => ok(`error ${a.error?.code}`); a.load();
   }));
   t.ok('ويُفتح التسجيل في اللوحة', heard === 'loaded', heard);
+
+  /* وتحديثُ الصفحة تحته لا يقطع ما يسمعه */
+  await audio.evaluate((a) => { a.muted = true; a.loop = true; window.__playing = a; return a.play(); });
+  await office('POST', `/api/orders/${id}/assign`, { agent_id: desk.captain });
+  await desk2.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await desk2.waitForFunction(() => document.querySelector('#view .page-head').innerText.includes('مُسند'), null, { timeout: 20_000 });
+  await sleep(300);
+  const still = await audio.evaluate((a) => ({ same: a === window.__playing, paused: a.paused }));
+  t.ok('ولا ينقطع حين تتحدّث الصفحة', still.same && !still.paused, JSON.stringify(still));
   await desk2.close();
 
   await t.page.click('#voAgain'); await t.ask.waitFor();
@@ -1308,6 +1371,100 @@ flow('office-suggest', { panel: true, alone: true, w: 390, h: 844 }, async (t) =
   const chosen = await page.evaluate(() => document.querySelector('#assignForm select').selectedOptions[0].textContent);
   t.ok('«اختيار» يملأ القائمة', chosen.includes('كابتن بلا موقع') && await pick.evaluate((li) => li.classList.contains('is-picked')), chosen);
   t.ok('ولا يُسنِد وحده', (await office('GET', `/api/orders/${id}`)).order.agent_name === 'كابتن قريب');
+});
+
+/* **الشاشة المفتوحة تتحدّث وحدها**: ما يفعله الكابتن يظهر عند المكتب، وما
+   يُسنده المكتب يظهر عند الكابتن — بلا تنقّل، وبلا إفساد ما تحت يد صاحبه */
+flow('office-live', { panel: true, alone: true, w: 390, h: 844 }, async (t) => {
+  const { page } = t;
+  const made = await webOrder('الجابرية');
+  const { id } = await orderByCode(made.code);
+  const head = () => page.innerText('#view .page-head');
+  const headSays = (x, timeout = 20_000) => page.waitForFunction(
+    (y) => document.querySelector('#view .page-head')?.innerText.includes(y), x, { timeout });
+  const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  const move = (status) => office('PATCH', `/api/orders/${id}/status`, { status });
+
+  await enter(page, ADMIN.username);
+  await page.goto(`${API}/#/orders/${id}`); await page.waitForSelector('#suggest .near__item, #suggest p');
+  /* من يكتب لا يُرسم فوقه */
+  await page.fill('#suggest .near__input', '29.33');
+  await page.evaluate(() => { document.querySelector('#view .page-head').dataset.same = '1'; });
+  await office('POST', `/api/orders/${id}/assign`, { agent_id: desk.captain });
+  await comeBack(); await sleep(1500);
+  t.ok('وهو يكتب لا يُرسم فوقه', await page.inputValue('#suggest .near__input') === '29.33'
+    && await page.locator('#view .page-head[data-same]').count() === 1);
+  await page.locator('#suggest .near__input').blur();
+  await headSays('مُسند');                                  // بدورة المؤقّت وحدها
+  t.ok('ثمّ يظهر الإسناد بلا تنقّل', (await page.innerText('#view')).includes('كابتن الفحص'));
+  t.ok('ويُنبَّه بما تغيّر', (await page.locator('.toast').allInnerTexts()).join().includes(made.code)
+    && await page.locator('#view .page-head.is-fresh').count() === 1);
+
+  /* ما لم يتغيّر شيءٌ لا يُرسم، والتمرير في موضعه بعد التغيّر */
+  await page.evaluate(() => { document.querySelector('#view .detail').dataset.same = '1'; window.scrollTo(0, 260); });
+  await sleep(1600); await comeBack(); await sleep(800);
+  t.ok('بلا تغيّرٍ لا يُعاد رسم', await page.locator('#view .detail[data-same]').count() === 1);
+  const at = await page.evaluate(() => scrollY);
+  await move('accepted'); await comeBack(); await headSays('قبِله');
+  t.ok('والتحديث لا يقفز بالقارئ', Math.abs(await page.evaluate(() => scrollY) - at) < 4, `${at} → ${await page.evaluate(() => scrollY)}`);
+
+  await page.goto(`${API}/#/orders`); await page.waitForSelector(`#ordersList [data-order="${id}"]`);
+  await move('picked_up'); await comeBack();
+  await page.waitForFunction((n) => document.querySelector(`#ordersList [data-order="${n}"].is-fresh`), id);
+  t.ok('والقائمة تومض ما تغيّر', true);
+
+  await page.goto(`${API}/#/`); await page.waitForSelector('#dashActive .order');
+  await page.fill('#askText', 'سؤالٌ لم يُرسل');
+  const other = await webOrder('بيان');
+  await comeBack(); await page.waitForFunction((c) => document.getElementById('dashActive').innerText.includes(c), other.code);
+  t.ok('والرئيسية تتحدّث وما كُتب باقٍ', await page.inputValue('#askText') === 'سؤالٌ لم يُرسل');
+
+  /* الكابتن: طلبٌ يُسنَد إليه وهو على رئيسيته */
+  await page.click('#logoutBtn'); await page.waitForSelector('#loginForm:visible');
+  await enter(page, 'flows-captain'); await page.waitForSelector('#dashActive');
+  const next = await orderByCode(other.code);
+  await office('POST', `/api/orders/${next.id}/assign`, { agent_id: desk.captain });
+  await comeBack();
+  await page.waitForFunction((c) => document.getElementById('dashActive').innerText.includes(c), other.code);
+  t.ok('والكابتن يرى ما أُسند إليه وهو ينظر', true);
+
+  /* ومن حُوّل عنه طلبٌ وهو يقرؤه لا يبقى أمامه */
+  await page.goto(`${API}/#/orders/${next.id}`); await headSays(other.code);
+  await onDuty('flows-live-two', 'كابتن ثانٍ');
+  const two = (await office('GET', '/api/agents')).agents.find((a) => a.username === 'flows-live-two');
+  await office('POST', `/api/orders/${next.id}/assign`, { agent_id: two.id });
+  await comeBack();
+  await page.waitForFunction(() => location.hash === '#/orders', null, { timeout: 20_000 });
+  t.ok('وما سُحب منه يخرج منه', (await page.locator('.toast').allInnerTexts()).join().includes('لم يعد متاحًا'));
+});
+
+flow('live-map', { panel: true, alone: true, w: 1280, h: 860, touch: false }, async (t) => {
+  const { page } = t;
+  await onDuty('flows-map-one', 'كابتن الخريطة', { lat: 29.33, lng: 48.02, accuracy: 15 });
+  let cookie = '';
+  const as = async (path, body) => {
+    const res = await fetch(API + path, { method: 'POST', body: JSON.stringify(body),
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.0.8.8', cookie } });
+    cookie = res.headers.getSetCookie()[0]?.split(';')[0] || cookie;
+    return res.status;
+  };
+  await as('/api/auth/login', { username: 'flows-map-one', password: ADMIN.password });
+  await enter(page, ADMIN.username);
+  await page.goto(`${API}/#/live`); await page.waitForSelector('#liveBoard .pin', { state: 'attached' });   // النقطة بلا عرض
+  const pin = page.locator('#liveBoard .pin[aria-label^="كابتن الخريطة"]');
+  const where = () => pin.evaluate((p) => `${p.style.insetInlineStart} ${p.style.top}`);
+  const before = await where();
+  await page.evaluate(() => { document.querySelector('#liveBoard .map').dataset.same = '1'; window.__same = true; });
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await sleep(800);
+  t.ok('لم يتحرّك أحد فلا يُعاد رسم اللوحة', await page.locator('#liveBoard .map[data-same]').count() === 1);
+  await sleep(10_500);                                       // أكثر من حدّ الخادم بين نقطتين
+  /* مسافةٌ يقطعها سائق: القفزةُ البعيدة يرفضها الخادم */
+  await as('/api/me/location', { lat: 29.3321, lng: 48.0216, accuracy: 15 });
+  await page.waitForFunction((was) => {
+    const p = document.querySelector('#liveBoard .pin[aria-label^="كابتن الخريطة"]');
+    return p && `${p.style.insetInlineStart} ${p.style.top}` !== was;
+  }, before, { timeout: 15_000 });
+  t.ok('ومن تحرّك تحرّكت نقطته خلال ثوانٍ بلا تنقّل', await page.evaluate(() => window.__same === true));
 });
 
 flow('office-alert', { panel: true, alone: true, w: 1280, h: 860, touch: false, setup: (p) => p.addInitScript(() => {

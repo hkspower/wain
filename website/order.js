@@ -1715,6 +1715,8 @@
     chat.hidden = true; card.hidden = true;
     composer.classList.add('is-done');
     disarm();
+    $('voKept')?.remove();
+    const kept = remember(order);
     /* لوحةٌ أقدم لا تعطي رمزًا، فلا إلغاءَ من الصفحة: يبقى الاتصال */
     placed = order.track ? { code: order.code, track: order.track } : null;
     cancelBtn.hidden = !placed;
@@ -1734,7 +1736,8 @@
         <button class="vo-card__edit" type="button" id="voCopy" aria-label="نسخ رمز الطلب">نسخ</button>
       </div>
       ${order.track ? `<p class="vo-done__stage" id="voStage" data-stage="received">
-        <b>${STAGE.received}</b><span>تتحدّث هذه الحالة وحدها ما دامت الصفحة مفتوحة.</span></p>` : ''}
+        <b>${STAGE.received}</b><span>${kept ? 'تتحدّث هذه الحالة وحدها، وتجدها إن عدت إلى الصفحة.'
+          : 'تتحدّث هذه الحالة وحدها ما دامت الصفحة مفتوحة.'}</span></p>` : ''}
       <p id="voCancelNote" role="status" hidden></p>
       <ul class="vo-card__list">${line('الاستلام', order.pickup_address, true)}${
         line('التسليم', order.dropoff_address, true)}${
@@ -1774,6 +1777,7 @@
   /** **طلبٌ آخر بلا إعادة تحميل**: تعود الصفحة كما فُتحت أوّل مرّة */
   function restart() {
     unfollow();
+    $('voKept')?.remove();
     stopSeek();
     dropVoice();
     Object.assign(state, fresh());
@@ -1803,8 +1807,8 @@
   /* ---------------------------- متابعة الطلب ---------------------------- */
 
   /* بعد الإرسال يبقى الزبون على الإيصال، والمكتب يؤكّد ويعيّن. فيُسأل الخادم
-     عن المرحلة ويتغيّر سطرها وحده: كلّ ١٥ ثانية في العشر دقائق الأولى — وفيها
-     يقع التأكيد — ثمّ كلّ دقيقة. ولا يُسأل والصفحة مخفيّة: يُسأل حين يعود. */
+     عن المرحلة ويتغيّر سطرها وحده: كلّ ١٠ ثوانٍ في العشر دقائق الأولى — وفيها
+     يقع التأكيد — ثمّ كلّ نصف دقيقة. ولا يُسأل والصفحة مخفيّة: يُسأل حين يعود. */
   const STAGE = {
     received: 'بانتظار تأكيد المكتب',
     captain: 'عُيّن كابتن لطلبك',
@@ -1815,13 +1819,50 @@
     cancelled: 'أُلغي الطلب',
   };
   const CLOSED = ['delivered', 'returned', 'cancelled'];   // لا يتغيّر بعدها
-  const FAST = 15_000, SLOW = 60_000, FAST_FOR = 10 * 60_000;
+  const FAST = 10_000, SLOW = 30_000, FAST_FOR = 10 * 60_000;
   let watch = null;     // { code, track, since, timer, asking }
+
+  /* **من أغلق الصفحة يجد طلبه حين يعود**: يُحفظ على جهازه رمزُ الطلب ورمزُ
+     متابعته ووقتُه، لا اسمٌ ولا رقمٌ ولا عنوان. يُنسى بعد يوم، أو حين ينتهي
+     الطلب، أو حين يُخفيه صاحبه. */
+  const KEEP = 'mawsool-last-order', KEEP_FOR = 24 * 60 * 60_000;
+
+  function remember(order) {
+    if (!order.track) return false;
+    try {
+      localStorage.setItem(KEEP, JSON.stringify({ code: order.code, track: order.track, at: Date.now() }));
+      return true;
+    } catch { return false; }                    // تصفّحٌ خاصّ: لا يُوعَد بما لا يُحفظ
+  }
+
+  function forget(code) {
+    try {
+      /* لسانٌ آخر قد حفظ طلبًا أحدث: لا يُمحى إلّا ما انتهى */
+      if (!code || JSON.parse(localStorage.getItem(KEEP))?.code === code) localStorage.removeItem(KEEP);
+    } catch { /* لا شيء يُمحى */ }
+  }
 
   function follow(order) {
     if (!order.track) return;            // لوحةٌ أقدم لا تعطي رمزًا: يبقى الإيصال كما كان
+    unfollow();
     watch = { code: order.code, track: order.track, since: Date.now(), timer: 0, asking: false };
     later();
+  }
+
+  /** سطرُ الطلب السابق تحت «اطلب»: لا يظهر حتى يردّ الخادم بحالته */
+  function showKept() {
+    let kept = null;
+    try { kept = JSON.parse(localStorage.getItem(KEEP)); } catch { /* لا يُقرأ */ }
+    if (!kept?.code || !kept.track || !(Math.abs(Date.now() - kept.at) < KEEP_FOR)) { forget(); return; }   // ولو اختلّت ساعةُ الجهاز
+    const box = document.createElement('div');
+    box.className = 'vo-kept'; box.id = 'voKept'; box.hidden = true;
+    box.innerHTML = `<p role="status"><span>طلبك <bdi dir="ltr">${esc(kept.code)}</bdi></span><b></b></p>
+      <button class="vo-kept__x" type="button" aria-label="إخفاء حالة الطلب">
+        <svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>`;
+    hero.append(box);
+    box.querySelector('button').addEventListener('click', () => { forget(kept.code); unfollow(); box.remove(); });
+    follow(kept);
+    checkStage();                                // لا يُنتظر دورُه: جاء ليعرف
   }
 
   function unfollow() {
@@ -1852,15 +1893,22 @@
     w.asking = false;
     if (watch !== w) return;             // بدأ طلبٌ آخر والردّ في الطريق
     if (STAGE[stage]) paintStage(stage);
-    if (gone || CLOSED.includes(stage)) unfollow();
+    if (gone) $('voKept')?.remove();
+    if (gone || CLOSED.includes(stage)) { forget(w.code); unfollow(); }
     else later();
   }
 
   function paintStage(stage) {
-    const box = $('voStage');
+    const receipt = $('voStage'), box = receipt || $('voKept');
     if (!box || box.dataset.stage === stage) return;   // ما لم يتغيّر لا يُقرأ ثانيةً
+    /* تغيّرٌ رآه بعينه يُلفَت إليه بومضةٍ ونغمة، لا أوّلُ رسم */
+    if (box.dataset.stage) {
+      box.classList.remove('is-new'); void box.offsetWidth; box.classList.add('is-new');
+      sfx.play('done');
+    }
     box.dataset.stage = stage;
     box.querySelector('b').textContent = STAGE[stage];
+    if (!receipt) { box.hidden = false; return; }
     box.querySelector('span').hidden = CLOSED.includes(stage);
     /* «سيتّصل بك ثمّ يتحرّك الكابتن» لا تُقال وقد تحرّك أو انتهى الأمر */
     $('voCall').hidden = !['received', 'captain'].includes(stage);
@@ -1912,6 +1960,7 @@
       const { stage, requested } = await res.json();
       if (placed !== order) return;              // بدأ طلبٌ آخر والردّ في الطريق
       if (STAGE[stage]) paintStage(stage);
+      if (CLOSED.includes(stage)) forget(order.code);
       say(requested ? 'وصل طلب الإلغاء. سيتّصل بك المكتب ليؤكّده.'
         : stage === 'cancelled' ? 'أُلغي طلبك.' : 'لا يمكن إلغاء هذا الطلب.');
       $('voCall').hidden = true;
@@ -1926,6 +1975,9 @@
   }
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkStage(); });
+  /* ومن عادت شبكتُه أو رجع إلى الصفحة بزرّ الرجوع لا ينتظر الدورة */
+  addEventListener('online', () => checkStage());
+  addEventListener('pageshow', (e) => { if (e.persisted) checkStage(); });
 
   /* --------------------------- رسالة صوتية --------------------------- */
 
@@ -2363,6 +2415,7 @@
   let areasReady = loadAreas();
 
   askService(GREETING, true);
+  showKept();
 
   /* ------------------------------ الثيمة ------------------------------ */
   /*

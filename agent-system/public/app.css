@@ -812,6 +812,13 @@ body.is-modal .modal { background: rgba(6,40,46,.62); }
   .availability:not([hidden]) ~ .who { display: none; }
 }
 
+/* غلافٌ لما يُعاد رسمه وحده: لا يأخذ في التخطيط موضعًا */
+.passthrough { display: contents; }
+
+/* ما جدّ أو تغيّر حين وصل التحديث */
+@keyframes fresh { from { background: color-mix(in srgb, var(--teal-600) 22%, transparent); } }
+.is-fresh { animation: fresh 2.4s ease-out; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .001ms !important; animation-iteration-count: 1 !important;

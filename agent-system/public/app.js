@@ -109,7 +109,7 @@
     } finally { clearTimeout(timer); }
 
     if (res.status === 401 && state.me) { logout(true); throw new Error(data.error || 'انتهت الجلسة'); }
-    if (!res.ok) throw new Error(data.error || 'تعذّر تنفيذ الطلب');
+    if (!res.ok) throw Object.assign(new Error(data.error || 'تعذّر تنفيذ الطلب'), { status: res.status });
     return data;
   }
 
@@ -168,7 +168,7 @@
   function orderCard(o) {
     const urgent = o.priority === 'urgent';
     return `
-      <article class="order${urgent ? ' is-urgent' : ''}">
+      <article class="order${urgent ? ' is-urgent' : ''}" data-order="${o.id}">
         <div class="order__top">
           <a class="order__code num" href="#/orders/${o.id}">${esc(o.code)}</a>
           ${statusBadge(o.status)}
@@ -190,6 +190,30 @@
           ${o.agent_name ? `<span>المندوب: ${esc(o.agent_name)}</span>` : '<span>غير مُسند</span>'}
         </div>
       </article>`;
+  }
+
+  /* يرسم ما تغيّر وحده، ويبقي التركيز على الرابط الذي كان عليه */
+  function repaint(node, html) {
+    if (!node || node.painted === html) return false;
+    const held = node.contains(document.activeElement) && document.activeElement.getAttribute('href');
+    node.innerHTML = html;
+    node.painted = html;
+    if (held) node.querySelector(`[href="${CSS.escape(held)}"]`)?.focus({ preventScroll: true });
+    return true;
+  }
+
+  /* قائمةُ طلبات: وما جدّ أو تبدّلت حالته أو كابتنه يومض، فيُلاحَظ */
+  function paintOrders(node, orders, empty) {
+    if (!node) return;
+    const before = node.marks;
+    const marks = new Map(orders.map((o) =>
+      [String(o.id), [o.status, o.agent_id, o.has_pending_transfer, o.cancel_requested_at].join('|')]));
+    const drawn = repaint(node, orders.length ? `<div class="orders">${orders.map(orderCard).join('')}</div>` : empty);
+    node.marks = marks;
+    if (!drawn || !before) return;
+    for (const [id, mark] of marks) {
+      if (before.get(id) !== mark) node.querySelector(`[data-order="${CSS.escape(id)}"]`)?.classList.add('is-fresh');
+    }
   }
 
   const emptyState = (title, sub) => `
@@ -370,9 +394,16 @@
                <b class="num">${ar(s.agents_under_test)}</b><span>تحت التجربة</span></a>`
           : `<div class="stat stat--dark"><b class="num">${ar(s.pending_transfers_in)}</b><span>تحويلات بانتظار ردّك</span></div>`}`;
     };
-    const activeList = (orders) => (orders.length
-      ? `<div class="orders">${orders.map(orderCard).join('')}</div>`
-      : emptyState('لا توجد طلبات نشطة', isAdmin ? 'كل الطلبات مكتملة حاليًا.' : 'ستظهر هنا الطلبات المسندة إليك.'));
+    const noActive = () =>
+      emptyState('لا توجد طلبات نشطة', isAdmin ? 'كل الطلبات مكتملة حاليًا.' : 'ستظهر هنا الطلبات المسندة إليك.');
+    const inbox = (list) => (list.length ? `
+      <div class="card">
+        <div class="card__head">
+          <h2>تحويلات بانتظار ردّك</h2>
+          <a class="btn btn--ghost btn--sm" href="#/transfers">عرض الكل</a>
+        </div>
+        <div class="card__body">${list.slice(0, 3).map(transferCard).join('')}</div>
+      </div>` : '');
 
     const [active, transfersIn] = await forScreen(Promise.all([
       api('/orders?scope=active&limit=8'),
@@ -410,34 +441,36 @@
         </div>
       </div>
 
-      <div class="stat-grid" id="dashStats">${statTiles()}</div>
+      <div class="stat-grid" id="dashStats"></div>
 
-      ${transfersIn.transfers.length ? `
-      <div class="card">
-        <div class="card__head">
-          <h2>تحويلات بانتظار ردّك</h2>
-          <a class="btn btn--ghost btn--sm" href="#/transfers">عرض الكل</a>
-        </div>
-        <div class="card__body">${transfersIn.transfers.slice(0, 3).map(transferCard).join('')}</div>
-      </div>` : ''}
+      <div class="passthrough" id="dashTransfers"></div>
 
       <div class="card">
         <div class="card__head">
           <h2>${isAdmin ? 'أحدث الطلبات النشطة' : 'طلباتي النشطة'}</h2>
           <a class="btn btn--ghost btn--sm" href="#/orders">كل الطلبات</a>
         </div>
-        <div class="card__body" id="dashActive">${activeList(active.orders)}</div>
+        <div class="card__body" id="dashActive"></div>
       </div>`;
 
-    bindTransferActions(el.view);
+    const paint = (orders, transfers) => {
+      repaint(document.getElementById('dashStats'), statTiles());
+      const box = document.getElementById('dashTransfers');
+      if (repaint(box, inbox(transfers))) bindTransferActions(box);
+      paintOrders(document.getElementById('dashActive'), orders, noActive());
+    };
+    paint(active.orders, transfersIn.transfers);
     bindAsk();
 
+    const mine = screen;
     state.reload = async () => {
       await refreshShared();
-      const { orders } = await api('/orders?scope=active&limit=8');
-      const stats = document.getElementById('dashStats'), list = document.getElementById('dashActive');
-      if (stats) stats.innerHTML = statTiles();
-      if (list) list.innerHTML = activeList(orders);
+      const [now, waiting] = await Promise.all([
+        api('/orders?scope=active&limit=8'),
+        api('/transfers?box=inbox&status=pending'),
+      ]);
+      if (mine !== screen) return false;
+      paint(now.orders, waiting.transfers);
     };
   }
 
@@ -619,22 +652,27 @@
 
       <div id="ordersList">${skeleton(4)}</div>`;
 
+    let turn = 0;
     const load = async (quiet = false) => {
+      const mine = ++turn;
       const params = new URLSearchParams();
       if (f.scope) params.set('scope', f.scope);
       if (f.q) params.set('q', f.q);
       if (f.governorate) params.set('governorate', f.governorate);
       if (f.agent_id) params.set('agent_id', f.agent_id);
       const list = document.getElementById('ordersList');
-      if (!list) return;
+      if (!list) return false;
       try {
         const { orders } = await api('/orders?' + params.toString());
-        list.innerHTML = orders.length
-          ? `<div class="orders">${orders.map(orderCard).join('')}</div>`
-          : emptyState('لا توجد طلبات مطابقة', 'جرّب تغيير عوامل التصفية.');
+        if (mine !== turn || !list.isConnected) return false;   // سبقه طلبٌ أحدث
+        /* تصفيةٌ جديدة ليست خبرًا جدّ: لا يومض ما ظهر بها */
+        if (!quiet) list.marks = null;
+        paintOrders(list, orders, emptyState('لا توجد طلبات مطابقة', 'جرّب تغيير عوامل التصفية.'));
+        return true;
       } catch (err) {
         /* تحديثٌ في الخلفيّة سقط: تبقى القائمة كما كانت لا رسالةُ خطأ مكانها */
-        if (!quiet) list.innerHTML = emptyState('تعذّر تحميل الطلبات', err.message);
+        if (!quiet) { list.innerHTML = emptyState('تعذّر تحميل الطلبات', err.message); list.painted = list.marks = null; }
+        return false;
       }
     };
 
@@ -656,7 +694,7 @@
       load();
     });
 
-    state.reload = async () => { await refreshShared(); await load(true); };
+    state.reload = async () => { await refreshShared(); return load(true); };
     await load();
   }
 
@@ -699,9 +737,21 @@
       </li>`;
   }
 
-  async function renderOrderDetail(orderId) {
-    el.view.innerHTML = skeleton(2);
+  /* **`quiet`: تحديثٌ تحت يد من يقرأ.** بلا هيكلٍ رماديّ ولا قفزةٍ لأعلى، ولا
+     يُرسم شيءٌ إن لم يتغيّر، ولا وهو يكتب أو يضغط. يردّ `false` إن أجّل. */
+  async function renderOrderDetail(orderId, quiet = false) {
+    if (!quiet) el.view.innerHTML = skeleton(2);
     const { order } = await forScreen(api('/orders/' + encodeURIComponent(orderId)));
+    /* موقعُ الكابتن يتبدّل وهو يسير: لوحتُه وحدها تُرسم له */
+    const mark = JSON.stringify({ ...order, driver_location: undefined });
+    const was = el.view.shown;
+    if (quiet) {
+      repaint(document.getElementById('driverBox'), driverLocationBlock(order));
+      const stamp = el.view.querySelector('.page-head time');
+      if (stamp) stamp.textContent = `آخر تحديث ${relTime(order.updated_at)}`;
+      if (was?.mark === mark) return true;
+      if (busyHere()) return false;
+    }
     const isAdmin = has('orders.view_all');
     const mine = order.agent_id === state.me.id;
     const pending = order.pending_transfer;
@@ -712,6 +762,19 @@
       && order.agent_id && !pending;
     const unassigned = has('orders.assign') && !order.agent_id
       && !state.meta.final_statuses.includes(order.status);
+
+    /* ما يبقى عبر التحديث الهادئ: موضعُ القراءة، والتركيز، والتسجيلُ المشغَّل،
+       وقائمةُ المقترحين كي لا يتبدّل اسمٌ تحت الإصبع */
+    const near = `${order.pickup_lat}|${order.pickup_lng}|${order.vehicle}|${order.governorate}`;
+    const kept = quiet && {
+      y: window.scrollY,
+      held: el.view.contains(document.activeElement) && ['status', 'open', 'transfer']
+        .map((k) => document.activeElement.dataset[k] && `[data-${k}="${document.activeElement.dataset[k]}"]`)
+        .find(Boolean),
+      players: [...el.view.querySelectorAll('audio')],
+      suggest: was?.near === near && el.view.querySelector('#suggest'),
+    };
+    el.view.shown = { mark, near, status: order.status, agent: order.agent_id };
 
     el.view.innerHTML = `
       <div class="page-head">
@@ -738,7 +801,7 @@
           </div>
         </div>` : ''}
 
-      ${driverLocationBlock(order)}
+      <div class="passthrough" id="driverBox"></div>
 
       <div class="detail">
         <div>
@@ -850,6 +913,7 @@
         </div>
       </div>`;
 
+    repaint(document.getElementById('driverBox'), driverLocationBlock(order));
     bindTransferActions(el.view);
 
     el.view.querySelectorAll('[data-status]').forEach((btn) => {
@@ -866,7 +930,8 @@
     const pBtn = el.view.querySelector('[data-open="pricing"]');
     if (pBtn) pBtn.addEventListener('click', () => promptPricing(order));
 
-    const suggest = el.view.querySelector('#suggest');
+    let suggest = el.view.querySelector('#suggest');
+    if (suggest && kept?.suggest) { suggest.replaceWith(kept.suggest); suggest = null; }
     if (suggest) fillNearest(suggest, order, {
       action: 'إسناد',
       onPick: async (agentId) => {
@@ -884,6 +949,24 @@
       },
       onPinned: () => router(),
     });
+
+    state.reload = async () => {
+      await refreshShared();
+      return renderOrderDetail(orderId, true);
+    };
+    if (!quiet) return true;
+
+    /* نقلُ المشغّل نفسه لا رسمُ غيره: ما يُسمع لا ينقطع */
+    for (const old of kept.players) {
+      el.view.querySelector(`audio[src="${old.getAttribute('src')}"]`)?.replaceWith(old);
+    }
+    window.scrollTo({ top: kept.y, behavior: 'instant' });
+    if (kept.held) el.view.querySelector(kept.held)?.focus({ preventScroll: true });
+    if (was && (was.status !== order.status || was.agent !== order.agent_id)) {
+      el.view.querySelector('.page-head').classList.add('is-fresh');
+      toast(`${order.code}: ${state.meta.statuses[order.status]}${order.agent_name ? ` — ${order.agent_name}` : ''}`, 'ok');
+    }
+    return true;
   }
 
   /* طلبات البوّابة تصل برسوم صفر — الزبون لا يسعّر. التسعير هنا يُعيد أخذ
@@ -3156,6 +3239,7 @@
   /* رسم اللوحة وحدها دون رأس الصفحة، ليعيد التحديث الدوري رسمها
      بلا وميض في العنوان ولا قفزة في موضع التمرير. */
   function paintLiveBoard(host, agents) {
+    host.mark = boardMark(agents);
     const sorted = [...agents].sort((x, y) => rankOf(x) - rankOf(y));
     const shown = sorted.filter((a) => a.available || a.reason === 'stale');
     const fresh = sorted.filter((a) => a.available).length;
@@ -3263,13 +3347,41 @@
     node.textContent = 'حُدِّثت ' + relTime(new Date(liveAt).toISOString());
   }
 
+  /* ما يُرى على الخريطة والقائمة. وقتُ القراءة خارجه: يتبدّل والكابتن واقف */
+  const boardMark = (agents) => JSON.stringify(agents.map(({ recorded_at, age_minutes, speed, ...seen }) => seen));
+
   async function refreshLiveBoard() {
-    const host = document.getElementById('liveBoard');
-    if (!host) return;
     const { agents } = await api('/locations/live');
-    if (!document.getElementById('liveBoard')) return; // غادر المستخدم الصفحة أثناء الطلب
-    paintLiveBoard(host, agents);
+    const host = document.getElementById('liveBoard');
+    if (!host) return;                        // غادر المستخدم الصفحة أثناء الطلب
     stampLive();
+    if (host.mark === boardMark(agents) || justTouched()) {
+      /* لم يتحرّك أحد: «قبل دقيقة» وحدها تُحدَّث في موضعها */
+      for (const a of agents) {
+        const time = host.querySelector(`.live-row[data-agent="${a.agent_id}"] time`);
+        if (time && a.recorded_at) { time.dateTime = a.recorded_at; time.textContent = relTime(a.recorded_at); }
+      }
+      return;
+    }
+    const spot = (pin) => [pin.dataset.agent, { insetInlineStart: pin.style.insetInlineStart, top: pin.style.top }];
+    const from = new Map([...host.querySelectorAll('.pin')].map(spot));
+    const focused = host.contains(document.activeElement) && document.activeElement.dataset.agent;
+    const kind = focused && document.activeElement.classList.contains('pin') ? '.pin' : '.live-row';
+    const lit = host.querySelector('.live-row.is-lit')?.dataset.agent;
+
+    paintLiveBoard(host, agents);
+
+    if (focused) host.querySelector(`${kind}[data-agent="${focused}"]`)?.focus({ preventScroll: true });
+    if (lit) host.querySelector(`.live-row[data-agent="${lit}"]`)?.dispatchEvent(new Event('mouseenter'));
+    /* ومن تحرّك ينزلق من موضعه القديم، فتُتابع العين من أين إلى أين */
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (const pin of host.querySelectorAll('.pin')) {
+      const [id, to] = spot(pin);
+      const was = from.get(id);
+      if (was && (was.top !== to.top || was.insetInlineStart !== to.insetInlineStart)) {
+        pin.animate([was, to], { duration: 900, easing: 'ease-in-out' });
+      }
+    }
   }
 
   /* --------------------------- إرسال النماذج --------------------------- */
@@ -3599,15 +3711,61 @@
 
   window.addEventListener('hashchange', router);
 
-  /* تحديث تلقائي كل ٤٥ ثانية للصفحة الحالية.
-     `el.modal` صار <dialog>، وحالته في `open` لا في `hidden`. */
+  /* ---------------------------- التحديث الحيّ ---------------------------- */
+
+  /* من لمس الشاشة للتوّ قد تكون إصبعه في طريقها إلى زرّ */
+  let touched = -1e9;
+  document.addEventListener('pointerdown', () => { touched = performance.now(); }, true);
+  const justTouched = () => performance.now() - touched < 1500;
+
+  /** أيُعاد رسمُ الصفحة كلِّها الآن بلا أن يُفسد على صاحبها شيئًا؟ */
+  function busyHere() {
+    if (el.modal.open || justTouched()) return true;
+    const at = document.activeElement;
+    if (el.view.contains(at) && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName)) return true;
+    const marked = getSelection();                 // ينسخ رقمًا أو عنوانًا
+    return !marked.isCollapsed && el.view.contains(marked.anchorNode);
+  }
+
+  /* صفحاتُ الطلبات تضع في `state.reload` ما يجدّدها. يُسأل الخادم أوّلًا
+     «هل تغيّر شيء؟»، وكلّ رابع دورةٍ تُجلب على كلّ حال: موقعُ الكابتن و«قبل
+     دقيقتين» يتغيّران بلا تغيّرٍ في الطلب. */
+  const LIVE_EVERY = 8000;
+  let stampSeen = '', quietTurns = 0, ticking = false;
+
+  async function liveTick() {
+    if (!state.me || !state.reload || document.hidden || ticking) return;
+    ticking = true;
+    const mine = screen;
+    try {
+      const { stamp } = await api('/stamp');
+      if (mine === screen && state.reload && (stamp !== stampSeen || ++quietTurns >= 4)) {
+        if (await state.reload() !== false) { stampSeen = stamp; quietTurns = 0; }
+      }
+    } catch (err) {
+      /* طلبٌ حُوّل عنه وهو مفتوح: لا تبقى أزرارُه أمامه */
+      if (mine === screen && (err.status === 403 || err.status === 404) && location.hash.startsWith('#/orders/')) {
+        toast('هذا الطلب لم يعد متاحًا لك', 'error');
+        location.hash = '#/orders';
+      }
+    } finally { ticking = false; }
+  }
+  setInterval(liveTick, LIVE_EVERY);
+
+  /* شاراتُ الأقسام في كلّ الصفحات */
   setInterval(async () => {
     if (!state.me || document.hidden || el.modal.open) return;
     try { await refreshShared(); } catch { /* تجاهل */ }
-    if (location.hash === '#/live') {
-      try { await refreshLiveBoard(); } catch { /* تجاهل */ }
-    }
   }, 45000);
+
+  /* الخريطة أسرع: الكابتن يرسل موضعه كلّ عشر ثوانٍ ما دام يسير */
+  const mapTick = async () => {
+    if (!state.me || document.hidden || el.modal.open || location.hash !== '#/live') return;
+    try { await refreshLiveBoard(); } catch { /* يُعاد في دوره، والعقرب يقول منذ متى */ }
+  };
+  setInterval(mapTick, 10000);
+
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { liveTick(); mapTick(); } });
 
   /* عقرب «حُدِّثت قبل …» يتحرّك كل عشر ثوانٍ ولو لم تصل بيانات جديدة، فلا
      يظن المدير أن ما أمامه لحظيّ وقد مضى عليه دقائق. */

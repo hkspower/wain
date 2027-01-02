@@ -507,6 +507,26 @@ body.vo {
 
 .vo-hero__call .ic { width: 17px; height: 17px; stroke-width: 2.4; }
 
+/* طلبُه السابق لمن عاد: سطرٌ هادئ تحت الافتتاح، يُطوى معه */
+.vo-kept {
+  display: flex; align-items: center; gap: .6rem; text-align: start;
+  width: min(22rem, 100%); margin: .9rem auto 0; padding: .55rem .9rem;
+  background: var(--surf-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.vo-kept p { flex: 1; margin: 0; }
+.vo-kept span { display: block; font-size: var(--fs-sm); color: var(--ink-soft); }
+.vo-kept b { display: block; font-size: var(--fs-md); font-weight: 700; color: var(--ink); }
+.vo-kept__x {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-inline-end: -.5rem;
+  background: none; border: 0; border-radius: 50%; color: var(--ink-soft); cursor: pointer;
+}
+.vo-kept__x:hover { color: var(--ink); }
+.vo-kept__x .ic { width: 18px; height: 18px; }
+
+/* حالةٌ تبدّلت أمامه */
+@keyframes stage-new { from { border-color: var(--brand-ink); box-shadow: 0 0 0 3px var(--brand-ink); } }
+.vo-done p.vo-done__stage.is-new, .vo-kept.is-new { animation: stage-new 1.6s ease-out; }
+
 /* ------------------------------- الحوار ------------------------------- */
 /* ما يُمرَّر إليه يقف فوق الملتقط لا تحته. الملتقط ملتصقٌ بأسفل الشاشة،
    فتمريرٌ «إلى أدنى ما يكفي» يوقف الهدف عند الحافّة السفلى — أي تحته.

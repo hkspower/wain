@@ -1118,3 +1118,30 @@ test('«كاش» و«رابط كي نت» جوابٌ يدخل الطلب، وس�
   }
   assert.ok((await parse('كيف أدفع؟')).answer, 'السؤال لم يُجَب');
 });
+
+/* الشاشات المفتوحة تسأل عن البصمة وحدها: لو فاتها تغييرٌ بقيت على قديمها،
+   ولو تبدّلت بكلّ نقطة موقعٍ جلبت كلَّ شيءٍ كلّ ثوانٍ */
+test('بصمةُ التحديث تتبدّل بتغيّر الطلبات لا بنقاط المواقع', async () => {
+  const stamp = async (as) => (await call(as, 'GET', '/api/stamp')).data.stamp;
+  assert.equal((await call(null, 'GET', '/api/stamp')).status, 401);
+
+  const start = await stamp('admin');
+  assert.match(start, /^[\w-]{16}$/);
+  assert.equal(await stamp('admin'), start, 'بلا تغيّرٍ ثابتة');
+
+  const order = await makeOrder();
+  const made = await stamp('admin');
+  assert.notEqual(made, start, 'طلبٌ جديد');
+
+  await call('admin', 'POST', `/api/orders/${order.id}/assign`, { agent_id: agentId('ag1') });
+  const assigned = await stamp('admin');
+  assert.notEqual(assigned, made, 'إسناد');
+
+  await call('ag1', 'PATCH', `/api/orders/${order.id}/status`, { status: 'accepted' });
+  const accepted = await stamp('admin');
+  assert.notEqual(accepted, assigned, 'قبولُ الكابتن');
+
+  await call('ag1', 'POST', '/api/me/location-consent', { granted: true });
+  assert.equal((await call('ag1', 'POST', '/api/me/location', { lat: 29.33, lng: 48.02, accuracy: 10 })).status, 200);
+  assert.equal(await stamp('admin'), accepted, 'نقطةُ الموقع لا تبدّلها');
+});

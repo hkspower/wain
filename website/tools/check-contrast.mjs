@@ -131,6 +131,9 @@ async function sample(page) {
     text('نصّ التأكيد', '.vo-done p', '.vo-done');
     text('حالة الطلب', '.vo-done__stage b', '.vo-done__stage');
     text('شرحُ الحالة', '.vo-done__stage span', '.vo-done__stage');
+    text('رمزُ الطلب السابق', '.vo-kept span', '.vo-kept');
+    text('حالةُ الطلب السابق', '.vo-kept b', '.vo-kept');
+    text('«×» الطلب السابق', '.vo-kept__x', '.vo-kept');
     text('سطر التلميح', '.vo-composer__hint', '.vo-composer');
     text('زرّ المكالمة', '.vo-hero__call');
     edge('حدّ زرّ المكالمة', '.vo-hero__call', '.vo-main');
@@ -197,6 +200,10 @@ for (const scheme of ['light', 'dark']) {
       await page.click('#voCancel');
       rows.push(...await sample(page));
     }
+    /* ومن عاد يجد سطرَ طلبه تحت «اطلب» */
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForSelector('#voKept:not([hidden])', { timeout: 10000 }).catch(() => {});
+    rows.push(...await sample(page));
   }
 
   console.log(`\n══ ${scheme === 'light' ? 'الثيمة الفاتحة' : 'الثيمة الداكنة'} ══`);

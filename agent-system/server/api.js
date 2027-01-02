@@ -1106,6 +1106,21 @@ on('GET', '/api/pulse', async (ctx) => {
   return { latest, event, orders, cancels };
 });
 
+/* **هل تغيّر شيء؟** تسأله الشاشات المفتوحة كلّ بضع ثوانٍ، فلا تجلب ما عندها
+   إلّا إذا تبدّلت البصمة. كلّ تغييرٍ على طلبٍ يترك حدثًا أو `updated_at`،
+   ونقاطُ المواقع لا تدخل فيها وإلّا تبدّلت كلّ ثانية. بصمةٌ لا أعداد: لا تقول
+   للكابتن كم جرى. */
+on('GET', '/api/stamp', async (ctx) => {
+  const r = db.prepare(
+    `SELECT (SELECT COALESCE(MAX(id), 0) FROM events) AS e,
+            (SELECT COALESCE(MAX(updated_at), '') FROM orders) AS u,
+            (SELECT group_concat(id || availability) FROM agents WHERE active = 1) AS a`
+  ).get();
+  const stamp = crypto.createHash('sha256').update(`${ctx.agent.id}|${r.e}|${r.u}|${r.a}`)
+    .digest('base64url').slice(0, 16);
+  return { stamp };
+});
+
 on('GET', '/api/orders', async (ctx) => {
   const where = [];
   const args = [];
