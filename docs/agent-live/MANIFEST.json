@@ -2,8 +2,8 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 7263,
-      "sha256": "1cdaba7bde935a7e438d4b6251cfd03482d2f4c0afa14801559315472f5077b1"
+      "bytes": 9630,
+      "sha256": "1d6669654e97f8fa40db8d1811b1ebc229574f7bfe392afc33dc68c2ab1a857a"
     },
     {
       "path": "branches.json",
@@ -69,6 +69,26 @@
       "path": "procedure-technical-issue.json",
       "bytes": 661,
       "sha256": "98d61869cba681cc44109e72e92b1469f17e7f17b6fddd093434c351e859b1ba"
+    },
+    {
+      "path": "prompts/salem-after-a-filter.txt",
+      "bytes": 1165,
+      "sha256": "3bf5d1b4b8c2016d55c129bc1ef367e9544aff7f61042b9932e97d16ef61d067"
+    },
+    {
+      "path": "prompts/salem.txt",
+      "bytes": 44382,
+      "sha256": "20d88fed62996fd13d0b4cc309e24112ceec42dcfb6e4fc2de4d15cce3e4d509"
+    },
+    {
+      "path": "prompts/shouq-after-a-filter.txt",
+      "bytes": 1193,
+      "sha256": "21dbe9d2b67eb82fc90cd6d05cadd65b38d891ba64ebc9eedaca81738eca08ec"
+    },
+    {
+      "path": "prompts/shouq.txt",
+      "bytes": 45209,
+      "sha256": "df3e42e903ff1155dac44d304b8a21487abadcbe2583bf6d3d5e994ab233304b"
     },
     {
       "path": "shouq-agent-full.json",

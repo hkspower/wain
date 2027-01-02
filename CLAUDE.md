@@ -294,7 +294,7 @@ the end of this file has the readings.
   rest), the website previews are `claude/delivery-cars-website`. Measured:
   only **39MB is reachable from wain's branch alone**. Rewriting history to
   reclaim the rest means rewriting four other teams' branches.
-- **And rewriting even wain's own 39MB breaks شوق.** Every commit on this
+- **And rewriting even wain's own 39MB breaks شوق** (until 2 January 2027; her guide is read from the site now, see «The AI calls are on» at the end). Every commit on this
   branch is unique to it, including `ab034b0` — the commit the knowledge base
   URL is pinned to. A rewrite changes that hash, the pinned URL starts
   answering 404, and the next time ElevenLabs refetches the document she loses
@@ -1755,6 +1755,8 @@ container wrote them and are gone by the next session — following the
 instruction literally means starting from nothing and rewriting the prompt
 from the brief, which is the one thing the paragraph above forbids. The agent
 itself is the copy that always exists, and `agents_get` returns it in full.
+
+**Not any more: since 2 January both agents read their guide from the live site, every day, and a deploy is the whole job («The AI calls are on», at the end). What follows is the old way.**
 
 **The knowledge base is a URL pinned to a commit**, not an upload:
 `raw.githubusercontent.com/hkspower/wain/<sha>/docs/wain-ai-kb.md`, currently
@@ -7106,3 +7108,12 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - **Live since 08:21:38 UTC**, a free build, digest `dd3dfb25d93b6e51`. With it, whatever the sections from 18 December on say of the site is live («in the repository; not deployed» was true until then); the phone app has no release. Read in a browser on the live site afterwards: no error, nothing blocked by the policy, the pictures and the show, a place opened from it, and an opening hour in her own recording. `/shoug/` goes to `/find/`, `/explore` straight to https, and the API answers.
 - **The file went over https**, with `scripts/vps/put-live.mjs` and the owner's yes (`docs/vps.md`): a one-time receiver on a secret path of `www` that takes only the bytes it was made for, deleted afterwards. Dropbox takes no file from a session, and GitHub is not used.
 - **Ask for a yes with the question dialog.** The same question, twice at the end of a message, had no answer; the dialog had one at once.
+
+## The AI calls are on — 2 January (`cbdbbc352`, live since 09:48 UTC)
+
+- `www` runs the agent build: both agent ids, read-aloud bridge off. **To switch the calls off, send a free build** (the same release without those variables). When the account runs out, a refused call or chat goes to the free version by itself.
+- **Both agents read their guide from the site**, every day: `/data/agents-guide.txt`, which every build writes from `places.ts`. Until that morning they answered from October's list and sent people to places that have shut; their own instructions named one. What each is told is in `docs/agent-live/prompts/`, and `docs/agent-live/README.md` has the rest.
+- **The order matters:** the guide live, the agents having read it, then the calls. `put-live.mjs` carries two files for that.
+- **Ask them real questions before switching on, and read the answers, not the verdicts.** Two of three were marked failed. One was right (she said the mall is shut). The other, where to take an elderly mother, had been stopped by ElevenLabs' «religion or politics» filter, whose own text made her apologise in English. The filters are as they were; that text is ours now.
+- **An answer reads 38,000 tokens: about 290 credits, and about 1,000 a minute of talking.** The account is shared with the owner's other projects, and on 2 January they used more of it than the calls did. Read it with `account_get_usage` before promising minutes.
+- **Not measured:** a real call (ElevenLabs cannot be reached from here; the live page was driven with a stand-in line, and the consent step came before any sound), and the new text after a filter.

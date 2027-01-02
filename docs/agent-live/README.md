@@ -5,14 +5,41 @@
 `agent_5101m4wwgr3ae5qat412ezcnffhn`: his typed chat at `/salem` and his call from `/salem`'s header.
 Each has its own first message, prompt (hers in feminine grammar, his in masculine), voice (Maryam
 `3AH0h1SXwwhE8vUUWuQW` for her, Mustafa `TbzNVcMOFmKd8tUT5liY` for him, both `eleven_v4`) and widget
-settings. They share the knowledge base (v5) and the three tools by id. The 25 Shouq tests are still
+settings. They share the knowledge base and the three tools by id. The 25 Shouq tests are still
 attached to his agent, which is an open item (see CLAUDE.md, 14 October).
 
 The site and the app pick the agent by persona: `agentIdFor(persona)` in `src/lib/wain-ai.ts`, and
 `agentIdFor` in `flutter_app/lib/ai/config.dart`. The typed chat sends `conversation.text_only` and no
 voice override. The mid-call «بصوت سالم» switch and its `override-voice-id` are gone.
 
-## Live now (7 October): Main is the tuned agent, 100% of traffic
+## Live now (2 January 2027)
+
+The AI calls went on at www.wainkw.com that morning, and both agents were brought up to date first.
+
+| | شوق | سالم |
+|---|---|---|
+| version | `agtvrsn_9801mbaw23khefk8tnb5786cpvmv` | `agtvrsn_6301mbaw27mkejv95asvqcbnmhmq` |
+| instructions | `prompts/shouq.txt` | `prompts/salem.txt` |
+| told after a filter stops an answer | `prompts/shouq-after-a-filter.txt` | `prompts/salem-after-a-filter.txt` |
+| turn-taking | eager, 7 s | patient, 10 s |
+
+- **The guide is read from the site.** Document `ltvbqzF3L9QoJcR5ZTar` is
+  `https://www.wainkw.com/data/agents-guide.txt`, read again every day. `scripts/gen-agents-guide.mjs` writes it
+  in every build from the same places as the pages, so a deploy is the whole job: nothing to pin and nothing to
+  attach. Before it, both answered from October's list, which still sent people to places that have shut.
+- **The instructions named a shut place themselves** (سوق شرق, twice, as the good answer for «sea and
+  air-conditioned»). `tests/shouq-brief.test.mjs` reads the files in `prompts/` and fails if they name one again.
+  Change a prompt there first, then put it on the agent with `agents_update_prompt_settings` (the whole text in one
+  call), and compare what comes back.
+- **A content filter can stop an ordinary answer.** Asked where to take an elderly mother, شوق was stopped as
+  «religion or politics» (score 0.947; ElevenLabs does not show the stopped words, most likely «الله يحفظها»), and
+  ElevenLabs' own text then made her say an apology in English. All seven filters are on as before; the text after one
+  fires is ours now: answer the same question again in Kuwaiti, without a prayer. The next run was not stopped, so
+  that text has not been seen at work.
+- **Cost.** One answer reads about 38,000 tokens, 290 credits when nothing is cached; a minute of talking is about
+  1,000 (worked out from October's calls, not measured since). Four test runs that morning cost 1,587.
+
+## 7 October: Main became the tuned agent, 100% of traffic
 
 `shouq-agtvrsn_6801m4ass4apec1v9apsx2svzscw.json` — Main's configuration as it serves callers,
 read back with `agents_get` after the upload («upload agent shoug and salem», 7 October).
@@ -47,7 +74,7 @@ the keyword and ignore-term supersets above.
 | `shouq-agent-full.json` | the whole agent document at Main's head: conversation config, widget, evaluation criteria, guardrails, auth, privacy, overrides, attached test ids, procedures, workflow | `agents_get` with no `fields`, saved from the tool's own file, minus the account-permission block |
 | `tools/{show_places,open_place,report_gap}.json` | the three custom tools as standalone records, with their ids and usage counts | `agents_get_tool` |
 | `tests/<id>.json`, `tests/index.md` | the 25 attached tests | `agents_get_test`, one by one |
-| `knowledge-base/<id>.md` + `.meta.json` | all eight knowledge-base documents in the workspace (only `ynRNIOiliu2vKBN4d9H6`, v5, is attached) | URL documents (v3–v7): the file at the commit each one is pinned to — the exact bytes ElevenLabs fetched. Text documents (v1, v2, «المطاعم والكافيهات العصرية الحديثة»): the text ElevenLabs returns, sizes equal to its `size_bytes` |
+| `knowledge-base/<id>.md` + `.meta.json` | all eight knowledge-base documents in the workspace (as they were on 7 October; what is attached now is in the table below) | URL documents (v3–v7): the file at the commit each one is pinned to — the exact bytes ElevenLabs fetched. Text documents (v1, v2, «المطاعم والكافيهات العصرية الحديثة»): the text ElevenLabs returns, sizes equal to its `size_bytes` |
 | `procedure-technical-issue.json` | the one procedure on Main («When user reports a technical issue», a generic dashboard template) | `agents_get_procedure` |
 | `branches.json` | the five branches and the live split | `agents_list_branches` |
 
@@ -62,7 +89,8 @@ data, and they stay where `privacy` says they are kept), test-run history, and a
 
 | KB id | version | size | attached |
 |---|---|---|---|
-| `ynRNIOiliu2vKBN4d9H6` | v5, commit `e4af2de0` | 73,002 | **yes** |
+| `ltvbqzF3L9QoJcR5ZTar` | the site's own guide, read daily (2 January) | 103,015 | **yes, to both** |
+| `ynRNIOiliu2vKBN4d9H6` | v5, commit `e4af2de0` | 73,002 | until 2 January |
 | `HVj2QHQpi6vhaxukWMOe` | v7, `8215f7d6` (rolled back) | 74,967 | no |
 | `QuTdGKOBOWd3gPSCW80m` | v6, `24b18c04` (rolled back) | 76,806 | no |
 | `xTqmrvefgSbzdcEyFjtG` | v4, `ab034b04` | 73,002 | no |
@@ -82,17 +110,17 @@ data, and they stay where `privacy` says they are kept), test-run history, and a
   `gemini-3.8-flash`: suite `suite_3701m4aqfdf5fz5azjzqh990k7t6`, **24 of 25**; the one failure is the
   known turn-ends-at-a-tool-call shape («قهوة على البحر»).
 
-## Unchanged facts
+## The rest of the setup, read back on 2 January
 
 | | |
 |---|---|
-| Voice | Maryam `3AH0h1SXwwhE8vUUWuQW`, `eleven_v4`, expressive, stability 0.35, similarity 0.75 |
-| Tools | `show_places`, `open_place` (client — run in the visitor's browser on wainkw.com; the dashboard's test widget does not define them, hence «not defined on client» there), `report_gap` (webhook → n8n `wain-gap`), `end_call`, `language_detection`, `skip_turn` |
-| Knowledge base | document `ynRNIOiliu2vKBN4d9H6` (v5), RAG off |
+| Voice | شوق: Maryam `3AH0h1SXwwhE8vUUWuQW`; سالم: Mustafa `TbzNVcMOFmKd8tUT5liY`. Both `eleven_v4`, expressive, stability 0.35, similarity 0.75, speed 1.06 |
+| Tools | `show_places`, `open_place` (client — run in the visitor's browser on wainkw.com; the dashboard's test widget does not define them, hence «not defined on client» there), `report_gap` (webhook → n8n `wain-gap`), `end_call`, `language_detection`, `skip_turn`; شوق also `flag_issue_for_review` |
+| Knowledge base | document `ltvbqzF3L9QoJcR5ZTar` (the site's guide), RAG off |
 | Auth | no auth; allowlist `www.wainkw.com`, `wainkw.com`, `staging.wainkw.com`; `require_origin_header` false |
-| Overrides allowed | `tts.voice_id`, `agent.prompt.llm`, `conversation.text_only` |
+| Overrides allowed | `conversation.text_only` |
 | Limits | 600 s a call, `daily_limit` 5000, recording on, retention unlimited |
-| Tests | the same 25 attached tests |
+| Tests | the same 25 attached tests. Four of them still accept سوق شرق as a good answer and a fifth wants its distance, so read the reply, not only the verdict |
 
 Mirror of the prompt in the repository: `scripts/wain-ai-brief.mjs` → `docs/wain-ai-agent.md`
 (hand-adapted; see CLAUDE.md before regenerating).

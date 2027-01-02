@@ -8,7 +8,7 @@
 | Agent ID | `agent_1701m1gcrccrethae9y3nyv1e116` |
 | اللغة | `ar` · نموذج الصوت `eleven_v4_turbo` |
 | الأدوات | `show_places` = `tool_8701m1gccbbkf0288efab76729ac` · `open_place` = `tool_6101m1gccq94ey3b7hkx4sebhnr9` · `report_gap` = `tool_4801m27x39vheb8999yyaggkwhjt` |
-| قاعدة المعرفة | `ynRNIOiliu2vKBN4d9H6` — v5، من أكتوبر ٢٠٢٦: قبل الدوام والدخول والكافيهات |
+| قاعدة المعرفة | `ltvbqzF3L9QoJcR5ZTar` — يقراها الوكيلين كل يوم من www.wainkw.com/data/agents-guide.txt |
 | الأصول المسموحة | wainkw.com · www.wainkw.com · staging.wainkw.com |
 
 حط `NEXT_PUBLIC_ELEVENLABS_AGENT_ID` = الـ Agent ID وقت البناء، عشان زر

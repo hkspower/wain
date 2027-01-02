@@ -487,6 +487,19 @@ console.log("\n── she does not send anybody to a locked door ──");
     ok(`${what}: and it is in no list she picks from`, !offered.length, offered.slice(0, 2).join(" | ").slice(0, 300));
   }
   ok("she is told so in words", committed.includes("مكان مكتوب عنده «مسكّر» ما ترشّحينه أبداً") && kb.includes("ما ترشّحينه أبداً"));
+  /* And what the two live agents are told. Both guides had learnt that سوق شرق is
+     shut and the instructions beside them still gave it, three times, as the
+     example of a good answer — until 2 January 2027, when the calls were about to
+     be switched on again. An example outranks the rule beside it, so a shut
+     place may not be named in them at all. */
+  const prompts = ["shouq", "salem"].map((n) => [n, readFileSync(`docs/agent-live/prompts/${n}.txt`, "utf8")]);
+  for (const [who, text] of prompts) {
+    const named = shut.filter((p) => text.includes(p.name));
+    ok(`${who}'s own instructions name no shut place`, !named.length, named.map((p) => p.name).join("، "));
+    ok(`${who} is told what «مسكّر، لا ترشّحينه» means`, /«مسكّر، لا ترشّحينه» ما ترشّح(?:ين)?ه أبداً/.test(text));
+  }
+  const brief = committed.slice(committed.indexOf("## System prompt"), committed.indexOf("## First message"));
+  ok("nor does the brief they are written from", brief.length > 5000 && !shut.some((p) => brief.includes(p.name)));
 }
 
 console.log("\n── and she has what people ask before they set out ──");
