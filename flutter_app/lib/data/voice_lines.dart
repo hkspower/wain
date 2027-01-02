@@ -165,14 +165,39 @@ String summerKey(Place p) {
   return p.setting == 'mixed' ? 'summer-mixed' : 'summer-outdoor';
 }
 
-/// Recorded for a sentence that carries the visitor's own word, and said in its
-/// place ([SpeechPart.clip]): no file can exist for «ما عندي «ياباني» بالضبط…»,
-/// and one sentence with no file gave the whole answer to the phone's voice.
+/// Recorded for a sentence that has no file of its own, and said in its place
+/// ([SpeechPart.clip]): it carries the visitor's own word, or it is newer than
+/// the last time she was recorded. One sentence with no file gave the whole
+/// answer to the phone's voice. From `any-hours` down they stand in for her
+/// facts (told.dart).
 const Map<String, String> _saidFor = {
   'any-missed': 'ما عندي اللي طلبته بالضبط، بس هذا أقرب شي.',
   'any-elsewhere':
       'ما عندي أماكن بهالمنطقة الحين. قول لي منطقة ثانية، أو وش تبي وأدوّر لك.',
   'any-closest': 'هذا أقرب شي لطلبك.',
+  'any-closed': 'هالمكان مسكّر، والتفاصيل قدامك.',
+  'any-hours': 'هذي أوقاتهم قدامك.',
+  'any-hours-call':
+      'ما عندي أوقاتهم بالضبط. اتصل فيهم قبل لا تروح، والرقم قدامك.',
+  'any-hours-ask': 'ما عندي أوقاتهم بالضبط. اسألهم قبل لا تروح.',
+  'any-entry': 'هذا سعر الدخول قدامك.',
+  'any-entry-call': 'ما عندي سعر الدخول. اتصل فيهم قبل لا تروح، والرقم قدامك.',
+  'any-entry-ask': 'ما عندي سعر الدخول. اسألهم قبل لا تروح.',
+  'any-booking': 'تفاصيل الحجز قدامك.',
+  'any-booking-call': 'ما أدري إذا بحجز. اتصل فيهم قبل لا تروح، والرقم قدامك.',
+  'any-booking-ask': 'ما أدري إذا بحجز. اسألهم قبل لا تروح.',
+  'any-phone': 'هذا رقمهم قدامك.',
+  'any-phone-instagram': 'ما عندي رقمهم، بس هذا حسابهم بالانستقرام.',
+  'any-phone-none': 'ما عندي رقمهم.',
+  'any-instagram': 'هذا حسابهم بالانستقرام.',
+  'any-instagram-none': 'ما عندي حسابهم بالانستقرام.',
+  'any-website': 'هذا موقعهم على النت.',
+  'any-website-none': 'ما عندي موقعهم على النت.',
+  'any-parking': 'تفاصيل المواقف قدامك.',
+  'any-parking-none': 'ما عندي شي عن المواقف هناك.',
+  'any-unlisted': 'ما عندي هالمكان بالدليل، فما أعرف عنه هالشي.',
+  'any-cafe-kind': 'ما عندي هالنوع هناك، بس هذي كافيهات بنفس المنطقة.',
+  'any-trend': 'هذا أهم شي صاير بالكويت، والتفاصيل قدامك.',
 };
 
 /// Everything one persona needs recorded (greeting, the fixed lines, and two
@@ -185,7 +210,11 @@ Map<String, String> buildClipLines(PersonaId persona, List<Place> list) {
     ..._saidFor,
   };
   for (final p in list) {
-    if (p.closed != null) continue; // «جرّب» is never said of it.
+    if (p.closed != null) {
+      lines['closed-${p.slug}'] = closedPart(p)
+          .text; // «جرّب» is never said of it.
+      continue;
+    }
     lines['try-${p.slug}'] = placeTryLine(p);
     lines['best-${p.slug}'] = placeBestTimeLine(p);
   }
@@ -204,10 +233,15 @@ class SpeechPart {
   /// and said in its place, never folded away (`note` on the web).
   final bool note;
 
-  /// The recording that stands in for a sentence carrying the visitor's own
-  /// word (`_saidFor`). The text is what is on screen, and what the phone's
-  /// voice says.
+  /// The recording that stands in where the sentence has none of its own
+  /// (`_saidFor`). The text is what is on screen, and what the phone's voice
+  /// says.
   final String? clip;
+
+  /// Nothing is lost when it is only read — the best time, the note under a
+  /// fact, what an event is. With no recording of it she says the rest, and it
+  /// stays on the screen.
+  final bool spare;
 
   /// How it is said, where that is not how it is written: «٨ ص – ١١ م» is
   /// «من ٨ الصبح لين ١١ بالليل», and a phone number is read digit by digit.
@@ -218,6 +252,7 @@ class SpeechPart {
     this.optional = false,
     this.note = false,
     this.clip,
+    this.spare = false,
     this.say,
   });
 }
@@ -229,7 +264,7 @@ List<SpeechPart> helloParts(PersonaId persona) => [
 /// What to say about WHEN: the best time, the heat line instead of it, both,
 /// or neither — `whenParts` on the web, whose comment carries the reasons.
 List<SpeechPart> whenParts(Place p, int? month, int? hour) {
-  final best = SpeechPart(key: 'best-${p.slug}', text: placeBestTimeLine(p));
+  final best = _bestPart(p);
   final hot =
       month != null &&
       isSummerMonth(month) &&
@@ -316,9 +351,8 @@ List<SpeechPart> answerParts(
     return [
       ...echo,
       ...open,
-      SpeechPart(text: _closedLine(top), note: next != null),
-      if (next != null)
-        SpeechPart(key: 'try-${next.slug}', text: placeTryLine(next)),
+      closedPart(top, note: next != null),
+      if (next != null) _tryPart(next),
     ];
   }
   return [
@@ -330,19 +364,31 @@ List<SpeechPart> answerParts(
   ];
 }
 
-String _closedLine(Place p) => '${p.nameAr}: ${p.closed}';
+SpeechPart _tryPart(Place p) => SpeechPart(
+  key: 'try-${p.slug}',
+  text: placeTryLine(p),
+  clip: 'any-closest',
+);
+
+SpeechPart _bestPart(Place p) =>
+    SpeechPart(key: 'best-${p.slug}', text: placeBestTimeLine(p), spare: true);
+
+/// That a place has gone, and since when.
+SpeechPart closedPart(Place p, {bool note = false}) => SpeechPart(
+  key: 'closed-${p.slug}',
+  text: '${p.nameAr}: ${p.closed}',
+  note: note,
+  clip: 'any-closed',
+);
 
 /// One place, found or pointed at: where it is and when to go, or that it has
 /// closed (`placeParts` on the web).
 List<SpeechPart> placeParts(Place p, int? month, int? hour) => p.closed != null
-    ? [SpeechPart(text: _closedLine(p))]
-    : [
-        SpeechPart(key: 'try-${p.slug}', text: placeTryLine(p)),
-        ...whenParts(p, month, hour),
-      ];
+    ? [closedPart(p)]
+    : [_tryPart(p), ...whenParts(p, month, hour)];
 
 /// What to say on a place page — the same two lines, with no season.
 List<SpeechPart> placeSuggestParts(Place place) => [
   SpeechPart(key: 'try-${place.slug}', text: placeTryLine(place)),
-  SpeechPart(key: 'best-${place.slug}', text: placeBestTimeLine(place)),
+  _bestPart(place),
 ];

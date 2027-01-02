@@ -152,7 +152,7 @@ void main() {
       );
       expect(
         [
-          for (final p in parts) [p.key, p.text, p.note],
+          for (final p in parts) [p.key, p.text, p.note, p.clip, p.spare],
         ],
         (a['parts'] as List),
         reason: 'what she says',

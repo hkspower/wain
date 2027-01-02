@@ -15,7 +15,7 @@ import 'package:wain/data/told.dart';
 import 'package:wain/data/voice_lines.dart';
 
 List<Object?> _said(List<SpeechPart> parts) => [
-  for (final p in parts) [p.text, p.say, p.note],
+  for (final p in parts) [p.text, p.say, p.note, p.key, p.clip, p.spare],
 ];
 
 Wants? _wants(Map<String, dynamic>? w) => switch (w?['kind']) {

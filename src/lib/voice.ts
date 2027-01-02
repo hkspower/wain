@@ -115,11 +115,12 @@ const TTS_DEADLINE_MS = 4_000;
  * `prefetch` below takes the network out of it. This puts back a beat that is
  * the same on every connection.
  *
- * 200ms is the short end of an ordinary sentence boundary. Short on purpose:
- * each clip already carries a little silence of its own at both ends, and two
- * pauses stacked read as a hesitation rather than a breath.
+ * 320ms since 2 January, from 200: the owner picked the warmer of two finished
+ * answers by ear, and the longer breath between its sentences was part of it.
+ * Each clip carries 60ms of its own at both ends, so more than this is heard as
+ * her having lost her place.
  */
-const SENTENCE_GAP_MS = 200;
+const SENTENCE_GAP_MS = 320;
 
 /**
  * صوت وين — the playback engine.
@@ -250,22 +251,19 @@ function clampVolume(g: unknown): number {
   return typeof g === "number" && Number.isFinite(g) ? Math.min(1, Math.max(0, g)) : 1;
 }
 
-/** Clips for the utterance, or null when any required part is missing and the
- * whole utterance should fall back to synthetic speech. */
+/** Clips for the utterance, or null when a sentence that has to be heard has no
+ * recording, and the whole utterance should fall back to synthetic speech.
+ *
+ * A sentence is played from its own recording, or from the one that stands in
+ * for it (`clip`, SAID_FOR in voice-lines.ts). One that is only worth reading
+ * (`spare`) stays on the screen: until 2 January a best time that had been
+ * reworded since she was recorded gave the whole answer to the phone's voice. */
 function resolveClips(parts: SpeechPart[], manifest: Manifest): Clip[] | null {
   const clips: Clip[] = [];
   for (const part of parts) {
-    // `clip`: the recorded sentence that stands in for one carrying the
-    // visitor's own word (voice-lines.ts, SAID_FOR).
-    const key = part.key ?? part.clip;
-    if (!key) {
-      if (part.optional) continue;
-      return null;
-    }
-    const id = `${voiceOf()}/${key}`;
-    const src = manifest.clips[id];
-    if (!src) return null;
-    clips.push({ src, volume: clampVolume(manifest.gains?.[id]), text: part.text });
+    const id = [part.key, part.clip].map((k) => `${voiceOf()}/${k}`).find((k) => manifest.clips[k]);
+    if (id) clips.push({ src: manifest.clips[id], volume: clampVolume(manifest.gains?.[id]), text: part.say ?? part.text });
+    else if (!part.optional && !part.spare) return null;
   }
   return clips.length > 0 ? clips : null;
 }

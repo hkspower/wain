@@ -23,13 +23,25 @@ import type { Opener, SocialAct } from "@/lib/social";
  * said back, «ما عندي «ياباني» بالضبط», «قول لي وش تبي» — shown beside the
  * lead and said in its place in the sequence, never folded away with the
  * best time (8 October).
- * `clip`: the recording that stands in for a sentence carrying the visitor's
- * own word, which no file can hold (SAID_FOR). The text is what is on screen,
- * and what the device's voice says.
+ * `clip`: the recording that stands in where the sentence has none of its own
+ * (SAID_FOR): it carries the visitor's own word, or it is newer than the last
+ * time she was recorded. The text is what is on screen, and what the device's
+ * voice says.
+ * `spare`: nothing is lost when it is only read — the best time, the note under
+ * a fact, what an event is. With no recording of it she says the rest, and it
+ * stays on the screen.
  * `say`: how it is said where that is not how it is written — «٨ ص – ١١ م» is
  * «من ٨ الصبح لين ١١ بالليل» (spoken-times.ts).
  */
-export type SpeechPart = { key?: string; text: string; say?: string; optional?: boolean; note?: boolean; clip?: string };
+export type SpeechPart = {
+  key?: string;
+  text: string;
+  say?: string;
+  optional?: boolean;
+  note?: boolean;
+  clip?: string;
+  spare?: boolean;
+};
 
 /**
  * The same sentence, prepared for a voice rather than an eye.
@@ -300,7 +312,7 @@ export function summerKey(p: PlaceLite): SummerKey {
  * best time.
  */
 export function whenParts(p: PlaceLite, month?: number, hour?: number): SpeechPart[] {
-  const best: SpeechPart = { key: `best-${p.slug}`, text: placeBestTimeLine(p) };
+  const best: SpeechPart = { key: `best-${p.slug}`, text: placeBestTimeLine(p), spare: true };
   const hot = month !== undefined && isSummerMonth(month) && !p.summerOk && p.setting !== "indoor";
   if (!hot) return [best];
   const night = hour !== undefined && isKuwaitNight(hour);
@@ -315,16 +327,44 @@ export function whenParts(p: PlaceLite, month?: number, hour?: number): SpeechPa
 }
 
 /**
- * Recorded for a sentence that carries the visitor's own word, and said in its
- * place (`clip`). No file can exist for «ما عندي «ياباني» بالضبط…», and one
- * sentence with no file gave the whole answer to the device's voice: 149 of the
- * 1,170 questions in the app's fixtures. On screen the word is still there.
+ * Recorded for a sentence that has no file of its own, and said in its place
+ * (`clip`). No file can exist for «ما عندي «ياباني» بالضبط…», and one sentence
+ * with no file gave the whole answer to the device's voice: 149 of the 1,170
+ * questions in the app's fixtures. On screen the word is still there.
+ *
+ * From `any-hours` down they stand in for her facts (told.ts). Half of them are
+ * what she says of a place whose hours or number nobody could prove, which is
+ * most places; the others wait for the day an hour changes or a café is added,
+ * so a new fact is «هذي أوقاتهم قدامك» in her voice, and not the whole answer
+ * in the phone's.
  * Only the recording scripts read these, so no page carries them.
  */
-const SAID_FOR: Record<"any-missed" | "any-elsewhere" | "any-closest", string> = {
+const SAID_FOR = {
   "any-missed": "ما عندي اللي طلبته بالضبط، بس هذا أقرب شي.",
   "any-elsewhere": "ما عندي أماكن بهالمنطقة الحين. قول لي منطقة ثانية، أو وش تبي وأدوّر لك.",
   "any-closest": "هذا أقرب شي لطلبك.",
+  "any-closed": "هالمكان مسكّر، والتفاصيل قدامك.",
+  "any-hours": "هذي أوقاتهم قدامك.",
+  "any-hours-call": "ما عندي أوقاتهم بالضبط. اتصل فيهم قبل لا تروح، والرقم قدامك.",
+  "any-hours-ask": "ما عندي أوقاتهم بالضبط. اسألهم قبل لا تروح.",
+  "any-entry": "هذا سعر الدخول قدامك.",
+  "any-entry-call": "ما عندي سعر الدخول. اتصل فيهم قبل لا تروح، والرقم قدامك.",
+  "any-entry-ask": "ما عندي سعر الدخول. اسألهم قبل لا تروح.",
+  "any-booking": "تفاصيل الحجز قدامك.",
+  "any-booking-call": "ما أدري إذا بحجز. اتصل فيهم قبل لا تروح، والرقم قدامك.",
+  "any-booking-ask": "ما أدري إذا بحجز. اسألهم قبل لا تروح.",
+  "any-phone": "هذا رقمهم قدامك.",
+  "any-phone-instagram": "ما عندي رقمهم، بس هذا حسابهم بالانستقرام.",
+  "any-phone-none": "ما عندي رقمهم.",
+  "any-instagram": "هذا حسابهم بالانستقرام.",
+  "any-instagram-none": "ما عندي حسابهم بالانستقرام.",
+  "any-website": "هذا موقعهم على النت.",
+  "any-website-none": "ما عندي موقعهم على النت.",
+  "any-parking": "تفاصيل المواقف قدامك.",
+  "any-parking-none": "ما عندي شي عن المواقف هناك.",
+  "any-unlisted": "ما عندي هالمكان بالدليل، فما أعرف عنه هالشي.",
+  "any-cafe-kind": "ما عندي هالنوع هناك، بس هذي كافيهات بنفس المنطقة.",
+  "any-trend": "هذا أهم شي صاير بالكويت، والتفاصيل قدامك.",
 };
 
 /** Everything one persona needs recorded: the greeting, the fixed lines, and
@@ -340,7 +380,10 @@ export function buildClipLines(
     ...SAID_FOR,
   };
   for (const p of list) {
-    if (p.closed) continue; // «جرّب» is never said of it.
+    if (p.closed) {
+      lines[`closed-${p.slug}`] = closedPart(p).text; // «جرّب» is never said of it.
+      continue;
+    }
     lines[`try-${p.slug}`] = placeTryLine(p);
     lines[`best-${p.slug}`] = placeBestTimeLine(p);
   }
@@ -425,8 +468,7 @@ export function answerParts(
      was the worst thing she could say (23 December). */
   if (top.closed) {
     const next = places.find((p) => !p.closed);
-    const [news] = placeParts(top);
-    return [...echo, ...open, { ...news, note: !!next }, ...(next ? [{ key: `try-${next.slug}`, text: placeTryLine(next) }] : [])];
+    return [...echo, ...open, { ...closedPart(top), note: !!next }, ...(next ? [tryPart(next)] : [])];
   }
 
   const missed: SpeechPart[] = opts.missed?.length ? [{ text: missedLine(opts.missed), note: true, clip: "any-missed" }] : [];
@@ -438,10 +480,19 @@ export function answerParts(
   ];
 }
 
+const tryPart = (p: PlaceLite): SpeechPart => ({ key: `try-${p.slug}`, text: placeTryLine(p), clip: "any-closest" });
+
+/** That a place has gone, and since when. */
+export const closedPart = (p: Pick<PlaceLite, "slug" | "nameAr" | "closed">): SpeechPart => ({
+  key: `closed-${p.slug}`,
+  text: `${p.nameAr}: ${p.closed}`,
+  clip: "any-closed",
+});
+
 /** One place, found or pointed at: where it is and when to go, or that it has closed. */
 export function placeParts(place: PlaceLite, month?: number, hour?: number): SpeechPart[] {
-  if (place.closed) return [{ text: `${place.nameAr}: ${place.closed}` }];
-  return [{ key: `try-${place.slug}`, text: placeTryLine(place) }, ...whenParts(place, month, hour)];
+  if (place.closed) return [closedPart(place)];
+  return [tryPart(place), ...whenParts(place, month, hour)];
 }
 
 /** What to say on a place page — the same two lines, with no season: the page
@@ -449,6 +500,6 @@ export function placeParts(place: PlaceLite, month?: number, hour?: number): Spe
 export function placeSuggestParts(place: PlaceLite): SpeechPart[] {
   return [
     { key: `try-${place.slug}`, text: placeTryLine(place) },
-    { key: `best-${place.slug}`, text: placeBestTimeLine(place) },
+    { key: `best-${place.slug}`, text: placeBestTimeLine(place), spare: true },
   ];
 }

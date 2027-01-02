@@ -106,26 +106,32 @@ const manifest = existsSync(MANIFEST)
 manifest.personas[persona] = { voiceId, settings: null };
 
 /*
- * The sound, chosen by the owner by ear on 22 December from two finished
- * answers. A raw take is quiet (-33 LUFS), and turned up it hisses.
+ * The sound: the warmer of two, chosen by the owner by ear on 1 January. It was
+ * cleared for a phone in the street until then — a hard lift at 3.4 kHz, the
+ * bottom of her voice cut off at 90 Hz and a gate on every pause — and it made
+ * her thin and close to a telephone.
  *
  * CLEAN takes the hiss out over the whole file, where it has the pauses to
- * learn the room from, and only then is the sentence cut.
+ * learn the room from, and only then is the sentence cut. A raw take is quiet
+ * (-33 LUFS), and turned up it hisses; 12 dB is enough of it, and 18 took some
+ * of her breath with it.
  *
  * TRIM leaves 60ms at each end, so the pause between two sentences is voice.ts's
  * and not the file's. The end is found lower than the start: at -45 dB it
  * stopped before the last consonant had finished in 32 of 121 lines («…الكويت»,
  * «…الصبح»), and a phone would have played them clipped.
  *
- * CLEAR is for a phone speaker in a street: no rumble under her, a little more
- * where consonants are told apart, and her quiet syllables nearer her loud ones.
+ * WARM gives her back the body at 190 Hz, takes a little of the box out at 480,
+ * keeps the consonants apart with a small lift at 3 kHz and a de-esser over it,
+ * and lets the compressor open slowly, so a word still starts like a word.
  */
-const CLEAN = "afftdn=nr=18:nf=-68:tn=1";
+const CLEAN = "afftdn=nr=12:nf=-66:tn=1";
 const edge = (db) => `silenceremove=start_periods=1:start_threshold=${db}dB:start_silence=0.06`;
 const TRIM = `${edge(-45)},areverse,${edge(-55)},areverse`;
-const CLEAR =
-  "highpass=f=90,equalizer=f=3400:t=q:w=0.9:g=4,highshelf=f=7000:g=2," +
-  "acompressor=threshold=-34dB:ratio=2.2:attack=6:release=140";
+const WARM =
+  "highpass=f=65,equalizer=f=190:t=q:w=0.9:g=3,equalizer=f=480:t=q:w=1.0:g=-1.5," +
+  "equalizer=f=3000:t=q:w=0.9:g=1.5,deesser=i=0.3:m=0.5:f=0.45,highshelf=f=9000:g=1," +
+  "acompressor=threshold=-32dB:ratio=2:attack=14:release=200";
 /** Speech on a phone, in LUFS: loudness as it is heard, not as a meter reads it. */
 const LOUDNESS = -16;
 /** Quieter than this before levelling and there is no voice in it. */
@@ -140,17 +146,15 @@ async function finish(take, n) {
   const cut = from === undefined ? "" : `,atrim=${from}:${to},asetpts=PTS-STARTPTS`;
   const wav = path.join(tmp, `${n}.wav`);
   const mp3 = path.join(tmp, `${n}.mp3`);
-  await ffmpeg("-i", path.join(dir, file), "-af", `${CLEAN}${cut},${TRIM},${CLEAR}`, "-ac", "1", "-ar", "44100", wav);
+  await ffmpeg("-i", path.join(dir, file), "-af", `${CLEAN}${cut},${TRIM},${WARM}`, "-ac", "1", "-ar", "44100", wav);
   const { stderr } = await ffmpeg("-i", wav, "-af", "loudnorm=print_format=json", "-f", "null", "-");
   const loud = Number(/"input_i"\s*:\s*"([^"]+)"/.exec(stderr)?.[1]);
   const { stdout } = await run("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", wav]);
   const seconds = Number(stdout);
   if (!Number.isFinite(loud) || loud < NO_VOICE || !(seconds > 0.2)) return { mp3, seconds, loud, silent: true };
-  // The gate keeps the pauses inside a sentence as quiet as the ones between;
-  // the limiter holds one loud syllable, so the rest has room to be turned up.
+  // The limiter holds one loud syllable, so the rest has room to be turned up.
   const level =
-    `volume=${(LOUDNESS - loud).toFixed(2)}dB,agate=threshold=0.006:ratio=3:range=0.1:attack=4:release=90,` +
-    "alimiter=limit=0.85:level=0:attack=3:release=60," +
+    `volume=${(LOUDNESS - loud).toFixed(2)}dB,alimiter=limit=0.85:level=0:attack=3:release=60,` +
     `afade=t=in:d=0.03,afade=t=out:st=${(seconds - 0.05).toFixed(3)}:d=0.05`;
   await ffmpeg("-i", wav, "-af", level, "-ac", "1", "-ar", "44100", "-b:a", "64k",
     "-map_metadata", "-1", "-id3v2_version", "0", mp3);
@@ -158,7 +162,7 @@ async function finish(take, n) {
 }
 
 try {
-  // Four at a time: each is a second of one processor, and there are 120.
+  // Four at a time: each is a second of one processor, and there are 210.
   const texts = [...new Set(Object.values(lines))].filter((t) => takes[t]);
   const done = {};
   let next = 0;

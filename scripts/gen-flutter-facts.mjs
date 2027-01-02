@@ -101,7 +101,7 @@ const ASKED = [
   "بحر", "مول", "السالمية",
 ];
 const index = K.buildIndex(K.places);
-const said = (parts) => parts.map((p) => [p.text, p.say ?? null, !!p.note]);
+const said = (parts) => parts.map((p) => [p.text, p.say ?? null, !!p.note, p.key ?? null, p.clip ?? null, !!p.spare]);
 const told = {
   days: DAYS,
   asked: ASKED.map((q) => {

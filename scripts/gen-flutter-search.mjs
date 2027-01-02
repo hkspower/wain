@@ -346,7 +346,7 @@ for (const q of new Set([...everyClock, ...UNDERSTAND.asked])) {
       missed: ordered.missed ?? null,
       ...(ordered.wants ? { wants: ordered.wants } : {}),
       slugs: found.map((p) => p.slug),
-      parts: parts.map((p) => [p.key ?? null, p.text, !!p.note]),
+      parts: parts.map((p) => [p.key ?? null, p.text, !!p.note, p.clip ?? null, !!p.spare]),
     });
   }
 }

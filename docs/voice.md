@@ -1,24 +1,35 @@
 # صوت وين — شوق's voice
 
-## Status, 23 December
+## Status, 2 January
 
-**شوق is recorded**, but for the sentences listed below, in `public/voice/`, in
-Maryam (`3AH0h1SXwwhE8vUUWuQW`, Kuwaiti, `eleven_v4`), at a normal pace (the
-owner's pick by ear). سالم has none and is read by the device. Not deployed yet.
+**شوق says every answer herself**, in Maryam (`3AH0h1SXwwhE8vUUWuQW`, Kuwaiti,
+`eleven_v4`): 213 recordings in `public/voice/`, 13 minutes, 6.6 MB, each
+fetched when it is about to be said. سالم has none and is read by the device.
 
-- **Still to record, since 23 December.** The place list was corrected, and the
-  17 clips that said the old areas and best times are gone (`npm run
-  voice:import -- --prune`). The device says those answers until there is a take:
-  one of ten sentences, about 125 credits.
-  - `try-`: jacc, al-salam-palace, abdullah-al-salem-cultural-centre,
-    amricani-cultural-centre
-  - `best-`: tareq-rajab-museum, modern-art-museum, kuwait-national-museum,
-    abdullah-al-salem-cultural-centre, fish-market, wafra-farms
-  - The six places that have closed need none: nothing offers them.
-- **How they were made (22 December).** Thirteen takes of about ten sentences
-  each, so one voice, one level and her own pauses run through all of them, cut
-  apart by `npm run voice:import` (noise, presence, level −16 LUFS, 64 kbps).
-  About 1,620 credits. The takes are in ElevenLabs flow `EoytcbROstC4en5dxKNc`.
+- **The sound** is the warmer of two the owner heard on 1 January (`WARM` in
+  `scripts/import-voice.mjs`): the body of her voice back, the hard edge and the
+  gate gone, 320ms between two sentences instead of 200. Every recording went
+  through it, December's too: the takes they were cut from cost nothing to
+  download again.
+- **What is recorded.** The fixed lines, where each place is and when to go, the
+  six places that have closed, 43 opening hours and prices, and the 26 cafés
+  that come first in 92% of the questions about one (25 of the 66 never do).
+- **What is not, 101 sentences:** the other 40 cafés, 12 long timetables, 23
+  notes and small facts, and what is on (out of date in three months). She says a short line in
+  their place, «هذي أوقاتهم قدامك.», or leaves them on the screen: `clip` and
+  `spare` in `voice-lines.ts`. Recording them is about 6,600 credits.
+- **`npm run test:voice-cover`** asks 2,300 questions, in January and in July,
+  and fails if one answer would go to the phone's voice. On 1 January, hours,
+  prices, cafés and events did, three in four of them.
+- **A sentence that changes** loses its recording (`voice:import -- --prune`)
+  and its stand-in is said until it has a new one.
+- **How they were made.** Takes of about ten sentences, so one voice, one level
+  and her own pauses run through all of them, cut apart in the silence between
+  two. Numbers are written in Kuwaiti words and English names in English letters
+  («ألفين وستة وعشرين», «Pisces»). The takes are in ElevenLabs flows
+  `EoytcbROstC4en5dxKNc` (December) and `lGQDH9Au28tqOxHx3bux` (2 January).
+- **The price of a letter doubled** between the two, 0.42 to 0.83 credits. Ask
+  for an estimate first: 6,934 letters came to 5,778.
 - **Proof-listening is not free.** Sending the finished set back for
   transcription was quoted at 92 credits and charged 1,502. Every line came back
   as written. Do not do it again for the whole set.
@@ -26,9 +37,6 @@ owner's pick by ear). سالم has none and is read by the device. Not deployed 
   spoken question at once; her files are fetched while the typing settles.
   First sound on a phone-like link, before → after: typed 1.29 → 0.98s, «بحث»
   1.23 → 0.43s, spoken 1.56 → 0.79s after the caller stops.
-- **A sentence with the visitor's own word** («ما عندي «ياباني» بالضبط…») has a
-  recorded stand-in (`clip`, `SAID_FOR` in voice-lines.ts). It used to send the
-  whole answer to the device's voice.
 - **A file that does not come** is said by the device from there on, instead of
   silence.
 - **An iPhone's tap** is spent on the player before anything is waited for.

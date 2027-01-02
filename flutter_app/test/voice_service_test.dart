@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:wain/data/places.g.dart';
+import 'package:wain/data/social_act.dart';
+import 'package:wain/data/told.dart';
 import 'package:wain/data/voice_clips.g.dart';
 import 'package:wain/data/voice_lines.dart';
 import 'package:wain/voice/voice_service.dart';
@@ -181,47 +183,100 @@ void main() {
     expect(v.resolveClips([part])!.single.asset, 'b.mp3');
   });
 
-  // Corrected in the place list on 23 December 2026: four areas and six best
-  // times. Her recordings said the old ones and were dropped; the phone's voice says these until the
-  // new takes come in (npm run voice:import), and then this list is empty.
-  // `social-care`, for somebody in distress, is new that day and waits too.
-  const toRecord = [
-    'social-care',
-    'try-jacc',
-    'try-al-salam-palace',
-    'try-abdullah-al-salem-cultural-centre',
-    'try-amricani-cultural-centre',
-    'best-tareq-rajab-museum',
-    'best-modern-art-museum',
-    'best-kuwait-national-museum',
-    'best-abdullah-al-salem-cultural-centre',
-    'best-fish-market',
-    'best-wafra-farms',
-  ];
+  test('a sentence\'s own recording comes before the one that stands in', () {
+    final v = make(
+      noNetwork,
+      FakePlayer(),
+      FakeTts(),
+      recordings: {
+        'shouq/hours-jacc': ('own.mp3', 1),
+        'shouq/any-hours': ('any.mp3', 1),
+      },
+    );
+    String? plays(String key) => v
+        .resolveClips([SpeechPart(key: key, text: '…', clip: 'any-hours')])
+        ?.single
+        .asset;
+    expect(plays('hours-jacc'), 'own.mp3');
+    expect(plays('hours-new-place'), 'any.mp3');
+  });
 
-  test(
-    'every sentence she can be asked to say has its recording in the app',
-    () async {
-      // The list is written by a script; the files are what pubspec.yaml ships.
-      final lines = buildClipLines(PersonaId.shouq, kPlaces);
-      expect([
-        for (final key in lines.keys)
-          if (!kVoiceClips.containsKey('shouq/$key')) key,
-      ], unorderedEquals(toRecord));
-      for (final (file, _) in kVoiceClips.values) {
-        expect(File('assets/$file').existsSync(), isTrue, reason: file);
+  test('one that is only worth reading does not take her voice away', () {
+    final v = make(
+      noNetwork,
+      FakePlayer(),
+      FakeTts(),
+      recordings: {'shouq/try-kuwait-towers': ('a.mp3', 1)},
+    );
+    const best = SpeechPart(key: 'best-kuwait-towers', text: 'روح العصر.');
+    const spare = SpeechPart(
+      key: 'best-kuwait-towers',
+      text: 'روح العصر.',
+      spare: true,
+    );
+    expect(v.resolveClips([part, spare]), hasLength(1));
+    expect(v.resolveClips([part, best]), isNull);
+    expect(v.resolveClips([spare]), isNull, reason: 'nothing of hers to say');
+  });
+
+  test('every answer she gives is in her own voice, from the app\'s files', () {
+    final v = make(noNetwork, FakePlayer(), FakeTts(), recordings: kVoiceClips);
+    final silent = <String>{};
+    void said(String what, List<SpeechPart> parts) {
+      if (parts.isNotEmpty && v.resolveClips(parts) == null) {
+        silent.add('$what: ${parts.map((p) => p.text).join(' ')}');
       }
-      expect(
-        File('pubspec.yaml').readAsStringSync(),
-        contains('- assets/voice/shouq/'),
-      );
-      expect(
-        kVoiceClips,
-        hasLength(lines.length - toRecord.length),
-        reason: 'and none for a sentence nobody says',
-      );
-    },
-  );
+    }
+
+    for (final p in kPlaces) {
+      for (var month = 0; month < 12; month++) {
+        for (final hour in const [8, 14, 20]) {
+          said(p.slug, placeParts(p, month, hour));
+        }
+      }
+      for (final what in const [
+        'hours',
+        'entry',
+        'phone',
+        'instagram',
+        'website',
+        'booking',
+        'parking',
+      ]) {
+        said('${p.slug} $what', factParts(p, what));
+      }
+    }
+    for (final act in SocialAct.values) {
+      said(act.name, socialParts(act));
+    }
+    final asked =
+        (jsonDecode(File('test/fixtures/told_parity.json').readAsStringSync())
+                as Map)['asked']
+            as List;
+    for (final a in asked.cast<Map<String, dynamic>>()) {
+      for (final on in (a['on'] as List).whereType<Map<String, dynamic>>()) {
+        said(a['q'] as String, [
+          for (final x in on['parts'] as List)
+            SpeechPart(
+              text: x[0] as String,
+              key: x[3] as String?,
+              clip: x[4] as String?,
+              spare: x[5] as bool,
+            ),
+        ]);
+      }
+    }
+    expect(silent, isEmpty);
+
+    // The list is written by a script; the files are what pubspec.yaml ships.
+    for (final (file, _) in kVoiceClips.values) {
+      expect(File('assets/$file').existsSync(), isTrue, reason: file);
+    }
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains('- assets/voice/shouq/'),
+    );
+  });
 
   test('tier 2: the bridge gets {persona, text} with the speech-prepared sentence, and its audio plays', () async {
     final player = FakePlayer(), tts = FakeTts();

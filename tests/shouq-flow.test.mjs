@@ -642,20 +642,17 @@ await section('a call that hears nothing ends, instead of listening for ever', a
   await ctx.close();
 });
 
-await section('the answer after a call is spoken until her take is recorded', async () => {
+await section('the answer after a call is in her own voice', async () => {
   // January, two in the afternoon in Kuwait: the café the guide gives for
-  // «قهوة هادية», with its hours. Her takes for the places that changed on 23
-  // December were retired with the old lines (voice-lines.ts; voice_service_test
-  // keeps the list), so the phone's voice says this one until the new take is
-  // recorded. Re-record it and this check should expect her clip instead.
+  // «قهوة هادية». Until it was recorded (2 January) the phone's voice said it.
   const { ctx, p } = await fresh({ recorded: true, transcript: 'قهوة هادية', at: new Date('2026-01-15T11:00:00Z') });
   await call(p);
   await p.waitForURL((u) => decodeURIComponent(u.href).includes('قهوة هادية'), { timeout: 9000 }).catch(() => {});
-  await p.waitForFunction(() => window.__said.length >= 1, null, { timeout: 8000 }).catch(() => {});
+  await p.waitForFunction(() => window.__clips.length >= 1, null, { timeout: 8000 }).catch(() => {});
   const said = (await p.evaluate(() => window.__said)).join(' ');
   const clips = await p.evaluate(() => window.__clips);
-  ok('the place and its hours are said by the phone\'s voice until her take exists', said.includes('لقى كافية') && said.includes('ويفتح من'), said);
-  ok('and no recording of hers is played for that line', clips.length === 0, JSON.stringify(clips));
+  ok('the café is said from her own recording', clips.join() === 'cafe-l8a.mp3', JSON.stringify(clips));
+  ok('and the phone\'s voice says nothing', said === '', said);
   await ctx.close();
 });
 

@@ -220,6 +220,7 @@ async function loadLines() {
   await writeFile(
     entry,
     `export * from ${JSON.stringify(path.join(root, "src/lib/voice-lines.ts"))};\n` +
+      `export { toldLines } from ${JSON.stringify(path.join(root, "src/lib/told.ts"))};\n` +
       `export { places } from ${JSON.stringify(path.join(root, "src/lib/places.ts"))};\n`
   );
   execSync(
@@ -233,21 +234,25 @@ async function loadLines() {
   return mod;
 }
 
-const { buildClipLines, forSpeech, PERSONAS, places } = await loadLines();
+const { buildClipLines, toldLines, forSpeech, PERSONAS, places } = await loadLines();
 const personaIds = Object.keys(PERSONAS);
+
+/** Everything one persona is recorded saying. The facts, the cafés and what is
+ *  on are شوق's: سالم has no recordings, and his replies are mostly his own. */
+const linesFor = (persona) => ({ ...buildClipLines(persona, places), ...(persona === "shouq" ? toldLines(places) : {}) });
 
 if (LINES) {
   // After forSpeech: the exact string a clip is recorded from, which is what
   // import-voice matches a take by and audit-voice checks a clip against.
   const spoken = (p) =>
-    Object.fromEntries(Object.entries(buildClipLines(p, places)).map(([k, t]) => [k, forSpeech(t)]));
+    Object.fromEntries(Object.entries(linesFor(p)).map(([k, t]) => [k, forSpeech(t)]));
   console.log(JSON.stringify(Object.fromEntries(personaIds.map((p) => [p, spoken(p)]))));
   process.exit(0);
 }
 
 if (DRY) {
   for (const persona of personaIds) {
-    const lines = buildClipLines(persona, places);
+    const lines = linesFor(persona);
     console.log(`\n=== ${persona} (${Object.keys(lines).length} clips) ===`);
     for (const [key, text] of Object.entries(lines)) console.log(`  ${key}: ${text}`);
   }
@@ -412,7 +417,7 @@ for (const persona of personaIds) {
   // number by both, an em dash pausing in both. Hashing the normalised text
   // also means a change to forSpeech itself re-records the affected clips,
   // which is the behaviour that keeps the two paths from drifting.
-  const lines = buildClipLines(persona, places);
+  const lines = linesFor(persona);
   // A sentence two places share is recorded once and paid for once.
   const fileOf = new Map();
   for (const [key, raw] of Object.entries(lines)) {

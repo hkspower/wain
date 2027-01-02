@@ -42,9 +42,7 @@ class AudioClipPlayer implements ClipPlayer {
     final mine = ++_run;
     for (var i = 0; i < clips.length; i++) {
       if (!await _play(AssetSource(clips[i].asset), clips[i].volume)) return i;
-      // A breath between sentences, as on the web.
-      if (i < clips.length - 1)
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+      if (i < clips.length - 1) await Future<void>.delayed(kSentenceGap);
       if (mine != _run) return i + 1;
     }
     return clips.length;

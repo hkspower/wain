@@ -36,6 +36,9 @@ String resolveTtsUrl([String configured = _ttsConfigured]) {
   return c.isEmpty || c.toLowerCase() == 'none' ? '' : c;
 }
 
+/// The breath between two sentences, as on the web (`SENTENCE_GAP_MS`).
+const Duration kSentenceGap = Duration(milliseconds: 320);
+
 /// One recorded sentence: its file under `assets/`, how loud to play it, and
 /// its words, for the phone's voice if the file will not play.
 class Clip {
@@ -93,19 +96,23 @@ class VoiceService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The recordings for [parts], or null when any part lacks one — a
-  /// half-recorded sentence would be worse than a consistent synthetic one.
+  /// The recordings for [parts], or null when a sentence that has to be heard
+  /// has none — an answer half in her voice would be worse than one the phone
+  /// reads throughout. A sentence is played from its own recording, or from the
+  /// one that stands in for it; one that is only worth reading
+  /// ([SpeechPart.spare]) stays on the screen.
   List<Clip>? resolveClips(List<SpeechPart> parts) {
     final out = <Clip>[];
     for (final part in parts) {
-      final key = part.key ?? part.clip;
-      if (key == null) {
-        if (part.optional) continue;
+      final found = [part.key, part.clip].nonNulls
+          .map((key) => recordings['${_voiceOf().name}/$key'])
+          .nonNulls
+          .firstOrNull;
+      if (found != null) {
+        out.add(Clip(found.$1, found.$2, part.say ?? part.text));
+      } else if (!part.optional && !part.spare) {
         return null;
       }
-      final found = recordings['${_voiceOf().name}/$key'];
-      if (found == null) return null;
-      out.add(Clip(found.$1, found.$2, part.say ?? part.text));
     }
     return out.isEmpty ? null : out;
   }
@@ -200,9 +207,7 @@ class VoiceService extends ChangeNotifier {
         ok = false;
         break;
       }
-      // A breath between sentences, as between clips.
-      if (i < audio.length - 1)
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+      if (i < audio.length - 1) await Future<void>.delayed(kSentenceGap);
     }
     if (mine == _generation) _setSpeaking(false);
     return ok;

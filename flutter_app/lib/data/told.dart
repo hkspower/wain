@@ -5,6 +5,10 @@
 /// answer_wants.dart reads the question and answer_order.dart hands it on as
 /// `wants`; this turns it into her words and the rows under them, for the
 /// search and for سالم's chat alike.
+///
+/// Every sentence has a name its recording goes by (`key`) or the recording that
+/// stands in for it (`clip`), and most have both: one with neither hands the
+/// whole answer to the phone's own voice.
 library;
 
 import 'answer_wants.dart';
@@ -13,7 +17,7 @@ import 'facts.g.dart';
 import 'models.dart';
 import 'search.dart' show normalise, tokenize;
 import 'text_kit.dart' show toArabicDigits;
-import 'voice_lines.dart' show SpeechPart;
+import 'voice_lines.dart' show SpeechPart, closedPart;
 
 class Told {
   /// Her words, in place of the usual answer. None: that one stands, and the
@@ -36,74 +40,107 @@ String keepTimes(String text) => text.replaceAllMapped(
   (m) => '${m[1]}\u00A0${m[2]}',
 );
 
-SpeechPart _line(String text, {bool note = false}) {
+SpeechPart _line(
+  String text, {
+  String? clip,
+  String? key,
+  bool note = false,
+  bool spare = false,
+}) {
   final say = sayTimes(text);
-  return say == text
-      ? SpeechPart(text: text, note: note)
-      : SpeechPart(text: keepTimes(text), say: say, note: note);
+  final same = say == text;
+  return SpeechPart(
+    key: key,
+    text: same ? text : keepTimes(text),
+    say: same ? null : say,
+    note: note,
+    clip: clip,
+    spare: spare,
+  );
 }
 
-SpeechPart _note(String text) => _line(text, note: true);
+SpeechPart _note(String text, {String? clip, String? key}) =>
+    _line(text, clip: clip, key: key, note: true);
+
+/// Beside the answer, and no loss when it is only read.
+SpeechPart _aside(String text, String key) =>
+    _line(text, key: key, note: true, spare: true);
+
 final _ended = RegExp(r'[.؟!]$');
 String _stop(String text) => _ended.hasMatch(text) ? text : '$text.';
 
 /// A phone number is read out a digit at a time, not as twenty-two million.
-SpeechPart _numberLine(String before, String number) {
+SpeechPart _numberLine(String before, String number, String clip) {
   final digits = toArabicDigits(number);
   return SpeechPart(
     text: '$before$digits.',
     say: '$before${digits.split('').join(' ')}.',
+    clip: clip,
   );
 }
 
 /// Who to ring, said after «ما عندي»: the honest end of a fact nobody proved.
-SpeechPart _unknown(String what, PlaceFacts? f) => f?.number != null
-    ? _numberLine('$what اتصل فيهم قبل لا تروح: ', f!.number!)
-    : _line('$what اسألهم قبل لا تروح.');
+/// Aloud the number is «قدامك»: it is a button under the answer.
+SpeechPart _unknown(String what, String clip, PlaceFacts? f) =>
+    f?.number != null
+    ? _numberLine('$what اتصل فيهم قبل لا تروح: ', f!.number!, '$clip-call')
+    : _line('$what اسألهم قبل لا تروح.', clip: '$clip-ask');
 
 final _parking = RegExp('موا?قف');
 
 /// What a place's record says about the thing asked, or that it does not say.
 List<SpeechPart> factParts(Place place, String what) {
-  final name = place.nameAr;
-  final f = placeFacts(place.slug);
-  final also = [if (f?.noteAr != null) _note(_stop(f!.noteAr!))];
+  final Place(:slug, nameAr: name) = place;
+  final f = placeFacts(slug);
+  final also = [if (f?.noteAr != null) _aside(_stop(f!.noteAr!), 'note-$slug')];
   // Asked when it opens, a place that is gone is answered with that.
-  if (place.closed != null) {
-    return [_line('$name: ${_stop(place.closed!)}'), ...also];
-  }
+  if (place.closed != null) return [closedPart(place), ...also];
+  final own = '$what-$slug';
   switch (what) {
     case 'hours':
       return f?.hoursAr != null
-          ? [_line('$name: ${_stop(f!.hoursAr!)}'), ...also]
-          : [_unknown('ما عندي أوقات $name بالضبط.', f), ...also];
+          ? [
+              _line(
+                '$name: ${_stop(f!.hoursAr!)}',
+                clip: 'any-hours',
+                key: own,
+              ),
+              ...also,
+            ]
+          : [_unknown('ما عندي أوقات $name بالضبط.', 'any-hours', f), ...also];
     case 'entry':
       return f?.entryAr != null
-          ? [_line('دخول $name: ${_stop(f!.entryAr!)}'), ...also]
-          : [_unknown('ما عندي سعر الدخول حق $name.', f)];
-    case 'phone':
-      return f?.number != null
-          ? [_numberLine('رقم $name: ', f!.number!)]
-          : [
+          ? [
               _line(
-                f?.instagram != null
-                    ? 'ما عندي رقم $name، بس هذا حسابهم بالانستقرام.'
-                    : 'ما عندي رقم $name.',
+                'دخول $name: ${_stop(f!.entryAr!)}',
+                clip: 'any-entry',
+                key: own,
               ),
-            ];
+              ...also,
+            ]
+          : [_unknown('ما عندي سعر الدخول حق $name.', 'any-entry', f)];
+    case 'phone':
+      return [
+        f?.number != null
+            ? _numberLine('رقم $name: ', f!.number!, 'any-phone')
+            : f?.instagram != null
+            ? _line(
+                'ما عندي رقم $name، بس هذا حسابهم بالانستقرام.',
+                clip: 'any-phone-instagram',
+              )
+            : _line('ما عندي رقم $name.', clip: 'any-phone-none'),
+      ];
     case 'instagram':
       return [
-        _line(
-          f?.instagram != null
-              ? 'هذا انستقرام $name.'
-              : 'ما عندي انستقرام $name.',
-        ),
+        f?.instagram != null
+            ? _line('هذا انستقرام $name.', clip: 'any-instagram')
+            : _line('ما عندي انستقرام $name.', clip: 'any-instagram-none'),
       ];
     case 'website':
       return [
-        _line(
-          f?.website != null ? 'هذا موقع $name على النت.' : 'ما عندي موقع $name على النت.',
-        ),
+        f?.website != null
+            ? _line('هذا موقع $name على النت.', clip: 'any-website')
+            : _line('ما عندي موقع $name على النت.', clip: 'any-website-none'),
       ];
     case 'booking':
       return f?.status == 'booking'
@@ -112,18 +149,20 @@ List<SpeechPart> factParts(Place place, String what) {
                 f!.noteAr != null
                     ? '$name: ${_stop(f.noteAr!)}'
                     : '$name بحجز.',
+                clip: 'any-booking',
+                key: own,
               ),
             ]
-          : [_unknown('ما أدري إذا $name بحجز.', f)];
+          : [_unknown('ما أدري إذا $name بحجز.', 'any-booking', f)];
     case 'parking':
       final said = [
         f?.entryAr,
         f?.noteAr,
       ].nonNulls.where(_parking.hasMatch).firstOrNull;
       return [
-        _line(
-          said != null ? '$name: ${_stop(said)}' : 'ما عندي شي عن مواقف $name.',
-        ),
+        said != null
+            ? _line('$name: ${_stop(said)}', clip: 'any-parking', key: own)
+            : _line('ما عندي شي عن مواقف $name.', clip: 'any-parking-none'),
       ];
   }
   return const [];
@@ -184,6 +223,14 @@ List<Cafe> cafesFor(List<String> tags, [String? area]) {
   return _ranked(from.where((c) => n(c) > 0), (a, b) => n(b) - n(a));
 }
 
+/// «جرّب …»: the café, where it is, and what it is known for.
+SpeechPart _cafePart(Cafe c) => _line(
+  'جرّب ${c.nameAr ?? c.name} ب${c.areaAr}'
+  '${c.atAr != null ? '، ${c.atAr}' : ''}. ${_stop(c.knownForAr)}',
+  clip: 'any-closest',
+  key: 'cafe-${c.id}',
+);
+
 Told? _cafesTold(CafesWanted wants, bool elsewhere) {
   // A place asked for by name is that place («قهوة بالأفنيوز»), not a list.
   if (wants.slug != null) return null;
@@ -204,11 +251,11 @@ Told? _cafesTold(CafesWanted wants, bool elsewhere) {
         ? const []
         : [
             if (missed)
-              _note('ما عندي ${_that[kind]}$there، بس هذي كافيهات هناك.'),
-            _line(
-              'جرّب ${top.nameAr ?? top.name} ب${top.areaAr}'
-              '${top.atAr != null ? '، ${top.atAr}' : ''}. ${_stop(top.knownForAr)}',
-            ),
+              _note(
+                'ما عندي ${_that[kind]}$there، بس هذي كافيهات هناك.',
+                clip: 'any-cafe-kind',
+              ),
+            _cafePart(top),
           ],
     cafes: (
       title: '${kind != null && !missed ? kCafeTitles[kind] : 'كافيهات'}$there',
@@ -245,7 +292,7 @@ final _after = [
 final _forKids = RegExp('عيال|اطفال|يهال|kids');
 final _hasKids = RegExp('عيال|العاب (?:نفخ|ناعمه|زفاري)|عوايل');
 final _fashion = RegExp('ترند|trend');
-final _match = RegExp('مبارا|ماتش|match');
+final _match = RegExp('مبار(?:ا|يا)|ماتش(?!ا)|match(?!a)');
 
 const _trendTitle = {
   'event': 'فعاليات الكويت',
@@ -254,6 +301,17 @@ const _trendTitle = {
   'place': 'أماكن جديدة',
   'sport': 'رياضة وسباقات',
 };
+
+/// Something that is on: when and where, then what it is. One that ends has no
+/// recording, and is «هذا أهم شي صاير بالكويت، والتفاصيل قدامك» (`any-trend`).
+List<SpeechPart> _trendParts(Trend t, String clip) => [
+  _line(
+    '${t.titleAr}: ${[t.whenAr, t.whereAr].nonNulls.join('، ')}.',
+    clip: clip,
+    key: 'trend-${t.id}',
+  ),
+  _aside(_stop(t.whatAr), 'trend-${t.id}-what'),
+];
 
 Told? _trendsTold(String? about, DateTime now, String asked, String? first) {
   final text = normalise(asked);
@@ -289,13 +347,14 @@ Told? _trendsTold(String? about, DateTime now, String asked, String? first) {
   return Told(
     parts: [
       if (none)
-        _note('ما عندي من هالنوع الحين، بس هذا اللي صاير.')
+        _note('ما عندي من هالنوع الحين، بس هذا اللي صاير.', key: 'trends-none')
       else if (_match.hasMatch(text))
-        _note('ما عندي جدول المباريات، بس هذي رياضة وسباقات صايرة.'),
-      _line(
-        '${top.titleAr}: ${[top.whenAr, top.whereAr].nonNulls.join('، ')}.',
-      ),
-      _line(_stop(top.whatAr), note: true),
+        _note(
+          'ما عندي جدول المباريات، بس هذي رياضة وسباقات صايرة.',
+          key: 'trends-matches',
+        ),
+      // The card that was tapped is one thing and not «أهم شي صاير».
+      ..._trendParts(top, top.id == first ? 'any-hours' : 'any-trend'),
     ],
     trends: (
       title: kids
@@ -349,11 +408,15 @@ Told? tell(
             .join(' ');
         return Told(
           parts: [
-            _line(
-              tokenize(said).isNotEmpty
-                  ? 'ما عندي «$said» بالدليل، فما أعرف عنه هالشي.'
-                  : 'أي مكان تقصد؟ قول لي اسمه وأقول لك.',
-            ),
+            tokenize(said).isNotEmpty
+                ? _line(
+                    'ما عندي «$said» بالدليل، فما أعرف عنه هالشي.',
+                    clip: 'any-unlisted',
+                  )
+                : _line(
+                    'أي مكان تقصد؟ قول لي اسمه وأقول لك.',
+                    key: 'which-place',
+                  ),
           ],
         );
       }

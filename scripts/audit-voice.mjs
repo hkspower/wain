@@ -258,10 +258,14 @@ if (have === 0) {
   // looks a clip up. Comparing the bare key against those never matched, so a
   // half-recorded library reported every line as missing — «276 will fall
   // back» printed directly under «7 of 276 recorded».
-  const short = [];
-  for (const p of personas) for (const k of Object.keys(expected[p])) if (!(`${p}/${k}` in clips)) short.push(`${p}/${k}`);
-  console.log(`  ⚠ ${short.length} line(s) will fall back to the browser voice, e.g. ` +
-    short.slice(0, 4).join(", "));
+  for (const p of personas) {
+    const keys = Object.keys(expected[p]);
+    const short = keys.filter((k) => !(`${p}/${k}` in clips));
+    if (short.length === keys.length) console.log(`  · ${p} has none: the phone's own voice says his lines.`);
+    else if (short.length)
+      console.log(`  · ${p}: ${short.length} sentence(s) have no recording of their own. A shorter one of hers is said in\n` +
+        `    their place, or they stay on the screen (test:voice-cover), e.g. ${short.slice(0, 3).join(", ")}`);
+  }
 }
 
 console.log(problems

@@ -185,7 +185,7 @@ console.log('\n── there is a beat between two sentences, not a splice ──
   const gaps = s.playedAt.slice(1).map((t, i) => t - s.playedAt[i]);
   // The harness ends a clip 5ms after it starts, so the interval between two
   // starts is that plus the beat.
-  ok('every sentence is followed by a pause', gaps.every((g) => g >= 150), gaps.map(Math.round).join(', '));
+  ok('every sentence is followed by a pause', gaps.every((g) => g >= 300), gaps.map(Math.round).join(', '));
   ok('and it is a beat, not a wait', gaps.every((g) => g < 600), gaps.map(Math.round).join(', '));
 }
 
@@ -409,6 +409,38 @@ console.log('\n── a sentence with the visitor\'s own word is said by its sta
   const none = await say([{ ...parts[0], clip: 'not-recorded' }, parts[1]]);
   ok('with no such recording, the device says the visitor\'s own word',
     none.played.length === 0 && (none.spoken[0] ?? '').includes('ياباني'), JSON.stringify(none));
+}
+
+// ---------------------------------------------------------------------------
+console.log('\n── her own recording of a sentence comes before the stand-in ──');
+/**
+ * Hours, cafés and what is on have both since 2 January: a recording of their
+ * own where there is one, and «هذي أوقاتهم قدامك» where there is not. Until then
+ * a key with no recording gave the whole answer to the phone's voice.
+ */
+{
+  const own = await say([{ key: 'try-kuwait-towers', clip: 'summer-outdoor', text: 'أ' }]);
+  ok('her own is the one played', JSON.stringify(own.played) === '["/voice/shouq/try-kuwait-towers.mp3"]', JSON.stringify(own.played));
+  const stand = await say([{ key: 'hours-not-recorded', clip: 'summer-outdoor', text: 'أبراج الكويت: كل يوم.' }]);
+  ok('with none, the stand-in is', JSON.stringify(stand.played) === '["/voice/shouq/summer-outdoor.mp3"]' && stand.spoken.length === 0, JSON.stringify(stand));
+}
+
+// ---------------------------------------------------------------------------
+console.log('\n── a sentence that is only worth reading stays on the screen ──');
+{
+  const s = await say([
+    { key: 'try-kuwait-towers', text: 'جرّب أبراج الكويت.' },
+    { key: 'best-not-recorded', text: 'روح الصبح.', spare: true },
+  ]);
+  ok('she says the place, in her voice', JSON.stringify(s.played) === '["/voice/shouq/try-kuwait-towers.mp3"]', JSON.stringify(s.played));
+  ok('and the phone does not say the rest in another', s.spoken.length === 0, JSON.stringify(s.spoken));
+  const both = await say([
+    { key: 'try-kuwait-towers', text: 'أ' },
+    { key: 'best-kuwait-towers', text: 'ب', spare: true },
+  ]);
+  ok('with a recording of it, she says it', both.played.length === 2, JSON.stringify(both.played));
+  const phone = await say([{ text: 'سدو كافيه بالسالمية.' }, { text: 'قعدات برا بالشتا.', spare: true }]);
+  ok('and when the phone has to say the answer, it says all of it', phone.played.length === 0 && phone.spoken.length === 2, JSON.stringify(phone.spoken));
 }
 
 // ---------------------------------------------------------------------------
