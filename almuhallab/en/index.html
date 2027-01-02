@@ -321,6 +321,9 @@
     .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
     .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-black-soft); font-size: var(--t-small); }
     @keyframes arrive { from { opacity: 0; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+    html.motion .hero h1 { animation: rise var(--slow) var(--ease) backwards; }
+    html.motion .hero .lead { animation: rise var(--slow) var(--ease) 120ms backwards; }
     .btn.primary { position: relative; overflow: hidden; }
     .btn.ink { --fill: var(--text); color: var(--on-black); }
     @media (hover: hover) {

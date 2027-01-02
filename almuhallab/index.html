@@ -371,6 +371,11 @@
     .menu .also { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 24px; margin: 16px 0 0; }
     .menu .also a { display: inline-flex; align-items: center; min-height: 44px; color: var(--on-black-soft); font-size: var(--t-small); }
     @keyframes arrive { from { opacity: 0; } }
+    /* the one moment the page makes on its own: the claim rises into place once, as it loads.
+       It is the first thing seen, so nothing off screen moves; the reduced-motion rule stops it. */
+    @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+    html.motion .hero h1 { animation: rise var(--slow) var(--ease) backwards; }
+    html.motion .hero .lead { animation: rise var(--slow) var(--ease) 120ms backwards; }
 
     /* solid amber is the one thing to do; black is the same action asked for from
        inside a list */
