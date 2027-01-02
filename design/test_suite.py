@@ -416,9 +416,14 @@ def static_checks():
 
     # one face, declared wherever Arabic is shown. Eleven pages once carried the
     # retired Tajawal rules (their files were never shipped) or no faces at all
+    # A font file is binary, so it is caught by its name, not its text; a text
+    # file is caught by its text. Without the name test a retired .ttf sat in
+    # the repo for months while this check passed (2027-01-02).
     names_tajawal = [str(p.relative_to(ROOT)) for p in ROOT.rglob("*")
-                     if p.is_file() and p.suffix in (".html", ".css", ".js", ".json", ".webmanifest")
-                     and "Tajawal" in p.read_text(encoding="utf-8", errors="ignore")]
+                     if p.is_file() and (
+                         "tajawal" in p.name.lower()
+                         or (p.suffix in (".html", ".css", ".js", ".json", ".webmanifest")
+                             and "Tajawal" in p.read_text(encoding="utf-8", errors="ignore")))]
     check(S, "no file names the retired Tajawal face", not names_tajawal, str(names_tajawal))
     pages = sorted(ROOT.rglob("*.html"))
     dead_fonts = []
