@@ -133,7 +133,7 @@ export default function AreaSelect({
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
         className={`w-full rounded-xl border bg-white px-3 pe-10 py-2.5 text-sm outline-none transition
-          ${invalid ? 'border-rose-400 focus:border-rose-500' : 'border-slate-200 focus:border-brand-dark'}`}
+          ${invalid ? 'border-rose-600 focus:border-rose-700' : 'border-slate-500 focus:border-brand-dark'}`}
       />
       {/* The affordance the datalist never had: something to press that says
           "there is a list here". Not a tab stop — the input already opens it,
