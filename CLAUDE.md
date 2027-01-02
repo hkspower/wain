@@ -7118,7 +7118,7 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - **An answer reads 38,000 tokens: about 290 credits, and about 1,000 a minute of talking.** The account is shared with the owner's other projects, and on 2 January they used more of it than the calls did. Read it with `account_get_usage` before promising minutes.
 - **Not measured:** a real call (ElevenLabs cannot be reached from here; the live page was driven with a stand-in line, and the consent step came before any sound), and the new text after a filter.
 
-## Every other card — 2 January (the owner's yes, from before-and-after pictures)
+## Every other card — 2 January (`87b74ba3a`, live since 11:06 UTC; the owner's yes, from before-and-after pictures)
 
 - «improve all card ux io»: the place cards were done the day before, so this was the rest: what is on, the cafés, the group's vote, and the map's card on a place's page.
 - **A row is one link that covers it, its words on show** (`ROW`, `WHOLE`, `OVER` in `Told.tsx`). Two rings with no words on them had taken a third of a phone's row, and the name beside them did nothing.
