@@ -503,6 +503,33 @@ flow('pay-typed-and-changed', { w: 390 }, async (t) => {
   t.ok('ولا يُذكر رابطٌ لمن يدفع كاش', t.sent[0].pay_method === 'cash' && !doneText.includes('رابط الدفع'), doneText);
 });
 
+/* **الزاويةُ من موضع العنصر**: كان في الشاشة الواحدة أربعُ استداراتٍ لأزرارٍ
+   متجاورة. ما في الحديث على زاويةٍ واحدة، وما في الملتقط مستديرٌ كلُّه */
+const corners = (t, parts) => t.page.evaluate((list) => Object.fromEntries(list.map((s) => {
+  const e = [...document.querySelectorAll(s)].find((x) => x.getBoundingClientRect().width);
+  if (!e) return [s, null];
+  const r = parseFloat(getComputedStyle(e).borderTopRightRadius);
+  return [s, { r, round: r >= e.getBoundingClientRect().height / 2 - 1.5 }];
+})), parts);
+const oneCorner = (o) => Object.values(o).every((v) => v && v.r === Object.values(o)[0].r && !v.round);
+const allRound = (o) => Object.values(o).every((v) => v && v.round);
+
+flow('corners', { w: 390 }, async (t) => {
+  await t.ask.waitFor(); await sleep(700);
+  const first = await corners(t, ['.vo-hero__call', '.vo-choice', '.vo-msg--ask']);
+  const bar = await corners(t, ['#voForm', '.vo-typebar__send', '#voMic']);
+  await full(t); await sleep(500);
+  const card = await corners(t, ['#voCard', '#voSubmit', '#voRec']);
+  const quick = await corners(t, ['.vo-quick__btn']);
+  await t.page.focus('#voSubmit'); await t.page.keyboard.press('Shift+Tab'); await t.page.keyboard.press('Tab');
+  const focused = await corners(t, ['#voSubmit']);
+  await send(t); await t.page.locator('#voStage').waitFor(); await sleep(900);
+  const done = await corners(t, ['#voDone', '.vo-done .vo-choice']);
+  t.ok('ما في الحديث على زاويةٍ واحدة', oneCorner({ ...first, ...card, ...done }), JSON.stringify({ first, card, done }));
+  t.ok('وما في الملتقط مستديرٌ كلُّه', allRound({ ...bar, ...quick }), JSON.stringify({ bar, quick }));
+  t.ok('والتركيزُ لا يبدّل الزاوية', focused['#voSubmit'].r === card['#voSubmit'].r, JSON.stringify({ focused, card }));
+});
+
 /* ---- الوقت والتغيير ---- */
 
 flow('typed-time', async (t) => {

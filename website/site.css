@@ -121,10 +121,12 @@
 
   /* زوايا لدنة. كانت ٦–١٠px وهي لغةُ واجهاتٍ أقدم؛ والصفحة اليوم ثلاثة
      أسطحٍ كبيرة لا شبكةُ بطاقاتٍ صغيرة، والسطح الكبير يحتمل قوسًا أوسع. */
-  --radius-sm:   10px;   /* الأزرار الصغيرة والشارات */
-  --radius:      16px;   /* البطاقة والفقاعة */
-  --radius-lg:   22px;   /* مساحة الكتابة وشاشة التأكيد */
-  --radius-pill: 999px;  /* الميكروفون وروابط الشريط */
+  /* **الزاويةُ من موضع العنصر**: ما في الحديث من بطاقةٍ وزرٍّ `--radius`، وما
+     بداخل بطاقةٍ `--radius-sm`، وما في الملتقط مستديرٌ كلُّه. */
+  --radius-sm:   10px;   /* داخلَ البطاقة: حالةُ الطلب، وكلامُه، وأزرارُ الساعات */
+  --radius:      16px;   /* البطاقة والفقاعة وأزرارُ الحديث */
+  --radius-lg:   26px;   /* المساحة: نصفُ ارتفاعها وهي سطر */
+  --radius-pill: 999px;  /* الميكروفون وأزرارُ الملتقط */
 
   /* عمقٌ بثلاث درجات، كلٌّ منها طبقتان: ظلٌّ قريبٌ ضيّق يرسم الحافّة،
      وظلٌّ بعيدٌ واسع يفصل السطح عن أرضيّته. كانت حافّةً صلبة (‏0 2px 0)
@@ -303,7 +305,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
      الفاتحة — ١٧٫٧٠ على الورق · ١٦٫٢١ على السطح الساكن · ٣٫٨٤ على زرّ الهوية.
      الداكنة — ١٦٫٣٩ على الأرضيّة · ١٤٫٧٢ على السطح · ٣٫٩٦ على زرّ الهوية.
    وأدناها ٣٫٨٤ فوق العتبة في أضيق موضع. */
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+/* الإطارُ يتبع زاويةَ العنصر: كان يجعلها ٢px فيتبدّل شكلُ الزرّ عند التركيز */
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* سُمك الحدّ المرسوم. كانت السمة ‎stroke-width موضوعةً على كل ‎<symbol>‎،
    وسمةُ العنصر تغلب الوراثة — فقاعدة ‎.ic هذه كانت ميّتة تمامًا. ولأنّ
@@ -320,7 +323,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
   font-family: var(--font); font-weight: 700; font-size: var(--fs-md); line-height: var(--lh-snug);
-  padding: var(--pad-ctl) 1.7rem; border-radius: var(--radius-sm); border: 1.5px solid transparent;
+  padding: var(--pad-ctl) 1.7rem; border-radius: var(--radius); border: 1.5px solid transparent;
   cursor: pointer; position: relative; isolation: isolate;
   transition: transform var(--t-fast) var(--ease-out), box-shadow var(--t) var(--ease),
               background-color var(--t) var(--ease), color var(--t) var(--ease), border-color var(--t) var(--ease);
@@ -486,7 +489,7 @@ body.vo {
 .vo-kept {
   display: flex; align-items: center; gap: .6rem; text-align: start;
   width: 100%; margin: .9rem auto 0; padding: .55rem .9rem;
-  background: var(--surf-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surf-2); border: 1px solid var(--line); border-radius: var(--radius);
 }
 .vo-kept p { flex: 1; margin: 0; }
 .vo-kept span { display: block; font-size: var(--fs-sm); color: var(--ink-soft); }
@@ -857,7 +860,7 @@ a.vo-choice { text-decoration: none; }
 /* ------------------------------ التأكيد ------------------------------ */
 .vo-done {
   background: var(--surf-1); border: 1px solid var(--line);
-  border-radius: var(--radius-lg); padding: 1.5rem 1.25rem; text-align: center;
+  border-radius: var(--radius); padding: 1.5rem 1.25rem; text-align: center;
   box-shadow: var(--shadow);
 }
 
@@ -1033,7 +1036,7 @@ a.vo-choice { text-decoration: none; }
 .vo-typebar__send {
   flex: none; width: 44px; height: 44px; margin: 3px;
   display: flex; align-items: center; justify-content: center;
-  border: 0; border-radius: calc(var(--radius-lg) - 6px);
+  border: 0; border-radius: var(--radius-pill);
   background: var(--brand);
   color: #fff; cursor: pointer;
   transition: filter var(--t-fast), transform var(--t-fast) var(--ease-out);
@@ -1086,7 +1089,7 @@ a.vo-choice { text-decoration: none; }
 .vo-suggest button:active { background: var(--line); }
 .vo-suggest button[aria-selected="true"] { background: var(--brand); color: #fff; }
 
-.vo-composer__go { display: none; }
+.vo-composer__go { display: none; border-radius: var(--radius-pill); }
 @media (pointer: coarse) {
   .vo-composer:has(#voTel:not([hidden])) .vo-composer__go {
     display: flex; width: min(640px, 100%); min-height: 48px; margin: 0 auto .55rem;
