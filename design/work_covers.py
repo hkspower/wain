@@ -53,7 +53,9 @@ def main():
         "q-arena": ground((0, 0, 0), NARROW, arena, 640),
         # one logo for the game and the series, each on a ground of the logo's own colours
         "saud-the-fighter": ground(saud.getpixel((110, 170))[:3], NARROW, saud, 440),
-        "saud-anime": ground((0, 0, 0), WIDE, saud, 470),
+        # until the series' own picture comes from its owner, the cover is the company's mark on
+        # black, not the Fighter's artwork, which was cut from the wrong picture
+        "saud-anime": ground((0, 0, 0), WIDE, Image.open(HERE / "logo-pack" / "png" / "mark-1024-on-black.png").convert("RGBA"), 200),
     }
     for name, im in covers.items():
         out = SITE / f"{name}.webp"
