@@ -485,7 +485,7 @@ body.vo {
 /* طلبُه السابق لمن عاد: سطرٌ هادئ تحت الافتتاح، يُطوى معه */
 .vo-kept {
   display: flex; align-items: center; gap: .6rem; text-align: start;
-  width: min(22rem, 100%); margin: .9rem auto 0; padding: .55rem .9rem;
+  width: 100%; margin: .9rem auto 0; padding: .55rem .9rem;
   background: var(--surf-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
 }
 .vo-kept p { flex: 1; margin: 0; }
@@ -914,7 +914,7 @@ a.vo-choice { text-decoration: none; }
 /* ------------------------- الاتصال والإلغاء ------------------------- */
 .vo-quick { display: flex; justify-content: center; gap: .6rem; width: min(640px, 100%); margin: -.3rem auto .5rem; }
 .vo-quick__btn {
-  flex: 1; max-width: 14rem; min-height: 44px; padding-inline: .8rem;
+  flex: 1; min-height: 44px; padding-inline: .8rem;
   display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
   font: 600 var(--fs-md)/1.2 var(--font); color: var(--ink); text-decoration: none; cursor: pointer;
   background: var(--surf-1); border: 1px solid var(--line-ctl); border-radius: var(--radius-pill);
@@ -1306,7 +1306,8 @@ html:has(.vo-hero[hidden]) { overscroll-behavior-y: contain; }
 /* البطاقة بجانب الحديث لا تحته: كانت تنزل مع كلّ رسالة فلا تُرى إلّا في
    آخر الطلب، وعلى جانبَي العمود فراغٌ يتّسع لها. */
 @media (min-width: 1020px) {
-  :root { --col: 980px; }
+  /* العمودُ العريض مع الحديث لا قبله: كانت ترويسةُ الافتتاح أعرضَ ممّا تحتها */
+  .vo:has(.vo-hero[hidden]) { --col: 980px; }
   .vo:has(.vo-hero[hidden]) .vo-main {
     width: 980px; display: grid; align-content: start; align-items: start;
     grid-template-columns: minmax(0, 1fr) 330px; column-gap: 1.6rem;
@@ -1314,8 +1315,11 @@ html:has(.vo-hero[hidden]) { overscroll-behavior-y: contain; }
   .vo:has(.vo-hero[hidden]) .vo-card { position: sticky; top: calc(var(--top-h, 0px) + 1.2rem); }
   .vo:has(.vo-hero[hidden]) .vo-done { grid-column: 1 / -1; justify-self: center; width: min(100%, 560px); }
   .vo:has(.vo-hero[hidden]) .vo-composer__inner,
-  .vo:has(.vo-hero[hidden]) .vo-composer__hint {
+  .vo:has(.vo-hero[hidden]) .vo-composer__hint,
+  .vo:has(.vo-hero[hidden]) .vo-composer:not(.is-done) .vo-quick {
     width: 980px; padding-inline-end: calc(330px + 1.6rem);
   }
+  /* وبعد الإرسال تحت الإيصال بعرضه */
+  .vo-composer.is-done .vo-quick { width: 560px; }
   .vo-ask__grid[data-cols="many"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

@@ -314,15 +314,34 @@ for (const [w, h] of [[320, 568], [390, 844], [1280, 800]]) flow(`card-grid-${w}
 
 /* **حافّتان للصفحة كلّها**: كانت الترويسة والملتقط على ١٦px والحديثُ على ١٣ في
    الهاتف، والترويسةُ على عرض الشاشة كلِّه في الواسعة */
-for (const [w, h] of [[320, 568], [390, 844], [600, 900], [768, 1024], [1280, 800]]) flow(`edges-${w}`, { w, h, touch: w < 900 }, async (t) => {
+const edgesOf = (t, parts) => t.page.evaluate((list) => Object.fromEntries(Object.entries(list).map(([k, s]) => {
+  const r = [...document.querySelectorAll(s)].filter((e) => e.getBoundingClientRect().width).map((e) => e.getBoundingClientRect());
+  return [k, [Math.round(Math.min(...r.map((x) => x.left))), Math.round(Math.max(...r.map((x) => x.right)))]];
+})), parts);
+const sameEdges = (a, b) => Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2;
+const topEdges = { brand: '.vo-top__brand', icon: '.vo-top__nav a:last-child .ic' };
+const underTop = (e, col) => Math.abs(e.brand[1] - col[1]) <= 2 && Math.abs(e.icon[0] - col[0]) <= 2;
+
+for (const [w, h] of [[320, 640], [390, 844], [600, 900], [768, 1024], [1280, 800]]) flow(`edges-${w}`, { w, h, touch: w < 900 }, async (t) => {
+  await t.ask.waitFor(); await sleep(700);
+  const first = await edgesOf(t, { ...topEdges, chat: '#voChat', row: '.vo-composer__inner' });
+  t.ok('الافتتاح: الترويسةُ والحديثُ والملتقطُ على حافّتين', underTop(first, first.chat) && sameEdges(first.row, first.chat), JSON.stringify(first));
   await toTime(t); await sleep(600);
-  const e = await t.page.evaluate(() => {
-    const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; };
-    return { main: box('.vo-main'), comp: box('.vo-composer__inner'), brand: box('.vo-top__brand'), icon: box('.vo-top__nav a:last-child .ic') };
-  });
-  const near = (a, b) => Math.abs(a - b) <= 2;
-  t.ok('الملتقطُ على حافّتَي الحديث', near(e.comp[0], e.main[0]) && near(e.comp[1], e.main[1]), JSON.stringify(e));
-  t.ok('والشعارُ والأيقونةُ عليهما', near(e.brand[1], e.main[1]) && near(e.icon[0], e.main[0]), JSON.stringify(e));
+  /* على الواسعة عمودان: الترويسةُ على المتن كلِّه، والملتقطُ وزرّاه تحت الحديث */
+  const e = await edgesOf(t, { ...topEdges, main: '.vo-main', chat: '#voChat', write: '#voForm, #voMic', quick: '.vo-quick__btn' });
+  t.ok('الملتقطُ على حافّتَي الحديث', sameEdges(e.write, e.chat), JSON.stringify(e));
+  t.ok('وزرّا الاتصال والإلغاء عليهما', sameEdges(e.quick, e.chat), JSON.stringify(e));
+  t.ok('والشعارُ والأيقونةُ على المتن', underTop(e, e.main), JSON.stringify(e));
+});
+
+/* وبعد الإرسال زرّاه تحت الإيصال بعرضه، ومن عاد يجد سطرَ طلبه بعرض الحديث */
+for (const [w, h] of [[390, 844], [1280, 800]]) flow(`edges-done-${w}`, { w, h, touch: w < 900 }, async (t) => {
+  await full(t); await send(t); await t.page.locator('#voStage').waitFor(); await sleep(900);
+  const done = await edgesOf(t, { done: '#voDone', quick: '.vo-quick__btn' });
+  t.ok('زرّا الاتصال والإلغاء بعرض الإيصال', sameEdges(done.quick, done.done), JSON.stringify(done));
+  await t.page.reload(); await t.page.locator('#voKept:not([hidden])').waitFor(); await t.ask.waitFor(); await sleep(700);
+  const back = await edgesOf(t, { kept: '#voKept', chat: '#voChat' });
+  t.ok('وسطرُ الطلب السابق بعرض الحديث', sameEdges(back.kept, back.chat), JSON.stringify(back));
 });
 
 /* ---- نوع السيارة ---- */
