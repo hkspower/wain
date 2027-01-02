@@ -131,7 +131,7 @@ export default function ProductCard({ product, priority = 0 }) {
       <div className="relative">
         <Link
           to={`/product/${product.slug}`}
-          className="relative block aspect-[4/5] overflow-hidden rounded-xl bg-sand-light"
+          className="relative block aspect-[4/5] overflow-hidden rounded-xl bg-white"
           aria-label={product.name[lang]}
         >
           {/* The photograph fills its 4:5 box with object-cover (frameFit, see
