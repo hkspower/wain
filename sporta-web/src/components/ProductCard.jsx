@@ -330,7 +330,8 @@ export default function ProductCard({ product, priority = 0 }) {
             }`}
           >
             {!soldOut && (added ? <IconCheck size={16} /> : <IconBag size={16} className="card-control__icon shrink-0 @max-[10rem]:hidden" />)}
-            <span className="truncate">
+            {/* Two lines, not a cut-off word: "أضف إلى السلة" was clipped to "أضف إلى الـ…" on a phone card. */}
+            <span className="line-clamp-2 text-center leading-tight">
               {soldOut ? t.spec.soldOut : hasSizes === false ? t.assistant.addToBag : t.assistant.chooseSize}
             </span>
           </button>

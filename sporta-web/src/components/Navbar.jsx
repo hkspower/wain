@@ -370,7 +370,7 @@ export default function Navbar() {
                 onMouseEnter={l.prefetch}
                 onFocus={showTab}
                 className={({ isActive }) =>
-                  `tb-tab flex min-h-11 w-full items-center justify-center whitespace-nowrap px-1.5 transition-colors hover:text-brand-bright sm:px-2 ${isActive ? 'text-brand-bright shadow-[inset_0_-3px_0_#FF7B17]' : 'text-white/80'}`
+                  `tb-tab flex min-h-11 w-full items-center justify-center whitespace-nowrap px-1 min-[414px]:px-1.5 transition-colors hover:text-brand-bright sm:px-2 ${isActive ? 'text-brand-bright shadow-[inset_0_-3px_0_#FF7B17]' : 'text-white/80'}`
                 }
               >
                 {l.label}
