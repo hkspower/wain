@@ -795,7 +795,7 @@ flow('reply-backlog', async (t) => {
 
 /* **إطارٌ ثابت**: لا فُرجة حول السطر تظهر منها الفقاعات، والترويسة لا تذهب وتعود */
 for (const [w, h] of [[390, 844], [320, 568], [820, 1180], [360, 420]]) flow(`frame-${w}`, { w, h }, async (t) => {
-  const stays = h >= 600, seen = [];
+  const seen = [];
   const look = () => t.page.evaluate(() => {
     const top = document.querySelector('.vo-top').getBoundingClientRect();
     const card = document.querySelector('#voCard'), bar = card.classList.contains('is-bar') ? card.getBoundingClientRect() : null;
@@ -811,12 +811,8 @@ for (const [w, h] of [[390, 844], [320, 568], [820, 1180], [360, 420]]) flow(`fr
   await t.pick('الجهراء'); await t.page.waitForSelector('.vo-ask__back'); await step();
   await t.pick('السالمي'); await car(t); await t.asks('متى'); await step();
   t.ok('لا فُرجة في أعلى الشاشة', seen.every((s) => s.holes.length === 0), JSON.stringify(seen.map((s) => s.holes)));
-  if (stays) {
-    t.ok('والترويسة ثابتة في كلّ سؤال', seen.every((s) => s.top === 0), JSON.stringify(seen));
-    t.ok('والسطرُ ملتصقٌ بها', seen.every((s) => Math.abs(s.bar - s.foot) <= 1), JSON.stringify(seen));
-  } else {
-    t.ok('وعلى القصيرة تمضي الترويسة ويبقى السطر', seen.some((s) => s.top < 0 && s.bar === 0), JSON.stringify(seen));
-  }
+  t.ok('والترويسة ثابتة في كلّ سؤال', seen.every((s) => s.top === 0), JSON.stringify(seen));
+  t.ok('والسطرُ ملتصقٌ بها', seen.every((s) => Math.abs(s.bar - s.foot) <= 1), JSON.stringify(seen));
   await t.pick('الآن'); await t.asks('اسمك'); await t.say('نورة'); await t.asks('هاتفك'); await t.say('99001122'); await t.ready();
   await t.page.click('#voSubmit'); await t.page.waitForSelector('#voDone:not([hidden])'); await sleep(1500);
   const d = await t.page.evaluate(() => {
@@ -1809,6 +1805,28 @@ for (const [w, h] of [[320, 568], [360, 560], [375, 548]]) flow(`first-screen-${
   t.ok('الأزرار والمساحة والميكروفون على الشاشة الأولى', low.length === 0, low.join(' '));
 });
 
+/* **من الافتتاح إلى آخر الحديث لا يتحرّك الشريطان**: الترويسةُ أعلى الشاشة
+   والملتقطُ أسفلها، والصفُّ نفسه بالارتفاع نفسه، وما بينهما وحده يمرّ */
+for (const [w, h] of [[390, 844], [375, 548], [1280, 800], [740, 360]]) flow(`fixed-${w}x${h}`, { w, h, touch: w < 1000 }, async (t) => {
+  await t.ask.waitFor(); await sleep(700);
+  const frame = () => t.page.evaluate(() => {
+    const box = (s) => document.querySelector(s).getBoundingClientRect();
+    return { head: Math.round(box('.vo-top').top), foot: Math.round(innerHeight - box('#voComposer').bottom),
+      row: Math.round(box('.vo-composer__inner').height), mic: Math.round(Math.abs(box('#voMic').bottom - box('#voForm').bottom)),
+      y: Math.round(scrollY) };
+  });
+  const first = await frame();
+  t.ok('الافتتاح: الترويسة أعلى والملتقط أسفل', first.head === 0 && first.foot === 0 && first.y === 0, JSON.stringify(first));
+  await t.page.evaluate(() => scrollTo(0, 99999)); await sleep(200);
+  const down = await frame();
+  t.ok('وبالتمرير لا يتحرّكان', down.head === 0 && down.foot === 0, JSON.stringify(down));
+  await t.page.evaluate(() => scrollTo(0, 0));
+  await t.pick('توصيل'); await t.asks('من أين'); await sleep(900);
+  const talk = await frame();
+  t.ok('وفي الحديث الصفُّ نفسه في مكانه', talk.head === 0 && talk.foot === 0 && talk.mic <= 4
+    && first.mic <= 4 && talk.row === first.row, JSON.stringify({ first, talk }));
+});
+
 /* أندرويد يقصّر الصفحة للوحة المفاتيح (resizes-content): لا يضيق المربّع تحت يد من يكتب */
 for (const [w, h, open] of [[390, 844, 500], [360, 560, 300]]) flow(`first-screen-keyboard-${w}x${h}`, { w, h }, async (t) => {
   await t.ask.waitFor(); await sleep(500);
@@ -1816,7 +1834,7 @@ for (const [w, h, open] of [[390, 844, 500], [360, 560, 300]]) flow(`first-scree
   await t.page.focus('#voInput'); await t.page.setViewportSize({ width: w, height: open }); await sleep(300);
   const full = await t.page.evaluate(() => document.querySelector('.vo-composer__inner').clientWidth);
   const typed = await width();
-  t.ok('المربّع بعرض السطر ولوحة المفاتيح مفتوحة', typed > full * 0.65, `${typed} من ${full}`);
+  t.ok('المربّع واسعٌ ولوحة المفاتيح مفتوحة', typed > full * 0.55, `${typed} من ${full}`);
 });
 
 /* ---- لوحة المكتب على الهاتف ---- */

@@ -146,7 +146,6 @@
   --shadow-lg: 0 2px 4px var(--shade-1), 0 20px 44px -12px var(--shade-3);
   /* ظلُّ الميكروفون وحده يحمل أثرًا من لون الهوية: هو الفعل الأوّل في
      الصفحة، فيضيء قليلًا ولا يثقل. */
-  --shadow-mic: 0 2px 6px rgba(15, 18, 20, .16), 0 12px 28px -8px rgba(21, 129, 142, .38);
 
   /* حلقة التركيز: هالةٌ بلون الهوية تحيط بالسطح كلّه */
   --halo:      0 0 0 4px rgba(21, 129, 142, .18);
@@ -396,13 +395,16 @@ body.vo {
   background: var(--surf-1); border-bottom: 1px solid var(--line);
 }
 
-/* **إطارٌ ثابت**: الترويسةُ وتحتها سطرُ الرحلة في الأعلى، والملتقطُ في الأسفل،
-   والحديثُ وحده يمرّ بينها. كانت الترويسة تذهب مع سؤالٍ وتعود مع الذي بعده.
-   وعلى القصيرة (دون ٦٠٠، ومنها لوحة المفاتيح المفتوحة) تمضي مع الصفحة: ثباتُها
-   كان يُنزل صفَّ مناطقٍ كاملًا تحت الملتقط. وارتفاعها يكتبه JS في ‎--top-h. */
-@media (min-height: 600px) {
-  .vo-top { position: sticky; top: 0; z-index: 30; }
+/* **إطارٌ ثابت**: الترويسةُ في الأعلى، والملتقطُ في الأسفل، وما بينهما وحده
+   يمرّ — من الافتتاح وعلى كلّ شاشة. وسطرُ الرحلة يقف تحت الترويسة. وارتفاعها
+   يكتبه JS في ‎--top-h. */
+.vo-top { position: sticky; top: 0; z-index: 30; }
+/* على القصيرة تنحف: كلُّ بكسلٍ فيها من الحديث */
+@media (max-height: 599px) {
+  .vo-top { padding-block: .3rem; padding-block-start: calc(.3rem + env(safe-area-inset-top, 0px)); }
 }
+/* هاتفٌ بالعرض ولوحةُ المفاتيح مفتوحة: لا يبقى بين الشريطين شيء، فتمضي */
+@media (max-height: 260px) { .vo-top { position: relative; } }
 
 /* الشعار رابط: يمتدّ على ارتفاع الشريط فيبلغ هدف اللمس ولا تكبر الصورة */
 .vo-top__brand { display: flex; align-items: center; min-height: 44px; }
@@ -445,35 +447,8 @@ body.vo {
   display: flex; flex-direction: column; gap: 1rem;
 }
 
-/* **قبل أوّل رسالة: الكلمة والملتقط شيءٌ واحد في وسط الشاشة.**
-   كان الافتتاح يتوسّط المتن والملتقط ملتصقًا بالأسفل، فيقع بينهما فراغٌ
-   أصمّ يبلغ ستّمئة بكسل على الجوّال — كلمةٌ معلّقةٌ في أعلى وحقلٌ منفيٌّ
-   إلى الأسفل. فيُرفع الالتصاق ما دام الافتتاح ظاهرًا، ويجتمع الاثنان
-   بهامشين تلقائيَّين فيصيران كتلةً واحدة متوسّطة.
-   وبعد أوّل رسالة يعود الملتقط ملتصقًا ويتدفّق الحوار من الأعلى.
-   `:has` مدعوم في المتصفّحات المستهدفة، وسقوطه يُعيد السلوك السابق. */
-.vo:has(.vo-hero:not([hidden])) .vo-main {
-  flex: 0 0 auto;
-  margin-block-start: auto;
-  justify-content: center;
-}
-
-.vo:has(.vo-hero:not([hidden])) .vo-composer {
-  position: static;
-  margin-block-end: auto;
-  border-top: 0;
-  background: transparent;
-}
-
-/* **المركز البصريّ فوق المركز الهندسيّ.**
-   الهامشان التلقائيّان يضعان الكتلة في منتصف الارتفاع بالحساب، فقِيست
-   فوقعت عند ٥٦٪ منه — أي تحت المنتصف، لأن الترويسة تشغل أعلى الصفحة
-   فتثقل الأعلى بصريًّا بينما يبقى الحساب على الفراغ وحده. والعين تقرأ ذلك
-   هبوطًا لا توسّطًا. فيُوسَّع الفراغ السفليّ فترتفع الكتلة إليه.
-   وهذا في حال الافتتاح وحدها: بعد أوّل رسالة يلتصق الملتقط بالأسفل. */
-.vo:has(.vo-hero:not([hidden])) {
-  padding-block-end: clamp(2.5rem, 13vh, 7rem);
-}
+/* قبل أوّل رسالة: الكلمةُ وما تحتها في وسط ما بين الترويسة والملتقط */
+.vo:has(.vo-hero:not([hidden])) .vo-main { justify-content: center; }
 
 .vo-hero { text-align: center; padding-block: 0 .2rem; }
 
@@ -932,8 +907,8 @@ a.vo-choice { text-decoration: none; }
      هامشُ أسفل الجهاز: هو تحتها. */
   position: sticky; bottom: var(--kb, 0px); z-index: 20;
   background: var(--surf-1); border-top: 1px solid var(--line);
-  padding: .8rem var(--gutter)
-           calc(.8rem + max(0px, env(safe-area-inset-bottom, 0px) - var(--kb, 0px)));
+  padding: .55rem var(--gutter)
+           calc(.55rem + max(0px, env(safe-area-inset-bottom, 0px) - var(--kb, 0px)));
 }
 
 /* ------------------------- الاتصال والإلغاء ------------------------- */
@@ -960,19 +935,19 @@ a.vo-choice { text-decoration: none; }
 /* الزرّان على قاعدةٍ واحدة مع أسفل المساحة. كانا في وسطها، فلمّا صارت
    المساحة تنمو صار الميكروفون يطفو في منتصفها منفصلًا عمّا حوله. */
 .vo-composer__inner {
-  display: flex; align-items: flex-end; gap: .7rem;
+  display: flex; align-items: flex-end; gap: .55rem;
   width: min(640px, 100%); margin-inline: auto;
 }
 
-/* زرّ الصوت: أكبر عنصر في الصفحة — هو الطريق الأول */
+/* زرّ الصوت: أكبرُ من زرّ الإرسال — هو الطريق الأول */
 .vo-mic {
-  flex: none; width: 68px; height: 68px; border-radius: var(--radius-pill);
+  flex: none; width: 52px; height: 52px; border-radius: var(--radius-pill);
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font); cursor: pointer;
   color: #fff;
   background: var(--brand);
   border: 0;
-  box-shadow: var(--shadow-mic);
+  box-shadow: var(--shadow-sm);
   transition: transform var(--t-fast) var(--ease-out),
               box-shadow var(--t) var(--ease), filter var(--t-fast);
 }
@@ -1002,7 +977,7 @@ a.vo-choice { text-decoration: none; }
   100% { opacity: 0;   transform: scale(1.28); }
 }
 
-.vo-mic .ic--lg { width: 28px; height: 28px; stroke-width: 1.46; }
+.vo-mic .ic--lg { width: 24px; height: 24px; stroke-width: 1.7; }
 
 @media (prefers-reduced-motion: reduce) {
   .vo-mic { animation: none !important; }
@@ -1029,9 +1004,8 @@ a.vo-choice { text-decoration: none; }
   box-shadow: var(--halo), var(--shadow);
 }
 
-/* مساحةٌ لا سطر. الطلب جملتان أو ثلاث («اسمي… ورقمي… من… إلى…»)، وكان
-   الحقل سطرًا واحدًا يخفي أوّل الكلام عند آخره — والصوت يكتب فيه فقرةً
-   كاملة فلا يرى الزبون ما سُمع منه. تبدأ بثلاثة أسطر وتنمو مع الكتابة. */
+/* مساحةٌ لا حقل: تبدأ سطرًا وتنمو مع ما يُكتب ويُقال (`grow` في order.js)،
+   فيرى الزبون طلبه كلّه وما سُمع منه. */
 /* حقل الهاتف يرث شكل المساحة: يحلّ محلّها ولا يُرى أنّه غيرها. والرقم
    يُكتب يسارًا إلى يمين وهو لاصقٌ ببداية السطر العربيّ. */
 .vo-typebar input { text-align: right; }
@@ -1047,7 +1021,7 @@ a.vo-choice { text-decoration: none; }
      في الصفحة تبقى فوق سلّم المقاسات الجديد لهذا السبب. */
   font-size: 16px;
   line-height: var(--lh-ui);
-  color: var(--ink); padding-block: .85rem;
+  color: var(--ink); height: calc(16px * var(--lh-ui) + 1.4rem); padding-block: .7rem;
   /* سقفٌ يُبقي **الملتقط كلّه** داخل الشاشة لا المساحة وحدها: عند ٤٠vh
      كان أسفل الملتقط يقع تحت الطيّة بثمانية عشر بكسلًا فيُقتطع سطر
      التلميح. والباقي فوقه يُمرَّر داخل المساحة. */
@@ -1057,7 +1031,7 @@ a.vo-choice { text-decoration: none; }
 .vo-typebar textarea::placeholder, .vo-typebar input::placeholder { color: var(--ink-faint); opacity: 1; }
 
 .vo-typebar__send {
-  flex: none; width: 48px; height: 48px; margin: 5px;
+  flex: none; width: 44px; height: 44px; margin: 3px;
   display: flex; align-items: center; justify-content: center;
   border: 0; border-radius: calc(var(--radius-lg) - 6px);
   background: var(--brand);
@@ -1080,6 +1054,7 @@ a.vo-choice { text-decoration: none; }
 
 .vo-typebar__send .ic { width: 20px; height: 20px; stroke-width: 2.04; }
 
+.vo-composer__hint:empty { display: none; }
 .vo-composer__hint {
   width: min(640px, 100%); margin: .45rem auto 0;
   color: var(--ink-faint); font-size: var(--fs-xs); line-height: var(--lh-ui);
@@ -1090,7 +1065,7 @@ a.vo-choice { text-decoration: none; }
    لوحةُ مفاتيح فله زرُّها. ويهدأ ما دام الحقل فارغًا كزرّ الورقة. */
 /* وفي الحديث تزيد الصفحةُ بقدرِ ما غطّته اللوحة، وإلّا لم يبقَ ما يُمرَّر به
    آخرُ سؤالٍ إلى فوقها. */
-.vo:has(.vo-hero[hidden]) { padding-block-end: var(--kb, 0px); }
+.vo { padding-block-end: var(--kb, 0px); }
 
 /* اقتراحُ المنطقة **شريطٌ واحد يطفو فوق المساحة ولا يزيحها**: ما يظهر ويختفي
    مع كلّ حرفٍ لا يحرّك الحقلَ تحت الإصبع. ومصمتٌ في سطرٍ واحد: حبّاتٌ
@@ -1183,54 +1158,6 @@ a.vo-choice { text-decoration: none; }
   :root { --gutter: .8rem; }
 
   .vo-msg { max-width: 92%; }
-
-  /* على الشاشة الضيّقة تأخذ المساحة السطر كلّه وينزل الميكروفون تحتها.
-     كانا في صفٍّ واحد فبقي للكتابة ١٣٩px من ٣٢٠ — ثلاثة أسطر في خمسة
-     عشر محرفًا. وبالنزول صارت ٢٥٦: سبعون بالمئة زيادة، والميكروفون
-     أظهر لا أخفى. */
-  .vo-composer__inner { flex-wrap: wrap; justify-content: center; gap: .55rem; }
-  .vo-typebar { flex: 1 1 100%; order: 1; }
-  .vo-mic { order: 2; width: 56px; height: 56px; }
-
-  /* والملتقط ما زال نازلًا كما وُصف أعلاه، والقاعدة لم تتغيّر: الحقل يبدأ
-     بثلاثة أسطر والميكروفون كما هو. التقليص من الحشو وحده: حشوُ الحافّة
-     والحقل نزولًا من .8rem و.85rem إلى .6rem، وتلميحٌ فارغٌ لا يحجز هامشه
-     (.45rem) ما لم يكن فيه نصّ. ٢٠٩px ← ١٨٧px في الشاشة الضيّقة. */
-  .vo-composer { padding-block: .6rem calc(.6rem + max(0px, env(safe-area-inset-bottom, 0px) - var(--kb, 0px))); }
-  .vo-typebar textarea, .vo-typebar input { padding-block: .6rem; }
-  .vo-composer__hint:empty { display: none; }
-
-}
-
-/* ----------------------- الملتقط حين يبدأ الحديث ----------------------- */
-/* في الافتتاح الملتقطُ هو الصفحة، فيأخذ ثلاثة أسطر. وبعد أوّل رسالة أكثرُ
-   الجواب ضغطةُ زرّ أو كلمة، وكان يبقى بحجمه: ١٨٨px من ٨٤٤ لصندوقٍ فارغ
-   يغطّي أزرار السؤال. فيصير سطرًا واحدًا والميكروفون بجانبه، وينمو مع ما
-   يُكتب ويُقال كما كان (`grow` في order.js). */
-.vo:has(.vo-hero[hidden]) .vo-composer {
-  padding-block: .55rem calc(.55rem + env(safe-area-inset-bottom, 0px));
-}
-.vo:has(.vo-hero[hidden]) .vo-composer__inner { flex-wrap: nowrap; align-items: flex-end; gap: .55rem; }
-.vo:has(.vo-hero[hidden]) .vo-typebar { flex: 1 1 auto; order: 0; border-radius: var(--radius-lg); }
-.vo:has(.vo-hero[hidden]) .vo-typebar textarea,
-.vo:has(.vo-hero[hidden]) .vo-typebar input {
-  height: calc(16px * var(--lh-ui) + 1.4rem); padding-block: .7rem;
-}
-.vo:has(.vo-hero[hidden]) .vo-typebar__send { width: 44px; height: 44px; margin: 3px; }
-.vo:has(.vo-hero[hidden]) .vo-mic { order: 0; width: 52px; height: 52px; box-shadow: var(--shadow-sm); }
-.vo:has(.vo-hero[hidden]) .vo-mic .ic--lg { width: 24px; height: 24px; stroke-width: 1.7; }
-.vo:has(.vo-hero[hidden]) .vo-composer__hint:empty { display: none; }
-
-/* **على الهاتف القصير لا يقع الميكروفون تحت الطيّة.** قِيس في الافتتاح وأشرطةُ
-   المتصفّح ظاهرة (آيفون SE ‏٥٤٨px، أندرويد صغير ٥٦٠px): الميكروفون كلّه خارج
-   الشاشة. فيعود بجانب المساحة كما في الحديث، وهي سطران.
-   **ولمن لم يلمس المساحة بعدُ وحده**: أندرويد يقصّر الصفحة للوحة المفاتيح، فكان
-   المربّع يضيق على كلّ هاتفٍ تحت يد من يكتب (`was-focused` في order.js). */
-@media (max-width: 480px) and (max-height: 620px) {
-  .vo:has(.vo-hero:not([hidden])) .vo-composer:not(.was-focused) .vo-composer__inner { flex-wrap: nowrap; }
-  .vo:has(.vo-hero:not([hidden])) .vo-composer:not(.was-focused) .vo-typebar { flex: 1 1 auto; order: 0; }
-  .vo:has(.vo-hero:not([hidden])) .vo-composer:not(.was-focused) .vo-mic { order: 0; }
-  .vo:has(.vo-hero:not([hidden])) .vo-composer:not(.was-focused) .vo-typebar textarea { height: calc(2 * 16px * var(--lh-ui) + 1.2rem); }
 }
 
 /* أضيق الشاشات (٣٢٠px): الزرّ ٧٤px، وأطول الأسماء كلمةٌ واحدة لا تُكسر.
@@ -1252,22 +1179,14 @@ html:has(.vo-hero[hidden]) { overscroll-behavior-y: contain; }
 /* **الهاتفُ بالعرض**: الارتفاعُ أضيقُ ما فيه. و`min-width` تُخرج القائمَ الذي
    قصّرته لوحةُ المفاتيح (أندرويد) فيبقى على حاله. */
 @media (max-height: 500px) and (min-width: 540px) {
-  .vo-top { padding-block: .3rem; padding-block-start: calc(.3rem + env(safe-area-inset-top, 0px)); }
-
-  /* الأولى تُرى كلُّها: «اطلب» والاتّصالُ في سطر، والخدمتان رسمٌ بجانب اسمه،
-     ومساحةُ الكتابة سطرٌ بجانبه الميكروفون */
-  .vo:has(.vo-hero:not([hidden])) { padding-block-end: 0; }
+  /* الأولى تُرى كلُّها: «اطلب» والاتّصالُ في سطر، والخدمتان رسمٌ بجانب اسمه */
   .vo:has(.vo-hero:not([hidden])) .vo-main { padding-block: .4rem 0; gap: .5rem; }
   .vo-hero { display: flex; align-items: center; justify-content: center; gap: 1.2rem; padding: 0; }
   .vo-hero h1 { margin: 0; font-size: 2rem; }
   .vo-hero__call { margin: 0; }
   .vo-choice:has(svg) { flex-direction: row; min-height: 52px; }
   .vo-choice svg { width: 26px; height: 26px; }
-  .vo:has(.vo-hero:not([hidden])) .vo-composer { padding-block: .4rem; }
-  .vo:has(.vo-hero:not([hidden])) .vo-composer__inner { flex-wrap: nowrap; }
-  .vo:has(.vo-hero:not([hidden])) .vo-typebar { flex: 1 1 auto; order: 0; }
-  .vo:has(.vo-hero:not([hidden])) .vo-mic { order: 0; width: 52px; height: 52px; }
-  .vo:has(.vo-hero:not([hidden])) .vo-typebar textarea { height: calc(16px * var(--lh-ui) + 1.4rem); padding-block: .7rem; }
+  .vo-composer { padding-block: .4rem; }
   /* والمناطقُ خمسةٌ وستّةٌ في الصفّ لا ثلاثة */
   .vo-ask__grid[data-cols="many"] { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
 }
@@ -1345,11 +1264,27 @@ html:has(.vo-hero[hidden]) { overscroll-behavior-y: contain; }
   }
 }
 
-/* وبالعرض يمضي سطرُ الرحلة مع الصفحة كالترويسة: كان مع الملتقط ولوحةِ
+/* وبالعرض يمضي سطرُ الرحلة مع الصفحة: كان مع الترويسة والملتقط ولوحةِ
    المفاتيح يأخذ الشاشة كلَّها، فلا يُرى السؤالُ الذي يُجاب */
 @media (max-width: 1019px) and (min-width: 540px) and (max-height: 500px) {
   .vo-card.is-bar { position: relative; top: 0; }
   .vo-chat, .vo-card, .vo-done, .vo-card__send, .vo-msg, .vo-main :is(button, a) {
+    scroll-margin-block-start: calc(var(--top-h, 0px) + .75rem);
+  }
+}
+/* **ومثلُه على هاتفٍ قصير ولوحةُ المفاتيح مفتوحة**: الترويسةُ والملتقطُ ثابتان،
+   فلو ثبت السطرُ معهما لم يبقَ للسؤال مكان (قِيس ٣٤px على ‎320×568). أندرويد
+   يقصّر الصفحة (`max-height`)، وآيفون يغطّيها (`has-kb`). */
+@media (max-width: 1019px) and (max-height: 400px) {
+  .vo-card.is-bar { position: relative; top: 0; }
+  .vo-chat, .vo-card, .vo-done, .vo-card__send, .vo-msg, .vo-main :is(button, a) {
+    scroll-margin-block-start: calc(var(--top-h, 0px) + .75rem);
+  }
+}
+@media (max-width: 1019px) and (max-height: 700px) {
+  .vo:has(.vo-composer.has-kb) .vo-card.is-bar { position: relative; top: 0; }
+  .vo:has(.vo-composer.has-kb) :is(.vo-chat, .vo-card, .vo-done, .vo-card__send, .vo-msg),
+  .vo:has(.vo-composer.has-kb) .vo-main :is(button, a) {
     scroll-margin-block-start: calc(var(--top-h, 0px) + .75rem);
   }
 }

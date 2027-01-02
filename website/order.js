@@ -552,8 +552,8 @@
       f.time ? `<span class="vo-card__when">${esc(VALUE.time(f))}</span>` : ''}`;
   }
   const barHeight = () => (card.classList.contains('is-bar') ? barBtn.offsetHeight : 0);
-  /* الترويسةُ ثابتةٌ على غير القصيرة (site.css): عليها يقف السطرُ تحتها وتُحسب
-     هوامش التمرير */
+  /* الترويسةُ ثابتة (site.css) إلّا على ما لا يتّسع لها: عليها يقف السطرُ تحتها
+     وتُحسب هوامش التمرير */
   const topBar = document.querySelector('.vo-top');
   const topHeight = () => (getComputedStyle(topBar).position === 'sticky' ? topBar.offsetHeight : 0);
   const publishTop = () => document.documentElement.style.setProperty('--top-h', `${topHeight()}px`);
@@ -1795,7 +1795,6 @@
     cancelBtn.hidden = false; cancelBtn.disabled = false; quick.hidden = true;
     composer.classList.remove('is-done');
     input.value = nameBox.value = telBox.value = ''; keyboard(null); baseH();
-    composer.classList.remove('was-focused');
     if (!mic.hidden) hint.textContent = IDLE_HINT;
     hero.hidden = false;
     if (!GOVS) areasReady = loadAreas();     // تعذّر تحميلها أوّلًا: تُعاد
@@ -2299,10 +2298,6 @@
     input.style.height = Math.min(input.scrollHeight, cap) + 'px';
     publishHeight();
     markReady();
-    /* في الافتتاح الملتقطُ غيرُ ملتصق: إن طال حتى خرج زرُّ الإرسال مُرّر إليه */
-    if (document.activeElement === input && form.getBoundingClientRect().bottom > innerHeight) {
-      form.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-    }
   }
   publishHeight();
   markReady();
@@ -2317,9 +2312,6 @@
   input.addEventListener('input', () => { grow(); narrow(); suggest(); });
   /* الاقتراحُ يزول مع تركِ المساحة، وضغطتُه لا تأخذ التركيز فلا تنطوي اللوحة */
   form.addEventListener('focusout', (e) => { if (!form.contains(e.relatedTarget)) unsuggest(); });
-  /* من لمس المساحة يكتب: تأخذ السطر كلّه على الهاتف القصير (site.css). ولا يُعاد
-     عند خروج التركيز، وإلّا تحرّكت الأزرار تحت الإصبع. */
-  input.addEventListener('focus', () => composer.classList.add('was-focused'));
   /* و«أدخل» في حقلَي السطر يُرسل من نفسه */
   for (const b of Object.values(OWN)) b.addEventListener('input', markReady);
   /* **زرّ الإرسال لا يأخذ التركيز.** كان يأخذه فتنطوي لوحة المفاتيح بعد كلّ
