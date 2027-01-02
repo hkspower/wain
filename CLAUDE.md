@@ -7087,7 +7087,7 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - **Pictures for the owner are taken at scale 2.** Three went out at 1, and the words in them were soft.
 - Waiting for the owner: the home picture in red and white (shown, not built), and the realistic pictures of the eight landmarks, which are about 680 credits each and would be the only photograph-like pictures on the site.
 
-## She answers in her own voice, and the landmarks have pictures — 2 January (in the repository; not deployed)
+## She answers in her own voice, and the landmarks have pictures — 2 January (live the same day)
 
 «warmer voice, record the rest, make the seven pictures, upload»: the owner's answers to three questions of the day before. `docs/voice.md` and `docs/photos.md` have each part; this is what bites.
 
@@ -7100,3 +7100,9 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - **A box with a shape and a least height wants a width too**: `min-h` on an `aspect-` box made the page 596px wide on a 390px phone in large letters, until it had `w-full`. And `innerWidth` cannot catch it: on a phone it grows with the page. Compare `scrollWidth` with the width the test asked for.
 - **A part loaded through `next/dynamic` can take the whole screen down** when its script does not arrive. `useLate` cannot: the home page goes on without the slideshow.
 - **The phone app can be tested here**: Flutter's archive is on `storage.googleapis.com`, and pub.dev answers. `chown` it to root first, or git calls its folder dubious and every command stops there. Its tests had not run since the page turned white (1 January), and its launch screen was still cream.
+
+## The 2 January deploy — `d22417ad` is live on `www`
+
+- **Live since 08:21:38 UTC**, a free build, digest `dd3dfb25d93b6e51`. With it, whatever the sections from 18 December on say of the site is live («in the repository; not deployed» was true until then); the phone app has no release. Read in a browser on the live site afterwards: no error, nothing blocked by the policy, the pictures and the show, a place opened from it, and an opening hour in her own recording. `/shoug/` goes to `/find/`, `/explore` straight to https, and the API answers.
+- **The file went over https**, with `scripts/vps/put-live.mjs` and the owner's yes (`docs/vps.md`): a one-time receiver on a secret path of `www` that takes only the bytes it was made for, deleted afterwards. Dropbox takes no file from a session, and GitHub is not used.
+- **Ask for a yes with the question dialog.** The same question, twice at the end of a message, had no answer; the dialog had one at once.

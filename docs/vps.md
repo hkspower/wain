@@ -5,14 +5,20 @@
 This is the route to use. The server's own `deployer` project (`/docker/deployer`) watches `/srv/deploy/inbox` for a file named `wain.zip`:
 
 1. `npm run release` writes `wain.zip` beside `wain-1.1.0.zip` (the same bytes, git-ignored). The agent variables decide the build: unset is the free build, both ids set is the agent build.
-2. Put `wain.zip` in `/srv/deploy/inbox` (the FTP server, `vps-ftp`, or the panel reaches it). Nothing goes through GitHub and the archive is not committed.
+2. Put `wain.zip` in `/srv/deploy/inbox`: the FTP server, `vps-ftp`, or the panel reaches it, and a session that has only https uses `scripts/vps/put-live.mjs` (below). Nothing goes through GitHub and the archive is not committed.
 3. The deployer waits five seconds, snapshots the live `public_html` to `/srv/deploy/snapshots` (the last ten are kept), copies the zip's files over it with `rsync` **without `--delete`** (so `api/` and anything else already there survive), runs `wain-csp.py` to regenerate the CSP, builds the `apache-wain` image and recreates only the `wain` container.
 4. `/srv/deploy/deploy.log` says `wain rebuilt` (or `wain REBUILD FAILED`, `wain CSP GENERATOR FAILED`). An empty file named `rollback-wain` in the inbox restores the last snapshot.
 5. Check `https://www.wainkw.com/build.json` for the new commit and digest, and a page below the root, as `deploy:verify` says.
 
 Because the copy never deletes, files a build no longer ships stay on the disk until someone removes them. The route that replaced the folder wholesale (`deploy-free.sh`, 9 December) is deleted: it dropped `api/`, and it fetched the archive from a GitHub raw link, which the owner's standing rules forbid.
 
-**What this route does not do:** put `api/wain.php` and `api/media.php` back. They are missing from the server's `public_html`; restoring them is a separate decision (see below).
+`api/wain.php` and `api/media.php` are not in the zip. They were put back by hand on 16 December and every deploy leaves them alone; the API answered after the one of 2 January.
+
+### From a session, over https (2 January 2027)
+
+`scripts/vps/put-live.mjs` has the steps. `compose` writes a one-time receiver for the zip that is there now; it goes up as a Docker project of its own (`vps_docker_create`, `wain-receive-<date>`), **with the owner's yes each time**; `send` gives it the file in 1 MB parts and waits for the new build; then `vps_docker_delete`. The receiver answers on a secret path of `www.wainkw.com`, made new each time, and takes nothing but the bytes whose sha256 it was made for. On 2 January it took a minute and a half, and only the `wain` container was restarted.
+
+Dropbox does not work for this: its `put_file` wants a host that can upload («request must declare file upload capability»).
 
 ---
 
