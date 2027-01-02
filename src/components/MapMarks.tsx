@@ -141,7 +141,10 @@ export default function MapMarks({
               <span
                 aria-hidden="true"
                 data-name=""
-                style={{ left: box.x - s.x, top: box.y - s.y, width: box.w, fontSize: NAME_PX, lineHeight: `${NAME_LINE}px` }}
+                // Over a chosen pin and its ring (MapPin, 1000), which starts 4px
+                // above the name and was drawn across the words: «المركز
+                // العلمي» read «المر … لمي» in سالم's chat.
+                style={{ left: box.x - s.x, top: box.y - s.y, width: box.w, fontSize: NAME_PX, lineHeight: `${NAME_LINE}px`, zIndex: 1001 }}
                 className={`map-name absolute text-center font-semibold ${on ? "map-name-on text-white" : "text-ink-900"}`}
               >
                 {/* The clip is at the padding's edge: the bowls of ج ح خ ع reach

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { makeCheck, makeSection } from './harness/check.mjs';
 import { serveTiles } from './harness/tiles.mjs';
@@ -252,6 +253,26 @@ await section('the send button: bare, clear of the edge, and moving with its car
   await p.waitForTimeout(500);
   const after = await at();
   ok('under a mouse the two rise together', before[0] - after[0] > 1 && Math.abs(before[0] - after[0] - (before[1] - after[1])) < 0.3, `${before} → ${after}`);
+  await ctx.close();
+});
+
+await section('what is on: a card says «اليوم» on the day, not «الحين»', async () => {
+  // A concert at 9:30 tonight said «الحين» from midnight, while her list under
+  // the same title said «اليوم» (2 January 2027). Whatever is next on the rail
+  // today is opened again on its own day.
+  const { trends } = JSON.parse(readFileSync(new URL('../data/trends.json', import.meta.url), 'utf8'));
+  const PILL = '[data-now] li > button';
+  const read = (p) => p.evaluate((sel) => [...document.querySelectorAll(sel)].map((b) => b.innerText.split('\n').map((t) => t.trim()).filter(Boolean)), PILL);
+  const first = await open('/', 390);
+  const later = (await read(first.p)).map(([, title]) => trends.find((t) => t.titleAr === title)).find((t) => t?.from > new Date().toISOString().slice(0, 10));
+  await first.ctx.close();
+  if (!later) return console.log('  (nothing on the rail starts after today)');
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'ar-KW', timezoneId: 'Asia/Kuwait' });
+  const p = await ctx.newPage();
+  await p.clock.setFixedTime(new Date(`${later.from}T12:00:00+03:00`));
+  await p.goto(`${B}/`, { waitUntil: 'networkidle' });
+  const on = (await read(p)).find((t) => t.includes(later.titleAr));
+  ok(`«${later.titleAr}» at noon on its day`, on?.some((t) => t.startsWith('اليوم')) && !on.includes('الحين'), JSON.stringify(on));
   await ctx.close();
 });
 

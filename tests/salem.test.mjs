@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { chromium } from 'playwright';
 
 /**
@@ -1378,6 +1379,25 @@ await section('on a narrow phone, two pins do not sit on each other', async () =
   ok('320: the answer has its pins', (m?.pins ?? 0) >= 1, JSON.stringify(m));
   ok('320: no two of them overlap (bar the top result)', !!m && m.overlaps.length === 0, JSON.stringify(m));
   await ctx.close();
+});
+
+await section('the name of the place chosen on his map is whole', async () => {
+  // It lay under the ring its own pin stands on: «المركز العلمي» read
+  // «المر … لمي» (2 January 2027). Read off the screen, where the name is white
+  // on black: a red point in its box is the ring's.
+  for (const [width, asks] of [[390, ['متى يفتح المركز العلمي؟']], [320, ['بحر', 'وين الثاني؟']]]) {
+    const { ctx, p } = await at('/salem/', { viewport: { width, height: 844 }, reduced: true });
+    for (const q of asks) await ask(p, q);
+    const name = p.locator('[data-salem-place] [data-name]').last();
+    await name.scrollIntoViewIfNeeded();
+    await p.waitForTimeout(400);
+    const words = await name.textContent();
+    const { data, info } = await sharp(await p.screenshot({ clip: await name.boundingBox() })).raw().toBuffer({ resolveWithObject: true });
+    let red = 0;
+    for (let i = 0; i < data.length; i += info.channels) if (data[i] > 150 && data[i + 1] < 90 && data[i + 2] < 100) red++;
+    ok(`${width}px: nothing red across «${words}»`, red === 0, `${red} of ${info.width * info.height} points`);
+    await ctx.close();
+  }
 });
 
 await section('sideways, an answer\'s map fits the chat window', async () => {

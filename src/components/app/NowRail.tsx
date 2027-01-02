@@ -39,7 +39,7 @@ export default function NowRail({ cards, onAsk }: { cards: readonly NowCard[]; o
       </div>
       <ul role="list" className="-mx-2.5 flex snap-x snap-proximity gap-2.5 overflow-x-auto overscroll-x-contain scroll-px-2.5 px-2.5 pb-2 [scrollbar-width:none] sm:-mx-4 sm:scroll-px-4 sm:px-4 [&::-webkit-scrollbar]:hidden">
         {on.map((c) => {
-          const started = !c.from || (today !== null && c.from <= today);
+          const started = !c.from || (today !== null && c.from < today);
           const [, m, d] = (c.from ?? "").split("-");
           return (
             <li key={c.id} className="flex w-60 shrink-0 snap-start">
@@ -52,7 +52,9 @@ export default function NowRail({ cards, onAsk }: { cards: readonly NowCard[]; o
                 className="flex w-full flex-col items-start gap-1.5 rounded-3xl border border-line-control bg-white p-3 text-start shadow-xs transition hover:border-ink-900"
               >
                 <span className="inline-flex h-6 items-center rounded-full bg-coral-600 px-2.5 text-xs font-bold leading-none text-white">
-                  {started ? "الحين" : `${toArabicDigits(Number(d))} ${MONTHS[Number(m) - 1]}`}
+                  {/* «اليوم» on its own day, as her list says: a concert at 9:30
+                      tonight said «الحين» from midnight. */}
+                  {started ? "الحين" : c.from === today ? "اليوم" : `${toArabicDigits(Number(d))} ${MONTHS[Number(m) - 1]}`}
                 </span>
                 <span className="block w-full min-w-0">
                   <span className="line-clamp-2 block font-semibold leading-snug text-ink-900">{c.title}</span>
