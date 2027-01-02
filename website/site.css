@@ -436,6 +436,15 @@ body.vo {
 .vo-top__nav a .ic,
 .vo-top__theme .ic { width: 19px; height: 19px; stroke-width: 2.15; }
 
+/* **والرقمُ مكتوبٌ على الحاسوب وحده**: ضغطةُ الأيقونة فيه لا تتّصل، فيقرؤه
+   ويطلبه من هاتفه. وهو على الهامش لا حشوُه. */
+.vo-top__num { display: none; }
+@media (min-width: 1020px) {
+  .vo-top__num { display: inline; font-variant-numeric: tabular-nums; }
+  .vo-top__nav { margin-inline-end: -.5rem; }
+  .vo-top__nav a:has(.vo-top__num) { gap: .45rem; }
+}
+
 /* زرّ الثيمة: هيئةُ روابط الشريط نفسها — زرٌّ لا يبدو زرًّا حتى يُلمس */
 .vo-top__theme {
   display: inline-flex; align-items: center; justify-content: center;

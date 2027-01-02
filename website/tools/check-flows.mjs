@@ -319,12 +319,13 @@ const edgesOf = (t, parts) => t.page.evaluate((list) => Object.fromEntries(Objec
   return [k, [Math.round(Math.min(...r.map((x) => x.left))), Math.round(Math.max(...r.map((x) => x.right)))]];
 })), parts);
 const sameEdges = (a, b) => Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2;
-const topEdges = { brand: '.vo-top__brand', icon: '.vo-top__nav a:last-child .ic' };
+const topEdges = { brand: '.vo-top__brand', icon: '.vo-top__nav a:last-child > *' };
 const underTop = (e, col) => Math.abs(e.brand[1] - col[1]) <= 2 && Math.abs(e.icon[0] - col[0]) <= 2;
 
 for (const [w, h] of [[320, 640], [390, 844], [600, 900], [768, 1024], [1280, 800]]) flow(`edges-${w}`, { w, h, touch: w < 900 }, async (t) => {
   await t.ask.waitFor(); await sleep(700);
   const first = await edgesOf(t, { ...topEdges, chat: '#voChat', row: '.vo-composer__inner' });
+  t.ok('ورقمُ الهاتف على الحاسوب وحده', await t.page.locator('.vo-top__num').isVisible() === (w >= 1020));
   t.ok('الافتتاح: الترويسةُ والحديثُ والملتقطُ على حافّتين', underTop(first, first.chat) && sameEdges(first.row, first.chat), JSON.stringify(first));
   await toTime(t); await sleep(600);
   /* على الواسعة عمودان: الترويسةُ على المتن كلِّه، والملتقطُ وزرّاه تحت الحديث */
