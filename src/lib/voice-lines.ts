@@ -41,6 +41,9 @@ export type SpeechPart = {
   note?: boolean;
   clip?: string;
   spare?: boolean;
+  /** The first row under the answer says it word for word, so her card and his
+   *  bubble leave it to the row. It is still said out loud. */
+  row?: boolean;
 };
 
 /**

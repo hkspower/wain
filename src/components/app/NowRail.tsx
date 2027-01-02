@@ -1,19 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { IconPinSolid } from "@/components/icons";
 import { kuwaitDay } from "@/lib/kuwait-time";
-import { toArabicDigits } from "@/lib/place-kit";
+import { firstDay, restOfWhen, soon } from "@/lib/on-when";
 
 /** What a card needs. The rest of the record comes with the answer (told.ts). */
 export interface NowCard {
   id: string;
   title: string;
   where: string;
+  when?: string;
   from?: string;
   until?: string;
 }
-
-const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
 /**
  * What is on in Kuwait, a card each, on the home screen («trands at kuwait»,
@@ -39,26 +39,30 @@ export default function NowRail({ cards, onAsk }: { cards: readonly NowCard[]; o
       </div>
       <ul role="list" className="-mx-2.5 flex snap-x snap-proximity gap-2.5 overflow-x-auto overscroll-x-contain scroll-px-2.5 px-2.5 pb-2 [scrollbar-width:none] sm:-mx-4 sm:scroll-px-4 sm:px-4 [&::-webkit-scrollbar]:hidden">
         {on.map((c) => {
-          const started = !c.from || (today !== null && c.from < today);
-          const [, m, d] = (c.from ?? "").split("-");
+          const day = firstDay(c);
+          const word = today ? soon(c, today) : null;
+          const rest = restOfWhen(c.when, c.from, word);
           return (
-            <li key={c.id} className="flex w-60 shrink-0 snap-start">
-              {/* The date is a pill above the title, not a square beside it (31 December,
-                  on the review sheet): the sub-line takes the card's full text width,
-                  and the square's 52px was the tallest thing on the card. */}
+            <li key={c.id} className="flex w-64 shrink-0 snap-start">
+              {/* When, what, where, in a place card's own frame (2 January). The
+                  hour was not on the card at all. It stands beside the day, not
+                  on a line of its own: that line put the first places' names
+                  under a phone's tab bar. */}
               <button
                 type="button"
                 onClick={() => onAsk(c.id)}
-                className="flex w-full flex-col items-start gap-1.5 rounded-3xl border border-line-control bg-white p-3 text-start shadow-xs transition hover:border-ink-900"
+                className="flex w-full flex-col items-start rounded-3xl border border-line bg-white p-4 text-start shadow-xs sm:p-5 transition hover:border-line-strong hover:shadow-md"
               >
-                <span className="inline-flex h-6 items-center rounded-full bg-coral-600 px-2.5 text-xs font-bold leading-none text-white">
-                  {/* «اليوم» on its own day, as her list says: a concert at 9:30
-                      tonight said «الحين» from midnight. */}
-                  {started ? "الحين" : c.from === today ? "اليوم" : `${toArabicDigits(Number(d))} ${MONTHS[Number(m) - 1]}`}
+                <span className="flex w-full items-center gap-2">
+                  <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-coral-600 px-2.5 text-xs font-bold leading-none text-white">
+                    {word ?? (day ? `${day.day} ${day.month}` : "الحين")}
+                  </span>
+                  {rest && <span className="min-w-0 truncate text-xs font-medium text-ink-800">{rest}</span>}
                 </span>
-                <span className="block w-full min-w-0">
-                  <span className="line-clamp-2 block font-semibold leading-snug text-ink-900">{c.title}</span>
-                  <span className="mt-0.5 block truncate text-xs text-ink-600">{c.where}</span>
+                <span className="mt-1.5 line-clamp-2 font-display font-bold leading-snug text-ink-900">{c.title}</span>
+                <span className="mt-auto flex w-full items-center gap-1 pt-1 text-xs text-ink-600">
+                  <IconPinSolid className="size-3 shrink-0 text-coral-600" />
+                  <span className="truncate">{c.where}</span>
                 </span>
               </button>
             </li>

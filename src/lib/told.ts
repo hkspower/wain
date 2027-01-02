@@ -220,7 +220,7 @@ const TREND_TITLE: Record<Trend["kind"], string> = {
  *  «هذا أهم شي صاير بالكويت، والتفاصيل قدامك» (`any-trend`). */
 const trendParts = (t: Trend, clip = "any-trend"): SpeechPart[] => [
   line(`${t.titleAr}: ${[t.whenAr, t.whereAr].filter(Boolean).join("، ")}.`, clip, `trend-${t.id}`),
-  aside(stop(t.whatAr), `trend-${t.id}-what`),
+  { ...aside(stop(t.whatAr), `trend-${t.id}-what`), row: true },
 ];
 const NONE_ON = note("ما عندي من هالنوع الحين، بس هذا اللي صاير.", undefined, "trends-none");
 const NO_MATCHES = note("ما عندي جدول المباريات، بس هذي رياضة وسباقات صايرة.", undefined, "trends-matches");

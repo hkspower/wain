@@ -31,8 +31,8 @@ const bundle = async (name, lines) => {
   );
   return { module: await import(pathToFileURL(out).href), text: readFileSync(out, "utf8") };
 };
-const facts = await bundle("facts", ["place-facts.ts", "place-facts.g.ts", "cafes.ts", "trends.ts", "spoken-times.ts"]);
-const { PLACE_FACTS, STATUS_AR, placeFacts, telUrl, CAFES, CAFE_TAG_AR, cafesIn, cafesFor, cafeMapsUrl, TRENDS, liveTrends, trendsWithin, sayTimes } = facts.module;
+const facts = await bundle("facts", ["place-facts.ts", "place-facts.g.ts", "cafes.ts", "trends.ts", "spoken-times.ts", "on-when.ts"]);
+const { PLACE_FACTS, STATUS_AR, placeFacts, telUrl, CAFES, CAFE_TAG_AR, cafesIn, cafesFor, cafeMapsUrl, TRENDS, liveTrends, trendsWithin, sayTimes, soon, firstDay, restOfWhen } = facts.module;
 const { places } = (await bundle("places", ["places.ts"])).module;
 rmSync(tmp, { recursive: true, force: true });
 
@@ -149,6 +149,30 @@ console.log("\n── what is on ──");
   ok("this week is what a person can go to this week", week.includes("villa-uno-2026") && week.includes("ali-abdullah-25-dec") && !week.includes("harry-potter-29-jan"), week.join(" "));
   ok("and now is not Friday's concert", !trendsWithin(today, 1).some((t) => t.id === "ali-abdullah-25-dec") && trendsWithin(at("2026-12-25", "18:00"), 1).some((t) => t.id === "ali-abdullah-25-dec"));
   ok("a year from now there is nothing left to be wrong about", liveTrends(at("2027-12-23", "12:00")).length === 0);
+
+  // The word its card opens with, and what is left of its «when» beside it.
+  const say = (t, day) => [soon(t, day) ?? Object.values(firstDay(t)).join(" "), restOfWhen(t.whenAr, t.from, soon(t, day))].filter(Boolean).join(" | ");
+  const concert = { from: "2027-01-08", until: "2027-01-08", whenAr: "الجمعة ٨ يناير، ٨:٣٠ بالليل" };
+  const race = { from: "2027-01-14", until: "2027-01-16", whenAr: "١٤ – ١٦ يناير" };
+  const camp = { from: "2026-11-26", until: "2027-01-02", whenAr: "لين السبت ٢ يناير، والخيام ١١ الصبح – ١٠ بالليل" };
+  for (const [t, day, is] of [
+    [concert, "2027-01-02", "٨ يناير | الجمعة، ٨:٣٠ بالليل"],
+    [concert, "2027-01-07", "باچر | الجمعة، ٨:٣٠ بالليل"],
+    [concert, "2027-01-08", "اليوم | الجمعة، ٨:٣٠ بالليل"],
+    [race, "2027-01-02", "١٤ يناير | لين ١٦ يناير"],
+    [race, "2027-01-15", "الحين | لين ١٦ يناير"],
+    [race, "2027-01-16", "آخر يوم"],
+    [camp, "2026-12-30", "الحين | لين السبت ٢ يناير، والخيام ١١ الصبح – ١٠ بالليل"],
+    [camp, "2027-01-02", "آخر يوم | الخيام ١١ الصبح – ١٠ بالليل"],
+    [{ from: "2027-01-31", until: "2027-02-04", whenAr: "٣١ يناير – ٤ فبراير" }, "2027-01-30", "باچر | لين ٤ فبراير"],
+    [{ whenAr: "كل سبت" }, "2027-01-02", "الحين | كل سبت"],
+  ]) ok(`on ${day}: «${is}»`, say(t, day) === is, say(t, day));
+  all("no hour is lost beside the word, on any day it is on", TRENDS.filter((t) => t.from && t.whenAr), (t) =>
+    [shift(t.from, -3), shift(t.from, -1), t.from, t.until ?? shift(t.from, 9)].every((day) => (t.whenAr.match(/[٠-٩]+(?::[٠-٩]+)? (?:الصبح|الظهر|العصر|بالليل)/g) ?? []).every((h) => say(t, day).includes(h))));
+  all("and a day that is all there is to say is said once", TRENDS.filter((t) => t.from && t.from === t.until), (t) => {
+    const d = Object.values(firstDay(t)).join(" ");
+    return say(t, shift(t.from, -3)).split(d).length === 2;
+  });
 }
 
 console.log("\n── said aloud ──");

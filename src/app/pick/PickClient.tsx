@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import AddToCalendar from "@/components/AddToCalendar";
-import PlaceCard from "@/components/PlaceCard";
+import ClosedPill from "@/components/ClosedPill";
+import PlaceIcon from "@/components/PlaceIcon";
 import SearchMap from "@/components/SearchMap";
-import { IconCheck, IconSend } from "@/components/icons";
+import { IconCheck, IconPinSolid, IconSend, IconStar } from "@/components/icons";
 import { haptic } from "@/lib/haptics";
-import { countAr, getCategory, VOTES_COUNT } from "@/lib/place-kit";
+import { PLACE_TINT, VOTES_COUNT, countAr, getCategory, toArabicNumber } from "@/lib/place-kit";
+import { PRICE_LABEL } from "@/lib/place-words";
 import { usePlaces } from "@/lib/usePlaces";
 import { castVote, leader, myVote, readVotes, type Tally } from "@/lib/votes";
 import {
@@ -154,7 +156,7 @@ export default function PickClient() {
         </p>
       )}
 
-      <ol role="list" className="mt-5 space-y-3">
+      <ol role="list" className="mt-4 space-y-3">
         {list.map((place, i) => {
           const replied = voted?.slug === place.slug;
           const chosen = mine === place.slug;
@@ -167,34 +169,60 @@ export default function PickClient() {
               // map under the tap, and iOS then swallows the click (see
               // SalemChat's rail, 8 October).
               onPointerEnter={(e) => e.pointerType === "mouse" && setActive(place.slug)}
-              className={`flex flex-wrap items-stretch gap-3 rounded-3xl border bg-white p-2 shadow-xs transition ${
-                active === place.slug ? "border-coral-600" : "border-line"
+              // One card: the map's own (a drawing, its name, where it is), and the
+              // vote under it. It was a card inside a box between a grey column
+              // and a button, which left the place 205px of a phone's 390.
+              className={`flex flex-wrap items-center gap-3 rounded-3xl border bg-white p-4 shadow-xs transition sm:p-5 ${
+                active === place.slug || chosen ? "border-coral-600" : "border-line"
               }`}
             >
-              {/* The answer goes under the place when the letters are large:
-                  beside it, at twice the size, it left the card 20px wide. */}
-              <div className="flex min-w-0 flex-[1_1_10rem] gap-3">
-                <span
-                  aria-hidden="true"
-                  // Blush for the one they picked, or the one being pointed at.
-                  className={`grid w-9 shrink-0 place-items-center rounded-2xl font-display text-lg font-bold text-ink-900 transition ${
-                    chosen || active === place.slug ? "bg-coral-100" : "bg-sand-100"
-                  }`}
-                >
-                  {["١", "٢", "٣"][i]}
+              <div className="relative flex min-w-0 flex-[1_1_16rem] items-center gap-3">
+                <span aria-hidden="true" className={`relative grid size-[68px] shrink-0 place-items-center rounded-2xl ${PLACE_TINT}`}>
+                  <PlaceIcon slug={place.slug} colour className="size-[48px]" />
+                  {/* The number the message gave it: «أنا مع ٢». */}
+                  <span className="absolute -start-1.5 -top-1.5 grid size-[26px] place-items-center rounded-full bg-ink-900 font-display text-sm font-bold leading-none text-white ring-2 ring-white">
+                    {["١", "٢", "٣"][i]}
+                  </span>
                 </span>
                 <div className="min-w-0 flex-1">
-                  <PlaceCard place={place} headingLevel={2} />
+                  {/* The link's box is this whole half of the card. */}
+                  <Link href={`/places/${place.slug}/`} className="after:absolute after:inset-0 after:rounded-2xl">
+                    <h2 className="font-display text-base font-bold leading-snug text-ink-900">{place.nameAr}</h2>
+                  </Link>
+                  <p className="mt-0.5 text-pretty text-xs text-ink-600">{place.taglineAr}</p>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-ink-600">
+                    <IconPinSolid className="size-3 shrink-0 text-coral-600" />
+                    <span className="font-medium text-ink-700">{place.areaAr}</span>
+                    {/* Shut since the group was asked: it says so, and has no price. */}
+                    {place.closed ? (
+                      <ClosedPill />
+                    ) : (
+                      <>
+                        <span aria-hidden="true" className="size-[3px] rounded-full bg-ink-400" />
+                        <span className="sr-only">مستوى الأسعار: </span>
+                        {PRICE_LABEL[place.priceLevel]}
+                        {place.rating !== undefined && (
+                          <span role="img" aria-label={`التقييم ${toArabicNumber(place.rating)} من ٥`} className="ms-1 flex items-center gap-0.5 font-semibold text-ink-800">
+                            <IconStar className="size-3 text-coral-600" />
+                            {toArabicNumber(place.rating)}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </p>
                 </div>
               </div>
-              <div className="flex shrink-0 flex-col justify-center">
+              {/* Beside the place on a computer, under it on a phone, where the
+                  count has a width of its own: the buttons were as wide as
+                  «صوتين» or «ما فيه أصوات» left them. */}
+              <div className="flex flex-[1_1_9rem] flex-wrap items-center gap-x-3 gap-y-1.5 sm:max-w-40">
                 <button
                   type="button"
                   onClick={() => vote(i)}
                   disabled={busy || passed}
                   aria-label={`أنا مع ${["١", "٢", "٣"][i]}: ${place.nameAr}`}
                   aria-pressed={poll ? chosen : undefined}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition disabled:opacity-50 ${
+                  className={`inline-flex min-h-11 flex-[1_1_9rem] items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition disabled:opacity-50 sm:flex-[1_0_100%] ${
                     replied || chosen ? "bg-coral-100 text-coral-800 ring-1 ring-coral-600" : "bg-coral-600 text-white hover:bg-coral-700"
                   }`}
                 >
@@ -202,16 +230,18 @@ export default function PickClient() {
                   {replied ? "رديت" : chosen ? "صوتك هني" : "أنا معه"}
                 </button>
                 {tally && (
-                  <span className="mt-1.5 text-center text-xs font-semibold text-ink-600" data-tally={place.slug}>
-                    {countAr(n, VOTES_COUNT)}
-                  </span>
-                )}
-                {tally && tally.total > 0 && (
-                  <span aria-hidden="true" className="mt-1 h-1.5 overflow-hidden rounded-full bg-sand-200">
-                    <span
-                      className={`block h-full rounded-full ${top === place.slug ? "bg-coral-600" : "bg-sand-500"}`}
-                      style={{ width: `${share}%` }}
-                    />
+                  <span className="flex flex-[0_0_6rem] flex-col gap-1.5 sm:flex-[1_0_100%]">
+                    <span className="text-center text-xs font-semibold text-ink-600" data-tally={place.slug}>
+                      {countAr(n, VOTES_COUNT)}
+                    </span>
+                    {tally.total > 0 && (
+                      <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-sand-200">
+                        <span
+                          className={`block h-full rounded-full ${top === place.slug ? "bg-coral-600" : "bg-sand-500"}`}
+                          style={{ width: `${share}%` }}
+                        />
+                      </span>
+                    )}
                   </span>
                 )}
               </div>

@@ -43,7 +43,7 @@ export default function PlaceMap({
             href={gmapsPoi}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-coral-600 px-4 text-sm font-semibold text-white transition hover:bg-coral-700"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-control bg-white px-4 text-sm font-semibold text-ink-900 transition hover:border-ink-900"
           >
             <IconOpen className="size-4" />
             افتحه بقوقل ماب

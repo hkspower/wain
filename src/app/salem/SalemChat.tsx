@@ -672,8 +672,8 @@ export default function SalemChat() {
        *  list before them; words alone («أي مكان تقصد؟») leave it. */
       const showRows = (q: string, said: NonNullable<ReturnType<typeof told.tell>>, area?: string) => {
         parts = said.parts;
-        answerLine(parts);
         const rows = told.keepRows(said);
+        answerLine(rows ? parts.filter((p) => !p.row) : parts);
         if (!rows) return;
         lines.push({ role: "told", rows, alone: true });
         ctxRef.current = null;

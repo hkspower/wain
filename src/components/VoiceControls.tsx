@@ -98,13 +98,10 @@ export function SpeakButton({
       onClick={() => (speaking ? stop() : speak(parts))}
       aria-pressed={speaking}
       className={`inline-flex min-h-tap items-center gap-2 rounded-xl text-sm font-semibold transition ${
-        compact ? "min-w-tap justify-center border px-2 sm:px-3" : "px-4 py-2.5"
-      } ${
-        speaking
-          ? `bg-coral-600 text-white hover:bg-coral-700 ${compact ? "border-coral-600" : ""}`
-          : compact
-            ? "border-line-control bg-white text-ink-900 hover:border-ink-900"
-            : "bg-coral-600 text-white hover:bg-coral-700"
+        compact ? "min-w-tap justify-center px-2 sm:px-3" : "px-4 py-2.5"
+      } border ${
+        // Red only while it speaks: on a place's page it was the fourth red button.
+        speaking ? "border-coral-600 bg-coral-600 text-white hover:bg-coral-700" : "border-line-control bg-white text-ink-900 hover:border-ink-900"
       }`}
     >
       {speaking ? <IconSpeakerOff className="size-4" /> : <IconSpeaker className="size-4" />}

@@ -22,8 +22,8 @@ import { Art, IN_COLOUR, Sun } from "@/components/PlaceIcon";
  */
 
 /** How far past each edge the line is drawn, in the drawing's own 48 units.
- *  The widest the header gets is 225 of them, and a card 221 (/pick on a
- *  computer). A multiple of 16, one wave. */
+ *  The widest the header gets is 225 of them, and a card 232 («أماكن ثانية» on
+ *  a computer, with letters at 200%). A multiple of 16, one wave. */
 const REACH = 240;
 /** And how far down the sea goes: past the end of the tallest header. */
 const DEEP = 400;

@@ -7117,3 +7117,16 @@ Found while answering «fix map» a second time; the owner said yes to the chang
 - **Ask them real questions before switching on, and read the answers, not the verdicts.** Two of three were marked failed. One was right (she said the mall is shut). The other, where to take an elderly mother, had been stopped by ElevenLabs' «religion or politics» filter, whose own text made her apologise in English. The filters are as they were; that text is ours now.
 - **An answer reads 38,000 tokens: about 290 credits, and about 1,000 a minute of talking.** The account is shared with the owner's other projects, and on 2 January they used more of it than the calls did. Read it with `account_get_usage` before promising minutes.
 - **Not measured:** a real call (ElevenLabs cannot be reached from here; the live page was driven with a stand-in line, and the consent step came before any sound), and the new text after a filter.
+
+## Every other card — 2 January (the owner's yes, from before-and-after pictures)
+
+- «improve all card ux io»: the place cards were done the day before, so this was the rest: what is on, the cafés, the group's vote, and the map's card on a place's page.
+- **A row is one link that covers it, its words on show** (`ROW`, `WHOLE`, `OVER` in `Told.tsx`). Two rings with no words on them had taken a third of a phone's row, and the name beside them did nothing.
+- **A link that covers a row must not shrink under a finger.** Every link here does (`:active` in `app-feel.css`), and one that is a flex child then becomes the box its own `::after` is measured from: the cover drew in to the link's words while it was pressed, and the finger came up over nothing. No row opened on a phone, every one did with a mouse, and `elementFromPoint` called the row covered. `active:scale-none` on the cover; `cards.test` presses with `touchscreen.tap`.
+- **`src/lib/on-when.ts` has the word an event opens with** («الحين», «آخر يوم», «اليوم», «باچر», or its day) **and what is left of its «when»**. The home page and the rows each had their own, and called tonight's concert by two names. The day stands in the red square alone now, so the square is read aloud.
+- **`row: true` on a `SpeechPart` is said and not written**: the first row under the answer already says it, word for word.
+- **A line more on a home card puts the first places' names under a phone's tab bar.** The hour stands beside the day for that reason, and `cards.test` holds it.
+- **A new card loses what the old one knew.** The vote card was written from the map's, and a place that has shut no longer said «مسكّر» until the change was read over against the card it replaced.
+- **A check that finds its card by the second line of its text skips itself once there is a line more**: «nothing on the rail starts after today», printed as a pass. Look for the words, not for the line they were on.
+- The vote draws each place's own drawing, not the landmark's picture, so that three places fit one phone screen; the owner was offered the pictures and chose this.
+- Offered, not built: whether a place is open now on its card. 36 of the 52 have hours, and Ramadan (about 8 February) changes them.

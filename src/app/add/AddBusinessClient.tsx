@@ -9,6 +9,7 @@ import { IconLocate } from "@/components/icons-rare";
 import CoordinatePicker from "@/components/CoordinatePicker";
 import MediaUploader from "@/components/MediaUploader";
 import { categories, toArabicDigits, type CategoryId } from "@/lib/place-kit";
+import { PRICE_LABEL } from "@/lib/place-words";
 import { newDraftId, uploadPending, type PickedFile } from "@/lib/media";
 import { inKuwait, parseCoordinate, submitBusiness, type SubmissionInput } from "@/lib/submissions";
 import { fieldClass, hintClass, labelClass } from "@/lib/form-classes";
@@ -315,28 +316,15 @@ export default function AddBusinessClient() {
                   role="radio"
                   aria-checked={v.priceLevel === n}
                   onClick={() => { haptic("tap"); set("priceLevel", n); }}
-                  aria-label={`مستوى السعر ${toArabicDigits(n)} من ٣`}
                   className={`flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition ${
                     v.priceLevel === n
                       ? "bg-coral-600 text-white"
                       : "border border-line-control bg-white text-ink-600 hover:border-ink-900"
                   }`}
                 >
-                  {/* Filled dots, the same reading the place cards use.
-                      Repeating the "د.ك" glyph n times spelled د.ك.د.ك.د.ك. */}
-                  <span className="flex gap-0.5" aria-hidden="true">
-                    {[1, 2, 3].map((i) => (
-                      <span
-                        key={i}
-                        className={`size-1.5 rounded-full ${
-                          i <= n
-                            ? v.priceLevel === n ? "bg-white" : "bg-sand-600"
-                            : v.priceLevel === n ? "bg-white/30" : "bg-sand-300"
-                        }`}
-                      />
-                    ))}
-                  </span>
-                  د.ك
+                  {/* The word its card will say. It was one, two or three dots and
+                      «د.ك», which the cards stopped drawing on 1 January. */}
+                  {PRICE_LABEL[n]}
                 </button>
               ))}
             </div>

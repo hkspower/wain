@@ -32,15 +32,15 @@ export default function PlaceCard({
    * «رسّلها» on the card itself — the share panel is three doors away from
    * a visitor on /explore or the home page (open the place, scroll to the
    * foot), so a small button on the card leads straight to it (3 October, on
-   * request). Only where there is no panel already on the page: /pick and
-   * سالم's rail draw one next to the card.
+   * request). Only where there is no panel already on the page: سالم's rail
+   * draws one next to the card.
    */
   shareable?: boolean;
   /**
    * The name's heading level. h3 is right under a section's h2, which is what
-   * /explore and the rails are. /pick and سالم's replies draw cards straight
-   * after the page's h1, or before the h2 beside them, so h3 there skips a
-   * level in the outline and they pass 2.
+   * /explore and the rails are. سالم's replies draw cards straight after the
+   * page's h1, or before the h2 beside them, so h3 there skips a level in the
+   * outline and they pass 2.
    */
   headingLevel?: 2 | 3;
 }) {

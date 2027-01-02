@@ -109,7 +109,7 @@ const arabic = localFont({
 const NOW = liveTrends()
   .filter((t) => t.placeSlug || t.url || t.instagram)
   .slice(0, 8)
-  .map((t) => ({ id: t.id, title: t.titleAr, where: t.whereAr, from: t.from, until: t.until }));
+  .map((t) => ({ id: t.id, title: t.titleAr, where: t.whereAr, when: t.whenAr, from: t.from, until: t.until }));
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.wainkw.com"),

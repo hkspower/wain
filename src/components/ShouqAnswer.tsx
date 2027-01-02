@@ -91,7 +91,9 @@ export default function ShouqAnswer({
   // Notes keep their place around the lead and are never folded: the one
   // before it is what she says first, the one after it is the question back.
   const before = parts.filter((p, i) => p.note && i < lead);
-  const after = parts.filter((p, i) => p.note && i > lead);
+  // What the first row under this card says is left to it: a concert was
+  // described twice in a row, in the same words. She still says it.
+  const after = parts.filter((p, i) => p.note && !p.row && i > lead);
   const rest = parts.filter((p, i) => i !== lead && !isWarning(p.key) && !p.note);
   const recommended = placeAt >= 0 ? slugOf(parts[placeAt].key) : null;
 

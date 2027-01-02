@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { FactLinks } from "@/components/PlaceFacts";
-import { IconOpen, IconPinSolid } from "@/components/icons";
+import { IconClock, IconOpen, IconPinSolid } from "@/components/icons";
 import { IconCup, IconInstagram, IconTrend } from "@/components/icons-rare";
 import { CAFES, cafeMapsUrl, type Cafe } from "@/lib/cafes";
 import { instagramUrl, placeFacts } from "@/lib/place-facts";
 import { kuwaitDay } from "@/lib/kuwait-time";
+import { firstDay, restOfWhen, soon } from "@/lib/on-when";
 import { toArabicDigits } from "@/lib/place-kit";
 import { keepTimes } from "@/lib/spoken-times";
 import type { Told } from "@/lib/told";
@@ -42,8 +43,21 @@ function More({ left, onMore }: { left: number; onMore: () => void }) {
   );
 }
 
-const ROUND =
-  "grid size-11 shrink-0 place-items-center rounded-full border border-line-control bg-white text-ink-900 transition hover:border-ink-900";
+/**
+ * A row is one thing to press, all of it: one link, its words on show, that
+ * covers the row. It was a name that did nothing beside one or two 44px rings
+ * with no words, which left the words 222px of a phone's 390 (152 of a 320px
+ * one) and five lines to say them in. What else the row can do stands over the
+ * cover (`OVER`).
+ *
+ * `scale-none`: a link that shrinks under a finger, as every link here does, is
+ * the box its own cover is measured from while it is pressed. The cover drew in
+ * to the link's words, the finger came up over nothing, and no row opened.
+ */
+const ROW = "relative flex gap-3 py-3";
+const WHOLE =
+  "after:absolute after:-inset-x-2 after:inset-y-1 after:rounded-2xl after:transition-colors after:content-[''] hover:after:bg-ink-900/5 active:scale-none active:after:bg-ink-900/10";
+const OVER = "relative z-10";
 
 /** What people ask a café for, as they ask it. Each is a question for the box. */
 const KINDS = ["قهوة مختصة", "كافيه هادي", "كافيه على البحر", "ماتشا", "درايف ثرو", "كافيه للشغل", "محمصة", "كافيه آخر الليل"];
@@ -90,7 +104,7 @@ export function CafeRows({
       )}
       <ul role="list" className="mt-1 divide-y divide-line">
         {drawn.map((c) => (
-          <li key={c.id} data-cafe={c.id} className="flex items-center gap-2 py-2.5">
+          <li key={c.id} data-cafe={c.id} className={`${ROW} items-center`}>
             <div className="min-w-0 flex-1">
               {/* Its name as Kuwait writes it, and as its sign does. */}
               <p className="flex flex-wrap items-baseline gap-x-1.5 font-semibold leading-snug text-ink-900">
@@ -101,18 +115,38 @@ export function CafeRows({
                   </span>
                 )}
               </p>
-              <p className="text-xs text-ink-600">{[c.areaAr, c.atAr].filter(Boolean).join("، ")}</p>
+              <p className="mt-0.5 flex items-start gap-1 text-sm text-ink-600">
+                <IconPinSolid className="mt-0.5 size-3.5 shrink-0 text-coral-600" aria-hidden="true" />
+                <a
+                  href={cafeMapsUrl(c)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-row=""
+                  className={`link ${WHOLE}`}
+                  aria-label={`${c.nameAr ?? c.name} على قوقل ماب: ${[c.areaAr, c.atAr].filter(Boolean).join("، ")}`}
+                >
+                  {[c.areaAr, c.atAr].filter(Boolean).join("، ")}
+                </a>
+              </p>
               <p className="mt-0.5 text-pretty text-sm leading-relaxed text-ink-700">{c.knownForAr}</p>
-              {c.hoursAr && <p className="text-xs text-ink-600">{keepTimes(c.hoursAr)}</p>}
+              {c.hoursAr && (
+                <p className="mt-0.5 flex items-start gap-1 text-xs text-ink-600">
+                  <IconClock className="mt-px size-3.5 shrink-0" aria-hidden="true" />
+                  {keepTimes(c.hoursAr)}
+                </p>
+              )}
             </div>
             {c.instagram && (
-              <a href={instagramUrl(c.instagram)} target="_blank" rel="noopener noreferrer" className={ROUND} aria-label={`انستقرام ${c.nameAr ?? c.name}`}>
-                <IconInstagram className="size-5" aria-hidden="true" />
+              <a
+                href={instagramUrl(c.instagram)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${OVER} -me-2 grid size-[44px] shrink-0 place-items-center rounded-full text-ink-700 transition hover:text-ink-900`}
+                aria-label={`انستقرام ${c.nameAr ?? c.name}`}
+              >
+                <IconInstagram className="size-[22px]" aria-hidden="true" />
               </a>
             )}
-            <a href={cafeMapsUrl(c)} target="_blank" rel="noopener noreferrer" className={ROUND} aria-label={`${c.nameAr ?? c.name} على قوقل ماب`}>
-              <IconPinSolid className="size-5 text-coral-600" aria-hidden="true" />
-            </a>
           </li>
         ))}
       </ul>
@@ -121,22 +155,21 @@ export function CafeRows({
   );
 }
 
-const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
-
-/** A torn-off calendar page for something that has not started, «الحين» for
- *  what is on already. */
+/** A torn-off calendar page for something that has not started, «الحين» or «آخر
+ *  يوم» for what is on already. Read aloud too: the line beside it does not say
+ *  the date again. */
 function Day({ trend, today }: { trend: Trend; today: string }) {
-  const later = trend.from && trend.from > today;
-  const [, m, d] = (trend.from ?? today).split("-");
+  const word = soon(trend, today);
+  const day = firstDay(trend);
   return (
-    <span aria-hidden="true" className="grid size-12 shrink-0 place-content-center rounded-2xl bg-coral-600 text-center leading-none text-white">
-      {later || trend.from === today ? (
+    <span className="grid size-12 shrink-0 place-content-center rounded-2xl bg-coral-600 text-center leading-none text-white">
+      {day && trend.from! >= today ? (
         <>
-          <span className="font-display text-lg font-bold">{toArabicDigits(Number(d))}</span>
-          <span className="mt-0.5 text-2xs font-semibold">{trend.from === today ? "اليوم" : MONTHS[Number(m) - 1]}</span>
+          <span className="font-display text-lg font-bold">{day.day}</span>{" "}
+          <span className="mt-0.5 text-2xs font-semibold">{word ?? day.month}</span>
         </>
       ) : (
-        <span className="text-xs font-bold">الحين</span>
+        <span className="w-min text-xs font-bold leading-tight">{word}</span>
       )}
     </span>
   );
@@ -157,15 +190,30 @@ export function TrendRows({ title, list, level = 2, first = FIRST }: { title: st
       <ul role="list" className="mt-1 divide-y divide-line">
         {drawn.map((t) => {
           const out = t.url ?? (t.instagram ? instagramUrl(t.instagram) : null);
+          const rest = restOfWhen(t.whenAr, t.from, soon(t, today));
+          const Out = t.url ? IconOpen : IconInstagram;
           return (
-            <li key={t.id} data-trend={t.id} className="flex items-start gap-3 py-3">
+            // With large letters the words go under the day: beside it, at twice
+            // the size, they had 96px of a small phone.
+            <li key={t.id} data-trend={t.id} className={`${ROW} flex-wrap items-start`}>
               <Day trend={t} today={today} />
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold leading-snug text-ink-900">{t.titleAr}</p>
-                {t.whenAr && <p className="text-sm text-ink-900">{t.whenAr}</p>}
-                <p className="text-sm text-ink-600">
+              <div className="min-w-0 flex-[1_1_9rem]">
+                <p className="flex items-start justify-between gap-2 font-semibold leading-snug text-ink-900">
+                  {out ? (
+                    <a href={out} target="_blank" rel="noopener noreferrer" data-row="" className={WHOLE} aria-label={`${t.titleAr} — التفاصيل`}>
+                      {t.titleAr}
+                    </a>
+                  ) : (
+                    t.titleAr
+                  )}
+                  {out && <Out className="size-[20px] shrink-0 text-ink-500" aria-hidden="true" />}
+                </p>
+                {rest && <p className="mt-0.5 text-sm font-medium text-ink-900">{rest}</p>}
+                <p className="mt-0.5 flex items-start gap-1 text-sm text-ink-600">
+                  <IconPinSolid className="mt-0.5 size-3.5 shrink-0 text-coral-600" aria-hidden="true" />
                   {t.placeSlug ? (
-                    <Link href={`/places/${t.placeSlug}/`} className="link">
+                    // With nothing else to open, its place is what the row opens.
+                    <Link href={`/places/${t.placeSlug}/`} data-row={out ? undefined : ""} className={`link ${out ? OVER : WHOLE}`}>
                       {t.whereAr}
                     </Link>
                   ) : (
@@ -174,11 +222,6 @@ export function TrendRows({ title, list, level = 2, first = FIRST }: { title: st
                 </p>
                 <p className="mt-0.5 text-pretty text-sm leading-relaxed text-ink-700">{t.whatAr}</p>
               </div>
-              {out && (
-                <a href={out} target="_blank" rel="noopener noreferrer" className={ROUND} aria-label={`${t.titleAr} — التفاصيل`}>
-                  {t.url ? <IconOpen className="size-5" aria-hidden="true" /> : <IconInstagram className="size-5" aria-hidden="true" />}
-                </a>
-              )}
             </li>
           );
         })}
