@@ -1201,7 +1201,7 @@
   iframes the Footer/Site content editors use to read the storefront.
 
 - **ElevenLabs MCP** — `.mcp.json` at the repo root, pinned to
-  `elevenlabs-mcp==0.11.0` and run through `uvx`. 27 tools: text-to-speech,
+  `elevenlabs-mcp==0.12.2` and run through `uvx`. 27 tools: text-to-speech,
   voice cloning, sound effects, agents, outbound calls.
 
   Two things it needs, and it is silent about neither:

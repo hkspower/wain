@@ -187,7 +187,7 @@ const KNOWN_LIFECYCLE = {
 // ---------------------------------------------------------------------------
 // 5. MCP servers the repo may configure.
 const KNOWN_MCP = {
-  elevenlabs: { command: 'uvx', pin: 'elevenlabs-mcp==0.11.0', why: 'CLAUDE.md "ElevenLabs MCP": pinned, key only as ${ELEVENLABS_API_KEY}; places phone calls and spends credits once on' },
+  elevenlabs: { command: 'uvx', pin: 'elevenlabs-mcp==0.12.2', why: 'CLAUDE.md "ElevenLabs MCP": pinned, key only as ${ELEVENLABS_API_KEY}; places phone calls and spends credits once on' },
   'hostinger-vps': { command: 'node', pin: 'mcp/hostinger-mcp.mjs', why: 'CLAUDE.md item 4: the Hostinger API connector to the VPS (one-shot compose jobs, plan first, apply with the commit SHA); no secret in the file' },
 }
 
